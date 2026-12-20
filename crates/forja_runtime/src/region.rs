@@ -80,7 +80,8 @@ fn name(c: Cell) -> String { format!("{}_{}", c.0, c.1) }
 /// Fica sempre presente, nunca entra nas regioes.
 fn keeps(o: &GameObject, size: f32) -> bool {
     let c = &o.components;
-    let big = c.mesh.as_ref().is_some_and(|m| m.size[0] * o.scale[0] > size || m.size[2] * o.scale[2] > size);
+    let big = c.mesh.as_ref().is_some_and(|m| m.size[0] * o.scale[0] > size || m.size[2] * o.scale[2] > size)
+        || c.scatter.as_ref().is_some_and(|s| s.area[0] > size || s.area[1] > size);
     o.tags.iter().any(|t| t == ALWAYS_TAG) || c.camera.is_some() || c.terrain.is_some() || c.path_graph.is_some() || c.crowd.is_some() || big
         || c.light.as_ref().is_some_and(|l| l.kind == core::LightKind::Directional)
 }

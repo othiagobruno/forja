@@ -1,0 +1,13 @@
+{
+ "scene": "scatter",
+ "frames": 90,
+ "screenshots": [
+  30,
+  90
+ ],
+ "quality": "high",
+ "screen": [
+  1280,
+  720
+ ]
+}

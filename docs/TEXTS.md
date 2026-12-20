@@ -2751,3 +2751,28 @@ Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `r
 | `campo.gust` | Rajadas | Cloth: how much the wind varies, 0 to 1 |
 | `campo.colliders` | Encosta em | Cloth: objects with a sphere or capsule it goes around |
 | `opcao.top_corners` | Cantos de cima | Cloth pin |
+
+## U8 Copies spread over an area (`scatter`)
+
+| Key | Text | Notes |
+|---|---|---|
+| `comp.scatter` | Espalhar cópias | Unity "Terrain Detail / Trees": grass, stones, trees over an area, all drawn together |
+| `campo.random_turn` | Giro ao acaso | Scatter: each copy faces a different side |
+| `campo.tilt` | Inclinação | Scatter: how much a copy can lean |
+| `campo.on_ground` | Desce ao chão | Scatter: the copies come down on the terrain or on a fixed collider |
+| `campo.ground_tag` | Etiqueta chão | Scatter: only objects with this tag get copies |
+| `campo.reach` | Alcance | Scatter: how far above or below the object the ground can be |
+| `campo.follow_slope` | Segue a rampa | Scatter: the copies lean with the ground |
+| `campo.sink` | Afunda | Scatter: how deep the copies go into the ground |
+| `campo.mask_image` | Máscara | Scatter: white = copies, black = none |
+| `campo.seed` | Sorteio | Scatter: another number, other places |
+| `problema.scatter_value` | {objeto} tem um valor inválido em Espalhar cópias. | the engine message says which one |
+| `conserto.scatter_value` | Corrija o valor mostrado. | |
+| `problema.scatter_source` | {objeto} tem Espalhar cópias, mas nada para copiar. | |
+| `conserto.scatter_source` | Ponha uma Forma 3D ou um Modelo 3D no mesmo objeto. | |
+| `problema.scatter_lod` | As cópias de {objeto} não trocam com as Versões leves. | |
+| `conserto.scatter_lod` | Remova Versões leves; a Distância de Espalhar cópias diz onde elas acabam. | |
+| `problema.scatter_collider` | As cópias de {objeto} não têm colisão: só um lugar vazio no meio da área barraria. | |
+| `conserto.scatter_collider` | Remova a Colisão, ou ponha o que barra em um objeto separado. | |
+| `problema.scatter_no_ground` | As cópias de {objeto} não acham chão, e nenhuma aparece. | |
+| `conserto.scatter_no_ground` | Ponha Colisão no chão, confira a Etiqueta chão ou desligue Desce ao chão. | |

@@ -7,7 +7,7 @@ use serde_json::Value;
 #[test]
 fn veiculo_anda_no_relevo_com_as_rodas_no_chao() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/terrain");
-    for scene in ["valley", "heightmap", "large", "large_no_lod", "versions", "vehicle", "walk", "walk_large"] {
+    for scene in ["valley", "heightmap", "large", "large_no_lod", "versions", "vehicle", "walk", "walk_large", "scatter"] {
         let bad: Vec<_> = forja_core::validate::validate(&root, &ops::load_scene(&root, scene).unwrap()).into_iter().filter(|i| i.level != "info").collect();
         assert!(bad.is_empty(), "{scene}: {bad:?}");
     }

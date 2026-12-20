@@ -66,7 +66,7 @@ fn parts(world: &World, e: Entity) -> Vec<Entity> {
     let mut out = vec![];
     let mut todo: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().collect()).unwrap_or_default();
     while let Some(x) = todo.pop() {
-        if world.get::<Obj>(x).is_some() { continue; }
+        if world.get::<Obj>(x).is_some() || world.get::<crate::scatter::Copies>(x).is_some() { continue; }
         if let Some(c) = world.get::<Children>(x) { todo.extend(c.iter()); }
         if world.get::<MeshMaterial3d<StandardMaterial>>(x).is_some() { out.push(x); }
     }

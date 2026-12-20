@@ -39,6 +39,11 @@ impl Wall {
         let n = Vec3::new(-dx * k.y / g.cell_width(), 1.0, -dz * k.y / g.cell_height()).normalize();
         Some((y * k.y + self.at.y, self.rot * n))
     }
+    /// First face of this body below `from`, up to `down` meters: how far it is and where it faces. 0 = the point is inside.
+    fn under(&self, from: Vec3, down: f32) -> Option<(f32, Vec3)> {
+        if self.land { return self.height(from.x, from.z).map(|(y, n)| (from.y - y, n)).filter(|h| (0.0..=down).contains(&h.0)); }
+        self.shape.cast_ray(self.at, self.rot, from, Vec3::NEG_Y, down, true)
+    }
     /// Nenhuma encosta ingreme demais a menos de `r` deste ponto.
     fn gentle(&self, x: f32, z: f32, r: f32, steep: f32) -> bool {
         let g = self.grid();
@@ -71,6 +76,29 @@ pub struct Ground { walls: HashMap<Entity, Wall>, groups: HashMap<IVec3, Vec<Ent
 /// O que cada medida de agente ja descobriu do chao.
 #[derive(Resource, Default)]
 pub struct Fields(HashMap<[u32; 5], Field>);
+
+/// What stands still over an area, to put thousands of things on the ground in one go (`scatter`).
+pub(crate) struct Area<'a> {
+    /// What can have things on it, and the rest.
+    ground: Vec<&'a Wall>,
+    others: Vec<&'a Wall>,
+    /// Where there is none of `ground`, anything is ground.
+    any: bool,
+}
+/// What stands on the ground keeps its place clear up to this many meters: a house, a stone, a road. A bridge or a treetop
+/// above it does not.
+const CLEAR: f32 = 3.0;
+impl Area<'_> {
+    /// Height of the ground below this point, up to `down` meters, and where it faces. None = no ground, or something on it.
+    pub(crate) fn at(&self, from: Vec3, down: f32) -> Option<(f32, Vec3)> {
+        let over = |w: &&&Wall| (w.min.x..=w.max.x).contains(&from.x) && (w.min.z..=w.max.z).contains(&from.z);
+        // A body around the starting point (an invisible wall, the box of a level) is not a ground.
+        let first = |list: &[&Wall]| list.iter().filter(over).filter_map(|w| w.under(from, down)).filter(|h| h.0 > 1e-4).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(d, n)| (from.y - d, n));
+        let Some((y, n)) = first(&self.ground) else { return if self.any { first(&self.others) } else { None } };
+        let top = Vec3::new(from.x, y + CLEAR, from.z);
+        (!self.others.iter().filter(over).any(|w| w.under(top, CLEAR - 0.01).is_some())).then_some((y, n))
+    }
+}
 
 fn cells(min: Vec3, max: Vec3) -> (IVec3, IVec3) { ((min / GROUP).floor().as_ivec3(), (max / GROUP).floor().as_ivec3()) }
 fn each(a: IVec3, b: IVec3) -> impl Iterator<Item = IVec3> { (a.x..=b.x).flat_map(move |x| (a.y..=b.y).flat_map(move |y| (a.z..=b.z).map(move |z| IVec3::new(x, y, z)))) }
@@ -105,10 +133,35 @@ impl Ground {
         let (a, b) = cells(min, max);
         each(a, b).filter_map(|c| self.groups.get(&c)).flatten().chain(&self.wide).map(|e| &self.walls[e]).filter(move |w| w.min.cmple(max).all() && w.max.cmpge(min).all())
     }
+    /// Changes every time something still enters, leaves or is put somewhere else.
+    pub(crate) fn version(&self) -> u32 { self.version }
+    fn inside(&self, min: Vec3, max: Vec3) -> impl Iterator<Item = (Entity, &Wall)> {
+        self.walls.iter().filter(move |(_, w)| w.min.cmple(max).all() && w.max.cmpge(min).all()).map(|(e, w)| (*e, w))
+    }
+    /// A number that stays the same while the ground of this box does (`only` as in `area`). `all` also counts what stands on
+    /// the ground. `skip` = an object that does not count.
+    pub(crate) fn mark(&self, min: Vec3, max: Vec3, only: Option<&dyn Fn(Entity) -> bool>, skip: Entity, all: bool) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let all = all || (only.is_none() && !self.inside(min, max).any(|(_, w)| w.land));
+        // Added up: the order they come in does not matter.
+        self.inside(min, max).filter(|(e, w)| *e != skip && (all || only.map_or(w.land, |f| f(*e)))).fold(0, |sum, (e, w)| {
+            let mut h = std::hash::DefaultHasher::new();
+            (e.to_bits(), std::ptr::addr_of!(**w.shape.shape()) as *const () as usize).hash(&mut h);
+            for v in [w.min, w.max, w.at, w.size] { v.to_array().map(f32::to_bits).hash(&mut h); }
+            w.rot.to_array().map(f32::to_bits).hash(&mut h);
+            sum.wrapping_add(h.finish())
+        })
+    }
+    /// The ground of this box. `only` = the objects that can have things on them; None = the terrain or, where there is none,
+    /// anything that stands still. `skip` = an object that does not count.
+    pub(crate) fn area(&self, min: Vec3, max: Vec3, only: Option<&dyn Fn(Entity) -> bool>, skip: Entity) -> Area<'_> {
+        let (ground, others): (Vec<_>, Vec<_>) = self.inside(min, max).filter(|(e, _)| *e != skip).partition(|(e, w)| only.map_or(w.land, |f| f(*e)));
+        let walls = |v: Vec<(Entity, _)>| v.into_iter().map(|x| x.1).collect();
+        Area { ground: walls(ground), others: walls(others), any: only.is_none() }
+    }
     /// Primeiro chao para baixo deste ponto: altura e normal (Y 1 = plano).
     fn floor(&self, from: Vec3, down: f32) -> Option<(f32, Vec3)> {
-        let hit = |w: &Wall| if w.land { w.height(from.x, from.z).map(|(y, n)| (from.y - y, n)).filter(|h| (0.0..=down).contains(&h.0)) } else { w.shape.cast_ray(w.at, w.rot, from, Vec3::NEG_Y, down, true) };
-        let (d, n) = self.near(from - Vec3::Y * down, from).filter_map(hit).min_by(|a, b| a.0.total_cmp(&b.0))?;
+        let (d, n) = self.near(from - Vec3::Y * down, from).filter_map(|w| w.under(from, down)).min_by(|a, b| a.0.total_cmp(&b.0))?;
         // Distancia zero: o ponto esta dentro de alguma coisa.
         (d > 1e-4).then_some((from.y - d, n))
     }
@@ -438,7 +491,7 @@ fn carve(mut g: ResMut<Ground>, mut q: Query<(Entity, &mut Obstacle, &Collider, 
 pub fn obstacle(world: &mut World, e: Entity, n: &core::NavObstacle) { world.entity_mut(e).insert(Obstacle { def: n.clone(), still: 0.0, at: None, cut: false }); }
 type Fresh = Or<(Changed<Collider>, Changed<GlobalTransform>, Changed<RigidBody>, Added<Sensor>)>;
 /// Mantem a lista do que esta parado na cena. Vale tambem com a cena montada e parada no editor.
-fn notice(mut g: ResMut<Ground>, new: Query<Still, (Fresh, Without<Obstacle>)>, all: Query<(), (With<Collider>, With<RigidBody>)>, mut gone: RemovedComponents<Collider>) {
+pub(crate) fn notice(mut g: ResMut<Ground>, new: Query<Still, (Fresh, Without<Obstacle>)>, all: Query<(), (With<Collider>, With<RigidBody>)>, mut gone: RemovedComponents<Collider>) {
     for e in gone.read() { if !all.contains(e) { g.take(e); } }
     for (e, c, gt, b, sensor) in &new {
         if *b != RigidBody::Static || sensor { g.take(e); continue; }
@@ -809,6 +862,39 @@ mod tests {
             if (nor.y - m.y).abs() < 0.01 { n += 1; }
         }
         assert!(n > 1500, "so {n} normais iguais");
+    }
+    /// `scatter`: the terrain is the ground where there is one, what stands on it keeps its place clear, and a bridge does not.
+    #[test]
+    fn things_on_the_ground_keep_their_place_clear() {
+        let id = |i: u32| Entity::from_raw_u32(i).unwrap();
+        let mut g = Ground::default();
+        let put = |g: &mut Ground, i: u32, at: Vec3, size: Vec3, land: bool| {
+            let shape = if land { Collider::heightfield(vec![vec![0.0; 3]; 3], Vec3::new(size.x, 1.0, size.z)) } else { Collider::cuboid(size.x, size.y, size.z) };
+            let b = shape.aabb(at, Quat::IDENTITY, 0.0);
+            g.put(id(i), Wall { at, rot: Quat::IDENTITY, size: Vec3::ONE, min: b.min, max: b.max, shape, land });
+        };
+        let (min, max) = (Vec3::new(-10.0, -5.0, -10.0), Vec3::new(10.0, 5.0, 10.0));
+        let from = |x: f32| Vec3::new(x, 5.0, 0.0);
+        put(&mut g, 1, Vec3::ZERO, Vec3::new(20.0, 1.0, 20.0), true);
+        let bare = g.mark(min, max, None, id(9), false);
+        put(&mut g, 2, Vec3::new(4.0, 1.0, 0.0), Vec3::splat(2.0), false);
+        put(&mut g, 3, Vec3::new(-4.0, 4.0, 0.0), Vec3::new(2.0, 0.2, 2.0), false);
+        let a = g.area(min, max, None, id(9));
+        assert!(a.at(from(0.0), 10.0).is_some_and(|(y, n)| y.abs() < 1e-3 && n.y > 0.999));
+        assert!(a.at(from(4.0), 10.0).is_none(), "inside the house");
+        assert!(a.at(from(-4.0), 10.0).is_some_and(|(y, _)| y.abs() < 1e-3), "below the bridge");
+        assert!(a.at(from(15.0), 10.0).is_none(), "out of the terrain");
+        // The game only looks at what holds the copies; the editor, at everything.
+        assert_eq!(g.mark(min, max, None, id(9), false), bare);
+        assert_ne!(g.mark(min, max, None, id(9), true), bare);
+        // Only what has the tag is ground: the roof, and not the terrain.
+        let roof = |e: Entity| e == id(2);
+        let a = g.area(min, max, Some(&roof), id(9));
+        assert!(a.at(from(4.0), 10.0).is_some_and(|(y, _)| (y - 2.0).abs() < 1e-3) && a.at(from(0.0), 10.0).is_none());
+        // No terrain: anything that stands still is ground.
+        g.take(id(1));
+        let a = g.area(min, max, None, id(9));
+        assert!(a.at(from(4.0), 10.0).is_some_and(|(y, _)| (y - 2.0).abs() < 1e-3) && a.at(from(0.0), 10.0).is_none());
     }
     #[test]
     fn relevo_suave_nunca_toca_o_corpo() {

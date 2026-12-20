@@ -261,6 +261,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     if let Some(l) = &c.lod { crate::lod::attach(world, e, l); }
     if let Some(m) = &c.materials { crate::material::attach(world, e, m); }
     if let Some(s) = &c.shader { crate::wgsl::attach(world, e, s); }
+    if let Some(s) = &c.scatter { crate::scatter::attach(world, e, s); }
     if let Some(l) = &c.light { light(world, e, l); }
     if let Some(k) = &c.camera {
         let target = world.get_resource::<OffscreenTarget>().cloned();

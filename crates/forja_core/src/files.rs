@@ -83,6 +83,7 @@ fn paths(c: &mut Components, f: &mut impl FnMut(&mut String)) {
     if let Some(m) = &mut c.audio { f(&mut m.path); }
     if let Some(a) = &mut c.animator && let Some(p) = &mut a.controller { f(p); }
     crate::terrain::paths(c, f);
+    crate::scatter::paths(c, f);
 }
 
 /// Resultado de renomear: caminho novo, cenas corrigidas e scripts que citam o nome antigo em texto.

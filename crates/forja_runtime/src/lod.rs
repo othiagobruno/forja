@@ -48,10 +48,15 @@ fn mark(world: &mut World, owner: Entity, i: usize) {
         world.entity_mut(m).insert(range.clone());
         // Mascara com corte 0 (nunca corta): so assim a Bevy mistura as versoes tambem na passada de profundidade
         // (qualidade alta); opaco, a troca abre buracos. Vale para todos que usam o mesmo material, sem mudar o visual.
-        if let Some(h) = world.get::<MeshMaterial3d<StandardMaterial>>(m).map(|h| h.0.clone())
-            && world.resource::<Assets<StandardMaterial>>().get(&h).is_some_and(|x| x.alpha_mode == AlphaMode::Opaque)
-            && let Some(mut x) = world.resource_mut::<Assets<StandardMaterial>>().get_mut(&h) { x.alpha_mode = AlphaMode::Mask(0.0); }
+        if let Some(h) = world.get::<MeshMaterial3d<StandardMaterial>>(m).map(|h| h.0.clone()) { mixes(world, &h); }
     }
+}
+/// This material can mix with the distance in the depth pass too.
+pub(crate) fn mixes(world: &mut World, h: &Handle<StandardMaterial>) {
+    if let Some(mut all) = world.get_resource_mut::<Assets<StandardMaterial>>() { mix(&mut all, h.id()); }
+}
+pub(crate) fn mix(all: &mut Assets<StandardMaterial>, id: AssetId<StandardMaterial>) {
+    if all.get(id).is_some_and(|x| x.alpha_mode == AlphaMode::Opaque) && let Some(mut x) = all.get_mut(id) { x.alpha_mode = AlphaMode::Mask(0.0); }
 }
 fn unmark(world: &mut World, e: Entity) {
     for m in meshes(world, e) { world.entity_mut(m).remove::<VisibilityRange>(); }
@@ -62,7 +67,7 @@ fn meshes(world: &World, root: Entity) -> Vec<Entity> {
     while let Some(x) = stack.pop() {
         if world.get::<Mesh3d>(x).is_some() { out.push(x); }
         for k in world.get::<Children>(x).into_iter().flatten() {
-            if world.get::<Lighter>(*k).is_none() && world.get::<Obj>(*k).is_none() { stack.push(*k); }
+            if world.get::<Lighter>(*k).is_none() && world.get::<Obj>(*k).is_none() && world.get::<crate::scatter::Copies>(*k).is_none() { stack.push(*k); }
         }
     }
     out

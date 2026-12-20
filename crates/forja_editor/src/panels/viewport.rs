@@ -281,7 +281,8 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let mut dots = vec![];
     for (o, g, _) in &st.things {
         let c = &o.def.components;
-        if c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() || c.tilemap.is_some() || c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some() { continue; }
+        // The object of `scatter` is not drawn, only its copies: without the label there would be nothing to click.
+        if c.scatter.is_none() && (c.mesh.is_some() || c.model.is_some() || c.sprite.is_some() || c.tilemap.is_some() || c.text.is_some() || c.button.is_some() || c.joystick.is_some() || c.bar.is_some()) { continue; }
         if let Some(q) = show(g.translation()) { dots.push((o.def.id.clone(), q, super::inspector::dot(c), is_sun(&o.def))); }
     }
     // De cima para baixo: quem esta mais abaixo desce o rotulo se encostar no de cima.

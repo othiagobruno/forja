@@ -32,7 +32,8 @@ User's decision (17/12/2026): sounds come from **ElevenLabs** and default images
 ## Test models made by script (boxes, no drawing)
 
 Simple box models for the neutral test scenes, written by a Python script with no other program, like
-`test_scenes/materials/generate.py`. To remake them: `python3 test_scenes/animation/generate.py` (same bytes every time).
+`test_scenes/materials/generate.py`. To remake them: `python3 test_scenes/animation/generate.py` and
+`python3 test_scenes/terrain/generate_scatter.py` (same bytes every time).
 
 | File | What it is |
 |---|---|
@@ -40,3 +41,4 @@ Simple box models for the neutral test scenes, written by a Python script with n
 | `test_scenes/animation/animations/base.glb`, `happy.glb`, `tired.glb` | bones and animations only (idle, walk, sit), for `animations_from` and the animation sets |
 | `test_scenes/animation/animations/locomotion.glb` | animator clips (U2): idle, walk, run, walk_left, walk_right, walk_back, wave (right arm only), jump (once) and walk_forward (the hips walk 1.4 m: root motion) |
 | `test_scenes/animation/models/face.glb` | box head with no skeleton and two blend shapes (morph targets): `smile` (the lower half opens) and `blink` (the top comes down), and the animation `blink` that moves them |
+| `test_scenes/terrain/models/tuft.glb`, `boulder.glb`, `tree.glb` | what `scatter` spreads: a tuft of 10 flat blades (50 points), an uneven stone (240 points) and a tree of a trunk and 4 cones |

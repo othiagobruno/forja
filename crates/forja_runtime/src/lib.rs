@@ -66,6 +66,7 @@ pub mod render_scale;
 pub mod ambient_occlusion;
 pub mod decal;
 pub mod ready;
+mod scatter;
 pub mod render_layers;
 pub mod mips;
 mod material;
@@ -216,7 +217,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(SceneSwitch, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, letters::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
             .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, shader_fix::plugin, style::plugin, probe::plugin, fog::plugin, render_scale::plugin, decal::plugin, render_layers::plugin, mips::plugin, offscreen::plugin, ambient_occlusion::plugin))
-            .add_plugins((profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, ui_blend::plugin));
+            .add_plugins((scatter::plugin, profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, ui_blend::plugin));
     }
 }
 
@@ -363,8 +364,10 @@ fn flow(world: &mut World) {
                 let grounds: Vec<core::Terrain> = s.0.objects.iter().filter_map(|o| o.components.terrain.clone()).collect();
                 // Before the images arrive: each file is read once, already the right way.
                 let needs: Vec<_> = s.0.objects.iter().flat_map(|o| thrift::needs(&o.components)).collect();
+                let spread: Vec<core::Components> = s.0.objects.iter().filter(|o| o.components.scatter.is_some()).map(|o| o.components.clone()).collect();
                 for (p, n) in needs { thrift::need(world, &p, n); }
                 files.extend(terrain::preload(world, &grounds));
+                files.extend(scatter::preload(world, &spread));
                 world.resource_mut::<Current>().name = name;
                 Flow::Files { scene: h, files }
             } else { Flow::Scene(name, h) }

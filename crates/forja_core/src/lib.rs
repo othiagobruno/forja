@@ -30,6 +30,7 @@ pub mod shader;
 pub mod store;
 pub mod probe;
 pub mod decal;
+pub mod scatter;
 pub mod shader_graph;
 pub mod script_api;
 pub mod style;
@@ -349,6 +350,9 @@ components! {
     terrain: Terrain,
     /// Lighter versions of the 3D model, swapped by camera distance on their own, with a smooth transition
     lod: Lod,
+    /// Copies of this object's mesh or model spread over an area (grass, stones, trees, debris), on the ground, by a mask,
+    /// and fewer far from the camera. All drawn together: thousands cost little. The object itself is not drawn
+    scatter: scatter::Scatter,
     light: Light,
     /// Reflection probe: metal and glass inside the box reflect this place (not only the sky). Calculate saves it
     /// to probes/<scene>/<id>.probe; without the file the game captures it when the scene starts

@@ -90,7 +90,7 @@ impl Pictures for GroundMaterial {
 }
 
 /// Imagem que so o processador le (relevo): fica fora da placa de video.
-fn cpu(server: &AssetServer, path: &str) -> Handle<Image> {
+pub(crate) fn cpu(server: &AssetServer, path: &str) -> Handle<Image> {
     server.load_builder().with_settings(|s: &mut ImageLoaderSettings| { s.is_srgb = false; s.expand_grayscale = false; s.asset_usage = RenderAssetUsages::MAIN_WORLD; }).load(path.to_string())
 }
 /// Pintura: valores, nao cores; nao repete.
@@ -142,6 +142,9 @@ fn clear(world: &mut World, e: Entity) {
     world.entity_mut(e).remove::<(Pending, Collider)>();
 }
 
+/// Some terrain still waits for its image.
+pub(crate) fn waiting(world: &mut World) -> bool { world.query_filtered::<(), With<Pending>>().iter(world).next().is_some() }
+
 fn pending(world: &mut World) {
     let waiting: Vec<Entity> = world.query_filtered::<Entity, With<Pending>>().iter(world).collect();
     for e in waiting { build_if_ready(world, e); }
@@ -157,7 +160,7 @@ fn build_if_ready(world: &mut World, e: Entity) {
         return;
     }
     let Some(img) = world.resource::<Assets<Image>>().get(&h) else { return };
-    let Some(relief) = relief(img) else {
+    let Some(relief) = relief(img, true) else {
         world.entity_mut(e).remove::<Pending>();
         if world.contains_resource::<script::Scripts>() { script::error(world, format!("'{id}': heightmap image '{}' is empty or in a format the terrain can't read", def.heightmap)); }
         return;
@@ -166,13 +169,14 @@ fn build_if_ready(world: &mut World, e: Entity) {
     build(world, e, &id, &def, relief);
 }
 
-/// Tons de cinza de 0 a 1. Imagem de 8 bits sai suavizada (sem degraus).
-pub fn relief(img: &Image) -> Option<Relief> {
+/// Tons de cinza de 0 a 1. Com `smooth`, a imagem de 8 bits sai suavizada (sem degraus); sem ele, cada pixel como esta
+/// (mascara: o preto nao pode ficar um pouco cinza).
+pub fn relief(img: &Image, smooth: bool) -> Option<Relief> {
     let (w, h) = (img.width() as usize, img.height() as usize);
     if w < 2 || h < 2 || img.data.is_none() { return None; }
     img.get_color_at(0, 0).ok()?;
     let eight = matches!(img.texture_descriptor.format, TextureFormat::R8Unorm | TextureFormat::Rg8Unorm | TextureFormat::Rgba8Unorm | TextureFormat::Rgba8UnormSrgb | TextureFormat::Bgra8Unorm | TextureFormat::Bgra8UnormSrgb);
-    Some(Relief::new(w, h, |x, y| img.get_color_at(x as u32, y as u32).map_or(0.0, |c| c.to_linear().red), eight))
+    Some(Relief::new(w, h, |x, y| img.get_color_at(x as u32, y as u32).map_or(0.0, |c| c.to_linear().red), smooth && eight))
 }
 
 fn build(world: &mut World, e: Entity, id: &str, t: &core::Terrain, relief: Relief) {

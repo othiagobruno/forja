@@ -21,7 +21,7 @@ const PLAIN: Look = Look { cast: true, layer: 0 };
 
 /// This mesh is without shadow because of `cast_shadows: false`; true = it was this module that put NotShadowCaster.
 #[derive(Component)]
-pub struct NoCast(bool);
+pub struct NoCast(pub(crate) bool);
 /// This mesh got its RenderLayers from the object's `render_layer`.
 #[derive(Component)]
 struct Layered;
@@ -76,7 +76,7 @@ fn meshes(world: &World, e: Entity) -> Vec<Entity> {
     out
 }
 
-fn refresh(world: &mut World, e: Entity) {
+pub(crate) fn refresh(world: &mut World, e: Entity) {
     let look = world.get::<Look>(e).copied().unwrap_or(PLAIN);
     for x in meshes(world, e) {
         let mut w = world.entity_mut(x);

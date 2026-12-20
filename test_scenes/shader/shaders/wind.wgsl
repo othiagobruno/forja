@@ -10,6 +10,8 @@
 // @param speed float = 1 0..4 Speed of the sway
 // @param breeze float = 3 0..20 Wind it always feels, in m/s, added to the scene's wind
 // @param shine float = 0.1 0..1 How much the sun shines on the surface
+// @param through float = 0 0..1 How much of the sun's light passes to the other side, as in leaves and cloth
+// @param dark_base float = 0 0..1 How dark the bottom of the image gets, as plants do near the ground
 // @double_sided
 // @reach 3
 
@@ -33,5 +35,8 @@ fn displace(v: Point, p: Params) -> vec3<f32> {
 
 fn surface(s: Surface, p: Params) -> vec4<f32> {
     let c = tex_image(s.uv) * p.color;
-    return vec4(forja_light(s, c.rgb, p.shine), c.a);
+    let low = clamp(s.uv.y, 0.0, 1.0);
+    let color = c.rgb * (1.0 - p.dark_base * low * low);
+    let behind = max(-dot(s.normal, s.sun_dir), 0.0) * p.through * s.shadow / 3.14159;
+    return vec4(forja_light(s, color, p.shine) + color * s.sun_color * behind, c.a);
 }

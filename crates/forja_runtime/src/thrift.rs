@@ -1,7 +1,7 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::*;
 use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap},
-    mesh::{Indices, VertexAttributeValues}, render::{RenderApp, RenderPlugin, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
+    mesh::{Indices, VertexAttributeValues}, platform::time::Instant, render::{RenderApp, RenderPlugin, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
 use std::collections::HashSet;
 
 /// Graphics device of every Forja app: game, `forja run` and editor. On Android, Windows and Linux the program reserves
@@ -36,7 +36,7 @@ pub enum Need {
 pub(crate) struct Needs { pub(crate) sharp: HashSet<String>, repeat: HashSet<String>, pub(crate) mips: HashSet<String>, pub(crate) cut: HashSet<String> }
 /// O jogo roda sem placa de video (testes): os pontos das imagens nao servem para nada.
 #[derive(Resource)]
-struct Blind(bool);
+pub(crate) struct Blind(pub(crate) bool);
 
 /// Sombra do sol no jogo.
 const SHADOW: usize = 2048;
@@ -159,12 +159,16 @@ pub(crate) struct Slim {
     /// On their way to the video card, and what takes the place of each one.
     leaving: Vec<(AssetId<Mesh>, Mesh)>,
     whole: HashMap<AssetId<Mesh>, Whole>,
+    /// Models that new meshes are made out of: up to how many points their meshes stay whole, and since when (`keep_whole`).
+    kept: HashMap<String, (usize, Instant)>,
 }
 /// What a mesh had when it was whole.
 struct Whole { bytes: u64, uv1: bool }
 impl Slim {
     /// Bytes on the video card of a mesh that is slim in common memory.
     pub(crate) fn bytes(&self, id: AssetId<Mesh>) -> u64 { self.whole.get(&id).map_or(0, |w| w.bytes) }
+    /// Only the points and the triangles of this mesh are in common memory.
+    pub(crate) fn has(&self, id: AssetId<Mesh>) -> bool { self.whole.contains_key(&id) }
     /// A model with a second UV (baked light).
     pub(crate) fn uv1(&self, id: AssetId<Mesh>, all: &Assets<Mesh>) -> bool {
         self.whole.get(&id).map_or_else(|| all.get(id).is_some_and(|m| m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false)), |w| w.uv1)
@@ -173,6 +177,29 @@ impl Slim {
 /// The light baker reads the normals and the second UV: with this resource every mesh stays whole.
 #[derive(Resource)]
 pub struct WholeMeshes;
+
+/// New meshes are made out of this model (the copies of `scatter`): its meshes with up to this many points stay whole. The ones
+/// that are slim already come again from the file, so whoever loads files before the objects exist says it first.
+pub(crate) fn keep_whole(world: &mut World, model: &str, points: usize) {
+    if world.get_resource::<Blind>().is_some_and(|b| b.0) { return; }
+    let Some(mut s) = world.get_resource_mut::<Slim>().filter(|s| s.kept.get(model).is_none_or(|k| k.0 < points)) else { return };
+    s.kept.insert(model.into(), (points, Instant::now()));
+    let slim: Vec<AssetId<Mesh>> = s.whole.keys().copied().collect();
+    let (Some(server), Some(all)) = (world.get_resource::<AssetServer>(), world.get_resource::<Assets<Mesh>>()) else { return };
+    let here = |id: &AssetId<Mesh>| file_of(server, *id).as_deref() == Some(model) && all.get(*id).is_some_and(|m| points_of(m) <= points);
+    if slim.iter().any(here) { server.reload(model.to_string()); }
+}
+/// Is this slim mesh on its way back, whole? A file that does not come in 10 seconds is given up.
+pub(crate) fn coming_whole(world: &World, id: AssetId<Mesh>) -> bool {
+    let Some(s) = world.get_resource::<Slim>().filter(|s| s.has(id)) else { return false };
+    let Some(model) = world.get_resource::<AssetServer>().and_then(|x| file_of(x, id)) else { return false };
+    // A mesh with more points than that stays slim: nothing to wait for.
+    let n = world.get_resource::<Assets<Mesh>>().and_then(|all| all.get(id)).map_or(0, points_of);
+    s.kept.get(&model).is_some_and(|k| n <= k.0 && k.1.elapsed().as_secs() < 10)
+}
+/// How many points a mesh has. 0 = they are no longer in common memory.
+pub(crate) fn points_of(m: &Mesh) -> usize { m.try_attribute(Mesh::ATTRIBUTE_POSITION).map_or(0, VertexAttributeValues::len) }
+fn file_of(server: &AssetServer, id: AssetId<Mesh>) -> Option<String> { Some(server.get_path(id)?.path().to_string_lossy().replace('\\', "/")) }
 
 /// A mesh from a file arrived: in this same frame it goes to the video card, without leaving a copy behind.
 fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>, server: Option<Res<AssetServer>>, whole: Option<Res<WholeMeshes>>, blind: Res<Blind>) {
@@ -184,9 +211,10 @@ fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>
             _ => continue,
         };
         // Meshes made by the engine (shapes, terrain, cloth) say by themselves where they live.
-        if server.get_path(id).is_none() { continue; }
+        let Some(file) = file_of(&server, id) else { continue };
         // Nothing changed for the game: no event.
         let Some(m) = all.bypass_change_detection().get_mut_untracked(id).filter(|m| m.asset_usage == RenderAssetUsages::default()) else { continue };
+        if slim.kept.get(&file).is_some_and(|k| points_of(m) <= k.0) { slim.whole.remove(&id); slim.leaving.retain(|l| l.0 != id); continue; }
         let Some(mut s) = points(m) else { continue };
         slim.whole.insert(id, Whole { bytes: profiler::mesh_bytes(m), uv1: m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false) });
         slim.leaving.retain(|l| l.0 != id);

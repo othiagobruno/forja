@@ -22,6 +22,8 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     let (mut exists, mut scripts): (HashMap<&String, bool>, HashMap<&String, Arc<ScriptInfo>>) = Default::default();
     // Files each model needs next to it and that are missing (read once per model).
     let mut model_missing: HashMap<&String, Vec<String>> = HashMap::new();
+    // Something that stands still and can hold what is on it.
+    let still = |o: &GameObject| o.active && (o.components.tilemap.is_some() || o.components.terrain.is_some() || o.components.collider.as_ref().is_some_and(|k| !k.sensor) && o.components.script.is_none() && o.components.rigidbody.as_ref().is_none_or(|b| b.kind == BodyKind::Static));
     let mut ground = None;
     let mut seen = HashSet::new();
     // Shaders do projeto: cada arquivo e compilado uma vez so.
@@ -52,7 +54,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         let files = [c.model.as_ref().map(|m| &m.path), c.sprite.as_ref().map(|m| &m.image), c.tilemap.as_ref().map(|m| &m.image), c.mesh.as_ref().and_then(|m| m.texture.as_ref()),
             c.script.as_ref().map(|m| &m.path), c.audio.as_ref().map(|m| &m.path)];
         let from = c.model.iter().flat_map(|m| m.animation_files());
-        for f in files.into_iter().flatten().chain(from).chain(crate::terrain::files(c))
+        for f in files.into_iter().flatten().chain(from).chain(crate::terrain::files(c)).chain(crate::scatter::files(c))
             .chain(c.reflection_probe.iter().flat_map(|p| p.faces.iter())) {
             match ops::inside(root, f) {
                 Err(e) => add("error", "bad_path", id, e, "use a path relative to the project"),
@@ -180,6 +182,19 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if c.mesh.is_some() || c.model.is_some() || c.tilemap.is_some() { add("error", "terrain_alone", id, "terrain cannot share the object with mesh, model or tilemap".into(), "move the other one to a separate object"); }
         }
         if c.lod.is_some() && c.model.is_none() { add("warning", "lod_without_model", id, "lod without a model on the object".into(), "add a model or remove lod"); }
+        if let Some(s) = &c.scatter {
+            for (field, why) in s.problems() { add("error", "scatter_value", id, format!("scatter.{field}: {why}"), "fix the value shown"); }
+            if c.mesh.is_none() && c.model.is_none() { add("error", "scatter_source", id, "scatter has nothing to copy".into(), "add a mesh or a model to the same object"); }
+            if c.lod.is_some() { add("warning", "scatter_lod", id, "the copies of scatter do not change with lod".into(), "remove lod; scatter.distance says where the copies end"); }
+            if c.collider.is_some() { add("warning", "scatter_collider", id, "the copies of scatter have no collision: only an empty place in the center of the area would block".into(), "remove collider, or put what blocks in an object of its own"); }
+            if s.on_ground {
+                match &s.ground_tag {
+                    Some(t) if !scene.objects.iter().any(|o| still(o) && o.tags.contains(t)) => add("warning", "scatter_no_ground", id, format!("scatter: no fixed object with a collider has the tag '{t}', so no copy shows"), "put the tag on the ground, or remove ground_tag"),
+                    None if !*ground.get_or_insert_with(|| scene.objects.iter().any(still)) => add("warning", "scatter_no_ground", id, "scatter: there is no terrain or fixed collider for the copies to come down on, so no copy shows".into(), "add \"collider\": {} to the ground, or use on_ground: false"),
+                    _ => {}
+                }
+            }
+        }
         if let Some(m) = &c.tilemap {
             if m.columns == 0 || m.rows == 0 || m.tile_size <= 0.0 { add("error", "tilemap_value", id, "invalid value in tilemap".into(), "columns, rows and tile_size greater than 0"); }
             let odd: std::collections::BTreeSet<char> = m.map.iter().flat_map(|r| r.chars()).chain(m.solid_tiles.iter().flat_map(|s| s.chars())).filter(|c| !matches!(crate::tiles::tile(*c), Ok(t) if t.is_none_or(|t| t < m.tiles()))).collect();
@@ -212,7 +227,6 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             if o.parent.is_some() { add("error", "nav_child", id, "a nav_agent inside another object does not move".into(), "keep the object at the scene root"); }
             if c.rigidbody.as_ref().is_some_and(|b| b.kind == BodyKind::Static) { add("error", "nav_static", id, "a nav_agent with a static body does not move".into(), "use kinematic or dynamic"); }
             let flat = c.rigidbody.as_ref().is_some_and(|b| b.lock_2d);
-            let still = |o: &GameObject| o.active && (o.components.tilemap.is_some() || o.components.terrain.is_some() || o.components.collider.as_ref().is_some_and(|k| !k.sensor) && o.components.script.is_none() && o.components.rigidbody.as_ref().is_none_or(|b| b.kind == BodyKind::Static));
             if !flat && !*ground.get_or_insert_with(|| scene.objects.iter().any(still)) { add("error", "nav_no_ground", id, "there is no still ground with a collider to walk on".into(), "add \"collider\": {} to the ground, with no rigidbody or with kind static, or use a terrain"); }
         }
         if let Some(t) = &c.trail && (t.lifetime <= 0.0 || t.width <= 0.0 || t.width_end < 0.0) {
@@ -773,6 +787,31 @@ mod tests {
         ops::upsert(&mut s, &[o("waves", "plane", 64), o("most", "plane", 256), o("none", "plane", 0), o("many", "plane", 257), o("box", "box", 8)]).unwrap();
         let issues = validate(Path::new("/"), &s);
         assert_eq!(issues.iter().filter(|i| i.code == "mesh_divisions").map(|i| i.object.as_str()).collect::<Vec<_>>(), ["none", "many", "box"]);
+    }
+    /// `scatter` says what keeps the copies from showing.
+    #[test]
+    fn copies_need_a_source_and_a_ground() {
+        let codes = |objects: &[serde_json::Value]| {
+            let mut s = Scene { settings: Default::default(), objects: vec![] };
+            ops::upsert(&mut s, objects).unwrap();
+            let mut v: Vec<_> = validate(Path::new("/"), &s).iter().filter(|i| i.code.starts_with("scatter")).map(|i| i.code).collect();
+            v.sort();
+            v
+        };
+        let grass = |scatter: serde_json::Value| json!({"id": "grass", "components": {"mesh": {"shape": "box"}, "scatter": scatter}});
+        let floor = json!({"id": "floor", "tags": ["lawn"], "components": {"mesh": {"shape": "box"}, "collider": {}}});
+        let none: [&str; 0] = [];
+        assert_eq!(codes(&[grass(json!({})), floor.clone()]), none);
+        assert_eq!(codes(&[grass(json!({}))]), ["scatter_no_ground"]);
+        assert_eq!(codes(&[grass(json!({"on_ground": false}))]), none);
+        assert_eq!(codes(&[grass(json!({"ground_tag": "lawn"})), floor.clone()]), none);
+        assert_eq!(codes(&[grass(json!({"ground_tag": "road"})), floor.clone()]), ["scatter_no_ground"]);
+        assert_eq!(codes(&[grass(json!({"count": 300000, "reach": 0})), floor.clone()]), ["scatter_value", "scatter_value"]);
+        assert_eq!(codes(&[json!({"id": "grass", "components": {"scatter": {}}}), floor.clone()]), ["scatter_source"]);
+        let mut solid = grass(json!({}));
+        solid["components"]["collider"] = json!({});
+        solid["components"]["lod"] = json!({"levels": []});
+        assert_eq!(codes(&[solid, floor]), ["scatter_collider", "scatter_lod"]);
     }
     #[test]
     fn probe_faces_must_exist() {

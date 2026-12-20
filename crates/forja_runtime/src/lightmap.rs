@@ -123,7 +123,8 @@ fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Ob
     mut meshes: ResMut<Assets<bevy::prelude::Mesh>>, mut cache: ResMut<Uv1>) {
     let Some(map) = &baked.map else { return };
     for (e, o, mesh) in &q {
-        if !o.def.fixed { continue; }
+        // The copies of `scatter` are many places, and the baked image is of one.
+        if !o.def.fixed || o.def.components.scatter.is_some() { continue; }
         let Some(entry) = map.objects.get(&o.def.id) else { continue };
         let image: Handle<Image> = server.load(format!("{}/{}", baked.dir, entry.file));
         if let (Some(m), Some(def)) = (mesh, &o.def.components.mesh) {

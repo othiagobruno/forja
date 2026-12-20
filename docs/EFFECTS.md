@@ -1041,6 +1041,41 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   on a phone.
 - **Tests:** `wgsl::equal_objects_share_the_material`.
 
+## Copies spread over an area: grass, stones, trees, 20/12
+- **Problem:** a field needs thousands of tufts, and an object for each one costs too much: the scene file gets huge, and the
+  processor looks at every object in every frame.
+- **Use:** the component `scatter` on an object with `mesh` or `model`. The object is the model of the copies and the center of
+  the `area`; `count` says how many. The same `seed` always gives the same places, on every device and in the editor.
+- **Where they go:** each copy comes down on the `terrain`, or on any still collider where there is no terrain. `ground_tag`
+  picks the ground by tag, `max_slope` leaves cliffs empty, `mask_image` (white = copies) leaves a path clear, and nothing grows
+  inside what stands on the ground. A shape rests on its lowest point, and a model on its origin.
+- **How it is drawn (`crates/forja_runtime/src/scatter.rs`):** the area is split in pieces, so what is out of the screen is not
+  drawn. Up to 256 points, the copies of a piece become one mesh; above that (trees), each copy is a light object with the same
+  mesh and material, and the graphics card draws them in one go.
+- **Far away there are fewer:** the copies are in 4 groups, which end at 40%, 60%, 80% and 100% of `distance`, each one fading
+  on its last stretch. Only the pieces that are fading pay for it: the near ones are as solid as any object. `distance` 0 = always
+  all of them (trees seen from afar).
+- **Follows the object:** its material, its shader (`wind` sways each copy on its own), its shadow and its render layer. In the
+  editor the copies go along with the object and come down again when it stops, when the ground changes and when the mask is
+  saved.
+- **Cost:** each point of a small shape takes 20 bytes for each copy, and 36 with a shader that moves the points (it has to
+  know the copy it is in). 10 thousand tufts of 50 points are 10 MB, or 18 MB with wind. The copies are made out of the mesh,
+  so a model that is copied keeps the pieces it needs whole in common memory (the other models keep only their points). Short
+  grass looks the same without a shadow: `"cast_shadows": false` next to the `id`. Above half a million points on the screen
+  at once, the Console says that it is too much for a phone.
+- **The copies are only a picture:** no collision and no script. `validate` says when there is nothing to copy, when no ground is
+  found, and when the object also has `collider` or `lod`.
+- **`wind` got two values for leaves:** `through` (how much of the sun passes to the other side) and `dark_base` (the bottom of
+  the image gets dark, as plants do near the ground).
+- **Time (Mac, release, 1920x1080, ms per frame):** the scene `scatter` (16 thousand tufts in the wind, 260 stones, 220 trees)
+  takes 5.78 on medium and 5.71 on high, and 4.02 and 4.28 without the copies. Not measured on a phone.
+- **Against objects put by hand:** 4 thousand tufts take the same time both ways (4.31 ms: the card already draws equal objects
+  in one go), but 821 objects in the world instead of 20,799, and 575 MB instead of 685 (557 without tufts).
+- **Tests:** `scatter::` in the engine's photo tests (copies against the same objects put by hand, one by one) and
+  `scatter`, `nav` inside the crates. Scene: `scatter` in `test_scenes/terrain` (`python3 generate_scatter.py` makes it again).
+
+![Grass, stones and trees of the scene scatter](img/effects/scatter.jpg)
+
 ## Shader examples: cartoon light and an image from three sides, 20/12
 
 Two more neutral examples in the component's Examples menu, copied to the project's `shaders/` like the others:

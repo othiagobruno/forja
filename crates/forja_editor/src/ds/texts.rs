@@ -1019,6 +1019,24 @@ pub mod campo {
     pub const GUST: Txt = Txt(["Rajadas", "Gusts"]);
     /// `campo.colliders`
     pub const COLLIDERS: Txt = Txt(["Encosta em", "Goes around"]);
+    /// `campo.random_turn`
+    pub const RANDOM_TURN: Txt = Txt(["Giro ao acaso", "Random turn"]);
+    /// `campo.tilt`
+    pub const TILT: Txt = Txt(["Inclinação", "Lean"]);
+    /// `campo.on_ground`
+    pub const ON_GROUND: Txt = Txt(["Desce ao chão", "Onto ground"]);
+    /// `campo.ground_tag`
+    pub const GROUND_TAG: Txt = Txt(["Etiqueta chão", "Ground tag"]);
+    /// `campo.reach`
+    pub const REACH: Txt = Txt(["Alcance", "Reach"]);
+    /// `campo.follow_slope`
+    pub const FOLLOW_SLOPE: Txt = Txt(["Segue a rampa", "Follow slope"]);
+    /// `campo.sink`
+    pub const SINK: Txt = Txt(["Afunda", "Sink"]);
+    /// `campo.mask_image`
+    pub const MASK_IMAGE: Txt = Txt(["Máscara", "Mask"]);
+    /// `campo.seed`
+    pub const SEED: Txt = Txt(["Sorteio", "Seed"]);
 }
 
 pub mod celular {
@@ -2565,6 +2583,8 @@ pub mod comp {
     pub const RAGDOLL: Txt = Txt(["Boneco de pano", "Ragdoll"]);
     /// `comp.cloth`
     pub const CLOTH: Txt = Txt(["Tecido", "Cloth"]);
+    /// `comp.scatter`
+    pub const SCATTER: Txt = Txt(["Espalhar cópias", "Scatter copies"]);
 }
 
 pub mod comum {
@@ -2835,6 +2855,16 @@ pub mod conserto {
     pub const SHADER_TEXTURE: Txt = Txt(["Escolha uma imagem do projeto no parâmetro, ou ponha o arquivo em images/.", "Pick a project image in the parameter, or put the file in images/."]);
     /// `conserto.lightmap_old`
     pub const LIGHTMAP_OLD: Txt = Txt(["Clique em Calcular luz de novo.", "Click Calculate lighting again."]);
+    /// `conserto.scatter_value`
+    pub const SCATTER_VALUE: Txt = Txt(["Corrija o valor mostrado.", "Fix the value shown."]);
+    /// `conserto.scatter_source`
+    pub const SCATTER_SOURCE: Txt = Txt(["Ponha uma Forma 3D ou um Modelo 3D no mesmo objeto.", "Add a 3D Shape or a 3D Model to the same object."]);
+    /// `conserto.scatter_lod`
+    pub const SCATTER_LOD: Txt = Txt(["Remova Versões leves; a Distância de Espalhar cópias diz onde elas acabam.", "Remove Lighter versions; the Distance of Scatter copies says where they end."]);
+    /// `conserto.scatter_collider`
+    pub const SCATTER_COLLIDER: Txt = Txt(["Remova a Colisão, ou ponha o que barra em um objeto separado.", "Remove Collision, or put what blocks in an object of its own."]);
+    /// `conserto.scatter_no_ground`
+    pub const SCATTER_NO_GROUND: Txt = Txt(["Ponha Colisão no chão, confira a Etiqueta chão ou desligue Desce ao chão.", "Add Collision to the ground, check the Ground tag, or turn off Onto ground."]);
 }
 
 pub mod console {
@@ -4407,6 +4437,16 @@ pub mod problema {
     pub const SHADER_TEXTURE: Txt = Txt(["O shader de \"{objeto}\" usa uma imagem que não existe.", "The shader of \"{objeto}\" uses an image that doesn't exist."]);
     /// `problema.lightmap_old`
     pub const LIGHTMAP_OLD: Txt = Txt(["A luz calculada ficou velha: o cenário mudou depois do cálculo.", "The calculated lighting is out of date: the scene changed after it was calculated."]);
+    /// `problema.scatter_value`
+    pub const SCATTER_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Espalhar cópias.", "{objeto} has an invalid value in Scatter copies."]);
+    /// `problema.scatter_source`
+    pub const SCATTER_SOURCE: Txt = Txt(["{objeto} tem Espalhar cópias, mas nada para copiar.", "{objeto} has Scatter copies, but nothing to copy."]);
+    /// `problema.scatter_lod`
+    pub const SCATTER_LOD: Txt = Txt(["As cópias de {objeto} não trocam com as Versões leves.", "The copies of {objeto} do not change with Lighter versions."]);
+    /// `problema.scatter_collider`
+    pub const SCATTER_COLLIDER: Txt = Txt(["As cópias de {objeto} não têm colisão: só um lugar vazio no meio da área barraria.", "The copies of {objeto} have no collision: only an empty place in the middle of the area would block."]);
+    /// `problema.scatter_no_ground`
+    pub const SCATTER_NO_GROUND: Txt = Txt(["As cópias de {objeto} não acham chão, e nenhuma aparece.", "The copies of {objeto} find no ground, so none shows."]);
 }
 
 pub mod problemas {
@@ -7397,6 +7437,26 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.gust", campo::GUST),
     ("campo.colliders", campo::COLLIDERS),
     ("opcao.top_corners", opcao::TOP_CORNERS),
+    ("comp.scatter", comp::SCATTER),
+    ("campo.random_turn", campo::RANDOM_TURN),
+    ("campo.tilt", campo::TILT),
+    ("campo.on_ground", campo::ON_GROUND),
+    ("campo.ground_tag", campo::GROUND_TAG),
+    ("campo.reach", campo::REACH),
+    ("campo.follow_slope", campo::FOLLOW_SLOPE),
+    ("campo.sink", campo::SINK),
+    ("campo.mask_image", campo::MASK_IMAGE),
+    ("campo.seed", campo::SEED),
+    ("problema.scatter_value", problema::SCATTER_VALUE),
+    ("conserto.scatter_value", conserto::SCATTER_VALUE),
+    ("problema.scatter_source", problema::SCATTER_SOURCE),
+    ("conserto.scatter_source", conserto::SCATTER_SOURCE),
+    ("problema.scatter_lod", problema::SCATTER_LOD),
+    ("conserto.scatter_lod", conserto::SCATTER_LOD),
+    ("problema.scatter_collider", problema::SCATTER_COLLIDER),
+    ("conserto.scatter_collider", conserto::SCATTER_COLLIDER),
+    ("problema.scatter_no_ground", problema::SCATTER_NO_GROUND),
+    ("conserto.scatter_no_ground", conserto::SCATTER_NO_GROUND),
 ];
 
 

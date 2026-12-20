@@ -46,6 +46,10 @@ pub const MAX_PARAMS: usize = 16;
 pub const EXTRA: usize = MAX_PARAMS;
 /// Place of the scene's wind in the uniform (xyz, m/s), after the engine's vec4.
 pub const WIND: usize = MAX_PARAMS + 1;
+/// Inputs of the vertex step in a mesh that holds many copies (`scatter`): the place of the copy and its size, and its turn.
+/// Bevy uses up to 7 in the color, the depth and the shadow.
+pub const PLACE_AT: u32 = 10;
+pub const TURN_AT: u32 = 11;
 /// How many vec4 the uniform has.
 pub const VALUES: usize = MAX_PARAMS + 2;
 /// `@reach` of a file that does not say it, in meters.
@@ -285,7 +289,7 @@ pub fn textures(h: &Header, params: &Map<String, Value>) -> Result<Vec<Option<St
 
 /// Para quem monta o shader: GPU (o Bevy) ou so a checagem. `Vertex` is the step that moves the points (`displace`), and
 /// `Depth` the one that opens the holes of a cutout in the depth and in the shadow.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Target { Gpu, Check, Vertex, Depth }
 
 /// Parte comum: entrada, parametros e ajudas. Os nomes `forja_*` sao da Forja.
@@ -465,6 +469,7 @@ import bevy_pbr::render::clustered_forward::{ClusterableObjectIndexRanges, view_
 @if(DISTANCE_FOG) import bevy_pbr::render::mesh_view_bindings::fog;
 @if(DISTANCE_FOG) import bevy_pbr::render::pbr_functions::apply_fog;
 @if(TONEMAP_IN_SHADER) import bevy_core_pipeline::tonemapping::tone_mapping;
+@if(VISIBILITY_RANGE_DITHER) import bevy_pbr::render::pbr_functions::visibility_range_dither;
 ";
 
 /// Head of the vertex step (files with `displace`). The same text serves the color pass and, with PREPASS_PIPELINE, the
@@ -488,6 +493,7 @@ const DEPTH_HEAD: &str = "\
 import bevy_pbr::prepass::io::VertexOutput as ForjaMoved;
 import bevy_render::globals::Globals as ForjaGlobals;
 import bevy_render::view::View as ForjaView;
+@if(VISIBILITY_RANGE_DITHER) import bevy_pbr::render::pbr_functions::visibility_range_dither;
 @group(0) @binding(0) var<uniform> forja_view: ForjaView;
 @group(0) @binding(1) var<uniform> forja_globals: ForjaGlobals;
 ";
@@ -538,8 +544,12 @@ struct Point {
 
 /// The vertex step: Bevy's own (position, bones, blend shapes, normal, uv), plus what `displace` returns. The normal
 /// comes from two more points, 5 cm to each side, so the light follows a wave; the depth and shadow passes skip it.
+///
+/// With `FORJA_COPY` the mesh holds many copies of one shape (`scatter`): each point comes in the shape's own space, with the
+/// place, the size and the turn of its copy, so `displace` sees each copy as an object of its own.
 fn vertex_step(params: &str) -> String {
     format!("\
+@if(FORJA_COPY) fn forja_turned(turn: vec4<f32>, v: vec3<f32>) -> vec3<f32> {{ return v + 2.0 * cross(turn.xyz, cross(turn.xyz, v) + turn.w * v); }}
 fn forja_beside(at: Point, side: vec3<f32>, to_local: mat4x4<f32>, p: Params) -> vec3<f32> {{
     var b = at;
     b.position += side;
@@ -550,6 +560,8 @@ fn forja_beside(at: Point, side: vec3<f32>, to_local: mat4x4<f32>, p: Params) ->
 fn vertex(raw: ForjaVertex,
     @if(FORJA_NORMAL && !FORJA_NORMAL_PACKED) @location(3) own_normal: vec3<f32>,
     @if(FORJA_NORMAL && FORJA_NORMAL_PACKED) @location(3) own_normal: vec2<f32>,
+    @if(FORJA_COPY) @location({PLACE_AT}) copy_place: vec4<f32>,
+    @if(FORJA_COPY) @location({TURN_AT}) copy_turn: vec4<f32>,
 ) -> ForjaMoved {{
     let i = raw.instance_index;
     var v = forja_vertex(raw, i);
@@ -570,6 +582,11 @@ fn vertex(raw: ForjaVertex,
     let object = forja_mesh::get_world_from_local(i);
     var at: Point;
     at.local = v.position;
+    @if(FORJA_COPY) {{
+        let turn = normalize(copy_turn);
+        v.position = copy_place.xyz + forja_turned(turn, v.position * copy_place.w);
+        n = forja_turned(turn, n);
+    }}
     @if(SKINNED) {{
         let bones = forja_skin::skin_model(v.joint_indices, v.joint_weights, i);
         at.position = (bones * vec4<f32>(v.position, 1.0)).xyz;
@@ -582,7 +599,8 @@ fn vertex(raw: ForjaVertex,
     @if(VERTEX_UVS_A) {{ at.uv = v.uv; }}
     at.color = vec4<f32>(1.0);
     @if(VERTEX_COLORS) {{ at.color = v.color; }}
-    at.origin = object[3].xyz;
+    @if(!FORJA_COPY) {{ at.origin = object[3].xyz; }}
+    @if(FORJA_COPY) {{ at.origin = (object * vec4<f32>(copy_place.xyz, 1.0)).xyz; }}
     at.wind = forja_values[{WIND}].xyz;
     at.time = forja_globals.time;
     let p = {params};
@@ -605,7 +623,16 @@ fn vertex(raw: ForjaVertex,
             let up = normalize(at.normal);
             let a = normalize(cross(up, select(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), abs(up.x) > 0.7))) * 0.05;
             let b = cross(up, a);
-            let to_local = forja_mesh::get_local_from_world(i);
+            var to_local = forja_mesh::get_local_from_world(i);
+            @if(FORJA_COPY) {{
+                let back = normalize(vec4<f32>(-copy_turn.xyz, copy_turn.w));
+                let one = 1.0 / copy_place.w;
+                to_local = mat4x4<f32>(
+                    vec4<f32>(forja_turned(back, vec3<f32>(one, 0.0, 0.0)), 0.0),
+                    vec4<f32>(forja_turned(back, vec3<f32>(0.0, one, 0.0)), 0.0),
+                    vec4<f32>(forja_turned(back, vec3<f32>(0.0, 0.0, one)), 0.0),
+                    vec4<f32>(0.0, 0.0, 0.0, 1.0)) * to_local;
+            }}
             out.world_normal = normalize(cross(forja_beside(at, a, to_local, p) - shift, forja_beside(at, b, to_local, p) - shift));
         }}
     }}
@@ -618,6 +645,7 @@ fn vertex(raw: ForjaVertex,
 fn depth_step(params: &str) -> String {
     format!("\
 fn forja_hole(in: ForjaMoved) -> bool {{
+    @if(VISIBILITY_RANGE_DITHER) {{ visibility_range_dither(in.position, in.visibility_range_dither); }}
     var s: Surface;
     s.position = in.world_position.xyz;
     s.normal = normalize(cross(dpdy(s.position), dpdx(s.position)));
@@ -699,6 +727,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> ForjaPixel 
 @if(!FORJA_SMOOTH) @fragment
 fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {{ return forja_pixel(in, front); }}
 fn forja_pixel(in: VertexOutput, front: bool) -> vec4<f32> {{
+    @if(VISIBILITY_RANGE_DITHER) {{ visibility_range_dither(in.position, in.visibility_range_dither); }}
     var s: Surface;
     s.position = in.world_position.xyz;
     s.normal = normalize(in.world_normal) * select(-1.0, 1.0, front);
@@ -903,6 +932,12 @@ mod tests {
         assert!(step.contains("let shift = displace(at, p);") && step.contains("let p = Params(forja_values[0].x);") && step.contains("fn tex_relief_level"));
         assert_eq!(step.lines().nth(before), MOVES.lines().next(), "the file starts where compose says");
         assert!(!compose(MOVES, &h, Target::Gpu).0.contains("@vertex"), "the color keeps its own shader");
+        assert!(step.contains("@if(FORJA_COPY) @location(10) copy_place: vec4<f32>") && step.contains("@if(FORJA_COPY) @location(11) copy_turn: vec4<f32>"), "many copies in one mesh");
+        // Far away, the object mixes with nothing: the same pixels leave the color and the depth.
+        for t in [Target::Gpu, Target::Depth] {
+            let full = compose(MOVES, &h, t).0;
+            assert!(full.contains("@if(VISIBILITY_RANGE_DITHER) import") && full.contains("{ visibility_range_dither(in.position, in.visibility_range_dither); }"), "{t:?}");
+        }
     }
 
     /// The check compiles `displace` too: an error shows its line, and a reading that only exists per pixel says what to use.

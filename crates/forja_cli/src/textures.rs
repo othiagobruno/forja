@@ -104,8 +104,8 @@ fn is_model(s: &str) -> bool { let s = s.to_ascii_lowercase(); [".glb", ".gltf"]
 /// Loose images that 3D objects use: every `texture` in scenes, prefabs and materials, and the images of the project
 /// shaders (the value in the scene or, without one, the default of the .wgsl). They are cut images when the object, the
 /// material file or the .wgsl asks for holes (`blend: "cutout"`). And the images that stay as they are, even when something
-/// else uses the same file: the relief and the mask of a terrain, and the 6 sides of a reflection. They are numbers, or the
-/// processor reads them.
+/// else uses the same file: the relief and the mask of a terrain, the mask of a scatter, and the 6 sides of a reflection. They
+/// are numbers, or the processor reads them.
 pub fn referenced(root: &Path) -> (BTreeMap<String, How>, BTreeSet<String>) {
     #[derive(Default)]
     struct Found { out: BTreeMap<String, How>, numbers: BTreeSet<String>, shaders: HashMap<String, Option<shader::Header>> }
@@ -122,7 +122,7 @@ pub fn referenced(root: &Path) -> (BTreeMap<String, How>, BTreeSet<String>) {
             Value::Object(m) => {
                 let text = |k: &str| m.get(k).and_then(Value::as_str);
                 if let Some(s) = text("texture") { add(s, how(cut), &mut f.out); }
-                for s in ["heightmap", "splatmap"].into_iter().filter_map(text) { number(s, &mut f.numbers); }
+                for s in ["heightmap", "splatmap", "mask_image"].into_iter().filter_map(text) { number(s, &mut f.numbers); }
                 for s in m.get("faces").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) { number(s, &mut f.numbers); }
                 if let Some(path) = text("path").filter(|p| p.ends_with(".wgsl")) {
                     let h = f.shaders.entry(path.into()).or_insert_with(|| shader::header(&fs::read_to_string(ops::inside(root, path).ok()?).ok()?).ok());
@@ -947,12 +947,13 @@ mod tests {
             json!({"id": "character", "components": {"sprite": {"image": "images/character.png"}}}),
             json!({"id": "lake", "components": {"mesh": {"shape": "plane"}, "shader": {"path": "shaders/water.wgsl", "params": {"foam": "textures/foam.jpg", "ground": "textures/relief.png"}}}}),
             json!({"id": "land", "components": {"terrain": {"heightmap": "textures/relief.png", "splatmap": "textures/mask.png", "layers": [{"texture": "textures/grass.png"}]}}}),
+            json!({"id": "grass", "components": {"mesh": {"shape": "plane", "texture": "textures/grass.png"}, "scatter": {"mask_image": "textures/where.png"}}}),
             json!({"id": "window", "components": {"mesh": {"shape": "box", "texture": "images/side.png"}}}),
             json!({"id": "shine", "components": {"reflection_probe": {"faces": vec!["images/side.png"; 6]}}})]);
         fs::write(d.join("materials/stone.material.json"), r##"{"color": "#ffffff", "texture": "images/stone.jpg"}"##).unwrap();
         fs::write(d.join("prefabs/barrel.prefab.json"), r#"{"objects": [{"id": "barrel", "components": {"mesh": {"shape": "cylinder", "texture": "images/rust.png"}}}]}"#).unwrap();
         let (all, stay) = referenced(&d);
-        assert!(stay.iter().eq(["images/side.png", "textures/mask.png", "textures/relief.png"]), "{stay:?}");
+        assert!(stay.iter().eq(["images/side.png", "textures/mask.png", "textures/relief.png", "textures/where.png"]), "{stay:?}");
         assert!(all.values().all(|h| *h == How::Color));
         assert_eq!(all.into_keys().collect::<Vec<_>>(), ["images/rust.png", "images/stone.jpg", "images/wood.png", "textures/foam.jpg", "textures/grass.png", "textures/ramp.png", "textures/waves.png"]);
         let _ = fs::remove_dir_all(&d);

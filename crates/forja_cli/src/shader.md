@@ -47,7 +47,8 @@ fn displace(v: Point, p: Params) -> vec3<f32> {
 
 It returns how far the point goes, in meters, in the world's axes. `v` has:
 - `position` and `normal` in the world, `uv`, `color` (the vertex color, white without one), `time`;
-- `origin`: the object's place in the world. Use it to give each object its own moment;
+- `origin`: the object's place in the world. Use it to give each object its own moment. With `scatter`, each copy is an
+  object here: it has its own `origin` and `local`;
 - `local`: the point in the object, before its size and rotation;
 - `wind`: the scene's wind in m/s (`settings.wind`, `set_wind`).
 
@@ -60,7 +61,8 @@ Good to know:
 - The light follows a movement that depends on `position` or `local`. One that depends only on `uv` moves the surface
   but keeps the old light.
 - The physics does not see it: the collider stays where it was.
-- Ready examples: `wind` and `waves`.
+- Ready examples: `wind` and `waves`. For grass and leaves, `wind` has `through` (0.5 = half of the sun's light passes to the
+  other side, so they are not dark from behind) and `dark_base` (the bottom of the image gets dark).
 
 ## Parameters
 

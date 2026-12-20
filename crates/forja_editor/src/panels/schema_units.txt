@@ -90,6 +90,12 @@ ReflectionProbe.size m
 Regions.load m
 Regions.size m
 Rigidbody.center_of_mass m
+Scatter.area m
+Scatter.distance m
+Scatter.max_slope °
+Scatter.reach m
+Scatter.sink m
+Scatter.tilt °
 ShapeTrack.keys 0-1
 Terrain.lod_distance m
 Terrain.size m

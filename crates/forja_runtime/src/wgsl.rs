@@ -22,7 +22,7 @@ use bevy::{
     camera::{primitives::Aabb, visibility::VisibilitySystems},
     math::Vec3A,
     mesh::MeshVertexBufferLayoutRef,
-    pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin},
+    pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin, MeshPipelineKey},
     render::render_resource::{AsBindGroup, FragmentState, RenderPipelineDescriptor, SpecializedMeshPipelineError},
     shader::Shader,
     world_serialization::WorldInstanceReady,
@@ -84,11 +84,15 @@ impl Material for ProjectMaterial {
         if key.bind_group_data.moves {
             d.vertex.shader = mover(key.bind_group_data.slot);
             if depth { with_normal(d, layout)?; }
+            with_copies(d, layout)?;
         }
         // Sombra e profundidade ficam com o shader do motor (ou so com o passo que move os pontos e o que abre os furos): a
         // cor vem do arquivo.
         if depth {
-            if key.bind_group_data.cutout { d.fragment = Some(FragmentState { shader: cutter(key.bind_group_data.slot), shader_defs: d.vertex.shader_defs.clone(), ..default() }); }
+            // Mixing with the distance (`lod`, `scatter`) leaves the same pixels out of the depth, or they would be holes.
+            let mix = key.mesh_key.contains(MeshPipelineKey::VISIBILITY_RANGE_DITHER);
+            let step = if key.bind_group_data.cutout { Some(cutter(key.bind_group_data.slot)) } else if mix { Some(MIXER) } else { None };
+            if let Some(shader) = step { d.fragment = Some(FragmentState { shader, shader_defs: d.vertex.shader_defs.clone(), ..default() }); }
             return Ok(());
         }
         if let Some(f) = d.fragment.as_mut() {
@@ -117,6 +121,16 @@ fn with_normal(d: &mut RenderPipelineDescriptor, layout: &MeshVertexBufferLayout
     Ok(())
 }
 
+/// A mesh that holds many copies (`scatter`) says where each one is: two more inputs for the step that moves the points.
+fn with_copies(d: &mut RenderPipelineDescriptor, layout: &MeshVertexBufferLayoutRef) -> Result<(), SpecializedMeshPipelineError> {
+    use crate::scatter::{PLACE, TURN};
+    let Some(b) = d.vertex.buffers.first_mut() else { return Ok(()) };
+    if !layout.0.contains(PLACE) || !layout.0.contains(TURN) { return Ok(()); }
+    b.attributes.extend(layout.0.get_layout(&[PLACE.at_shader_location(sh::PLACE_AT), TURN.at_shader_location(sh::TURN_AT)])?.attributes);
+    d.vertex.shader_defs.push("FORJA_COPY".into());
+    Ok(())
+}
+
 /// Lugar fixo do shader montado de um arquivo: trocar o conteudo recompila quem usa, sem mexer nos materiais.
 fn handle(slot: u32) -> Handle<Shader> { Handle::Uuid(Uuid::from_u128(0x466f_726a_6153_6864_0000_0000_0000_0000 | slot as u128), Default::default()) }
 
@@ -125,6 +139,15 @@ fn mover(slot: u32) -> Handle<Shader> { Handle::Uuid(Uuid::from_u128(0x466f_726a
 
 /// Place of the step that opens the holes in the depth and in the shadow, next to the file's color shader.
 fn cutter(slot: u32) -> Handle<Shader> { Handle::Uuid(Uuid::from_u128(0x466f_726a_6153_6864_0000_0002_0000_0000 | slot as u128), Default::default()) }
+
+/// The depth of an object that mixes with the distance, for the files without holes.
+const MIXER: Handle<Shader> = Handle::Uuid(Uuid::from_u128(0x466f_726a_6153_6864_0000_0003_0000_0000), std::marker::PhantomData);
+const MIX: &str = "\
+import bevy_pbr::prepass::io::VertexOutput;
+import bevy_pbr::render::pbr_functions::visibility_range_dither;
+@fragment
+fn fragment(in: VertexOutput) { @if(VISIBILITY_RANGE_DITHER) { visibility_range_dither(in.position, in.visibility_range_dither); } }
+";
 
 /// Desenho de aviso: xadrez rosa e preto no mundo, sem parametros.
 const WARNING: &str = "fn surface(s: Surface, p: Params) -> vec4<f32> {\n    let c = floor(s.position * 4.0 + 0.001);\n    let k = abs(c.x + c.y + c.z) % 2.0;\n    return vec4(mix(vec3(1.0, 0.0, 1.0), vec3(0.05), k), 1.0);\n}\n";
@@ -195,7 +218,8 @@ pub(crate) struct NoShadow;
 
 pub fn plugin(app: &mut App) {
     // Sem placa de video (testes sem janela) nao ha onde desenhar: o componente fica so como dado.
-    if app.world().contains_resource::<Assets<Shader>>() {
+    if let Some(mut s) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
+        let _ = s.insert(MIXER.id(), Shader::from_wesl(MIX, "forja/mix.wesl"));
         app.add_plugins(MaterialPlugin::<ProjectMaterial>::default())
             .add_systems(PostUpdate, crate::thrift::changed::<ProjectMaterial>.after(bevy::asset::AssetEventSystems));
     }
@@ -272,7 +296,7 @@ fn build(world: &mut World, path: &str, slot: u32) -> Option<Header> {
 }
 
 /// Erro no Console do jogo (sem scripts, como nos testes de mundo pequeno, so no log).
-fn say(world: &World, m: String) { if world.contains_resource::<script::Scripts>() { script::error(world, m) } else { bevy::log::error!("{m}") } }
+pub(crate) fn say(world: &World, m: String) { if world.contains_resource::<script::Scripts>() { script::error(world, m) } else { bevy::log::error!("{m}") } }
 
 /// Lugar e cabecalho do arquivo, montando na primeira vez.
 fn file(world: &mut World, path: &str) -> (u32, Option<Header>) {
@@ -320,7 +344,7 @@ fn parts(world: &World, e: Entity) -> Vec<Entity> {
     let mut out = vec![];
     let mut todo: Vec<Entity> = world.get::<Children>(e).map(|c| c.iter().collect()).unwrap_or_default();
     while let Some(x) = todo.pop() {
-        if world.get::<Obj>(x).is_some() { continue; }
+        if world.get::<Obj>(x).is_some() || world.get::<crate::scatter::Copies>(x).is_some() { continue; }
         if let Some(c) = world.get::<Children>(x) { todo.extend(c.iter()); }
         if world.get::<Mesh3d>(x).is_some() { out.push(x); }
     }
@@ -444,6 +468,20 @@ fn reach(world: &mut World, x: Entity, meters: f32) {
     if meters > 0.0 {
         if let Some(mut r) = w.get_mut::<Reach>() { r.meters = meters; } else { w.insert(Reach { meters, of: None }); }
     } else if let Some(Reach { of: Some((own, _)), .. }) = w.take::<Reach>() && let Some(mut b) = w.get_mut::<Aabb>() { *b = own; }
+}
+
+/// The shader of this mesh moves its points.
+pub(crate) fn moves(world: &World, x: Entity) -> bool {
+    world.get::<MeshMaterial3d<ProjectMaterial>>(x).zip(world.get_resource::<Assets<ProjectMaterial>>()).and_then(|(m, all)| all.get(&m.0)).is_some_and(|m| m.moves)
+}
+/// The mesh `x` of the object `e` already has the material of the object's shader (or there is none to have).
+pub(crate) fn dressed(world: &World, e: Entity, x: Entity) -> bool {
+    world.get::<Active>(e).is_none() || world.get::<MeshMaterial3d<ProjectMaterial>>(x).is_some() || !world.contains_resource::<Assets<ProjectMaterial>>()
+}
+/// A copy of this mesh (`scatter`) moves as far as the mesh does.
+pub(crate) fn same_reach(world: &mut World, from: Entity, to: Entity) {
+    let meters = world.get::<Reach>(from).map_or(0.0, |r| r.meters);
+    reach(world, to, meters);
 }
 
 fn apply(world: &mut World, e: Entity) {

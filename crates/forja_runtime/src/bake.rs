@@ -57,6 +57,7 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
     };
     for (e, o) in list {
         let cell = cells.get(&o.id).cloned().flatten();
+        if o.components.scatter.is_some() { skipped.insert(o.id, "copies spread by scatter keep real-time light".into()); continue; }
         let mut part = Part { id: o.id.clone(), cell, pos: vec![], nor: vec![], uv: vec![], idx: vec![], albedo: albedo(e) };
         if let Some(def) = &o.components.mesh {
             if let Some(why) = lightmap::shape_skip(def.shape) { skipped.insert(o.id, why.into()); continue; }

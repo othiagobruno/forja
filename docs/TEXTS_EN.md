@@ -1742,3 +1742,28 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.gust` | Gusts | |
 | `campo.colliders` | Goes around | |
 | `opcao.top_corners` | Top corners | |
+
+## U8 Copies spread over an area (`scatter`)
+
+| Key | Text | Notes |
+|---|---|---|
+| `comp.scatter` | Scatter copies | |
+| `campo.random_turn` | Random turn | |
+| `campo.tilt` | Lean | |
+| `campo.on_ground` | Onto ground | |
+| `campo.ground_tag` | Ground tag | |
+| `campo.reach` | Reach | |
+| `campo.follow_slope` | Follow slope | |
+| `campo.sink` | Sink | |
+| `campo.mask_image` | Mask | |
+| `campo.seed` | Seed | |
+| `problema.scatter_value` | {objeto} has an invalid value in Scatter copies. | |
+| `conserto.scatter_value` | Fix the value shown. | |
+| `problema.scatter_source` | {objeto} has Scatter copies, but nothing to copy. | |
+| `conserto.scatter_source` | Add a 3D Shape or a 3D Model to the same object. | |
+| `problema.scatter_lod` | The copies of {objeto} do not change with Lighter versions. | |
+| `conserto.scatter_lod` | Remove Lighter versions; the Distance of Scatter copies says where they end. | |
+| `problema.scatter_collider` | The copies of {objeto} have no collision: only an empty place in the middle of the area would block. | |
+| `conserto.scatter_collider` | Remove Collision, or put what blocks in an object of its own. | |
+| `problema.scatter_no_ground` | The copies of {objeto} find no ground, so none shows. | |
+| `conserto.scatter_no_ground` | Add Collision to the ground, check the Ground tag, or turn off Onto ground. | |

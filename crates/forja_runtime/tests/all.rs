@@ -33,6 +33,7 @@ mod profiler;
 mod regions;
 mod render_scale;
 mod retarget;
+mod scatter;
 mod scene_switch;
 mod screens;
 mod script_modules;
