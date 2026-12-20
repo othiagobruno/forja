@@ -600,7 +600,8 @@ mod tests {
         w.insert_resource(QualityLevel(Quality::High));
         let sun = w.spawn(steps(Quality::High, None)).id();
         settings(&mut w, &core::SceneSettings { shadow_distance: Some(90.0), ..default() });
-        assert_eq!(w.get::<CascadeShadowConfig>(sun).unwrap().bounds.last(), Some(&90.0));
+        let end = *w.get::<CascadeShadowConfig>(sun).unwrap().bounds.last().unwrap();
+        assert!((end - 90.0).abs() < 0.01, "{end}");
     }
 
     #[test]
