@@ -63,13 +63,19 @@ copy and the patch line once a release has the fix.
 
 ## wgpu-core 30.0.2 (MIT or Apache-2.0)
 
-- Change: `src/pipeline.rs` and `src/device/resource.rs`. A pipeline that is ready does not hold the shader modules that it
+- Change 1: `src/pipeline.rs` and `src/device/resource.rs`. A pipeline that is ready does not hold the shader modules that it
   was made from.
 - Why: nothing reads them after that, and on Metal, DirectX 12 and some phones each one is the whole code of a shader, so
   the memory that `bevy_shader` lets go of would stay here.
-- Test: every test of the engine that draws goes through it.
+- Change 2: `src/staging_pool.rs`, used by `src/resource.rs` and `src/device/resource.rs`. The buffer that carries a write to
+  the card is used again by another write when the card is done with it. Up to 8 MB stay free, and what nobody needed in 256
+  submissions is freed.
+- Why: the release makes a new one for every write and frees it after, also for 100 bytes. A game makes from 50 to some hundreds
+  of writes in every frame, and each one asked the system for memory twice.
+- Test: every test of the engine that draws goes through both. The pool alone:
+  `rustc --edition 2021 --test` on a copy of `src/staging_pool.rs` with `extern crate alloc;` before the first `use`.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
-- Drop when: a release makes pipelines without `_shader_modules`.
+- Drop when: a release makes pipelines without `_shader_modules`, and keeps its upload buffers.
 
 ## wgpu-hal 30.0.2 (MIT or Apache-2.0)
 

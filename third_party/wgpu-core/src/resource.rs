@@ -28,6 +28,7 @@ use crate::{
     ray_tracing::{BlasCompactReadyPendingClosure, BlasPrepareCompactError},
     resource_log,
     snatch::{SnatchGuard, Snatchable, Snatchable2},
+    staging_pool,
     timestamp_normalization::TimestampNormalizationBindGroup,
     track::{SharedTrackerIndexAllocator, TrackerIndex},
     weak_vec::WeakVec,
@@ -1256,6 +1257,8 @@ pub struct StagingBuffer {
     raw: Box<dyn hal::DynBuffer>,
     device: Arc<Device>,
     pub(crate) size: wgt::BufferSize,
+    /// What fits in it, when it goes back to [`Device::staging_pool`].
+    room: Option<u64>,
     is_coherent: bool,
     ptr: NonNull<u8>,
 }
@@ -1263,15 +1266,21 @@ pub struct StagingBuffer {
 impl StagingBuffer {
     pub(crate) fn new(device: &Arc<Device>, size: wgt::BufferSize) -> Result<Self, DeviceError> {
         profiling::scope!("StagingBuffer::new");
-        let stage_desc = hal::BufferDescriptor {
-            label: hal_label(Some("(wgpu internal) Staging"), device.instance_flags),
-            size: size.get(),
-            usage: wgt::BufferUses::MAP_WRITE | wgt::BufferUses::COPY_SRC,
-            memory_flags: hal::MemoryFlags::TRANSIENT,
+        let room = staging_pool::room(size.get());
+        let kept = room.and_then(|room| device.staging_pool.lock().take(room));
+        let raw = match kept {
+            Some(raw) => raw,
+            None => {
+                let stage_desc = hal::BufferDescriptor {
+                    label: hal_label(Some("(wgpu internal) Staging"), device.instance_flags),
+                    size: room.unwrap_or(size.get()),
+                    usage: wgt::BufferUses::MAP_WRITE | wgt::BufferUses::COPY_SRC,
+                    memory_flags: hal::MemoryFlags::TRANSIENT,
+                };
+                unsafe { device.raw().create_buffer(&stage_desc) }
+                    .map_err(|e| device.handle_hal_error(e))?
+            }
         };
-
-        let raw = unsafe { device.raw().create_buffer(&stage_desc) }
-            .map_err(|e| device.handle_hal_error(e))?;
         let mapping = unsafe { device.raw().map_buffer(raw.as_ref(), 0..size.get()) }
             .map_err(|e| device.handle_hal_error(e))?;
 
@@ -1279,6 +1288,7 @@ impl StagingBuffer {
             raw,
             device: device.clone(),
             size,
+            room,
             is_coherent: mapping.is_coherent,
             ptr: mapping.ptr,
         };
@@ -1349,13 +1359,18 @@ impl StagingBuffer {
         unsafe { device.unmap_buffer(self.raw.as_ref()) };
 
         let StagingBuffer {
-            raw, device, size, ..
+            raw,
+            device,
+            size,
+            room,
+            ..
         } = self;
 
         FlushedStagingBuffer {
             raw: ManuallyDrop::new(raw),
             device,
             size,
+            room,
         }
     }
 }
@@ -1368,6 +1383,7 @@ pub struct FlushedStagingBuffer {
     raw: ManuallyDrop<Box<dyn hal::DynBuffer>>,
     device: Arc<Device>,
     pub(crate) size: wgt::BufferSize,
+    room: Option<u64>,
 }
 
 impl FlushedStagingBuffer {
@@ -1381,7 +1397,14 @@ impl Drop for FlushedStagingBuffer {
         resource_log!("Destroy raw StagingBuffer");
         // SAFETY: We are in the Drop impl and we don't use self.raw anymore after this point.
         let raw = unsafe { ManuallyDrop::take(&mut self.raw) };
-        unsafe { self.device.raw().destroy_buffer(raw) };
+        // This only happens when the card is done with it, so another write can have it.
+        let raw = match self.room {
+            Some(room) => self.device.staging_pool.lock().give(room, raw),
+            None => Some(raw),
+        };
+        if let Some(raw) = raw {
+            unsafe { self.device.raw().destroy_buffer(raw) };
+        }
     }
 }
 
