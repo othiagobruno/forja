@@ -897,6 +897,8 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 | `target/` after the first build of those tests | 17.0 GB | **5.6 GB** |
 | `forja run`, 4 scenes without photos (18 → 2 threads) | 1.09 to 2.34 s of CPU | **0.47 to 0.88 s** |
 | `forja run`, 2 scenes with photos (18 → 2 threads) | 2.54 to 2.58 s of CPU | **1.45 to 1.61 s** |
+| `forja run`, 18 tests of a large open-world game, no photos: memory (median) | 2,140 MB | **369 MB** |
+| The same 18 tests: CPU and time, added up | 466 s of CPU, 363 s | **228 s of CPU, 196 s** |
 | Largest process of the build (memory) | 2.2 to 2.4 GB | the same |
 | Builds at the same time | 2, with 4 cores each | **1, with 2 cores** |
 | Pieces compiled again by `cargo build -p forja_player` after `check.sh` | 153 (50 of Bevy) | **1 (the program)** |
@@ -907,6 +909,10 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 - 41 test programs became 3 (`tests/all.rs`, `packs`, `multiplayer`). Dependencies have no debug info in dev.
 - 2 threads: same report as with 18 in the 6 scenes, and no scene slower.
 - `check.sh` no longer runs `cargo check` before clippy, which checks the same code.
+- A run with no photos, video or `profile` plays without the video card: no texture or model goes to its memory. Before,
+  one script that mentioned `screenshot(` turned the card on for every run of that game. Now the run starts over with the
+  card only when a script really takes a picture. Those 18 tests, debug player, 1 round, card off and on one after the
+  other: same checks, errors, positions, sounds and variables (only what follows the computer clock changed).
 - A whole debug build from zero (`cargo test --workspace --no-run`, 2 cores): 504 s, 1,020 s of CPU, 3.5 GB at the
   peak (all its processes, sampled every second). After a change in `forja_runtime`: 1.3 to 1.5 GB.
 - Each form of `-p` had its own Bevy: the crates chosen decide the features of about 20 small crates (serde,

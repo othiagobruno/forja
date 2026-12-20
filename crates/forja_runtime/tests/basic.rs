@@ -7,7 +7,7 @@
 //! Se quebrar, rode o mesmo roteiro pela CLI e leia o relatorio:
 //!   forja -p crates/forja_runtime/tests/data/basic run "$(cat crates/forja_runtime/tests/basic_plan.json)"
 use forja_core::RunPlan;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 fn copy_dir(from: &Path, to: &Path) {
@@ -46,4 +46,32 @@ fn cena_basica_e_vencida_pelo_bot() {
     // O bot venceu antes do limite: o `until` encerrou a execucao.
     assert!(rep["frames"].as_u64().is_some_and(|f| f < frames as u64), "o bot nao terminou a fase em {frames} quadros:\n{}", show());
     assert!(ok, "auto::run devolveu falha:\n{}", show());
+}
+
+/// A plan without pictures plays without the video card. When the game itself takes a picture, the run starts over with
+/// the card: the picture is there and the game played the plan once, from the start.
+#[test]
+fn the_video_card_waits_for_a_picture() {
+    use forja_core::ops;
+    let tmp = std::env::temp_dir().join(format!("forja-card-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    ops::create_project(&tmp, "Card", "com.test.card").unwrap();
+    let mut scene = ops::load_scene(&tmp, "main").unwrap();
+    ops::upsert(&mut scene, &[json!({"id": "ball", "components": {"mesh": {"shape": "sphere"}, "script": {"path": "scripts/ball.rhai"}}})]).unwrap();
+    ops::save_scene(&tmp, "main", &scene).unwrap();
+    let play = |when: &str| -> Value {
+        let script = format!("fn on_start() {{ set_var(\"steps\", 0); }}\nfn on_update(dt) {{\n  set_var(\"steps\", get_var(\"steps\") + 1);\n  if {when} {{ screenshot(\"ball\"); }}\n}}\n");
+        ops::write(&tmp.join("scripts/ball.rhai"), &script).unwrap();
+        let out = tmp.join("out");
+        assert!(forja_runtime::auto::run(&tmp, RunPlan { frames: 40, ..Default::default() }, &out));
+        serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap()
+    };
+    let without = play("false");
+    assert_eq!((&without["video_card"], &without["screenshots"]), (&json!(false), &json!([])));
+    let with = play("get_var(\"steps\") == 20");
+    assert_eq!(with["video_card"], true);
+    let picture = with["screenshots"][0].as_str().expect("the picture is in the report");
+    assert!(picture.ends_with("ball.png") && Path::new(picture).is_file(), "{picture}");
+    assert_eq!((&with["frames"], &with["vars"]["steps"]), (&without["frames"], &without["vars"]["steps"]));
+    let _ = std::fs::remove_dir_all(&tmp);
 }

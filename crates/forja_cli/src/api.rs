@@ -486,8 +486,9 @@ fn run_with(root: &Path, mut plan: RunPlan, bake_probes: bool) -> Res {
         if let Some(n) = &v.name && (n.is_empty() || n.len() > 64 || !n.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))) { return Err("video.name: use letters, digits, _ or -".into()); }
         if v.frames(plan.frames).count() > 3600 { return Err("video of at most 1 minute at 60 frames per second, or 2 minutes at 30".into()); }
     }
-    // The game stops itself at the plan's limit and writes the report; this one only catches a game that froze.
-    let (plan_video, plan_screen, stuck) = (plan.video.clone(), plan.screen, plan.timeout() as u64 + 60);
+    // The game stops itself at the plan's limit and writes the report; this one only catches a game that froze. Twice
+    // the limit: a run that starts over with the video card (forja_runtime::auto::run) has it again.
+    let (plan_video, plan_screen, stuck) = (plan.video.clone(), plan.screen, plan.timeout() as u64 * 2 + 60);
     let (out, _alone) = run_dir(&root)?;
     let _ = std::fs::remove_dir_all(&out);
     let file = out.join("plan.json");

@@ -1856,7 +1856,8 @@ pub struct RunPlan {
     pub bot: Option<String>,
     /// Ends before frames when this expression becomes true, for example get_var("state") == "win"
     pub until: Option<String>,
-    /// Frames when the screen is saved as PNG
+    /// Frames when the screen is saved as PNG. A run with no pictures, video or profile plays without the video card:
+    /// faster, and a big scene takes about a fifth of the memory. Ask for pictures only to look at them
     pub screenshots: Vec<u32>,
     /// Paints in blue, in the captures, where each nav_agent can walk
     pub show_nav: bool,
