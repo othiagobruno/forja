@@ -16,7 +16,7 @@
 //! Arquivo com erro: linha e mensagem no Console, e o objeto fica xadrez rosa e preto ate o arquivo ser salvo
 //! certo. Salvar o arquivo com o jogo rodando troca o shader na hora (aviso do hub, `reload`).
 //! Parado, nao gasta nada: so trabalha quando o componente muda, o modelo termina de carregar ou o arquivo e salvo.
-use crate::*;
+use crate::{image_bits::ReadAs, thrift::Pictures as _, *};
 use bevy::{
     asset::uuid::Uuid,
     camera::{primitives::Aabb, visibility::VisibilitySystems},
@@ -189,23 +189,33 @@ struct Saved(Handle<StandardMaterial>);
 /// depois ela sai da memoria comum e fica so na placa (thrift).
 #[derive(Resource, Default)]
 struct Formats { srgb: HashMap<AssetId<Image>, bool>, asked: std::collections::HashSet<AssetId<Image>>, again: std::collections::HashSet<AssetId<Image>> }
-fn formats(mut ev: MessageReader<AssetEvent<Image>>, all: Option<Res<Assets<Image>>>, mut f: ResMut<Formats>) {
+fn formats(mut ev: MessageReader<AssetEvent<Image>>, all: Option<Res<Assets<Image>>>, mut f: ResMut<Formats>, mats: Option<Res<Assets<ProjectMaterial>>>, mut users: Query<(&Mat, &mut Active)>) {
     let Some(all) = all else { return };
+    let mut other = std::collections::HashSet::new();
     for e in ev.read() {
         let (AssetEvent::Added { id } | AssetEvent::Modified { id }) = e else { continue };
-        if f.asked.contains(id) && let Some(i) = all.get(*id) { f.srgb.insert(*id, i.texture_descriptor.format.is_srgb()); }
+        if !f.asked.contains(id) { continue; }
+        let Some(srgb) = all.get(*id).map(|i| i.texture_descriptor.format.is_srgb()) else { continue };
+        if f.srgb.insert(*id, srgb).is_some_and(|was| was != srgb) { other.insert(*id); }
     }
+    // The file changed from color to numbers, or back: who draws with it is put together again.
+    let Some(mats) = mats.filter(|_| !other.is_empty()) else { return };
+    for (m, mut a) in &mut users { if mats.get(&m.of).is_some_and(|m| m.pictures().any(|h| other.contains(&h.id()))) { a.set_changed(); } }
 }
 /// Ja se sabe como a imagem le? Se ela ja chegou antes de alguem perguntar e saiu da memoria, pede de novo uma vez.
-fn known(world: &mut World, h: &Handle<Image>, path: &str) -> bool {
+/// Also once more when it came as numbers for another object and this one shows it as a color (image_bits.rs).
+fn known(world: &mut World, h: &Handle<Image>, path: &str, linear: bool) -> bool {
     let id = h.id();
-    if world.resource::<Formats>().srgb.contains_key(&id) { return true; }
-    let fmt = world.get_resource::<Assets<Image>>().and_then(|a| a.get(id)).map(|i| i.texture_descriptor.format.is_srgb());
+    let srgb = world.resource::<Formats>().srgb.get(&id).copied()
+        .or_else(|| world.get_resource::<Assets<Image>>().and_then(|a| a.get(id)).map(|i| i.texture_descriptor.format.is_srgb()));
+    let bright = srgb == Some(false) && !linear && world.get_resource::<ReadAs>().is_some_and(|r| r.both(path));
     let mut f = world.resource_mut::<Formats>();
-    if let Some(x) = fmt { f.srgb.insert(id, x); return true; }
+    if let Some(x) = srgb { f.srgb.insert(id, x); }
+    if srgb.is_some() && !bright { return true; }
     f.asked.insert(id);
-    if f.again.insert(id) && let Some(server) = world.get_resource::<AssetServer>() && server.is_loaded(id) { server.reload(path.to_string()); }
-    false
+    let first = f.again.insert(id);
+    if first && let Some(server) = world.get_resource::<AssetServer>() && server.is_loaded(id) { server.reload(path.to_string()); }
+    bright && !first
 }
 
 /// Imagens seguradas enquanto carregam (sem ninguem segurando, a Bevy solta e o pedido recomeca a cada quadro).
@@ -223,7 +233,7 @@ pub fn plugin(app: &mut App) {
             .add_systems(PostUpdate, crate::thrift::changed::<ProjectMaterial>.after(bevy::asset::AssetEventSystems));
     }
     app.init_resource::<Files>().init_resource::<Waiting>().init_resource::<Formats>().init_resource::<Shared>()
-        .add_systems(PostUpdate, formats.after(bevy::asset::AssetEventSystems))
+        .add_systems(PostUpdate, formats.after(bevy::asset::AssetEventSystems).after(crate::mips::made))
         .init_asset::<WgslText>()
         .register_asset_loader(Loader)
         .add_systems(Update, (refresh, requality.run_if(resource_exists_and_changed::<crate::visual::QualityLevel>), blow.run_if(resource_exists_and_changed::<crate::particles::Wind>)))
@@ -391,7 +401,9 @@ fn images(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShade
     let mut out: [Option<Handle<Image>>; sh::MAX_TEXTURES] = Default::default();
     let Some(h) = h else { return (out, Images::Ready) };
     let list = sh::textures(h, &s.params).unwrap_or_else(|_| sh::textures(h, &Default::default()).unwrap_or_default());
-    let names: Vec<String> = h.textures().map(|p| p.name.clone()).collect();
+    let params: Vec<(String, bool)> = h.textures().map(|p| (p.name.clone(), p.linear)).collect();
+    // All of them before the first one is asked for: the same file may be in two.
+    if let Some(r) = world.get_resource::<ReadAs>() { for (p, (_, linear)) in list.iter().zip(&params) { if let Some(f) = p { r.say(f, *linear); } } }
     let mut state = Images::Ready;
     let disk = world.contains_resource::<DiskRoot>();
     for (i, p) in list.into_iter().enumerate().take(sh::MAX_TEXTURES) {
@@ -404,13 +416,13 @@ fn images(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShade
         // saber se existe depois de tentar carregar.
         let load = img.as_ref().and_then(|h| world.get_resource::<AssetServer>().map(|a| a.load_state(h.id())));
         if missing || (!disk && load.as_ref().is_some_and(|l| l.is_failed())) {
-            say(world, format!("{id}: shader {}: parameter '{}': image '{f}' doesn't exist", s.path, names[i]));
+            say(world, format!("{id}: shader {}: parameter '{}': image '{f}' doesn't exist", s.path, params[i].0));
             state = Images::Missing;
             continue;
         }
         let waiting = load.as_ref().is_some_and(|l| !l.is_loaded() && !l.is_failed());
         // Carregada, mas o formato ainda nao foi anotado (sem placa de video, nos testes, nao importa).
-        let unknown = !waiting && load.is_some_and(|l| l.is_loaded()) && world.contains_resource::<Assets<Image>>() && img.as_ref().is_some_and(|h| !known(world, h, &f));
+        let unknown = !waiting && load.is_some_and(|l| l.is_loaded()) && world.contains_resource::<Assets<Image>>() && img.as_ref().is_some_and(|h| !known(world, h, &f, params[i].1));
         if (waiting || unknown) && state == Images::Ready { state = Images::Loading; }
         out[i] = img;
     }

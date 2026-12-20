@@ -18,6 +18,7 @@ mod decal_script;
 mod draws;
 mod driver;
 mod fog;
+mod image_bits;
 mod joint;
 mod languages;
 mod life;

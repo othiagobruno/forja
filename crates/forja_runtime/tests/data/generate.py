@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Gera robot.glb (parado, andar, pular), character.png e tilemap.png (folha de 4 x 2 quadros) usados nos testes."""
-import json, math, os, struct, zlib
+"""Makes the files that the tests use: robot.glb (still, walk, jump), character.png, tilemap.png (4 x 2 tiles), the images with 8 and
+16 bits per color and plates.gltf."""
+import base64, json, math, os, struct, zlib
 here = os.path.dirname(os.path.abspath(__file__))
 
 # Robo de caixas: corpo, cabeca, dois bracos e duas pernas que giram no quadril. A frente e -Z.
@@ -93,3 +94,30 @@ fill(7, lambda i, j: (255, 206, 60) if (i - 8) ** 2 + (j - 8) ** 2 < 36 else Non
 raw = b"".join(b"\0" + b"".join(bytes(p) for p in row) for row in px)
 with open(os.path.join(here, "tilemap.png"), "wb") as f:
     f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+# The same orange with 8 and with 16 bits per color, and a ramp that goes from 0.5 to 0.508 in 64 steps: 8 bits have 3 numbers for it.
+def flat(name, w, h, bits, kind, row):
+    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, bits, kind, 0, 0, 0)) + chunk(b"IDAT", zlib.compress((b"\0" + row) * h, 9)) + chunk(b"IEND", b"")
+    if name:
+        with open(os.path.join(here, name), "wb") as f: f.write(data)
+    return data
+eight = lambda c, name=None: flat(name, 8, 8, 8, 2, bytes(c) * 8)
+sixteen = lambda c, name=None: flat(name, 8, 8, 16, 2, b"".join(struct.pack(">H", v * 257) for v in c) * 8)
+orange, up = (191, 124, 71), (128, 128, 255)
+flat("ramp_16_bits.png", 64, 4, 16, 0, b"".join(struct.pack(">H", 32768 + x * 8) for x in range(64)))
+
+# Two plates with that orange and a flat normal map, all of it inside the model: the left one with 8 bits, the right one with 16.
+uri = lambda kind, data: f"data:{kind};base64,{base64.b64encode(data).decode()}"
+corner = [(-.45, -.45), (.45, -.45), (.45, .45), (-.45, .45)]
+parts = [struct.pack("<12f", *(v for x, y in corner for v in (x, y, 0))), struct.pack("<12f", *(0, 0, 1) * 4), struct.pack("<8f", *(v for x, y in corner for v in (x + .5, .5 - y))), struct.pack("<6H", 0, 1, 2, 0, 2, 3)]
+pictures = [eight(orange, "color_8_bits.png"), eight(up), sixteen(orange, "color_16_bits.png"), sixteen(up)]
+plates = {"asset": {"version": "2.0", "generator": "forja tests"}, "scene": 0, "scenes": [{"nodes": [0, 1]}],
+    "nodes": [{"name": n, "mesh": i, "translation": [i - .5, 0, 0]} for i, n in enumerate(("bits_8", "bits_16"))],
+    "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3, "material": i}]} for i in range(2)],
+    "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 2 * i}, "metallicFactor": 0, "roughnessFactor": 1}, "normalTexture": {"index": 2 * i + 1}} for i in range(2)],
+    "textures": [{"source": i} for i in range(4)], "images": [{"uri": uri("image/png", p)} for p in pictures],
+    "accessors": [{"bufferView": 0, "componentType": 5126, "count": 4, "type": "VEC3", "min": [-.45, -.45, 0], "max": [.45, .45, 0]}, {"bufferView": 1, "componentType": 5126, "count": 4, "type": "VEC3"},
+        {"bufferView": 2, "componentType": 5126, "count": 4, "type": "VEC2"}, {"bufferView": 3, "componentType": 5123, "count": 6, "type": "SCALAR"}],
+    "bufferViews": [{"buffer": 0, "byteOffset": sum(map(len, parts[:i])), "byteLength": len(p)} for i, p in enumerate(parts)],
+    "buffers": [{"byteLength": sum(map(len, parts)), "uri": uri("application/octet-stream", b"".join(parts))}]}
+with open(os.path.join(here, "plates.gltf"), "w") as f: json.dump(plates, f, separators=(",", ":"))

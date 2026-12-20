@@ -94,8 +94,8 @@ save("many_tex", muitos_tex())
 
 # Imagem de dados (texture linear): a mesma imagem lida como dado (esquerda) e como cor (direita), sem luz e sem
 # tonemapping, de cima. O valor que chegou ao shader e a foto desfeita da conversao da tela (sRGB): a esquerda deve
-# bater com os numeros do arquivo. "dados" usa o relevo (cinza de 16 bits, que a placa ja le sem conversao);
-# "data8" usa as tabuas (PNG de 8 bits, que a placa le como cor: sem linear o numero sai errado).
+# bater com os numeros do arquivo. "data" usa o relevo (cinza de 16 bits) e "data8" usa as tabuas (PNG de 8 bits).
+# "data16": the relief only as numbers, so it keeps its 16 bits. In "data" something also shows it as a color: 8 bits.
 def dados(img): return [
     obj("dado", pos=[-1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("show_data", dado=img, cor=img)),
     obj("cor", pos=[1.05, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("show_data", dado=img, cor=img, usar_cor=1)),
@@ -103,6 +103,7 @@ def dados(img): return [
 ]
 save("data", dados("textures/heightmap.png"))
 save("data8", dados("textures/planks.png"))
+save("data16", [obj("number", pos=[0, 0, 0], mesh=mesh("plane", [2, 1, 2]), shader=sh("show_data", dado="textures/heightmap.png")), dados("")[2]])
 
 # U5.1: lamp and spotlight, with their shadows, in the project shader. Night (no sun, low ambient). Left half uses
 # the textured example (project shader), right half the plain material with the same colors: the light and the

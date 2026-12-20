@@ -76,7 +76,7 @@ it cannot draw never leaves the picture in silence:
 |---|---|---|
 | lists of textures (binding arrays) | everything with **baked light** was missing from the picture, on medium and high, and the report of the run said that all was fine | drawn, the same picture as on a computer |
 | smoothing of images with 32 bits per color | `sky: "atmosphere"` on high **closed the game** | the gradient, as on medium |
-| images with 16 bits per color | an image like that in a material or in a project shader **closed the game** | it goes to the card as half floats: the same size, at most 1 part in 2048 away from the file |
+| images with 16 bits per color | an image like that in a material or in a project shader **closed the game** | one with numbers goes to the card as half floats: the same size, at most 1 part in 2048 away from the file. One that shows a color has 8 bits on every card ("PNG with 16 bits per color", below) |
 | more than 16 images in each shader (the least that a browser promises) | the terrain on high **closed the game** (it needs 17) | there the best quality is medium |
 
 - **To see a game like that on a computer:** `"card": "phone"` in the plan of `forja run` (and of the `run` tool) takes the first 3
@@ -281,7 +281,7 @@ so no new crate is compiled.
 - **Data image (`linear`):** `// @param height texture linear = textures/height.png`. Height maps, masks, normal
   maps and noise are numbers, not colors: the shader receives the value stored in the file. Bevy does not load the same
   file in two ways (the second request ignores the settings, bevy#11111), so there is a single image, and the runtime records,
-  when it arrives, whether the GPU reads it as color (8-bit PNG) or not (16-bit gray); only for color images does the shader undo the
+  when it arrives, whether the GPU reads it as color (8-bit PNG) or not (16-bit PNG that only holds numbers); only for color images does the shader undo the
   conversion (bits in `forja_values[16].y`). Cost: one calculation per read, only on `linear` images.
   Proof: `proof_data.json` (height map, 16-bit gray) and `proof_data8.json` (planks, 8-bit), scenes `data` and
   `data8`: the same image read as data (left) and as color (right), with no light or tonemapping. Value that reached the
@@ -291,10 +291,24 @@ so no new crate is compiled.
   |---|---|---|---|
   | planks 8-bit, (0.75, 0.75) | 0.584 | 0.591 | 0.305 |
   | planks 8-bit, (0.3, 0.6) | 0.627 | 0.631 | 0.352 |
-  | height map 16-bit, (0.75, 0.75) | 0.318 | 0.319 | 0.319 |
-  | height map 16-bit, (0.3, 0.6) | 0.055 | 0.058 | 0.056 |
+  | height map 16-bit, (0.75, 0.75) | 0.318 | 0.319 | 0.084 |
+  | height map 16-bit, (0.3, 0.6) | 0.055 | 0.058 | 0.005 |
 
   Photo `docs/img/effects/shader_data.jpg` (top the height map, bottom the planks).
+- **PNG with 16 bits per color (20/12):** paint programs and texture libraries save them. Video cards have no color format of 16
+  bits, so Bevy hands over the numbers of the file as they are, and the picture came out **too bright**, with twice the memory and no
+  smaller versions for far away. Now (`image_bits.rs`) the file becomes an image of 8 bits while it is read, where it shows a color:
+  a material, a model, a project shader. It keeps its 16 bits where they are numbers: the relief and the mask of a terrain, and an
+  image that shaders only read as `linear`. Where one shader reads numbers in a file and something else shows it as a color, 8
+  bits are right for both.
+
+  The same orange on a box of the same photo, with a file of 8 and with one of 16 bits: before, (194, 129, 82) and (245, 200, 136) of 255;
+  now both are (194, 129, 82). An image of 2048 x 2048 takes 22.4 MB of video memory, with its smaller versions, instead of 33.6 MB
+  without them. A scene with 8 of them opens in 126 ms, 10 ms more than with 8-bit files (before, 8 ms more). Nothing runs per frame.
+
+  Not covered: a material that starts to show, in the middle of the game, a file that is already open only as numbers of a shader. It
+  stays with 16 bits, too bright: use two files. Test: `tests/image_bits.rs` (every use of the same image in one photo, on a common
+  and on a simple graphics card).
 
 Proof: `test_scenes/shader`, plan `proof_texture.json` on the `texture` scene (plank floor and brick wall with
 `textured`; the pillar and the ball, with plain material, cast shadows on both; the blue cube starts without an image and the script

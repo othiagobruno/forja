@@ -84,9 +84,9 @@ fn the_physical_sky_becomes_the_gradient() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// A shader shows a height map of 16 bits as it is in the file (left) and as a color (right).
+/// A shader reads a height map of 16 bits: only numbers, so it keeps them all. The ones that show a color are in image_bits.rs.
 #[test]
-fn an_image_of_16_bits_keeps_its_values() { same("bits", &test_scenes("shader"), SimpleCard::Phone, &[[("data", "medium"); 2]]); }
+fn an_image_of_16_bits_keeps_its_values() { same("bits", &test_scenes("shader"), SimpleCard::Phone, &[[("data16", "medium"); 2]]); }
 
 /// A browser may take only 16 images in each shader, and the terrain needs 17 on high.
 #[test]

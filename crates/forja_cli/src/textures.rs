@@ -26,7 +26,7 @@ use crate::geometry::{self, Compact, Placed};
 use forja_core::{BuildSettings, bc7, glb::percent_decode, live::net::file_hash, material::CUT, ops, ready::{self, Ready, image_name, stamp}, shader, texture::{self, How, Packing}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io::Cursor, ops::Range, path::{Component, Path, PathBuf}, process::Command, sync::{Arc, Condvar, Mutex, Weak, mpsc}, time::{Instant, SystemTime, UNIX_EPOCH}};
+use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io::{Cursor, Read}, ops::Range, path::{Component, Path, PathBuf}, process::Command, sync::{Arc, Condvar, Mutex, Weak, mpsc}, time::{Instant, SystemTime, UNIX_EPOCH}};
 
 /// Whose video card reads the textures.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -109,6 +109,12 @@ impl Report {
     }
 }
 
+/// Bits of each color of a PNG: its 25th byte.
+fn bits(root: &Path, rel: &str) -> Option<u8> {
+    let mut b = [0; 25];
+    fs::File::open(ops::inside(root, rel).ok()?).ok()?.read_exact(&mut b).ok()?;
+    b.starts_with(b"\x89PNG\r\n\x1a\n").then_some(b[24])
+}
 /// A PNG or JPG, by its name.
 pub(crate) fn is_image(s: &str) -> bool { let s = s.to_ascii_lowercase(); [".png", ".jpg", ".jpeg"].iter().any(|e| s.ends_with(e)) }
 fn is_model(s: &str) -> bool { let s = s.to_ascii_lowercase(); [".glb", ".gltf"].iter().any(|e| s.ends_with(e)) }
@@ -116,8 +122,8 @@ fn is_model(s: &str) -> bool { let s = s.to_ascii_lowercase(); [".glb", ".gltf"]
 /// Loose images that 3D objects use: every `texture` in scenes, prefabs and materials, and the images of the project
 /// shaders (the value in the scene or, without one, the default of the .wgsl). They are cut images when the object, the
 /// material file or the .wgsl asks for holes (`blend: "cutout"`). And the images that stay as they are, even when something
-/// else uses the same file: the relief and the mask of a terrain, the mask of a scatter, and the 6 sides of a reflection. They
-/// are numbers, or the processor reads them.
+/// else uses the same file: the relief and the mask of a terrain, the mask of a scatter, the 6 sides of a reflection, and a PNG
+/// with 16 bits per color that a shader reads as `texture linear`. They are numbers, or the processor reads them.
 pub fn referenced(root: &Path) -> (BTreeMap<String, How>, BTreeSet<String>) {
     #[derive(Default)]
     struct Found { out: BTreeMap<String, How>, numbers: BTreeSet<String>, shaders: HashMap<String, Option<shader::Header>> }
@@ -140,7 +146,10 @@ pub fn referenced(root: &Path) -> (BTreeMap<String, How>, BTreeSet<String>) {
                     let h = f.shaders.entry(path.into()).or_insert_with(|| shader::header(&fs::read_to_string(ops::inside(root, path).ok()?).ok()?).ok());
                     let params = m.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
                     let cut = cut || h.as_ref().is_some_and(|h| h.cutout);
-                    for s in h.iter().flat_map(|h| shader::textures(h, &params).unwrap_or_default()).flatten() { add(&s, how(cut), &mut f.out); }
+                    for (p, s) in h.iter().flat_map(|h| h.textures().zip(shader::textures(h, &params).unwrap_or_default())) {
+                        let Some(s) = s else { continue };
+                        if p.linear && bits(root, &s) == Some(16) { number(&s, &mut f.numbers) } else { add(&s, how(cut), &mut f.out) }
+                    }
                 }
                 for (k, x) in m { visit(root, x, cut || k == "components" && cuts(x), f); }
             }
@@ -1103,7 +1112,11 @@ mod tests {
         let d = project("find");
         for f in ["materials", "prefabs", "shaders"] { fs::create_dir_all(d.join(f)).unwrap(); }
         fs::write(d.join("shaders/water.wgsl"), "// @param waves texture = textures/waves.png\n// @param foam texture = white\n// @param ramp texture linear = textures/ramp.png\n// @param ground texture linear = white\nfn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0); }\n").unwrap();
+        // With 16 bits per color: numbers for one parameter and a color for the other.
+        fs::write(d.join("shaders/hill.wgsl"), "// @param height texture linear = textures/height.png\n// @param paint texture = textures/paint.png\nfn surface(s: Surface, p: Params) -> vec4<f32> { return tex_paint(s.uv) * tex_height(s.uv); }\n").unwrap();
+        for f in ["height", "paint"] { image::ImageBuffer::<image::Luma<u16>, Vec<u16>>::new(4, 4).save(d.join(format!("textures/{f}.png"))).unwrap(); }
         objects(&d, &[json!({"id": "crate", "components": {"mesh": {"shape": "box", "texture": "images/wood.png"}}}),
+            json!({"id": "hill", "components": {"mesh": {"shape": "plane"}, "shader": {"path": "shaders/hill.wgsl"}}}),
             json!({"id": "character", "components": {"sprite": {"image": "images/character.png"}}}),
             json!({"id": "lake", "components": {"mesh": {"shape": "plane"}, "shader": {"path": "shaders/water.wgsl", "params": {"foam": "textures/foam.jpg", "ground": "textures/relief.png"}}}}),
             json!({"id": "land", "components": {"terrain": {"heightmap": "textures/relief.png", "splatmap": "textures/mask.png", "layers": [{"texture": "textures/grass.png"}]}}}),
@@ -1113,9 +1126,9 @@ mod tests {
         fs::write(d.join("materials/stone.material.json"), r##"{"color": "#ffffff", "texture": "images/stone.jpg"}"##).unwrap();
         fs::write(d.join("prefabs/barrel.prefab.json"), r#"{"objects": [{"id": "barrel", "components": {"mesh": {"shape": "cylinder", "texture": "images/rust.png"}}}]}"#).unwrap();
         let (all, stay) = referenced(&d);
-        assert!(stay.iter().eq(["images/side.png", "textures/mask.png", "textures/relief.png", "textures/where.png"]), "{stay:?}");
+        assert!(stay.iter().eq(["images/side.png", "textures/height.png", "textures/mask.png", "textures/relief.png", "textures/where.png"]), "{stay:?}");
         assert!(all.values().all(|h| *h == How::Color));
-        assert_eq!(all.into_keys().collect::<Vec<_>>(), ["images/rust.png", "images/stone.jpg", "images/wood.png", "textures/foam.jpg", "textures/grass.png", "textures/ramp.png", "textures/waves.png"]);
+        assert_eq!(all.into_keys().collect::<Vec<_>>(), ["images/rust.png", "images/stone.jpg", "images/wood.png", "textures/foam.jpg", "textures/grass.png", "textures/paint.png", "textures/ramp.png", "textures/waves.png"]);
         let _ = fs::remove_dir_all(&d);
     }
 

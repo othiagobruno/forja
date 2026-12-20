@@ -40,7 +40,7 @@ pub fn plugin(app: &mut App) {
 /// about each one: a normal map, or a color that the model cuts. Filled when a model starts to load, before any of its
 /// images does.
 #[derive(Resource, Clone, Default)]
-struct OfModels(Arc<Mutex<HashMap<String, Option<How>>>>);
+pub(crate) struct OfModels(Arc<Mutex<HashMap<String, Option<How>>>>);
 impl GltfExtensionHandler for OfModels {
     fn dyn_clone(&self) -> Box<dyn ErasedGltfExtensionHandler> { Box::new(self.clone()) }
     fn on_root(&mut self, cx: &mut LoadContext<'_>, model: &gltf::Gltf, _: &GltfLoaderSettings) {
@@ -64,7 +64,7 @@ impl GltfExtensionHandler for OfModels {
 fn name(p: &Path) -> String { p.to_string_lossy().replace('\\', "/") }
 
 #[allow(clippy::too_many_arguments)] // Bevy system: each parameter is a resource
-fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mats: Res<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>,
+pub(crate) fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mats: Res<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>,
         needs: Res<crate::thrift::Needs>, files: Res<OfModels>, q: Option<Res<visual::QualityLevel>>, off: Local<OnceLock<(bool, bool)>>) {
     if ev.is_empty() { return; }
     let Some(server) = server else { ev.clear(); return };
@@ -73,9 +73,10 @@ fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>
     let aniso = if no_aniso { 1 } else { anisotropy(q.map_or(core::Quality::High, |q| q.0)) };
     let ids: HashSet<AssetId<Image>> = ev.read().filter_map(|e| match e { AssetEvent::Added { id } | AssetEvent::Modified { id } => Some(*id), _ => None }).collect();
     // Images that 3D materials use, the normal maps and the cut ones among them (only looked at when images arrive).
-    let (mut used, mut special) = (HashSet::new(), HashMap::new());
+    let (mut used, mut colors, mut special) = (HashSet::new(), HashSet::new(), HashMap::new());
     for (_, m) in mats.iter() {
         used.extend(m.pictures().map(|h| h.id()));
+        colors.extend([&m.base_color_texture, &m.emissive_texture].into_iter().flatten().map(|h| h.id()));
         if let Some(t) = &m.normal_map_texture { special.insert(t.id(), How::Normal); }
         if let (AlphaMode::Mask(cut), Some(t)) = (m.alpha_mode, &m.base_color_texture) && cut > 0.0 {
             special.entry(t.id()).and_modify(|h: &mut How| *h = h.and(How::cut(cut)).unwrap_or(*h)).or_insert(How::cut(cut));
@@ -93,6 +94,8 @@ fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>
         if !(model || asked || used.contains(&id)) || (path.label().is_none() && needs.sharp.contains(&file)) { continue; }
         // Without an event: it still goes to the video card in this frame.
         let Some(i) = all.get_mut_untracked(id) else { continue };
+        // 16 bits per color inside a model, or beside it for anything but color (a color beside it already came with 8).
+        if model || beside.is_some() || used.contains(&id) { crate::image_bits::eight(i, colors.contains(&id)); }
         // A model that asks for hard pixels (nearest) stays as it is.
         if let ImageSampler::Descriptor(d) = &i.sampler && d.mag_filter == ImageFilterMode::Nearest { continue; }
         let cut = path.label().is_none() && needs.cut.contains(&file);

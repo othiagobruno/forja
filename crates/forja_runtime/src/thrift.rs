@@ -1,6 +1,6 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::{core::compact::Packed, *};
-use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, ecs::schedule::{InternedScheduleLabel, ScheduleLabel, SingleThreadedExecutor}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap},
+use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, ecs::schedule::{InternedScheduleLabel, ScheduleLabel, SingleThreadedExecutor}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap}, log::LogPlugin,
     mesh::{Indices, PrimitiveTopology, VertexAttributeValues}, platform::time::Instant, render::{Extract, ExtractSchedule, Render, RenderApp, RenderPlugin, RenderSystems, mesh::RenderMesh, render_asset::{AssetExtractionSystems, ExtractedAssets},
     render_resource::PipelineCache, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
 use std::{collections::HashSet, sync::Arc, time::Duration};
@@ -21,6 +21,10 @@ pub(crate) fn settings() -> WgpuSettings {
     if !cfg!(windows) { s.instance_flags.remove(InstanceFlags::VALIDATION_INDIRECT_CALL); }
     s
 }
+
+/// The log of every Forja app that people open: game and editor. `image_bits.rs` reads the PNG files in the place of Bevy's own
+/// loader, on purpose, and Bevy would warn about the two of them each time the app opens.
+pub fn log() -> LogPlugin { LogPlugin { filter: format!("{}bevy_asset::server::loaders=error,", bevy::log::DEFAULT_FILTER), ..default() } }
 
 /// Threads that run the systems of the game, besides the game's own and the one that draws.
 const WORKERS: usize = 2;
@@ -105,7 +109,7 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Needs>().init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
-        .add_systems(PostUpdate, ((halves.run_if(crate::card::half_floats), images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
+        .add_systems(PostUpdate, ((halves.run_if(crate::card::half_floats).after(crate::mips::made), images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
         .add_systems(Last, (cascades, spare_rows, close.run_if(|s: Res<Slim>| !s.open.is_empty())));
 }
 
@@ -627,6 +631,16 @@ mod tests {
             let t = std::fs::read_to_string(here.join(f)).unwrap();
             // `forja run` takes what is inside of it, to play as on a simpler card.
             assert!(t.contains("DefaultPlugins") && ["thrift::graphics()", "thrift::settings()"].iter().any(|g| t.contains(g)), "{f} starts Bevy without thrift::graphics()");
+        }
+    }
+
+    /// What people open does not warn about a loader that takes the place of Bevy's.
+    #[test]
+    fn the_apps_have_the_same_log() {
+        assert!(log().filter.split(',').all(|f| f.is_empty() || f.split('=').count() == 2), "{}", log().filter);
+        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for f in ["forja_player/src/lib.rs", "forja_editor/src/main.rs"] {
+            assert!(std::fs::read_to_string(here.join(f)).unwrap().contains("thrift::log()"), "{f} starts Bevy without thrift::log()");
         }
     }
 

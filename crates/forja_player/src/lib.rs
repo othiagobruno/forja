@@ -52,9 +52,9 @@ pub fn app(project: Option<String>) -> App {
     #[cfg(all(target_os = "android", not(feature = "dev")))]
     android::register_source(&mut app);
     #[cfg(feature = "dev")]
-    let log = bevy::log::LogPlugin { custom_layer: dev::log_layer, ..default() };
+    let log = bevy::log::LogPlugin { custom_layer: dev::log_layer, ..forja_runtime::thrift::log() };
     #[cfg(not(feature = "dev"))]
-    let log = bevy::log::LogPlugin::default();
+    let log = forja_runtime::thrift::log();
     app.add_plugins(DefaultPlugins.set(assets).set(log).set(forja_runtime::thrift::graphics()).set(forja_runtime::thrift::threads()).set(WindowPlugin {
         primary_window: Some(Window {
             title,

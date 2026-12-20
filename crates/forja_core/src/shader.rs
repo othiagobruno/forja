@@ -40,9 +40,10 @@ pub const EXT: &str = "wgsl";
 pub const DIR: &str = "shaders";
 /// Quantos parametros cabem (cada um ocupa um vec4 no uniform). Depois deles vem um vec4 da Forja: a qualidade.
 pub const MAX_PARAMS: usize = 16;
-/// Posicao do vec4 da Forja no uniform (x = qualidade: 0 baixa, 1 media, 2 alta; y = bits das texturas que a placa
-/// le como cor sRGB, para `texture linear` desfazer so nelas: PNG de 8 bits sim, cinza de 16 bits nao; z = fade,
-/// 1 - alpha, from `set_fade` in the runtime: 0 = as the file draws it).
+/// Place of the engine's vec4 in the uniform (x = quality: 0 low, 1 medium, 2 high; y = one bit for each texture that the card
+/// reads as a color (sRGB), which `texture linear` takes back to the number of the file: every PNG with 8 bits per color, and not
+/// one with 16 that holds only numbers (image_bits.rs in the runtime); z = fade, 1 - alpha, from `set_fade` in the runtime: 0 = as
+/// the file draws it).
 pub const EXTRA: usize = MAX_PARAMS;
 /// Place of the scene's wind in the uniform (xyz, m/s), after the engine's vec4.
 pub const WIND: usize = MAX_PARAMS + 1;
