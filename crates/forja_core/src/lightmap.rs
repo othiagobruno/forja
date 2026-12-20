@@ -113,6 +113,9 @@ pub fn hash(scene: &Scene, s: &Settings) -> String {
     let mut all = serde_json::json!([BAKER, objs, st.ambient_color, st.ambient_brightness, st.sky_color, s]);
     // Only with the sky's light: without it, its colors do not make a map old.
     if st.sky_light > 0.0 && let Some(a) = all.as_array_mut() { a.push(serde_json::json!([st.sky_light, st.sky, st.horizon_color])); }
+    // A ball now has its poles up, and before they were at its front and its back: a light baked then lies on its side.
+    let ball = |o: &GameObject| o.active && o.fixed && o.components.mesh.as_ref().is_some_and(|m| m.shape == crate::Shape::Sphere);
+    if scene.objects.iter().any(ball) && let Some(a) = all.as_array_mut() { a.push("balls with the poles up".into()); }
     format!("{:016x}", fnv(&all.to_string()))
 }
 
@@ -139,6 +142,22 @@ mod tests {
         assert_ne!(hash(&b, &Settings::default()), h, "chao fixo mudou: luz velha");
         assert_ne!(hash(&s, &Settings { density: 4.0, ..Default::default() }), h);
         assert_ne!(hash(&s, &Settings { grid: 1.0, ..Default::default() }), h);
+    }
+
+    /// The mesh of a ball turned: only the scenes with a still one have to bake again.
+    #[test]
+    fn a_light_baked_for_a_ball_that_lay_on_its_side_is_old() {
+        let scene = |shape: &str, still: bool| serde_json::from_value::<Scene>(serde_json::json!({"objects": [{"id": "thing", "static": still, "components": {"mesh": {"shape": shape}}}]})).unwrap();
+        // What the baker wrote before the turn.
+        let before = |s: &Scene| {
+            let part = |o: &GameObject| serde_json::json!([o.id, o.parent, o.position, o.rotation, o.scale, o.components.mesh, o.components.model, o.components.materials, o.components.light]);
+            let objs: Vec<_> = s.objects.iter().filter(|o| o.fixed).map(part).collect();
+            format!("{:016x}", fnv(&serde_json::json!([BAKER, objs, s.settings.ambient_color, s.settings.ambient_brightness, s.settings.sky_color, Settings::default()]).to_string()))
+        };
+        for (shape, still, same) in [("sphere", true, false), ("sphere", false, true), ("box", true, true), ("plane", true, true)] {
+            let s = scene(shape, still);
+            assert_eq!(hash(&s, &Settings::default()) == before(&s), same, "{shape}, still: {still}");
+        }
     }
 
     /// The grid came later: a project that does not mention it stays as it was, and a map baked before it still opens.

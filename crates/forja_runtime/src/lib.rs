@@ -46,6 +46,7 @@ pub mod sound;
 mod missing_image;
 mod model_files;
 mod vertices;
+pub mod shapes;
 pub mod auto_lod;
 pub mod modules;
 pub mod style;

@@ -212,7 +212,7 @@ Generic piece (`GENERIC_PIECES.md`, item 5). A `.wgsl` file from the project fol
 `fn surface(s: Surface, p: Params) -> vec4<f32>`; Forja builds the rest around it (`forja_core::shader::compose`):
 the input, the parameters, the fog and the camera tonemapping.
 
-- **Input (`s`):** `position`, `normal`, `uv`, `view` (direction to the camera), `camera`, `time`, `sun_dir`,
+- **Input (`s`):** `position`, `normal`, `uv` (on a shape, 0 to 1 over each side, from its top left corner), `view` (direction to the camera), `camera`, `time`, `sun_dir`,
   `sun_color` (exposure already applied), `ambient` (with the light of the sky, `sky_light`), `screen` and `quality` (0 low, 1 medium, 2 high). Helpers:
   `forja_light(s, color, brightness)`, `forja_noise(v2)` and `forja_hash(v2)`.
 - **Parameters:** one comment line per parameter, `// @param speed float = 1 0..4 Help text`

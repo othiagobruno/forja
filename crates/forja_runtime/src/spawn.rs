@@ -27,21 +27,11 @@ pub fn color(s: &str) -> Color {
 }
 pub fn rotation(d: V3) -> Quat { Quat::from_euler(EulerRot::YXZ, d[1].to_radians(), d[0].to_radians(), d[2].to_radians()) }
 
-/// `pieces`: how many on each side of a plane (`mesh.divisions`); the other shapes have their own.
-pub fn mesh(world: &mut World, shape: Shape, s: V3, pieces: u32) -> Handle<bevy::prelude::Mesh> {
-    let key = format!("{shape:?}{s:?}{pieces}");
+/// `pieces` and `tile`: see `shapes::build`.
+pub fn mesh(world: &mut World, shape: Shape, s: V3, pieces: u32, tile: f32) -> Handle<bevy::prelude::Mesh> {
+    let key = format!("{shape:?}{s:?}{pieces}|{tile}");
     if let Some(h) = world.resource::<Cache>().meshes.get(&key) { return h.clone(); }
-    let r = s[0].min(s[2]) / 2.0;
-    let m: bevy::prelude::Mesh = match shape {
-        Shape::Box => Cuboid::new(s[0], s[1], s[2]).into(),
-        Shape::Sphere => Sphere::new(s[0] / 2.0).mesh().uv(32, 18),
-        Shape::Capsule => Capsule3d::new(r, (s[1] - 2.0 * r).max(0.01)).mesh().longitudes(24).latitudes(12).into(),
-        Shape::Cylinder => Cylinder::new(r, s[1]).mesh().resolution(28).into(),
-        Shape::Cone => Cone { radius: r, height: s[1] }.mesh().resolution(28).into(),
-        Shape::Plane => Plane3d::default().mesh().size(s[0], s[2]).subdivisions(pieces - 1).into(),
-        Shape::Torus => bevy::prelude::Torus { minor_radius: s[1] / 2.0, major_radius: (s[0] - s[1]).max(0.01) / 2.0 }.mesh().into(),
-    };
-    let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(m);
+    let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(crate::shapes::build(shape, s, pieces, tile));
     remember(&mut world.resource_mut::<Cache>().meshes, key, &h);
     h
 }
@@ -55,38 +45,26 @@ pub fn forget_files(world: &mut World, gone: impl Fn(&str) -> bool) {
 }
 
 pub fn material(world: &mut World, c: &str, metallic: f32, roughness: f32, emissive: f32, texture: Option<&str>, unlit: bool) -> Handle<StandardMaterial> {
-    material_uv(world, c, metallic, roughness, emissive, texture, unlit, Vec2::ONE)
-}
-/// `uv`: quantas vezes a textura repete em cada direcao (texture_tile); 1 = estica como antes.
-#[allow(clippy::too_many_arguments)]
-fn material_uv(world: &mut World, c: &str, metallic: f32, roughness: f32, emissive: f32, texture: Option<&str>, unlit: bool, uv: Vec2) -> Handle<StandardMaterial> {
-    let key = format!("{c}|{metallic}|{roughness}|{emissive}|{texture:?}|{unlit}|{uv}");
+    let key = format!("{c}|{metallic}|{roughness}|{emissive}|{texture:?}|{unlit}");
     if let Some(h) = world.resource::<Cache>().materials.get(&key) { return h.clone(); }
-    if let Some(t) = texture { thrift::need(world, t, if uv == Vec2::ONE { &[thrift::Need::Mips] } else { &[thrift::Need::Repeat, thrift::Need::Mips] }); }
+    if let Some(t) = texture { thrift::need(world, t, &[thrift::Need::Mips]); }
     let tex = texture.map(|t| world.resource::<AssetServer>().load::<Image>(t.to_string()));
     let base = color(c);
     let alpha = if unlit || base.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque };
     let h = world.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial {
         base_color: base, base_color_texture: tex, metallic, perceptual_roughness: roughness,
-        emissive: base.to_linear() * emissive, alpha_mode: alpha, unlit, cull_mode: if unlit { None } else { Some(bevy::render::render_resource::Face::Back) },
-        uv_transform: bevy::math::Affine2::from_scale(uv), ..default()
+        emissive: base.to_linear() * emissive, alpha_mode: alpha, unlit, cull_mode: if unlit { None } else { Some(bevy::render::render_resource::Face::Back) }, ..default()
     });
     remember(&mut world.resource_mut::<Cache>().materials, key, &h);
     h
 }
 pub fn mesh_material(world: &mut World, m: &core::Mesh) -> Handle<StandardMaterial> {
-    material_uv(world, &m.color, m.metallic, m.roughness, m.emissive, m.texture.as_deref(), false, tile_uv(m))
+    if tile(m) > 0.0 && let Some(t) = &m.texture { thrift::need(world, t, &[thrift::Need::Repeat, thrift::Need::Mips]); }
+    material(world, &m.color, m.metallic, m.roughness, m.emissive, m.texture.as_deref(), false)
 }
-/// Quantas vezes a textura cabe no objeto com `texture_tile` (metros por repeticao). Cada face vai de 0 a 1:
-/// na largura conta o x; na outra direcao, a profundidade no plano e o maior entre altura e profundidade nas
-/// outras formas (chao baixo usa a profundidade, parede usa a altura).
-pub fn tile_uv(m: &core::Mesh) -> Vec2 {
-    if m.texture_tile <= 0.0 || m.texture.is_none() { return Vec2::ONE; }
-    let s = m.size;
-    let (u, v) = match m.shape { Shape::Plane => (s[0], s[2]), _ => (s[0], s[1].max(s[2])) };
-    // Arredonda para o cache juntar objetos do mesmo tamanho.
-    (Vec2::new(u, v) / m.texture_tile * 1000.0).round().max(Vec2::splat(1.0)) / 1000.0
-}
+/// Meters for each repeat of the object's image (`texture_tile`); 0 = one image on each side. The repeats are in the mesh
+/// (shapes.rs), so objects of any size with the same image have the same material.
+pub fn tile(m: &core::Mesh) -> f32 { if m.texture.is_some() { m.texture_tile.max(0.0) } else { 0.0 } }
 
 const PLANE_DEPTH: f32 = 0.5;
 fn collider(shape: Shape, s: V3) -> avian3d::prelude::Collider {
@@ -358,7 +336,7 @@ pub fn quad(cache: &mut Cache, meshes: &mut Assets<bevy::prelude::Mesh>, s: &cor
 /// Forma e material de uma malha. Tambem serve para trocar os dois com o jogo rodando.
 pub fn mesh_parts(world: &mut World, e: Entity, m: &core::Mesh) {
     let pieces = if m.shape == Shape::Plane { m.divisions.unwrap_or(1).clamp(1, core::MAX_DIVISIONS) } else { 1 };
-    let (h, mat) = (mesh(world, m.shape, m.size, pieces), mesh_material(world, m));
+    let (h, mat) = (mesh(world, m.shape, m.size, pieces, tile(m)), mesh_material(world, m));
     world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat)));
 }
 /// Luz do objeto. Troca de tipo sem sobrar a luz antiga.
@@ -384,15 +362,25 @@ pub fn light(world: &mut World, e: Entity, l: &core::Light) {
 mod tests {
     use super::*;
 
-    /// MATERIALS.md C1: chao de 20 m com texture_tile 2 repete 10 x 10; 0 estica como antes.
+    /// MATERIALS.md C1: the repeats are in the mesh. Walls of any size with the same image share the material, and without an
+    /// image `texture_tile` changes nothing.
     #[test]
-    fn textura_repete_pelo_tamanho_do_objeto() {
-        let m = |shape, size, tile| core::Mesh { shape, size, color: "#ffffff".into(), metallic: 0.0, roughness: 1.0, emissive: 0.0, texture: Some("images/g.png".into()), texture_tile: tile, divisions: None, material: None };
-        assert_eq!(tile_uv(&m(Shape::Plane, [20.0, 1.0, 20.0], 2.0)), Vec2::new(10.0, 10.0));
-        assert_eq!(tile_uv(&m(Shape::Plane, [20.0, 1.0, 20.0], 0.0)), Vec2::ONE, "0 estica");
-        assert_eq!(tile_uv(&m(Shape::Box, [20.0, 0.2, 10.0], 2.0)), Vec2::new(10.0, 5.0), "chao baixo usa a profundidade");
-        assert_eq!(tile_uv(&m(Shape::Box, [6.0, 3.0, 0.2], 1.5)), Vec2::new(4.0, 2.0), "parede usa a altura");
-        assert_eq!(tile_uv(&core::Mesh { texture: None, ..m(Shape::Plane, [20.0, 1.0, 20.0], 2.0) }), Vec2::ONE, "sem imagem nao repete nada");
+    fn repeats_make_another_mesh_and_not_another_material() {
+        let m = |size, tile, image: Option<&str>| core::Mesh { shape: Shape::Box, size, color: "#ffffff".into(), metallic: 0.0, roughness: 1.0, emissive: 0.0, texture: image.map(Into::into), texture_tile: tile, divisions: None, material: None };
+        let image = Some("images/g.png");
+        assert_eq!([tile(&m([1.0; 3], 2.0, image)), tile(&m([1.0; 3], 0.0, image)), tile(&m([1.0; 3], -1.0, image)), tile(&m([1.0; 3], 2.0, None))], [2.0, 0.0, 0.0, 0.0]);
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default())).init_asset::<bevy::prelude::Mesh>().init_asset::<Image>().init_asset::<StandardMaterial>().init_resource::<Cache>().init_resource::<thrift::Needs>();
+        let w = app.world_mut();
+        let mut made = |size, tile, image| {
+            let m = m(size, tile, image);
+            (mesh(w, m.shape, m.size, 1, super::tile(&m)), mesh_material(w, &m))
+        };
+        let (low, high, again, whole) = (made([4.0, 1.0, 1.0], 2.0, image), made([9.0, 3.0, 1.0], 2.0, image), made([4.0, 1.0, 1.0], 2.0, image), made([4.0, 1.0, 1.0], 0.0, image));
+        assert_eq!(low, again);
+        assert!(low.0 != high.0 && low.1 == high.1, "another size: another mesh, the same material");
+        assert!(low.0 != whole.0 && low.1 == whole.1);
+        assert_eq!(made([4.0, 1.0, 1.0], 2.0, None).0, whole.0, "without an image nothing repeats");
     }
 
     /// `mesh.divisions`: 4 pieces on each side are 5 x 5 points, on the same size; planes with other divisions don't mix.
@@ -402,8 +390,8 @@ mod tests {
         w.init_resource::<Assets<bevy::prelude::Mesh>>();
         w.init_resource::<Cache>();
         let size = [6.0, 1.0, 2.0];
-        let (whole, four) = (mesh(&mut w, Shape::Plane, size, 1), mesh(&mut w, Shape::Plane, size, 4));
-        assert_eq!(mesh(&mut w, Shape::Plane, size, 4), four, "the same plane is the same mesh");
+        let (whole, four) = (mesh(&mut w, Shape::Plane, size, 1, 0.0), mesh(&mut w, Shape::Plane, size, 4, 0.0));
+        assert_eq!(mesh(&mut w, Shape::Plane, size, 4, 0.0), four, "the same plane is the same mesh");
         let points = |w: &World, h: &Handle<bevy::prelude::Mesh>| w.resource::<Assets<bevy::prelude::Mesh>>().get(h).unwrap().count_vertices();
         assert_eq!((points(&w, &whole), points(&w, &four)), (4, 25));
     }

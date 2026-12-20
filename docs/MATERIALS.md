@@ -68,10 +68,8 @@ Today the texture stretches: on a 20 m floor, grass turns into a blur. It needs 
 - Image with a repeating sampler. The same image on many objects is still a single one in memory.
 - Done when: a scene with repeating grass is no slower and no heavier (measure
   with `scripts/lightweight.sh` before and after).
-- **Done (André, 17/12):** `mesh.texture_tile` on main (7c17ab3; test `spawn::tests::textura_repete_pelo_tamanho_do_objeto`
-  in bb9dbab). An image used with repetition is marked in `thrift::tile` and read with repeat, with no copy: it stays a single one
-  in memory. Each face of the shape goes from 0 to 1; the width counts x and the other direction counts depth on the plane
-  (on the cube, the larger of height and depth). In an example scene, 121 grass tiles became a single 132 m lawn
+- **Done (André, 17/12):** `mesh.texture_tile` on main (7c17ab3). An image used with repetition is marked in `thrift::tile` and
+  read with repeat, with no copy: it stays a single one in memory. In an example scene, 121 grass tiles became a single 132 m lawn
   with `texture_tile: 12`, identical in the photo. Measurements (debug, other builds running):
 
   | | before | after |
@@ -79,6 +77,18 @@ Today the texture stretches: on a 20 m floor, grass turns into a blur. It needs 
   | lawn scene in `forja run` (900x1600, high, 300 frames, median of 3) | 2.81 ms, p95 3.32, 257 MB | 2.64 ms, p95 3.11, 250 MB |
   | `scripts/lightweight.sh`, `forja run` 600 frames | 106 MB | 107 MB |
   | `scripts/lightweight.sh`, idle editor | 137% (someone else's typing landed in the test window) | 0.1%, 332 MB |
+
+- **The image stands on every side (20/12, `crates/forja_runtime/src/shapes.rs`).** Who looks at any side of a shape from outside
+  sees the top of the image up, never as in a mirror. Before, the front of a box showed it upside down, the left and the right side
+  lying down, and a ball had its poles to the front and to the back.
+  - Each side counts its own meters, so a repeat has the same size on all of them: a wall of 32 x 6 x 0.3 m has the same bricks on
+    its front and on its ends. Before, the number of repeats came from the width and from the bigger of the height and the depth.
+  - A wall starts with a whole image at the bottom left, so the first row of bricks is whole at the floor. What looks up or down
+    starts at its top left corner.
+  - Around a ball, a post or a ring there is a whole number of repeats, the nearest one to the size asked for, so no seam shows.
+    The middle of the image is at the front (+z) and its ends meet at the back.
+  - The repeats are in the points of the mesh: walls of any size with the same image share one material.
+  - Tests: `shapes::tests` and `shapes::*` (photos of an image with a color in each quarter).
 
 ### C2. The materials (Lara writes the list; Yasmin runs Codex)
 A material is just a set of values that already exist in `mesh`: color, metallic, roughness, emissive,

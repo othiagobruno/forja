@@ -184,7 +184,7 @@ pub fn needs(c: &core::Components) -> Vec<(String, &'static [Need])> {
     let flat = |sharp: bool| -> &'static [Need] { if sharp { &[Sharp, Mips] } else { &[Mips] } };
     if let Some(s) = &c.sprite { v.push((s.image.clone(), flat(s.pixel_art))); }
     if let Some(m) = &c.tilemap { v.push((m.image.clone(), flat(m.pixel_art))); }
-    if let Some(m) = &c.mesh && let Some(t) = &m.texture { v.push((t.clone(), if spawn::tile_uv(m) == Vec2::ONE { &[Mips] } else { &[Repeat, Mips] })); }
+    if let Some(m) = &c.mesh && let Some(t) = &m.texture { v.push((t.clone(), if spawn::tile(m) > 0.0 { &[Repeat, Mips] } else { &[Mips] })); }
     let cutout = |b: &Option<core::material::Blend>| *b == Some(core::material::Blend::Cutout);
     for m in c.materials.iter().flat_map(|m| m.0.values()).filter(|m| cutout(&m.blend)) {
         let of = m.texture.as_ref().filter(|t| !t.is_empty()).or(c.mesh.as_ref().and_then(|m| m.texture.as_ref()));
@@ -729,10 +729,10 @@ mod tests {
         w.init_resource::<spawn::Cache>();
         w.init_resource::<Assets<Mesh>>();
         w.init_resource::<Assets<StandardMaterial>>();
-        let used = spawn::mesh(&mut w, core::Shape::Box, [1.0; 3], 1);
-        let lost = spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3], 1).id();
+        let used = spawn::mesh(&mut w, core::Shape::Box, [1.0; 3], 1, 0.0);
+        let lost = spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3], 1, 0.0).id();
         w.resource_mut::<spawn::Cache>().sweep();
-        assert_eq!(spawn::mesh(&mut w, core::Shape::Box, [1.0; 3], 1), used, "quem esta em uso continua dividido");
-        assert_ne!(spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3], 1).id(), lost, "a esfera sem dono saiu");
+        assert_eq!(spawn::mesh(&mut w, core::Shape::Box, [1.0; 3], 1, 0.0), used, "quem esta em uso continua dividido");
+        assert_ne!(spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3], 1, 0.0).id(), lost, "a esfera sem dono saiu");
     }
 }

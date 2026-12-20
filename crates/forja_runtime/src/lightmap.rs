@@ -99,15 +99,24 @@ pub fn rgb9e5([r, g, b]: [f32; 3]) -> u32 {
     q(r) | (q(g) << 9) | (q(b) << 18) | ((e as u32) << 27)
 }
 
-/// Second UV of the shapes that the game draws (the baker uses the same one): a box in 6 frames, a plane and a sphere with their own
-/// UV. The other shapes have none yet, and keep their light in real time. `side`: see `core::lightmap::Entry`.
+/// Second UV of the shapes that the game draws (the baker uses the same one): a box in 6 frames, a plane and a sphere once over the
+/// whole shape. The other shapes have none yet, and keep their light in real time. `side`: see `core::lightmap::Entry`.
 pub fn uv1(shape: core::Shape, mesh: &bevy::prelude::Mesh, side: Option<u32>) -> Option<Vec<[f32; 2]>> {
     let Some(bevy::mesh::VertexAttributeValues::Float32x2(uv)) = mesh.attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_0) else { return None };
     match shape {
-        core::Shape::Plane | core::Shape::Sphere => Some(uv.clone()),
-        core::Shape::Box => Some(frames(uv, side)),
+        // The picture of the object may repeat (`mesh.texture_tile`); its light doesn't.
+        core::Shape::Plane | core::Shape::Sphere => {
+            let most = uv.iter().fold([f32::MIN_POSITIVE; 2], |m, t| [m[0].max(t[0]), m[1].max(t[1])]);
+            Some(uv.iter().map(|t| [t[0] / most[0], t[1] / most[1]]).collect())
+        }
+        core::Shape::Box => Some(frames(&corners(), side)),
         _ => None,
     }
+}
+/// Where the 24 points of a box are in their sides: as Bevy has them, and not as `shapes.rs` lays the picture, so that a light baked
+/// before it keeps its place.
+pub(crate) fn corners() -> Vec<[f32; 2]> {
+    match bevy::prelude::Mesh::from(Cuboid::default()).remove_attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_0) { Some(bevy::mesh::VertexAttributeValues::Float32x2(uv)) => uv, _ => vec![] }
 }
 /// The 6 faces of a box in 3 x 2 frames of one square. The edge of a face falls on the middle of a point of its own: the video card
 /// mixes each place with the points around it, and there it finds no point of another face.
@@ -248,5 +257,21 @@ mod tests {
         // A light baked before keeps the place it had.
         let old = frames(&corners, None);
         assert!((old[0][0] - 0.04 / 3.0).abs() < 1e-6 && (old[0][1] - 0.02).abs() < 1e-6, "{:?}", old[0]);
+    }
+
+    /// `shapes.rs` lays the picture of a shape in its own way, and a light baked before that still falls on the same places: those of
+    /// Bevy's points. (A ball turned, and `core::lightmap::hash` asks for a new light.)
+    #[test]
+    fn a_light_baked_before_the_pictures_stood_keeps_its_place() {
+        let uv = |m: bevy::prelude::Mesh| match m.attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_0) { Some(bevy::mesh::VertexAttributeValues::Float32x2(uv)) => uv.clone(), _ => panic!("no UV") };
+        let size = [4.0, 3.0, 2.0];
+        let before = (uv(Cuboid::new(4.0, 3.0, 2.0).into()), uv(Plane3d::default().mesh().size(4.0, 2.0).subdivisions(2).into()));
+        for tile in [0.0, 0.7, 5.0] {
+            let now = |shape, side| uv1(shape, &crate::shapes::build(shape, size, 3, tile), side).unwrap();
+            for side in [None, Some(60)] { assert_eq!(now(core::Shape::Box, side), frames(&before.0, side), "a box, {tile} m for each repeat"); }
+            for (i, (a, b)) in now(core::Shape::Plane, None).iter().zip(&before.1).enumerate() {
+                assert!((a[0] - b[0]).abs() < 1e-5 && (a[1] - b[1]).abs() < 1e-5, "point {i} of a plane, {tile} m for each repeat: {a:?}, and before {b:?}");
+            }
+        }
     }
 }

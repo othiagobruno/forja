@@ -2,7 +2,8 @@
 //! shape made by the engine, whose vertices are whole: in its place, with its size, its light and its image.
 //! To look at the photos: FORJA_FOTOS=/some/folder scripts/queue.sh cargo test -p forja_runtime --test all model_vertices::
 use bevy::{asset::RenderAssetUsages, image::Image, mesh::{Indices, VertexAttributeValues}, prelude::*, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
-use forja_core::{RunPlan, compact::{EXTENSION, Geometry}, ops, simplify::Version};
+use forja_core::{RunPlan, Shape, compact::{EXTENSION, Geometry}, ops, simplify::Version};
+use forja_runtime::shapes::build;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -68,8 +69,8 @@ fn photo(name: &str, ball: Value, block: Value, compact: bool) -> Image {
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Vertices", "com.test.vertices").unwrap();
     std::fs::create_dir_all(root.join("models")).unwrap();
-    save(&root, "ball", &Sphere::new(1.0).mesh().uv(32, 18), compact.then_some(&[]));
-    save(&root, "block", &Cuboid::new(1.6, 1.6, 1.6).into(), compact.then_some(&[]));
+    save(&root, "ball", &build(Shape::Sphere, [2.0; 3], 1, 0.0), compact.then_some(&[]));
+    save(&root, "block", &build(Shape::Box, [1.6; 3], 1, 0.0), compact.then_some(&[]));
     paint(&root);
     let objects = json!([
         {"id": "camera", "position": [0, 2.6, 5.2], "rotation": [-18, 0, 0], "components": {"camera": {}}},

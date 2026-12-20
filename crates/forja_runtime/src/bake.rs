@@ -82,7 +82,7 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
             if let Some(why) = lightmap::shape_skip(def.shape) { skipped.insert(o.id, why.into()); continue; }
             let Some(mesh) = world.get::<Mesh3d>(e).and_then(|m| meshes.get(&m.0)) else { skipped.insert(o.id, "mesh didn't load".into()); continue };
             part.boxed = def.shape == core::Shape::Box;
-            let uv = if part.boxed { mesh.attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_0).and_then(|uv| match uv { bevy::mesh::VertexAttributeValues::Float32x2(uv) => Some(uv.clone()), _ => None }) } else { lightmap::uv1(def.shape, mesh, None) };
+            let uv = if part.boxed { Some(lightmap::corners()) } else { lightmap::uv1(def.shape, mesh, None) };
             let Some(uv) = uv else { skipped.insert(o.id, "mesh has no UV".into()); continue };
             add(&mut part, e, mesh, uv);
         } else if o.components.model.is_some() {
