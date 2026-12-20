@@ -543,7 +543,8 @@ mod tests {
         let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         for f in ["forja_player/src/lib.rs", "forja_editor/src/main.rs", "forja_runtime/src/auto.rs"] {
             let t = std::fs::read_to_string(here.join(f)).unwrap();
-            assert!(t.contains("DefaultPlugins") && t.contains("graphics()"), "{f} starts Bevy without thrift::graphics()");
+            // `forja run` takes what is inside of it, to play as on a simpler card.
+            assert!(t.contains("DefaultPlugins") && ["thrift::graphics()", "thrift::settings()"].iter().any(|g| t.contains(g)), "{f} starts Bevy without thrift::graphics()");
         }
     }
 
