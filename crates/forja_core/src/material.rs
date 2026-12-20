@@ -43,8 +43,8 @@ pub struct MaterialSpec {
     /// true = no light or shadow (color only)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unlit: Option<bool>,
-    /// How the color mixes with what is behind: normal, or additive (adds light: neon, glow, halo; black adds nothing,
-    /// opacity sets how much)
+    /// How the color mixes with what is behind: normal, additive (adds light: neon, glow, halo; black adds nothing,
+    /// opacity sets how much) or cutout (the image's transparent parts are holes, in the shadow too: leaf, fence, grate)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blend: Option<Blend>,
 }
@@ -58,7 +58,12 @@ pub enum Blend {
     Normal,
     /// Adds its light to what is behind (color x opacity): neon, glow, halo. Black adds nothing
     Additive,
+    /// Holes where the image is less than half opaque, solid in the rest: leaf, fence, grate. Both sides are drawn and
+    /// the shadow has the holes. Lighter than transparent, and it never shows in the wrong order
+    Cutout,
 }
+/// Below this alpha a `cutout` is a hole.
+pub const CUT: f32 = 0.5;
 
 impl MaterialSpec {
     pub fn colors(&self) -> impl Iterator<Item = &String> { self.color.iter().chain(self.emissive_color.iter()) }

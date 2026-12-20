@@ -1,5 +1,6 @@
 // Wind: plants, vines, signs and cloth sway with the scene's wind, held at one height. The far end moves the most.
 // Each object sways at its own moment, and the gust crosses the scene.
+// For leaves and grass, the object's "blend": "cutout" makes the clear parts of the image holes, in the shadow too.
 // @param image texture = white Image of the surface (textures/file.png)
 // @param color color = #7ba05b Color that tints the image
 // @param sway float = 0.3 0..1 How far the far end goes in a 10 m/s wind, in meters
@@ -31,5 +32,6 @@ fn displace(v: Point, p: Params) -> vec3<f32> {
 }
 
 fn surface(s: Surface, p: Params) -> vec4<f32> {
-    return vec4(forja_light(s, tex_image(s.uv).rgb * p.color.rgb, p.shine), 1.0);
+    let c = tex_image(s.uv) * p.color;
+    return vec4(forja_light(s, c.rgb, p.shine), c.a);
 }

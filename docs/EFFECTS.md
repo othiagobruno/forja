@@ -998,3 +998,26 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   `validate` (reach and divisions out of range).
 
 ![Wind on the plants and waves on the water, medium quality](img/effects/shader_moves.jpg)
+
+## Cutout: leaves, fences and grates with holes in the shadow, 20/12
+- **Problem:** an image with holes (leaf, fence, grate) had only `transparent`: no depth, so one leaf could show over the
+  leaf in front of it, and the shadow was the one of the whole plate.
+- **Use:** `"blend": "cutout"` in the material (`materials`) or in the `shader` component, or `// @cutout` in the project
+  file. A hole where the alpha is below 0.5, solid in the rest. The shadow has the same holes, and both sides are drawn.
+- **Smooth edges on high:** with MSAA, the edge covers part of the samples of the pixel instead of all or nothing. Medium
+  has FXAA. The Web version keeps the simple edge (WebGL2 does not let a shader pick the samples).
+- **Far away (`mips.rs`, `core/texture.rs`):** an averaged image loses its thin parts, and a tree far away went bald. Each
+  smaller version now keeps the same solid part as the full image, when someone uses the image with cutout. A pattern too
+  small for the version (a fence far away) becomes evenly spread dots, instead of a solid wall or nothing. The compressed
+  textures of `forja textures` and of the builds follow the same rule; they are made again once.
+- **How:** the material uses Bevy's `Mask`; the project file gets a third shader, only for the depth and the shadow, that
+  calls `surface` and opens the same holes (`wgsl.rs`, `cutter`). It is only compiled when an object uses it.
+- **Good to know:** leave 2 clear pixels around the image: it repeats at the edges, so the other side would show as a thin
+  line. In a project file, the alpha cannot depend on the camera or on the light, because the shadow calls it too.
+- **Time (Mac, release, 1920x1080, ms per frame):** a scene full of leaves, cutout / transparent / whole plates: 6.24 / 6.51 /
+  5.98 on medium, 7.66 / 6.99 / 7.31 on high, where the smooth edges cost a little. Not measured on a phone.
+- **Tests:** `cutout::the_hole_is_in_the_picture_and_in_the_shadow` (the same frame drawn with a hole and built of four
+  pieces), `mips::a_cut_image_keeps_its_bars_far_away`, `textures::a_cut_image_keeps_its_holes_in_every_level`,
+  `shader::a_file_can_cut_holes`.
+
+![Flowers and figures: whole image, transparent and cutout](img/effects/cutout.jpg)

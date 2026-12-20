@@ -86,6 +86,11 @@ Up to 4:
 
 - `// @blend`: transparent by alpha.
 - `// @additive` (or `// @blend additive`): adds color × alpha to what is behind (glow, halo, neon); black adds nothing. The component's `"blend": "additive"` or `"normal"` overrides the file. It still casts shadows: give the object `"cast_shadows": false`.
+- `// @cutout`: a hole where `surface` returns an alpha below 0.5, solid in the rest (leaf, fence, grate). The shadow has
+  the same holes. It costs less than `@blend` and never shows in the wrong order. The component's `"blend": "cutout"`
+  does the same to any file that returns the image's alpha, like the example `wind`.
+  - The shadow calls `surface` too: the alpha cannot depend on `camera`, `view`, `shadow` or the light.
+  - Leave 2 clear pixels around the image. It repeats at the edges, so the other side would show as a thin line.
 - `// @double_sided`: draws both sides.
 - `// @no_shadow`: no shadow.
 
@@ -106,7 +111,7 @@ Use that `.wgsl` as the `shader` path, and never edit it by hand.
 ```
 
 - One `output` block, with inputs base, emission, metal, smooth, alpha and normal. Options at the top: `unlit`,
-  `blend`, `double_sided`, `no_shadow`.
+  `blend`, `cutout`, `double_sided`, `no_shadow`.
 - An input without a wire uses `values.<input>`: a number, a list or `"#rrggbb"`.
 - Parameter blocks (`param_float`, `param_color`, `param_vec2` to `param_vec4`, `texture`) take `name`, `default`,
   `min`/`max`, `help`, and `linear` for a data texture. They become the inspector fields and the `set_shader_param`

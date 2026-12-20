@@ -8,6 +8,8 @@
 //!   `pixel_art` images. A shader texture used as a table (palette, ramp) is read with `tex_<name>_level(uv, 0.0)`,
 //!   which always reads the full image. An image in a file next to its model arrives on its own, often before the
 //!   materials: `OfModels` knows its name from the start.
+//! - **Cut images** (leaf, fence: `blend: "cutout"`, or MASK in a model): every smaller version keeps the same part solid, so a
+//!   tree far away does not lose its leaves.
 //! - **How:** made once when the image arrives (2 x 2 average in linear light, level by level; normal maps average the
 //!   directions and renormalize), then go to the video card with the image; the copy in RAM is dropped as for any
 //!   image (thrift.rs). The rule lives in `core::texture`: the phone build makes the same levels, and an image that
@@ -35,20 +37,28 @@ pub fn plugin(app: &mut App) {
     app.insert_resource(files).add_systems(PostUpdate, made.after(AssetEventSystems));
 }
 
-/// Image files that models name (a .gltf with its images next to it, any model of the phone build), and which of them
-/// are normal maps. Filled when a model starts to load, before any of its images does.
+/// Image files that models name (a .gltf with its images next to it, any model of the phone build), and what is special
+/// about each one: a normal map, or a color that the model cuts. Filled when a model starts to load, before any of its
+/// images does.
 #[derive(Resource, Clone, Default)]
-struct OfModels(Arc<Mutex<HashMap<String, bool>>>);
+struct OfModels(Arc<Mutex<HashMap<String, Option<How>>>>);
 impl GltfExtensionHandler for OfModels {
     fn dyn_clone(&self) -> Box<dyn ErasedGltfExtensionHandler> { Box::new(self.clone()) }
     fn on_root(&mut self, cx: &mut LoadContext<'_>, model: &gltf::Gltf, _: &GltfLoaderSettings) {
-        let normal: HashSet<usize> = model.materials().filter_map(|m| Some(m.normal_texture()?.texture().source().index())).collect();
+        let mut special = HashMap::new();
+        for m in model.materials() {
+            if let Some(t) = m.normal_texture() { special.insert(t.texture().source().index(), How::Normal); }
+            if let (gltf::material::AlphaMode::Mask, Some(t)) = (m.alpha_mode(), m.pbr_metallic_roughness().base_color_texture()) {
+                special.insert(t.texture().source().index(), How::cut(m.alpha_cutoff().unwrap_or(core::material::CUT)));
+            }
+        }
         let mut files = self.0.lock().unwrap();
         for i in model.images() {
             let gltf::image::Source::Uri { uri, .. } = i.source() else { continue };
             if uri.starts_with("data:") { continue; }
             let Ok(p) = cx.path().resolve_embed_str(&core::glb::percent_decode(uri)) else { continue };
-            *files.entry(name(p.path())).or_default() |= normal.contains(&i.index());
+            let how = files.entry(name(p.path())).or_default();
+            *how = special.get(&i.index()).copied().or(*how);
         }
     }
 }
@@ -63,11 +73,14 @@ fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>
     if no_mips { ev.clear(); return; }
     let aniso = if no_aniso { 1 } else { anisotropy(q.map_or(core::Quality::High, |q| q.0)) };
     let ids: HashSet<AssetId<Image>> = ev.read().filter_map(|e| match e { AssetEvent::Added { id } | AssetEvent::Modified { id } => Some(*id), _ => None }).collect();
-    // Images that 3D materials use, and which of them are normal maps (only looked at when images arrive).
-    let (mut used, mut normal) = (HashSet::new(), HashSet::new());
+    // Images that 3D materials use, the normal maps and the cut ones among them (only looked at when images arrive).
+    let (mut used, mut special) = (HashSet::new(), HashMap::new());
     for (_, m) in mats.iter() {
         used.extend(m.pictures().map(|h| h.id()));
-        normal.extend(m.normal_map_texture.iter().map(|h| h.id()));
+        if let Some(t) = &m.normal_map_texture { special.insert(t.id(), How::Normal); }
+        if let (AlphaMode::Mask(cut), Some(t)) = (m.alpha_mode, &m.base_color_texture) && cut > 0.0 {
+            special.entry(t.id()).and_modify(|h: &mut How| *h = h.and(How::cut(cut)).unwrap_or(*h)).or_insert(How::cut(cut));
+        }
     }
     let files = files.0.lock().unwrap();
     let (start, mut n) = (std::time::Instant::now(), 0);
@@ -83,7 +96,9 @@ fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>
         let Some(i) = all.get_mut_untracked(id) else { continue };
         // A model that asks for hard pixels (nearest) stays as it is.
         if let ImageSampler::Descriptor(d) = &i.sampler && d.mag_filter == ImageFilterMode::Nearest { continue; }
-        work.push((id, Pixels::take(i, normal.contains(&id) || beside == Some(&true))));
+        let cut = path.label().is_none() && needs.cut.contains(&file);
+        let how = special.get(&id).copied().or(beside.copied().flatten()).or(cut.then(|| How::cut(core::material::CUT)));
+        work.push((id, Pixels::take(i, how)));
     }
     drop(files);
     fill(work.iter_mut().filter_map(|w| w.1.as_mut()).collect());
@@ -118,11 +133,12 @@ fn smooth(s: &ImageSampler, aniso: u16) -> ImageSampler {
 /// Pixels of an image (RGBA, 8 bits), out of it while the cores make the smaller versions.
 struct Pixels { data: Vec<u8>, w: usize, h: usize, how: How }
 impl Pixels {
-    /// None when there is nothing to make: another format, levels already there, 1 pixel, or no pixels in RAM.
-    fn take(i: &mut Image, normal: bool) -> Option<Self> {
-        let how = match i.texture_descriptor.format {
-            TextureFormat::Rgba8UnormSrgb => How::Color,
-            TextureFormat::Rgba8Unorm => if normal { How::Normal } else { How::Data },
+    /// None when there is nothing to make: another format, levels already there, 1 pixel, or no pixels in RAM. `special`: a
+    /// normal map or a cut image.
+    fn take(i: &mut Image, special: Option<How>) -> Option<Self> {
+        let how = match (i.texture_descriptor.format, special) {
+            (TextureFormat::Rgba8UnormSrgb, how) => how.filter(|h| h.srgb()).unwrap_or(How::Color),
+            (TextureFormat::Rgba8Unorm, how) => how.filter(|h| !h.srgb()).unwrap_or(How::Data),
             _ => return None,
         };
         let s = i.texture_descriptor.size;
@@ -162,9 +178,9 @@ fn share<'a>(work: impl Iterator<Item = impl FnOnce() + Send + 'a>) {
 
 /// 2 x 2 average in linear light, level by level, down to 1 pixel (RGBA 8 bits, sRGB or linear). Other formats and
 /// images that already have levels stay as they are.
-pub fn chain(i: &mut Image) { chain_with(i, false) }
-fn chain_with(i: &mut Image, normal: bool) {
-    let Some(mut p) = Pixels::take(i, normal) else { return };
+pub fn chain(i: &mut Image) { chain_with(i, None) }
+fn chain_with(i: &mut Image, special: Option<How>) {
+    let Some(mut p) = Pixels::take(i, special) else { return };
     fill(vec![&mut p]);
     p.put(i);
 }
@@ -216,14 +232,41 @@ mod tests {
     fn normal_volta_a_ter_tamanho_1() {
         let tilt = |s: f32| { let k = std::f32::consts::FRAC_1_SQRT_2; let v = Vec3::new(s * k, 0.0, k); [((v.x + 1.0) * 127.5) as u8, 128, ((v.z + 1.0) * 127.5) as u8, 255] };
         let mut n = img(2, 2, |x, _| if x == 0 { tilt(1.0) } else { tilt(-1.0) }, TextureFormat::Rgba8Unorm);
-        chain_with(&mut n, true);
+        chain_with(&mut n, Some(How::Normal));
         let p = &n.data.as_ref().unwrap()[16..20];
         let v = Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32) / 127.5 - 1.0;
         assert!((v.length() - 1.0).abs() < 0.02 && v.z > 0.98, "{v}");
     }
 
+    /// A fence of thin bars (3 of 16 pixels) keeps 3/16 of it solid in every level; averaged only, it would vanish from the
+    /// third level on. An image without holes does not change.
+    #[test]
+    fn a_cut_image_keeps_its_bars_far_away() {
+        let fence = |x: u32, _: u32| if x % 16 < 3 { [200, 200, 200, 255] } else { [0, 0, 0, 0] };
+        let solid = |i: &Image, cut: Option<How>| {
+            let mut i = i.clone();
+            chain_with(&mut i, cut);
+            let (mut at, mut s, mut parts) = (0, 128, vec![]);
+            while s >= 8 {
+                let level = &i.data.as_ref().unwrap()[at..at + s * s * 4];
+                parts.push(level.chunks(4).filter(|p| p[3] >= 128).count() as f32 / (s * s) as f32);
+                (at, s) = (at + s * s * 4, s / 2);
+            }
+            parts
+        };
+        let i = img(128, 128, fence, TextureFormat::Rgba8UnormSrgb);
+        assert!(solid(&i, None).last() == Some(&0.0), "the case this is for: {:?}", solid(&i, None));
+        let kept = solid(&i, Some(How::cut(0.5)));
+        assert!(kept.iter().all(|p| (p - 3.0 / 16.0).abs() < 0.07), "{kept:?}");
+        let full = img(64, 64, |x, y| [x as u8, y as u8, 9, 255], TextureFormat::Rgba8UnormSrgb);
+        let (mut a, mut b) = (full.clone(), full);
+        chain_with(&mut a, Some(How::cut(0.5)));
+        chain(&mut b);
+        assert!(a.data == b.data);
+    }
+
     /// Images in files next to their model arrive on their own. Here no material ever comes (the same as one that comes
-    /// later): they get their levels anyway, and the normal map is averaged as directions.
+    /// later): they get their levels anyway, the normal map is averaged as directions, and the cut one keeps its holes.
     #[test]
     fn images_next_to_a_model_do_not_wait_for_its_materials() {
         use bevy::{asset::AssetPlugin, gltf::GltfPlugin, image::{CompressedImageFormats, ImageLoader, ImagePlugin}};
@@ -233,8 +276,11 @@ mod tests {
         let tilt = |x: u32| if x.is_multiple_of(2) { [218, 128, 218, 255] } else { [37, 128, 218, 255] };
         img(4, 4, |x, _| tilt(x), TextureFormat::Rgba8UnormSrgb).try_into_dynamic().unwrap().save(dir.join("models/my bumps.png")).unwrap();
         img(4, 4, |_, _| [200, 100, 50, 255], TextureFormat::Rgba8UnormSrgb).try_into_dynamic().unwrap().save(dir.join("models/paint.png")).unwrap();
-        std::fs::write(dir.join("models/lamp.gltf"), r#"{"asset": {"version": "2.0"}, "images": [{"uri": "paint.png"}, {"uri": "my%20bumps.png"}],
-            "textures": [{"source": 0}, {"source": 1}], "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}, "normalTexture": {"index": 1}}]}"#).unwrap();
+        // One column of the four is solid.
+        img(4, 4, |x, _| [40, 160, 40, if x == 0 { 255 } else { 0 }], TextureFormat::Rgba8UnormSrgb).try_into_dynamic().unwrap().save(dir.join("models/leaf.png")).unwrap();
+        std::fs::write(dir.join("models/lamp.gltf"), r#"{"asset": {"version": "2.0"}, "images": [{"uri": "paint.png"}, {"uri": "my%20bumps.png"}, {"uri": "leaf.png"}],
+            "textures": [{"source": 0}, {"source": 1}, {"source": 2}], "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}, "normalTexture": {"index": 1}},
+                {"alphaMode": "MASK", "pbrMetallicRoughness": {"baseColorTexture": {"index": 2}}}]}"#).unwrap();
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, AssetPlugin { file_path: dir.to_string_lossy().into(), ..default() }, ImagePlugin::default(), GltfPlugin::default()))
             .register_asset_loader(ImageLoader::new(CompressedImageFormats::NONE)) // the render plugin does it in a game
@@ -250,7 +296,7 @@ mod tests {
             app.update();
             let s = app.world().resource::<AssetServer>().load_state(model.id());
             assert!(!s.is_failed(), "{s:?}");
-            if found(&app, "models/paint.png").is_some() && found(&app, "models/my bumps.png").is_some() { break; }
+            if ["paint", "my bumps", "leaf"].iter().all(|f| found(&app, &format!("models/{f}.png")).is_some()) { break; }
             std::thread::sleep(std::time::Duration::from_millis(2));
         }
         let _ = std::fs::remove_dir_all(&dir);
@@ -259,6 +305,8 @@ mod tests {
         assert_eq!(levels, 3);
         // Two directions tilted to opposite sides: straight up (z = 255). As plain values it would stay at 218.
         assert!(data[64 + 2] > 250, "{:?}", &data[64..68]);
+        let (_, data) = found(&app, "models/leaf.png").expect("loaded");
+        assert_eq!(data[64..80].chunks(4).filter(|p| p[3] >= 128).count(), 1, "a quarter of the next level too: a plain average would leave half");
     }
 
     /// The same levels whether one core makes them or several share bands and images: sizes that do not fill a band,
@@ -272,7 +320,7 @@ mod tests {
                 // One core, level by level, row by row.
                 let alone: Vec<Vec<u8>> = all.iter().zip(sizes).map(|(i, (w, h))| {
                     let (mut out, mut from, mut w, mut h) = (i.data.clone().unwrap(), i.data.clone().unwrap(), w as usize, h as usize);
-                    let how = Pixels::take(&mut i.clone(), normal).unwrap().how;
+                    let how = Pixels::take(&mut i.clone(), normal.then_some(How::Normal)).unwrap().how;
                     while w > 1 || h > 1 {
                         let mut next = vec![0; half(w) * half(h) * 4];
                         for (y, row) in next.chunks_exact_mut(half(w) * 4).enumerate() { shrink(&from, (w, h), row, y, how); }
@@ -282,7 +330,7 @@ mod tests {
                     out
                 }).collect();
                 ComputeTaskPool::get_or_init(|| bevy::tasks::TaskPoolBuilder::new().num_threads(3).build());
-                let mut px: Vec<Pixels> = all.iter_mut().map(|i| Pixels::take(i, normal).unwrap()).collect();
+                let mut px: Vec<Pixels> = all.iter_mut().map(|i| Pixels::take(i, normal.then_some(How::Normal)).unwrap()).collect();
                 fill(px.iter_mut().collect());
                 for ((p, i), want) in px.into_iter().zip(&mut all).zip(&alone) {
                     p.put(i);

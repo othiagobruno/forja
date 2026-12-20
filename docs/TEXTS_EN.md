@@ -401,6 +401,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.faces` | Ready-made faces | |
 | `opcao.normal` | Normal | |
 | `opcao.additive` | Additive | |
+| `opcao.cutout` | Cutout | |
 | `campo.antialias` | Smooth edges | |
 | `opcao.off` | Off | |
 | `opcao.fxaa` | FXAA (fast) | |
@@ -690,6 +691,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `grafo.erro.file` | Couldn't save the file: {msg} |  |
 | `grafo.opcao.unlit` | Unlit | |
 | `grafo.opcao.blend` | Transparent | |
+| `grafo.opcao.cutout` | Cutout | |
 | `grafo.opcao.double_sided` | Two sides | |
 | `grafo.opcao.no_shadow` | No shadow | |
 | `grafo.pino.seconds` | seconds | |

@@ -704,7 +704,8 @@ every build now turns the textures of 3D objects into a format the video card re
   the game measured here, 234 of 379 models had one). The log says how many. Only images inside a model: the ones next to
   it are files of the project.
 - **Mipmaps:** each file carries the whole chain down to 1 x 1, made by the rule the engine uses for PNG and JPG (2x2
-  average in linear light), so far textures do not look grainy.
+  average in linear light), so far textures do not look grainy. A cut image (leaf, fence: `"blend": "cutout"`, MASK in a
+  model) keeps the same part solid in all of them, so a tree far away does not go bald.
 - **Once per image:** the result stays in `.forja/textures/` (phones) and `.forja/textures/pc/` (computers); a build only
   compresses what changed. The log says how many, the video memory before and after and the size of the files.
 - **The download can grow.** A compressed texture is bigger on disk than a JPG. In a large game (769 models, 990 MB of files):

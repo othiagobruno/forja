@@ -530,7 +530,7 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
     let mut drag: Option<(u32, Vec2)> = None;
     let mut changed = false;
     let ids: Vec<u32> = s.graph.nodes.iter().map(|n| n.id).collect();
-    let (mut unlit, mut blend, mut two, mut noshadow) = (s.graph.unlit, s.graph.blend, s.graph.double_sided, s.graph.no_shadow);
+    let (mut unlit, mut blend, mut cut, mut two, mut noshadow) = (s.graph.unlit, s.graph.blend, s.graph.cutout, s.graph.double_sided, s.graph.no_shadow);
     for nid in ids {
         let Some(ni) = s.graph.nodes.iter().position(|n| n.id == nid) else { continue };
         let Some(k) = sg::kind(&s.graph.nodes[ni].kind) else { continue };
@@ -551,7 +551,7 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
                 let wired = wired_in.contains(&(nid, i.name));
                 let ty = match i.ty { PinTy::Fixed(t) => t, PinTy::Dyn => types.get(&(nid, k.outputs.first().map_or("", |o| o.name))).copied().unwrap_or(Ty::Float) };
                 let accepts = wire.as_ref().filter(|w| w.out).map(|w| w.node != nid && input_accepts(i, w.ty));
-                let disabled = is_out && i.name == "alpha" && !blend;
+                let disabled = is_out && i.name == "alpha" && !blend && !cut;
                 let look = PinLook { color: ty_color(ty), square: ty == Ty::Texture, wired, accepts };
                 let label = pin_label(k.id, i.name);
                 let p = b.pin(Side::In, i.name, label, look, |ui| {
@@ -593,7 +593,7 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
                 let r = b.ui.available_rect_before_wrap();
                 b.ui.painter().hline(r.x_range(), r.top(), Stroke::new(1.0, c::BORDER_SUBTLE));
                 b.ui.add_space(space::S4);
-                for (v, t) in [(&mut unlit, tg::OPCAO_UNLIT.get()), (&mut blend, tg::OPCAO_BLEND.get()), (&mut two, tg::OPCAO_DOUBLE_SIDED.get()), (&mut noshadow, tg::OPCAO_NO_SHADOW.get())] {
+                for (v, t) in [(&mut unlit, tg::OPCAO_UNLIT.get()), (&mut blend, tg::OPCAO_BLEND.get()), (&mut cut, tg::OPCAO_CUTOUT.get()), (&mut two, tg::OPCAO_DOUBLE_SIDED.get()), (&mut noshadow, tg::OPCAO_NO_SHADOW.get())] {
                     b.ui.horizontal(|ui| { ui.add_space(space::S12); ch |= graph::checkbox(ui, v, t).changed(); });
                 }
             }
@@ -605,8 +605,8 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
         if out.header.drag_started() && !s.selected.contains(&nid) { select = Some((nid, cv.add)); }
         if out.header.dragged() { drag = Some((nid, out.header.drag_delta())); }
     }
-    if (unlit, blend, two, noshadow) != (s.graph.unlit, s.graph.blend, s.graph.double_sided, s.graph.no_shadow) {
-        (s.graph.unlit, s.graph.blend, s.graph.double_sided, s.graph.no_shadow) = (unlit, blend, two, noshadow);
+    if (unlit, blend, cut, two, noshadow) != (s.graph.unlit, s.graph.blend, s.graph.cutout, s.graph.double_sided, s.graph.no_shadow) {
+        (s.graph.unlit, s.graph.blend, s.graph.cutout, s.graph.double_sided, s.graph.no_shadow) = (unlit, blend, cut, two, noshadow);
         changed = true;
     }
     // Fios por baixo dos nos, na cor da saida.

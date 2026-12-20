@@ -6,6 +6,7 @@
 //!   `images/x.png.meta` next to it that says "read this as KTX2": no script, scene or material changes. The images
 //!   of a model become KTX2 files next to it, and models of the same folder share them. Made by `forja build`
 //!   (forja_cli/src/textures.rs).
+use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 /// How the pixels are packed. Every block takes 16 bytes.
@@ -38,15 +39,32 @@ pub const BLOCKS: [u32; 2] = [8, 4];
 pub fn fits(w: u32, h: u32, block: u32) -> bool { w > 0 && h > 0 && w.is_multiple_of(block) && h.is_multiple_of(block) }
 
 /// How 4 pixels of one level turn into 1 pixel of the next.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum How {
     /// sRGB color: average in linear light.
     Color,
+    /// sRGB color with holes (leaf, fence; `blend: "cutout"`): the same average, and every level keeps the same part solid as
+    /// the full size. The number is the lowest alpha that is solid.
+    Cut(u8),
     /// Linear values: plain average.
     Data,
     /// Normal map (linear RGB = direction): the 4 directions are averaged and made length 1 again, so a bumpy surface
     /// far away does not turn into short normals (dark dots in the shine).
     Normal,
+}
+impl How {
+    /// A color with holes where the alpha is below `cut`, 0 to 1 (0 = no holes).
+    pub fn cut(cut: f32) -> Self { if cut > 0.0 { Self::Cut((cut * 255.0).ceil().clamp(1.0, 255.0) as u8) } else { Self::Color } }
+    /// A color: the video card brings it to linear light when it reads it.
+    pub fn srgb(self) -> bool { matches!(self, Self::Color | Self::Cut(_)) }
+    /// One image for two uses. A color that something else cuts is a cut image. None = they ask for different things.
+    pub fn and(self, other: Self) -> Option<Self> {
+        match (self, other) {
+            (Self::Color, c @ Self::Cut(_)) | (c @ Self::Cut(_), Self::Color) => Some(c),
+            (Self::Cut(a), Self::Cut(b)) => Some(Self::Cut(a.min(b))),
+            (a, b) => (a == b).then_some(a),
+        }
+    }
 }
 
 /// Side of the next level.
@@ -74,6 +92,47 @@ pub fn fill_levels(data: &mut [u8], w: usize, h: usize, how: How, ready: usize) 
         }
         at = next;
     }
+    if let How::Cut(alpha) = how { keep_holes(data, w, h, alpha); }
+}
+
+/// The part of a cut image that is solid (alpha from `cut` up) stays the same in every level. Nothing to do without holes, or
+/// with nothing but holes.
+fn keep_holes(data: &mut [u8], w: usize, h: usize, cut: u8) {
+    let (full, mut rest) = data.split_at_mut(w * h * 4);
+    let solid = full.as_chunks::<4>().0.iter().filter(|p| p[3] >= cut).count();
+    if solid == 0 || solid == w * h { return; }
+    let part = solid as f32 / (w * h) as f32;
+    for (w, h) in level_sizes(w, h).skip(1) {
+        let (level, next) = rest.split_at_mut(w * h * 4);
+        keep_solid(level, w, part, cut);
+        rest = next;
+    }
+}
+/// A leaf averaged with the hole beside it goes below the cut, so far away a tree would lose its leaves: the alpha of the whole
+/// level is multiplied until `part` of it passes the cut again. Where the pattern is so small that the level is flat (a fence
+/// far away), it would pass whole or not at all: only some of the equal pixels pass then, evenly spread. `w` = pixels in a row.
+fn keep_solid(level: &mut [u8], w: usize, part: f32, cut: u8) {
+    let px = level.as_chunks_mut::<4>().0;
+    let want = ((px.len() as f32 * part).round() as usize).max(1);
+    let mut count = [0usize; 256];
+    for p in px.iter() { count[p[3] as usize] += 1; }
+    // The alpha that this many pixels reach becomes the cut.
+    let mut seen = 0;
+    let at = (1..256).rev().find(|a| { seen += count[*a]; seen >= want }).unwrap_or(1);
+    let k = cut as f32 / at as f32;
+    let mut same: Vec<usize> = if seen * 2 > want * 3 { (0..px.len()).filter(|i| px[*i][3] as usize == at).collect() } else { vec![] };
+    for p in px.iter_mut() { p[3] = (p[3] as f32 * k).round().min(255.0) as u8; }
+    if same.is_empty() { return; }
+    let stay = want - (seen - count[at]);
+    same.select_nth_unstable_by_key(stay, |i| turn(i % w, i / w));
+    for (n, i) in same.into_iter().enumerate() { px[i][3] = if n < stay { 255 } else { 0 }; }
+}
+/// The order in which equal pixels become solid: an 8 by 8 pattern (Bayer) in which any number of them is evenly spread. Between
+/// two squares of the pattern, any order.
+fn turn(x: usize, y: usize) -> u64 {
+    let rank = (0..3).fold(0, |v, k| v << 2 | ((x ^ y) >> k & 1) << 1 | (y >> k & 1)) as u64;
+    let square = (x as u64 / 8).wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ (y as u64 / 8).wrapping_mul(0xc2b2_ae3d_27d4_eb4f);
+    rank << 58 | (square ^ square >> 29).wrapping_mul(0x94d0_49bb_1331_11eb) >> 6
 }
 
 /// Each 2 x 2 block of `from` (a level of w x h) becomes 1 pixel of `out`, which holds rows of the next level from
@@ -93,7 +152,7 @@ fn line(a: &[u8], b: &[u8], out: &mut [u8], how: How) {
         let plain = |c: usize| ((four(c).map(u32::from).iter().sum::<u32>() + 2) / 4) as u8;
         let light = |c: usize| back[((four(c).map(|v| lin[v as usize] as u32).iter().sum::<u32>() + 2) / 4) as usize];
         *o = match how {
-            How::Color => [light(0), light(1), light(2), plain(3)],
+            How::Color | How::Cut(_) => [light(0), light(1), light(2), plain(3)],
             How::Data => [plain(0), plain(1), plain(2), plain(3)],
             How::Normal => {
                 let v: [f32; 3] = std::array::from_fn(|c| four(c).map(f32::from).iter().sum::<f32>() / 127.5 - 4.0);

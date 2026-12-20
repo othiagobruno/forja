@@ -3193,6 +3193,8 @@ pub mod grafo {
     pub const OPCAO_UNLIT: Txt = Txt(["Sem luz", "Unlit"]);
     /// `grafo.opcao.blend`
     pub const OPCAO_BLEND: Txt = Txt(["Transparente", "Transparent"]);
+    /// `grafo.opcao.cutout`
+    pub const OPCAO_CUTOUT: Txt = Txt(["Recortar", "Cutout"]);
     /// `grafo.opcao.double_sided`
     pub const OPCAO_DOUBLE_SIDED: Txt = Txt(["Dois lados", "Two sides"]);
     /// `grafo.opcao.no_shadow`
@@ -4003,6 +4005,8 @@ pub mod opcao {
     pub const NORMAL: Txt = Txt(["Normal", "Normal"]);
     /// `opcao.additive`
     pub const ADDITIVE: Txt = Txt(["Somar luz", "Additive"]);
+    /// `opcao.cutout`
+    pub const CUTOUT: Txt = Txt(["Recortar", "Cutout"]);
     /// `opcao.off`
     pub const OFF: Txt = Txt(["Desligado", "Off"]);
     /// `opcao.fxaa`
@@ -6360,6 +6364,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.faces", campo::FACES),
     ("opcao.normal", opcao::NORMAL),
     ("opcao.additive", opcao::ADDITIVE),
+    ("opcao.cutout", opcao::CUTOUT),
     ("campo.antialias", campo::ANTIALIAS),
     ("opcao.off", opcao::OFF),
     ("opcao.fxaa", opcao::FXAA),
@@ -6605,6 +6610,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("grafo.erro.file", grafo::ERRO_FILE),
     ("grafo.opcao.unlit", grafo::OPCAO_UNLIT),
     ("grafo.opcao.blend", grafo::OPCAO_BLEND),
+    ("grafo.opcao.cutout", grafo::OPCAO_CUTOUT),
     ("grafo.opcao.double_sided", grafo::OPCAO_DOUBLE_SIDED),
     ("grafo.opcao.no_shadow", grafo::OPCAO_NO_SHADOW),
     ("grafo.pino.seconds", grafo::PINO_SECONDS),

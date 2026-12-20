@@ -6,6 +6,8 @@
 //!
 //! A file with `displace` also moves the points of the mesh (wind, waves): its vertex step is a second shader (`mover`), used
 //! by the color, the depth and the shadow alike. A file without it keeps Bevy's own step and costs the same as before.
+//! A cutout (`@cutout` or the component's `blend`) has holes where the file's alpha is below 0.5: a third shader (`cutter`)
+//! opens the same ones in the depth and in the shadow.
 //!
 //! Arquivo com erro: linha e mensagem no Console, e o objeto fica xadrez rosa e preto ate o arquivo ser salvo
 //! certo. Salvar o arquivo com o jogo rodando troca o shader na hora (aviso do hub, `reload`).
@@ -17,7 +19,7 @@ use bevy::{
     math::Vec3A,
     mesh::MeshVertexBufferLayoutRef,
     pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin},
-    render::render_resource::{AsBindGroup, RenderPipelineDescriptor, SpecializedMeshPipelineError},
+    render::render_resource::{AsBindGroup, FragmentState, RenderPipelineDescriptor, SpecializedMeshPipelineError},
     shader::Shader,
     world_serialization::WorldInstanceReady,
 };
@@ -52,11 +54,13 @@ pub struct ProjectMaterial {
     file_blend: bool,
     /// The file has `displace`: the points of the mesh move.
     moves: bool,
+    /// Holes where the file's alpha is below 0.5.
+    cutout: bool,
 }
 /// Qual shader montado o pipeline usa e se desenha os dois lados.
 #[derive(Clone, Copy, Hash, PartialEq, Eq, Debug)]
-pub struct Key { slot: u32, double_sided: bool, additive: bool, moves: bool }
-impl From<&ProjectMaterial> for Key { fn from(m: &ProjectMaterial) -> Key { Key { slot: m.slot, double_sided: m.double_sided, additive: m.additive, moves: m.moves } } }
+pub struct Key { slot: u32, double_sided: bool, additive: bool, moves: bool, cutout: bool }
+impl From<&ProjectMaterial> for Key { fn from(m: &ProjectMaterial) -> Key { Key { slot: m.slot, double_sided: m.double_sided, additive: m.additive, moves: m.moves, cutout: m.cutout } } }
 
 impl crate::thrift::Pictures for ProjectMaterial {
     fn pictures(&self) -> impl Iterator<Item = &Handle<Image>> { [&self.t0, &self.t1, &self.t2, &self.t3].into_iter().flatten() }
@@ -66,9 +70,9 @@ impl Material for ProjectMaterial {
     fn alpha_mode(&self) -> AlphaMode {
         if self.additive { return AlphaMode::Add; }
         if self.blend { return AlphaMode::Blend; }
-        // Bevy draws the depth and the shadow of an opaque object without its values, which `displace` needs. Mask gives
-        // them, file by file: who moves nothing keeps the cheaper path. Nothing is cut out (the file's alpha is not read).
-        if self.moves { AlphaMode::Mask(0.0) } else { AlphaMode::Opaque }
+        // Bevy draws the depth and the shadow of an opaque object without its values, which `displace` and the holes need.
+        // Mask gives them, object by object: the others keep the cheaper path. Its number is not read: the file cuts.
+        if self.moves || self.cutout { AlphaMode::Mask(0.0) } else { AlphaMode::Opaque }
     }
     fn specialize(_: &MaterialPipeline, d: &mut RenderPipelineDescriptor, layout: &MeshVertexBufferLayoutRef, key: MaterialPipelineKey<Self>) -> Result<(), SpecializedMeshPipelineError> {
         if key.bind_group_data.double_sided { d.primitive.cull_mode = None; }
@@ -77,12 +81,21 @@ impl Material for ProjectMaterial {
             d.vertex.shader = mover(key.bind_group_data.slot);
             if depth { with_normal(d, layout)?; }
         }
-        // Sombra e profundidade ficam com o shader do motor (ou so com o passo que move os pontos): a cor vem do arquivo.
-        if depth { return Ok(()); }
+        // Sombra e profundidade ficam com o shader do motor (ou so com o passo que move os pontos e o que abre os furos): a
+        // cor vem do arquivo.
+        if depth {
+            if key.bind_group_data.cutout { d.fragment = Some(FragmentState { shader: cutter(key.bind_group_data.slot), shader_defs: d.vertex.shader_defs.clone(), ..default() }); }
+            return Ok(());
+        }
         if let Some(f) = d.fragment.as_mut() {
             f.shader = handle(key.bind_group_data.slot);
             // Bevy blends Add as premultiplied: the file's color goes out as (rgb x alpha, 0).
             if key.bind_group_data.additive { f.shader_defs.push("FORJA_ADDITIVE".into()); }
+            if key.bind_group_data.cutout {
+                f.shader_defs.push("FORJA_CUTOUT".into());
+                // Smooth edges need the MSAA samples, and WebGL2 does not let a shader pick them.
+                if d.multisample.count > 1 && !cfg!(target_arch = "wasm32") { f.shader_defs.push("FORJA_SMOOTH".into()); }
+            }
         }
         Ok(())
     }
@@ -105,6 +118,9 @@ fn handle(slot: u32) -> Handle<Shader> { Handle::Uuid(Uuid::from_u128(0x466f_726
 
 /// Place of the step that moves the points (`displace`), next to the file's color shader.
 fn mover(slot: u32) -> Handle<Shader> { Handle::Uuid(Uuid::from_u128(0x466f_726a_6153_6864_0000_0001_0000_0000 | slot as u128), Default::default()) }
+
+/// Place of the step that opens the holes in the depth and in the shadow, next to the file's color shader.
+fn cutter(slot: u32) -> Handle<Shader> { Handle::Uuid(Uuid::from_u128(0x466f_726a_6153_6864_0000_0002_0000_0000 | slot as u128), Default::default()) }
 
 /// Desenho de aviso: xadrez rosa e preto no mundo, sem parametros.
 const WARNING: &str = "fn surface(s: Surface, p: Params) -> vec4<f32> {\n    let c = floor(s.position * 4.0 + 0.001);\n    let k = abs(c.x + c.y + c.z) % 2.0;\n    return vec4(mix(vec3(1.0, 0.0, 1.0), vec3(0.05), k), 1.0);\n}\n";
@@ -229,9 +245,10 @@ fn build(world: &mut World, path: &str, slot: u32) -> Option<Header> {
     let full = sh::compose(&src, h.as_ref().unwrap_or(&Header::default()), sh::Target::Gpu).0;
     if let Some(mut shaders) = world.get_resource_mut::<Assets<Shader>>() {
         let _ = shaders.insert(handle(slot).id(), Shader::from_wesl(full, format!("forja/projeto/shader_{slot}.wesl")));
-        if let Some(h) = h.as_ref().filter(|h| h.moves) {
-            let step = sh::compose(&src, h, sh::Target::Vertex).0;
-            let _ = shaders.insert(mover(slot).id(), Shader::from_wesl(step, format!("forja/projeto/shader_{slot}_move.wesl")));
+        if let Some(h) = &h {
+            if h.moves { let _ = shaders.insert(mover(slot).id(), Shader::from_wesl(sh::compose(&src, h, sh::Target::Vertex).0, format!("forja/projeto/shader_{slot}_move.wesl"))); }
+            // Any file can be cut by the component; the text is only compiled when an object uses it.
+            let _ = shaders.insert(cutter(slot).id(), Shader::from_wesl(sh::compose(&src, h, sh::Target::Depth).0, format!("forja/projeto/shader_{slot}_cut.wesl")));
         }
     }
     h
@@ -307,11 +324,12 @@ fn values(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShade
     out
 }
 /// Imagem de um parametro `texture`: repete nas bordas (thrift::Need::Repeat) e e a mesma das outras que usam o arquivo.
-fn image(world: &mut World, path: Option<&str>) -> Option<Handle<Image>> {
+fn image(world: &mut World, path: Option<&str>, cutout: bool) -> Option<Handle<Image>> {
+    use crate::thrift::Need::*;
     let path = path?;
     let server = world.get_resource::<AssetServer>()?.clone();
     // Mipmaps like any 3D texture; a table read at an exact spot uses tex_<name>_level(uv, 0.0) and is not blurred.
-    crate::thrift::need(world, path, &[crate::thrift::Need::Repeat, crate::thrift::Need::Mips]);
+    crate::thrift::need(world, path, if cutout { &[Repeat, Mips, Cut] } else { &[Repeat, Mips] });
     let h = server.load::<Image>(path.to_string());
     if let Some(mut f) = world.get_resource_mut::<Formats>() { f.asked.insert(h.id()); }
     Some(h)
@@ -330,7 +348,7 @@ fn warning(world: &mut World) -> u32 {
 enum Images { Ready, Loading, Missing }
 /// Imagens dos parametros `texture`. Imagem que nao existe (no disco, ou que falhou ao carregar no jogo empacotado):
 /// aviso no Console com o parametro e `Missing` (o objeto fica xadrez ate o caminho ser corrigido).
-fn images(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShader) -> ([Option<Handle<Image>>; sh::MAX_TEXTURES], Images) {
+fn images(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShader, cutout: bool) -> ([Option<Handle<Image>>; sh::MAX_TEXTURES], Images) {
     let mut out: [Option<Handle<Image>>; sh::MAX_TEXTURES] = Default::default();
     let Some(h) = h else { return (out, Images::Ready) };
     let list = sh::textures(h, &s.params).unwrap_or_else(|_| sh::textures(h, &Default::default()).unwrap_or_default());
@@ -342,7 +360,7 @@ fn images(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShade
         // Sem pasta no disco: a que ja falhou fica falha (pedir de novo faria a Bevy tentar de novo, todo quadro).
         let failed = |w: &World| w.get_resource::<AssetServer>().and_then(|a| a.get_handle::<Image>(f.clone()).map(|h| a.load_state(h.id()).is_failed())).unwrap_or(false);
         let missing = if let Some(root) = world.get_resource::<DiskRoot>() { !core::ops::inside(&root.0, &f).is_ok_and(|x| x.is_file()) } else { failed(world) };
-        let img = if missing { None } else { image(world, Some(&f)) };
+        let img = if missing { None } else { image(world, Some(&f), cutout) };
         // Espera carregar: o jeito de ler (cor ou dado) depende do formato da imagem. Jogo empacotado: so da para
         // saber se existe depois de tentar carregar.
         let load = img.as_ref().and_then(|h| world.get_resource::<AssetServer>().map(|a| a.load_state(h.id())));
@@ -417,7 +435,8 @@ fn apply(world: &mut World, e: Entity) {
     if !ready(world, &s.path) { if let Some(mut w) = world.get_resource_mut::<Waiting>() { w.0.push(e); } return; }
     let (slot, h) = file(world, &s.path);
     let flag = |f: fn(&Header) -> bool| h.as_ref().is_some_and(f);
-    let ([t0, t1, t2, t3], state) = images(world, &id, h.as_ref(), &s);
+    let cutout = match s.blend { Some(b) => b == core::material::Blend::Cutout, None => flag(|h| h.cutout) };
+    let ([t0, t1, t2, t3], state) = images(world, &id, h.as_ref(), &s, cutout);
     // Imagem ainda carregando: tenta de novo no proximo quadro (o material antigo, se tinha, continua).
     if state == Images::Loading {
         world.entity_mut(e).insert(Holding([t0, t1, t2, t3].into_iter().flatten().collect()));
@@ -429,9 +448,11 @@ fn apply(world: &mut World, e: Entity) {
     let slot = if found { slot } else { warning(world) };
     let mut v = values(world, &id, h.as_ref(), &s);
     v[sh::EXTRA].y = srgb_bits(world, [&t0, &t1, &t2, &t3]) as f32;
-    let blend = found && flag(|h| h.blend);
+    let blend = found && !cutout && flag(|h| h.blend);
     let additive = found && match s.blend { Some(b) => b == core::material::Blend::Additive, None => flag(|h| h.additive) };
-    let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend, additive, double_sided: flag(|h| h.double_sided), file_blend: blend, moves: found && flag(|h| h.moves) };
+    // Through the holes the inside shows: both sides are drawn.
+    let cutout = found && cutout;
+    let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend, additive, double_sided: cutout || flag(|h| h.double_sided), file_blend: blend, moves: found && flag(|h| h.moves), cutout };
     let far = if m.moves { h.as_ref().map_or(0.0, |h| h.reach) } else { 0.0 };
     let no_shadow = flag(|h| h.no_shadow);
     let had = world.get::<Mat>(e).map(|m| m.0.clone());
@@ -572,7 +593,7 @@ mod tests {
     fn fade_liga_mistura_e_volta() {
         let mut w = World::new();
         w.init_resource::<Assets<ProjectMaterial>>();
-        let mk = |file_blend| ProjectMaterial { values: [Vec4::ZERO; sh::VALUES], t0: None, t1: None, t2: None, t3: None, slot: 1, blend: file_blend, additive: false, double_sided: false, file_blend, moves: false };
+        let mk = |file_blend| ProjectMaterial { values: [Vec4::ZERO; sh::VALUES], t0: None, t1: None, t2: None, t3: None, slot: 1, blend: file_blend, additive: false, double_sided: false, file_blend, moves: false, cutout: false };
         let opaque = w.resource_mut::<Assets<ProjectMaterial>>().add(mk(false));
         let glass = w.resource_mut::<Assets<ProjectMaterial>>().add(mk(true));
         let a = w.spawn(MeshMaterial3d(opaque.clone())).id();

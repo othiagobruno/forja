@@ -28,10 +28,12 @@ pub enum Need {
     Repeat,
     /// Texture of a 3D object: smaller versions for far away (mips.rs).
     Mips,
+    /// `blend: "cutout"`: the smaller versions keep as many holes as the image (mips.rs).
+    Cut,
 }
 /// Image files that need each thing.
 #[derive(Resource, Default)]
-pub(crate) struct Needs { pub(crate) sharp: HashSet<String>, repeat: HashSet<String>, pub(crate) mips: HashSet<String> }
+pub(crate) struct Needs { pub(crate) sharp: HashSet<String>, repeat: HashSet<String>, pub(crate) mips: HashSet<String>, pub(crate) cut: HashSet<String> }
 /// O jogo roda sem placa de video (testes): os pontos das imagens nao servem para nada.
 #[derive(Resource)]
 struct Blind(bool);
@@ -82,7 +84,7 @@ pub fn need(world: &mut World, path: &str, all: &[Need]) {
     let Some(mut s) = world.get_resource_mut::<Needs>() else { return };
     let mut new = false;
     for n in all {
-        let set = match n { Need::Sharp => &mut s.sharp, Need::Repeat => &mut s.repeat, Need::Mips => &mut s.mips };
+        let set = match n { Need::Sharp => &mut s.sharp, Need::Repeat => &mut s.repeat, Need::Mips => &mut s.mips, Need::Cut => &mut s.cut };
         new |= !set.contains(path) && set.insert(path.into());
     }
     let Some(server) = world.get_resource::<AssetServer>().filter(|_| new) else { return };
@@ -99,10 +101,16 @@ pub fn needs(c: &core::Components) -> Vec<(String, &'static [Need])> {
     if let Some(s) = &c.sprite { v.push((s.image.clone(), flat(s.pixel_art))); }
     if let Some(m) = &c.tilemap { v.push((m.image.clone(), flat(m.pixel_art))); }
     if let Some(m) = &c.mesh && let Some(t) = &m.texture { v.push((t.clone(), if spawn::tile_uv(m) == Vec2::ONE { &[Mips] } else { &[Repeat, Mips] })); }
+    let cutout = |b: &Option<core::material::Blend>| *b == Some(core::material::Blend::Cutout);
+    for m in c.materials.iter().flat_map(|m| m.0.values()).filter(|m| cutout(&m.blend)) {
+        let of = m.texture.as_ref().filter(|t| !t.is_empty()).or(c.mesh.as_ref().and_then(|m| m.texture.as_ref()));
+        v.extend(of.map(|t| (t.clone(), &[Mips, Cut] as &'static [Need])));
+    }
     // The same file may also be a shader's image.
     if let Some(s) = &c.shader {
         let image = |p: &&str| [".png", ".jpg", ".jpeg"].iter().any(|x| p.to_lowercase().ends_with(x));
-        v.extend(s.params.values().filter_map(|p| p.as_str()).filter(image).map(|p| (p.to_string(), &[Repeat, Mips] as &'static [Need])));
+        let all: &'static [Need] = if cutout(&s.blend) { &[Repeat, Mips, Cut] } else { &[Repeat, Mips] };
+        v.extend(s.params.values().filter_map(|p| p.as_str()).filter(image).map(|p| (p.to_string(), all)));
     }
     v
 }

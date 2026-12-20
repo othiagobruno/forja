@@ -11,7 +11,8 @@
 //!   image stays as it is (`Seen::fine`). The check looks at the whole image and at its worst pieces: a small logo on a
 //!   plain texture counts.
 //! - **Every level:** each image goes with its smaller versions (mipmaps), made by the same rule the engine uses for PNG
-//!   and JPG (forja_core::texture), because the engine makes none for compressed textures.
+//!   and JPG (forja_core::texture), because the engine makes none for compressed textures. A cut image (leaf, fence:
+//!   `blend: "cutout"`, MASK in a model) keeps its holes in all of them.
 //! - **In the app:** a loose image stays at the path of the PNG with a `.meta` next to it. An image that lives inside a
 //!   model becomes a file of its own in the folder of the model, named after its content: models that repeat an image
 //!   load it once, and the download has it once. The models stay at their paths, so scenes, materials and scripts do not
@@ -20,7 +21,7 @@
 //! The result stays in .forja/textures/ (phones) and .forja/textures/pc/ (computers), and is only made again when a file
 //! changes. The one for computers also serves the games played from the project (`forja textures`, forja_core::ready): the
 //! editor, `forja play` and `forja run` read it in the place of the originals.
-use forja_core::{bc7, glb::percent_decode, live::net::file_hash, ops, ready::{self, Ready, image_name, stamp}, shader, texture::{self, How, Packing}};
+use forja_core::{bc7, glb::percent_decode, live::net::file_hash, material::CUT, ops, ready::{self, Ready, image_name, stamp}, shader, texture::{self, How, Packing}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io::Cursor, ops::Range, path::{Component, Path, PathBuf}, process::Command, sync::{Arc, Mutex, Weak}, time::{Instant, SystemTime, UNIX_EPOCH}};
@@ -48,7 +49,7 @@ pub struct Swap {
 }
 
 /// Goes up when the way of compressing changes: what is in .forja/textures/ is made again.
-const RULE: u32 = 5;
+const RULE: u32 = 6;
 /// Images up to 64 x 64 stay: they save a few KB, and small tables of values do not survive the loss.
 const SMALL: usize = 4096;
 /// Pixels of each run of astcenc: many images at once, because opening the program costs as much as a small image.
@@ -101,42 +102,51 @@ pub(crate) fn is_image(s: &str) -> bool { let s = s.to_ascii_lowercase(); [".png
 fn is_model(s: &str) -> bool { let s = s.to_ascii_lowercase(); [".glb", ".gltf"].iter().any(|e| s.ends_with(e)) }
 
 /// Loose images that 3D objects use: every `texture` in scenes, prefabs and materials, and the images of the project
-/// shaders (the value in the scene or, without one, the default of the .wgsl). And the images that stay as they are, even
-/// when something else uses the same file: the relief and the mask of a terrain, and the 6 sides of a reflection. They are
-/// numbers, or the processor reads them.
-pub fn referenced(root: &Path) -> (BTreeSet<String>, BTreeSet<String>) {
+/// shaders (the value in the scene or, without one, the default of the .wgsl). They are cut images when the object, the
+/// material file or the .wgsl asks for holes (`blend: "cutout"`). And the images that stay as they are, even when something
+/// else uses the same file: the relief and the mask of a terrain, and the 6 sides of a reflection. They are numbers, or the
+/// processor reads them.
+pub fn referenced(root: &Path) -> (BTreeMap<String, How>, BTreeSet<String>) {
     #[derive(Default)]
-    struct Found { out: BTreeSet<String>, numbers: BTreeSet<String>, shaders: HashMap<String, Option<shader::Header>> }
-    fn add(s: &str, to: &mut BTreeSet<String>) { if is_image(s) { to.insert(s.replace('\\', "/")); } }
-    fn visit(root: &Path, v: &Value, f: &mut Found) {
+    struct Found { out: BTreeMap<String, How>, numbers: BTreeSet<String>, shaders: HashMap<String, Option<shader::Header>> }
+    fn add(s: &str, how: How, to: &mut BTreeMap<String, How>) {
+        if is_image(s) { to.entry(s.replace('\\', "/")).and_modify(|h| *h = h.and(how).unwrap_or(*h)).or_insert(how); }
+    }
+    fn number(s: &str, to: &mut BTreeSet<String>) { if is_image(s) { to.insert(s.replace('\\', "/")); } }
+    fn cuts(v: &Value) -> bool {
+        match v { Value::Object(m) => m.get("blend").is_some_and(|b| b == "cutout") || m.values().any(cuts), Value::Array(a) => a.iter().any(cuts), _ => false }
+    }
+    fn how(cut: bool) -> How { if cut { How::cut(CUT) } else { How::Color } }
+    fn visit(root: &Path, v: &Value, cut: bool, f: &mut Found) {
         match v {
             Value::Object(m) => {
                 let text = |k: &str| m.get(k).and_then(Value::as_str);
-                if let Some(s) = text("texture") { add(s, &mut f.out); }
-                for s in ["heightmap", "splatmap"].into_iter().filter_map(text) { add(s, &mut f.numbers); }
-                for s in m.get("faces").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) { add(s, &mut f.numbers); }
+                if let Some(s) = text("texture") { add(s, how(cut), &mut f.out); }
+                for s in ["heightmap", "splatmap"].into_iter().filter_map(text) { number(s, &mut f.numbers); }
+                for s in m.get("faces").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) { number(s, &mut f.numbers); }
                 if let Some(path) = text("path").filter(|p| p.ends_with(".wgsl")) {
                     let h = f.shaders.entry(path.into()).or_insert_with(|| shader::header(&fs::read_to_string(ops::inside(root, path).ok()?).ok()?).ok());
                     let params = m.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
-                    for s in h.iter().flat_map(|h| shader::textures(h, &params).unwrap_or_default()).flatten() { add(&s, &mut f.out); }
+                    let cut = cut || h.as_ref().is_some_and(|h| h.cutout);
+                    for s in h.iter().flat_map(|h| shader::textures(h, &params).unwrap_or_default()).flatten() { add(&s, how(cut), &mut f.out); }
                 }
-                for x in m.values() { visit(root, x, f); }
+                for (k, x) in m { visit(root, x, cut || k == "components" && cuts(x), f); }
             }
-            Value::Array(a) => for x in a { visit(root, x, f) },
+            Value::Array(a) => for x in a { visit(root, x, cut, f) },
             _ => {}
         }
     }
-    fn walk(root: &Path, d: &Path, f: &mut Found) {
+    fn walk(root: &Path, d: &Path, material: bool, f: &mut Found) {
         let Ok(rd) = fs::read_dir(d) else { return };
         for e in rd.flatten() {
             let p = e.path();
-            if p.is_dir() { walk(root, &p, f); continue; }
-            if p.extension().is_some_and(|x| x == "json") && let Ok(t) = fs::read_to_string(&p) && let Ok(v) = serde_json::from_str::<Value>(&t) { visit(root, &v, f); }
+            if p.is_dir() { walk(root, &p, material, f); continue; }
+            if p.extension().is_some_and(|x| x == "json") && let Ok(t) = fs::read_to_string(&p) && let Ok(v) = serde_json::from_str::<Value>(&t) { visit(root, &v, material && cuts(&v), f); }
         }
     }
     let mut f = Found::default();
-    for d in ["scenes", "prefabs", "materials"] { walk(root, &root.join(d), &mut f); }
-    f.out.retain(|s| !f.numbers.contains(s));
+    for d in ["scenes", "prefabs", "materials"] { walk(root, &root.join(d), d == "materials", &mut f); }
+    f.out.retain(|s, _| !f.numbers.contains(s));
     (f.out, f.numbers)
 }
 
@@ -177,9 +187,9 @@ struct Entry {
     data: Vec<String>,
     /// Images to compress.
     uses: Vec<Use>,
-    /// Images of a model in files of their own, and what they are for (`letter`; - = leave it alone): compressed like
-    /// any loose image.
-    loose: Vec<(String, char)>,
+    /// Images of a model in files of their own, and what they are for (none = leave it alone): compressed like any loose
+    /// image.
+    loose: Vec<(String, Option<How>)>,
     /// Images that cannot be compressed.
     kept: usize,
     /// Images that no material uses: they leave the model (`lean`).
@@ -196,11 +206,11 @@ struct Use { image: usize, key: String, ways: Vec<String> }
 #[derive(Serialize, Deserialize, Clone, Copy, Default, Debug)]
 struct Made { side: u32, w: u32, h: u32 }
 
-fn letter(how: How) -> char { match how { How::Color => 'c', How::Data => 'd', How::Normal => 'n' } }
-fn from_letter(c: char) -> How { match c { 'n' => How::Normal, 'd' => How::Data, _ => How::Color } }
+/// What an image is for, in the name of its ready file: a letter, and then the lowest solid alpha of a cut image.
+fn mark(how: How) -> String { match how { How::Color => "c".into(), How::Cut(alpha) => format!("h{alpha:02x}"), How::Data => "d".into(), How::Normal => "n".into() } }
 /// Name of an image in the folder of ready files: its content and what it is for, because the same picture as a color
 /// and as plain values is compressed in two ways.
-fn key(b: &[u8], how: How) -> String { format!("{}{}", file_hash(b), letter(how)) }
+fn key(b: &[u8], how: How) -> String { format!("{}{}", file_hash(b), mark(how)) }
 /// How a texture of a model is read, in 4 letters: near, far, and what happens past the left/right and the top/bottom
 /// edges. `_` = the model does not say.
 fn reading(j: &Value, texture: &Value) -> String {
@@ -255,7 +265,7 @@ impl Pic {
     fn done(&mut self, packing: Packing, blocks: &[u8]) -> Result<(), String> {
         let (side, mut at) = (packing.block().0 as usize, 0);
         let levels: Vec<&[u8]> = texture::level_sizes(self.w, self.h).map(|(w, h)| { let b = &blocks[at..at + w.div_ceil(side) * h.div_ceil(side) * 16]; at += b.len(); b }).collect();
-        self.ktx2 = Some((side, texture::ktx2(packing, (self.w as u32, self.h as u32), &levels, self.how == How::Color)?));
+        self.ktx2 = Some((side, texture::ktx2(packing, (self.w as u32, self.h as u32), &levels, self.how.srgb())?));
         self.data = vec![];
         Ok(())
     }
@@ -318,7 +328,7 @@ impl Tool {
     fn compress(&self, pics: &mut [&mut Pic], side: usize) -> Result<(), String> {
         let total: usize = pics.iter().map(|p| p.count(side)).sum();
         if total == 0 { return Ok(()); }
-        let (across, srgb) = (SHEET / side, pics[0].how == How::Color);
+        let (across, srgb) = (SHEET / side, pics[0].how.srgb());
         let (w, h) = (SHEET, total.div_ceil(across) * side);
         let name = |ext: &str| self.tmp.join(format!("tmp-{}.{ext}", std::process::id())).display().to_string();
         let (tga, astc, dds) = (name("tga"), name("astc"), name("dds"));
@@ -389,12 +399,12 @@ impl<'a> Press<'a> {
     }
     /// Asks for an image of the file `from`. One that is too small, bigger than video cards read, or with a side that no
     /// block divides stays as it is.
-    fn add(&mut self, from: &str, key: &str, b: &[u8]) -> Result<(), String> {
+    fn add(&mut self, from: &str, key: &str, how: How, b: &[u8]) -> Result<(), String> {
         if self.ready.contains_key(key) || self.wait.iter().any(|p| p.key == key) { return Ok(()); }
         let size = image::ImageReader::new(Cursor::new(b)).with_guessed_format().map_err(|e| e.to_string()).and_then(|r| r.into_dimensions().map_err(|e| e.to_string()));
         let (w, h) = match size { Ok(s) => s, Err(why) => { self.leave(key.into(), from, Some(why)); return Ok(()); } };
         if (w as usize * h as usize) <= SMALL || w.max(h) > 8192 || !self.card.blocks().iter().any(|b| texture::fits(w, h, *b)) { self.leave(key.into(), from, None); return Ok(()); }
-        let (w, h, how) = (w as usize, h as usize, from_letter(key.chars().next_back().unwrap_or('c')));
+        let (w, h) = (w as usize, h as usize);
         self.wait.push(Pic { key: key.into(), from: from.into(), how, w, h, file: b.to_vec(), data: vec![], ktx2: None, error: None });
         self.pixels += w * h;
         if self.pixels >= BATCH { self.flush()?; }
@@ -414,7 +424,7 @@ impl<'a> Press<'a> {
         }); });
         for side in if computer { &[][..] } else { self.card.blocks() }.iter().map(|b| *b as usize) { for srgb in [true, false] {
             let mut pics: Vec<&mut Pic> = all.iter_mut()
-                .filter(|p| p.error.is_none() && p.ktx2.is_none() && (p.how == How::Color) == srgb && texture::fits(p.w as u32, p.h as u32, side as u32)).collect();
+                .filter(|p| p.error.is_none() && p.ktx2.is_none() && p.how.srgb() == srgb && texture::fits(p.w as u32, p.h as u32, side as u32)).collect();
             if pics.is_empty() { continue; }
             let t = match &self.tool { Some(t) => t, None => self.tool.insert(Tool::find(self.cache)?) };
             t.compress(&mut pics, side)?;
@@ -483,15 +493,17 @@ fn beside(model: &str, uri: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
-/// What the materials read from each image of a model, as Bevy loads it: color (sRGB), plain values or a normal map.
-/// None = leave it alone: two uses that ask for different things, a material extension, or hard pixels.
+/// What the materials read from each image of a model, as Bevy loads it: color (sRGB, with holes when the material is
+/// MASK), plain values or a normal map. None = leave it alone: two uses that ask for different things, a material
+/// extension, or hard pixels.
 fn uses(j: &Value) -> Vec<Option<How>> {
     let list = |k: &str| j[k].as_array().map_or(&[][..], Vec::as_slice);
     let mut asked: Vec<Vec<Option<How>>> = vec![vec![]; list("textures").len()];
     let mut ask = |t: &Value, how: Option<How>| if let Some(v) = t["index"].as_u64().and_then(|i| asked.get_mut(i as usize)) { v.push(how); };
     for m in list("materials") {
         let pbr = &m["pbrMetallicRoughness"];
-        for (t, how) in [(&pbr["baseColorTexture"], How::Color), (&m["emissiveTexture"], How::Color), (&pbr["metallicRoughnessTexture"], How::Data),
+        let color = if m["alphaMode"] == "MASK" { How::cut(m["alphaCutoff"].as_f64().map_or(CUT, |c| c as f32)) } else { How::Color };
+        for (t, how) in [(&pbr["baseColorTexture"], color), (&m["emissiveTexture"], How::Color), (&pbr["metallicRoughnessTexture"], How::Data),
             (&m["occlusionTexture"], How::Data), (&m["normalTexture"], How::Normal)] { ask(t, Some(how)); }
         named(&mut m["extensions"].clone(), &mut |t| ask(t, None));
     }
@@ -503,7 +515,7 @@ fn uses(j: &Value) -> Vec<Option<How>> {
         // A texture that no material uses is loaded as color.
         if hard { v.push(None); } else if asked.is_empty() { v.push(Some(How::Color)); } else { v.extend(asked); }
     }
-    out.into_iter().map(|v| { let first = v.first().copied().flatten()?; v.iter().all(|x| *x == Some(first)).then_some(first) }).collect()
+    out.into_iter().map(|v| v.into_iter().reduce(|a, b| a?.and(b?)).flatten()).collect()
 }
 
 /// The textures that the materials name, in extensions too: every `{"index": 3}` whose name ends in "Texture".
@@ -574,7 +586,7 @@ impl Model {
         let (as_it_is, how) = (uses(&m.json), uses(&m.lean));
         for (i, img) in images.iter().enumerate() {
             if let Some(p) = img["uri"].as_str().filter(|u| !u.starts_with("data:")).and_then(|u| beside(rel, u)) {
-                if is_image(&p) { e.loose.push((p, as_it_is[i].map_or('-', letter))); } else { e.kept += 1; }
+                if is_image(&p) { e.loose.push((p, as_it_is[i])); } else { e.kept += 1; }
                 continue;
             }
             let alone = images.iter().chain(list(&m.json, "accessors")).filter(|x| x["bufferView"] == img["bufferView"]).count() == 1;
@@ -585,7 +597,7 @@ impl Model {
             let Some(b) = view.filter(|_| plain).and_then(|v| bytes(v as usize)) else { e.kept += 1; continue };
             let ways: BTreeSet<String> = list(&m.lean, "textures").iter().filter(|t| t["source"].as_u64() == Some(i as u64)).map(|t| reading(&m.lean, t)).collect();
             let key = key(b, how);
-            press.add(rel, &key, b)?;
+            press.add(rel, &key, how, b)?;
             e.uses.push(Use { image: i, key, ways: ways.into_iter().collect() });
         }
         Ok(e)
@@ -740,18 +752,15 @@ pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Res
 
     // Loose images. Scenes and shaders show them as color; a model says what its own are for. Asked for in two ways, the
     // image stays as it is.
-    let mut loose: BTreeMap<String, Option<How>> = scene.into_iter().map(|s| (s, Some(How::Color))).collect();
-    for (p, c) in files.values().flat_map(|e| &e.loose) {
-        let how = (*c != '-').then(|| from_letter(*c));
-        loose.entry(p.clone()).and_modify(|h| if *h != how { *h = None; }).or_insert(how);
-    }
+    let mut loose: BTreeMap<String, Option<How>> = scene.into_iter().map(|(s, how)| (s, Some(how))).collect();
+    for (p, how) in files.values().flat_map(|e| &e.loose) { loose.entry(p.clone()).and_modify(|h| *h = h.and_then(|h| h.and((*how)?))).or_insert(*how); }
     for (p, how) in &mut loose { if stay.contains(p) { *how = None; } }
     let mut todo = vec![];
     for (rel, how) in loose {
         let Some(src) = ops::inside(root, &rel).ok().filter(|p| p.is_file()) else { continue };
         let Some(how) = how else { r.skipped += 1; continue };
         let mut stamp = now(&rel, &[]);
-        if !stamp.is_empty() { stamp.push(letter(how)); }
+        if !stamp.is_empty() { stamp.push_str(&mark(how)); }
         match old.files.remove(&rel) { Some(e) if same(&e, &stamp, &press) => { files.insert(rel, e); } _ => todo.push((rel, src, how, stamp)) }
     }
     total += todo.len();
@@ -760,7 +769,7 @@ pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Res
         read += 1;
         let b = fs::read(&src).map_err(|e| format!("could not read {rel}: {e}"))?;
         let key = key(&b, how);
-        press.add(&rel, &key, &b)?;
+        press.add(&rel, &key, how, &b)?;
         files.insert(rel, Entry { stamp, uses: vec![Use { image: 0, key, ways: vec![] }], ..Entry::default() });
     }
     press.flush()?;
@@ -819,8 +828,8 @@ pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Res
     for (rel, e) in files.iter().filter(|(rel, _)| !is_model(rel)) {
         let Some((key, made)) = e.uses.first().and_then(|u| Some((&u.key, press.made(&u.key)?))) else { r.skipped += 1; continue };
         let ((before, after), src, out) = (texture::gpu_bytes(made.w, made.h, made.side), root.join(rel), press.file(key));
-        // Without the last letter, what the image is for.
-        let date = e.stamp.strip_suffix(char::is_alphabetic).unwrap_or_default();
+        // Without the mark at the end, what the image is for.
+        let date = e.stamp.split(char::is_alphabetic).next().unwrap_or_default();
         if date.is_empty() || now(rel, &[]) != date { r.skipped += 1; continue; }
         list.groups.push(vec![ready::File { path: rel.clone(), stamp: date.into(), ready: name(&out) }]);
         (r.textures, r.gpu_before, r.gpu_after) = (r.textures + 1, r.gpu_before + before, r.gpu_after + after);
@@ -944,22 +953,54 @@ mod tests {
         fs::write(d.join("prefabs/barrel.prefab.json"), r#"{"objects": [{"id": "barrel", "components": {"mesh": {"shape": "cylinder", "texture": "images/rust.png"}}}]}"#).unwrap();
         let (all, stay) = referenced(&d);
         assert!(stay.iter().eq(["images/side.png", "textures/mask.png", "textures/relief.png"]), "{stay:?}");
-        assert_eq!(all.into_iter().collect::<Vec<_>>(), ["images/rust.png", "images/stone.jpg", "images/wood.png", "textures/foam.jpg", "textures/grass.png", "textures/ramp.png", "textures/waves.png"]);
+        assert!(all.values().all(|h| *h == How::Color));
+        assert_eq!(all.into_keys().collect::<Vec<_>>(), ["images/rust.png", "images/stone.jpg", "images/wood.png", "textures/foam.jpg", "textures/grass.png", "textures/ramp.png", "textures/waves.png"]);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// `blend: "cutout"` reaches the images of its object, of its material file and of its .wgsl, and no other. In the app,
+    /// the smaller versions keep the same part solid: averaged only, these thin bars would vanish.
+    #[test]
+    fn a_cut_image_keeps_its_holes_in_every_level() {
+        let d = project("cut");
+        for f in ["materials", "shaders"] { fs::create_dir_all(d.join(f)).unwrap(); }
+        fs::write(d.join("textures/fence.png"), png(128, 128, |x, _| [200, 200, 200, if x % 16 < 3 { 255 } else { 0 }])).unwrap();
+        fs::write(d.join("shaders/leaf.wgsl"), "// @cutout\n// @param image texture = white\nfn surface(s: Surface, p: Params) -> vec4<f32> { return tex_image(s.uv); }\n").unwrap();
+        fs::write(d.join("materials/grate.material.json"), r#"{"texture": "textures/grate.png", "blend": "cutout"}"#).unwrap();
+        fs::write(d.join("materials/stone.material.json"), r#"{"texture": "textures/stone.png"}"#).unwrap();
+        objects(&d, &[json!({"id": "crate", "components": {"mesh": {"shape": "box", "texture": "textures/wood.png"}}}),
+            json!({"id": "fence", "components": {"mesh": {"shape": "plane", "texture": "textures/fence.png"}, "materials": {"0": {"blend": "cutout"}}}}),
+            json!({"id": "leaf", "components": {"mesh": {"shape": "plane"}, "shader": {"path": "shaders/leaf.wgsl", "params": {"image": "textures/leaf.png"}}}})]);
+        let all = referenced(&d).0;
+        assert_eq!(all.iter().filter(|(_, h)| **h == How::Cut(128)).map(|(f, _)| f.as_str()).collect::<Vec<_>>(), ["textures/fence.png", "textures/grate.png", "textures/leaf.png"]);
+        assert_eq!(all.len(), 5, "{all:?}");
+        let (swap, _) = prepare(&d, Card::Computer, &mut |_, _| {}).unwrap();
+        let k = fs::read(&swap.files[&d.join("textures/fence.png")]).unwrap();
+        let place = |i: usize| u64::from_le_bytes(k[i..i + 8].try_into().unwrap()) as usize;
+        for n in 1..=4 {
+            let (at, len) = (place(80 + 24 * n), place(88 + 24 * n));
+            let alpha: Vec<u8> = k[at..at + len].as_chunks::<16>().0.iter().flat_map(|b| bc7::decode(b).unwrap()).map(|p| p[3]).collect();
+            let solid = alpha.iter().filter(|a| **a >= 128).count() as f32 / alpha.len() as f32;
+            assert!((solid - 3.0 / 16.0).abs() < 0.07, "level {n}: {solid}");
+        }
         let _ = fs::remove_dir_all(&d);
     }
 
     /// Color, values and normal maps are averaged and compressed in different ways; an image with two uses, with hard
-    /// pixels or read by a material extension stays as it is.
+    /// pixels or read by a material extension stays as it is. A color that some material cuts is a cut image.
     #[test]
     fn each_image_of_a_model_has_one_use() {
         let tex = |i: usize| json!({"index": i});
-        let j = json!({"images": [{}, {}, {}, {}, {}, {}, {}], "samplers": [{"magFilter": 9729}, {"magFilter": 9728}],
-            "textures": [{"source": 0, "sampler": 0}, {"source": 1}, {"source": 2}, {"source": 3, "sampler": 1}, {"source": 4}, {"source": 5}, {"source": 6}],
+        let j = json!({"images": [{}, {}, {}, {}, {}, {}, {}, {}], "samplers": [{"magFilter": 9729}, {"magFilter": 9728}],
+            "textures": [{"source": 0, "sampler": 0}, {"source": 1}, {"source": 2}, {"source": 3, "sampler": 1}, {"source": 4}, {"source": 5}, {"source": 6}, {"source": 7}],
             "materials": [
                 {"pbrMetallicRoughness": {"baseColorTexture": tex(0), "metallicRoughnessTexture": tex(1)}, "occlusionTexture": tex(1), "normalTexture": tex(2)},
                 {"pbrMetallicRoughness": {"baseColorTexture": tex(3)}, "emissiveTexture": tex(0), "normalTexture": tex(4)},
-                {"pbrMetallicRoughness": {"baseColorTexture": tex(4)}, "extensions": {"KHR_materials_clearcoat": {"clearcoatTexture": tex(5)}}}]});
-        assert_eq!(uses(&j), [Some(How::Color), Some(How::Data), Some(How::Normal), None, None, None, Some(How::Color)]);
+                {"pbrMetallicRoughness": {"baseColorTexture": tex(4)}, "extensions": {"KHR_materials_clearcoat": {"clearcoatTexture": tex(5)}}},
+                {"pbrMetallicRoughness": {"baseColorTexture": tex(7)}},
+                {"alphaMode": "MASK", "pbrMetallicRoughness": {"baseColorTexture": tex(7)}},
+                {"alphaMode": "MASK", "alphaCutoff": 0.25, "pbrMetallicRoughness": {"baseColorTexture": tex(7)}}]});
+        assert_eq!(uses(&j), [Some(How::Color), Some(How::Data), Some(How::Normal), None, None, None, Some(How::Color), Some(How::Cut(64))]);
     }
 
     /// The project's files become KTX2 with every level, and the second build reuses them.

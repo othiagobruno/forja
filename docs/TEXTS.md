@@ -1626,6 +1626,7 @@ Fields reused: blend (Mistura).
 | `campo.faces` | Faces prontas | Reflection probe: 6 images (+X, -X, +Y, -Y, +Z, -Z) instead of capturing the place |
 | `opcao.normal` | Normal | Material blend: opaque, or transparent with opacity below 1 |
 | `opcao.additive` | Somar luz | Material blend: adds its light to what is behind (neon, glow, halo); same words as `opcao.add` of particles |
+| `opcao.cutout` | Recortar | Material blend: the transparent parts of the image are holes, in the shadow too (leaf, fence) |
 
 ### 21.11 Smooth image: edge smoothing (Júlio)
 
@@ -1925,6 +1926,7 @@ Block names come from `forja_core::shader_graph::KINDS` (`grafo.bloco.<kind>`), 
 | `grafo.erro.file` | Não deu para gravar o arquivo: {msg} |  |
 | `grafo.opcao.unlit` | Sem luz |  |
 | `grafo.opcao.blend` | Transparente |  |
+| `grafo.opcao.cutout` | Recortar | Holes where alpha is below 0.5, in the shadow too |
 | `grafo.opcao.double_sided` | Dois lados |  |
 | `grafo.opcao.no_shadow` | Sem sombra |  |
 | `grafo.pino.seconds` | segundos |  |

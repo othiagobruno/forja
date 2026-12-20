@@ -105,7 +105,8 @@ fn made(world: &mut World, base: &Handle<StandardMaterial>, spec: &MaterialSpec)
     if let Some(v) = spec.clearcoat { m.clearcoat = v.clamp(0.0, 1.0); }
     if let Some(v) = spec.clearcoat_roughness { m.clearcoat_perceptual_roughness = v.clamp(0.0, 1.0); }
     if let Some(a) = spec.opacity { m.base_color = m.base_color.with_alpha(a.clamp(0.0, 1.0)); }
-    if spec.color.is_some() || spec.opacity.is_some() {
+    // A model's leaves (MASK in the .glb) keep their holes when only the color changes.
+    if (spec.color.is_some() || spec.opacity.is_some()) && !(cut_out(&m) && m.base_color.alpha() >= 1.0) {
         m.alpha_mode = if m.base_color.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque };
     }
     if spec.emissive.is_some() || spec.emissive_color.is_some() {
@@ -120,7 +121,14 @@ fn made(world: &mut World, base: &Handle<StandardMaterial>, spec: &MaterialSpec)
     // Additive: Bevy adds color x alpha to what is behind (dst + src.rgb * src.a), with no sorting by alpha.
     match spec.blend {
         Some(core::material::Blend::Additive) => m.alpha_mode = AlphaMode::Add,
-        Some(core::material::Blend::Normal) if m.alpha_mode == AlphaMode::Add => m.alpha_mode = if m.base_color.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque },
+        // Through the holes the inside shows: both sides are drawn. The rest is solid, whatever the opacity.
+        Some(core::material::Blend::Cutout) => {
+            m.base_color.set_alpha(1.0);
+            (m.alpha_mode, m.double_sided, m.cull_mode) = (AlphaMode::Mask(core::material::CUT), true, None);
+            let file = m.base_color_texture.as_ref().and_then(|t| Some(world.get_resource::<AssetServer>()?.get_path(t.id())?.into_owned()));
+            if let Some(f) = file.filter(|f| f.label().is_none()) { thrift::need(world, &f.path().to_string_lossy().replace('\\', "/"), &[thrift::Need::Mips, thrift::Need::Cut]); }
+        }
+        Some(core::material::Blend::Normal) if m.alpha_mode == AlphaMode::Add || cut_out(&m) => m.alpha_mode = if m.base_color.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque },
         _ => {}
     }
     let h = world.resource_mut::<Assets<StandardMaterial>>().add(m);
@@ -129,6 +137,9 @@ fn made(world: &mut World, base: &Handle<StandardMaterial>, spec: &MaterialSpec)
     cache.insert(key, h.clone());
     h
 }
+
+/// Holes by the image (`blend: "cutout"`, MASK in a .glb). `Mask(0.0)` cuts nothing: it only mixes light versions (lod.rs).
+pub fn cut_out(m: &StandardMaterial) -> bool { matches!(m.alpha_mode, AlphaMode::Mask(cut) if cut > 0.0) }
 
 #[cfg(test)]
 mod tests {
@@ -164,6 +175,15 @@ mod tests {
         assert_eq!(mode(&w, &back), AlphaMode::Blend, "opacity 0.5 stays transparent");
         let solid = made(&mut w, &base, &MaterialSpec { blend: Some(Blend::Normal), ..default() });
         assert_eq!(mode(&w, &solid), AlphaMode::Opaque);
+        let leaf = made(&mut w, &base, &MaterialSpec { blend: Some(Blend::Cutout), ..default() });
+        let m = w.resource::<Assets<StandardMaterial>>().get(&leaf).unwrap();
+        assert!(cut_out(m) && m.double_sided && m.cull_mode.is_none(), "holes show the inside: both sides");
+        let whole = made(&mut w, &leaf, &MaterialSpec { blend: Some(Blend::Normal), ..default() });
+        assert_eq!(mode(&w, &whole), AlphaMode::Opaque);
+        let autumn = made(&mut w, &leaf, &MaterialSpec { color: Some("#c06020".into()), ..default() });
+        assert_eq!(mode(&w, &autumn), mode(&w, &leaf), "another color keeps the holes");
+        let faint = made(&mut w, &leaf, &MaterialSpec { opacity: Some(0.4), ..default() });
+        assert_eq!(mode(&w, &faint), AlphaMode::Blend);
     }
 
     /// Numa malha simples, set_material troca o material no lugar (mesma entidade) e reset_material volta.

@@ -23,6 +23,8 @@
 //!
 //! `@additive` (or `@blend additive`) adds the color x alpha to what is behind (neon, glow, halo); the component's
 //! `blend` field overrides the file.
+//! `@cutout` (or `@blend cutout`) makes a hole where `surface` returns an alpha below 0.5 and draws the rest solid (leaf,
+//! fence, grate); the shadow and the depth get the same holes.
 //! `@blend` deixa o objeto transparente (o alfa da cor mistura com o que esta atras), `@double_sided` desenha os
 //! dois lados (esfera de ceu vista por dentro) e `@no_shadow` tira a sombra (nao faz nem recebe). Nao depende do motor: o
 //! runtime monta o shader de verdade com [`compose`]. A checagem com o compilador (naga) fica na feature
@@ -30,6 +32,7 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use crate::material::CUT;
 
 /// Final do nome dos arquivos de shader.
 pub const EXT: &str = "wgsl";
@@ -61,8 +64,8 @@ pub struct CustomShader {
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     #[schemars(with = "std::collections::BTreeMap<String, Value>")]
     pub params: Map<String, Value>,
-    /// How the color mixes with what is behind; empty = as the file says (// @blend, // @additive). additive adds
-    /// color x alpha (neon, glow, halo)
+    /// How the color mixes with what is behind; empty = as the file says (// @blend, // @additive, // @cutout). additive
+    /// adds color x alpha (neon, glow, halo); cutout makes holes where alpha is below 0.5, in the shadow too (leaf, fence)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blend: Option<crate::material::Blend>,
 }
@@ -138,6 +141,8 @@ pub struct Header {
     pub no_shadow: bool,
     /// Additive (`// @additive` or `// @blend additive`): adds color x alpha to what is behind (neon, glow, halo).
     pub additive: bool,
+    /// Cutout (`// @cutout` or `// @blend cutout`): a hole where alpha is below 0.5, solid in the rest.
+    pub cutout: bool,
     /// The file has `displace`: it moves the points of the mesh.
     pub moves: bool,
     /// How far `displace` can take a point, in meters (`// @reach 2`); 0 in a file that moves nothing.
@@ -176,7 +181,7 @@ pub fn header(src: &str) -> Result<Header, Error> {
     if h.moves { h.reach = REACH; }
     for (i, line) in src.lines().enumerate() {
         let Some(rest) = line.trim().strip_prefix("//").map(str::trim) else { continue };
-        match rest { "@blend" => { h.blend = true; continue; } "@additive" | "@blend additive" => { h.additive = true; continue; } "@double_sided" => { h.double_sided = true; continue; } "@no_shadow" => { h.no_shadow = true; continue; } _ => {} }
+        match rest { "@blend" => { h.blend = true; continue; } "@additive" | "@blend additive" => { h.additive = true; continue; } "@cutout" | "@blend cutout" => { h.cutout = true; continue; } "@double_sided" => { h.double_sided = true; continue; } "@no_shadow" => { h.no_shadow = true; continue; } _ => {} }
         let n = i + 1;
         if let Some(r) = rest.strip_prefix("@reach") {
             let r = r.split_whitespace().next().and_then(|r| r.parse::<f32>().ok()).filter(|r| r.is_finite() && *r >= 0.0);
@@ -276,9 +281,10 @@ pub fn textures(h: &Header, params: &Map<String, Value>) -> Result<Vec<Option<St
     }).collect()
 }
 
-/// Para quem monta o shader: GPU (o Bevy) ou so a checagem. `Vertex` is the step that moves the points (`displace`).
+/// Para quem monta o shader: GPU (o Bevy) ou so a checagem. `Vertex` is the step that moves the points (`displace`), and
+/// `Depth` the one that opens the holes of a cutout in the depth and in the shadow.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Target { Gpu, Check, Vertex }
+pub enum Target { Gpu, Check, Vertex, Depth }
 
 /// Parte comum: entrada, parametros e ajudas. Os nomes `forja_*` sao da Forja.
 const COMMON: &str = "\
@@ -475,6 +481,15 @@ import bevy_render::globals::Globals as ForjaGlobals;
 @if(!PREPASS_PIPELINE) @group(0) @binding(11) var<uniform> forja_globals: ForjaGlobals;
 ";
 
+/// Head of the depth and shadow passes of a cutout: all they need from the file is where the holes are.
+const DEPTH_HEAD: &str = "\
+import bevy_pbr::prepass::io::VertexOutput as ForjaMoved;
+import bevy_render::globals::Globals as ForjaGlobals;
+import bevy_render::view::View as ForjaView;
+@group(0) @binding(0) var<uniform> forja_view: ForjaView;
+@group(0) @binding(1) var<uniform> forja_globals: ForjaGlobals;
+";
+
 /// What the vertex step sends on: Bevy's own `VertexOutput` of each pass, with the position marked `@invariant`. High quality
 /// draws the depth first and then the color only where the depth is the same: without the mark the card may round the two
 /// steps in different ways, and the object gets holes.
@@ -597,12 +612,39 @@ fn vertex(raw: ForjaVertex,
 ")
 }
 
+/// Depth and shadow of a cutout: they only open the holes. There is no light here, and in a shadow `camera` is the lamp.
+fn depth_step(params: &str) -> String {
+    format!("\
+fn forja_hole(in: ForjaMoved) -> bool {{
+    var s: Surface;
+    s.position = in.world_position.xyz;
+    s.normal = normalize(cross(dpdy(s.position), dpdx(s.position)));
+    @if(VERTEX_UVS_A) {{ s.uv = in.uv; }}
+    s.camera = forja_view.world_position;
+    s.view = normalize(s.camera - s.position);
+    s.time = forja_globals.time;
+    s.screen = in.position.xy;
+    s.quality = forja_values[{EXTRA}].x;
+    s.shadow = 1.0;
+    s.sun_dir = vec3<f32>(0.0, 1.0, 0.0);
+    return surface(s, {params}).a < {CUT:?};
+}}
+@if(!UNCLIPPED_DEPTH_ORTHO_EMULATION) @fragment
+fn fragment(in: ForjaMoved) {{ if forja_hole(in) {{ discard; }} }}
+@if(UNCLIPPED_DEPTH_ORTHO_EMULATION) @fragment
+fn fragment(in: ForjaMoved) -> @builtin(frag_depth) f32 {{
+    if forja_hole(in) {{ discard; }}
+    return in.unclipped_depth;
+}}
+")
+}
+
 /// Shader inteiro e a linha (0 = antes da primeira) em que o arquivo do usuario comeca.
 pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
     let mut out = String::new();
-    out.push_str(match target { Target::Gpu => GPU_HEAD, Target::Check => CHECK_STUBS, Target::Vertex => VERTEX_HEAD });
-    // The whole file goes in the vertex step too: what only `surface` calls stays empty there.
-    if target == Target::Vertex { out.push_str(CHECK_STUBS); }
+    out.push_str(match target { Target::Gpu => GPU_HEAD, Target::Check => CHECK_STUBS, Target::Vertex => VERTEX_HEAD, Target::Depth => DEPTH_HEAD });
+    // The whole file goes in these steps too: the light, which only the color needs, stays empty there.
+    if matches!(target, Target::Vertex | Target::Depth) { out.push_str(CHECK_STUBS); }
     let group = if target == Target::Check { "2" } else { "constants::MATERIAL_BIND_GROUP" };
     out.push_str(&format!("@group({group}) @binding(0) var<uniform> forja_values: array<vec4<f32>, {VALUES}>;\n"));
     out.push_str(COMMON);
@@ -615,7 +657,11 @@ pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
     for (i, p) in h.textures().enumerate() {
         let (t, s) = (1 + 2 * i, 2 + 2 * i);
         // With a render scale the camera's bias keeps the detail of the full size; without one it is 0.
-        let read = if target == Target::Gpu { format!("textureSampleBias(forja_t{i}, forja_s{i}, uv, view.mip_bias)") } else { format!("textureSample(forja_t{i}, forja_s{i}, uv)") };
+        let read = match target {
+            Target::Gpu => format!("textureSampleBias(forja_t{i}, forja_s{i}, uv, view.mip_bias)"),
+            Target::Depth => format!("textureSampleBias(forja_t{i}, forja_s{i}, uv, forja_view.mip_bias)"),
+            _ => format!("textureSample(forja_t{i}, forja_s{i}, uv)"),
+        };
         out.push_str(&format!("@group({group}) @binding({t}) var forja_t{i}: texture_2d<f32>;\n@group({group}) @binding({s}) var forja_s{i}: sampler;\n\
             fn tex_{n}(uv: vec2<f32>) -> vec4<f32> {{ return {a}{read}{b}; }}\n\
             fn tex_{n}_level(uv: vec2<f32>, level: f32) -> vec4<f32> {{ return {a}textureSampleLevel(forja_t{i}, forja_s{i}, uv, level){b}; }}\n",
@@ -634,14 +680,23 @@ pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
     let sky = if uses_ambient(src) { " + forja_sky(s)" } else { "" };
     let params = format!("Params({})", args.join(", "));
     if target == Target::Vertex { out.push_str(MOVED); out.push_str(&vertex_step(&params)); return (out, before); }
+    if target == Target::Depth { out.push_str(&depth_step(&params)); return (out, before); }
     if target == Target::Check {
         if h.moves { out.push_str(&format!("@vertex\nfn forja_check_move(@location(0) at: vec3<f32>) -> @builtin(position) vec4<f32> {{\n    var v: Point;\n    v.position = at;\n    return vec4<f32>(displace(v, {params}), 1.0);\n}}\n")); }
         out.push_str(&format!("@fragment\nfn forja_check(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {{\n    var s: Surface;\n    s.screen = pos.xy;\n    return surface(s, {params});\n}}\n"));
         return (out, before);
     }
     out.push_str(&format!("\
-@fragment
-fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {{
+@if(FORJA_SMOOTH) var<private> forja_samples: u32;
+@if(FORJA_SMOOTH) struct ForjaPixel {{ @location(0) color: vec4<f32>, @builtin(sample_mask) samples: u32 }}
+@if(FORJA_SMOOTH) @fragment
+fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> ForjaPixel {{
+    let c = forja_pixel(in, front);
+    return ForjaPixel(c, forja_samples);
+}}
+@if(!FORJA_SMOOTH) @fragment
+fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {{ return forja_pixel(in, front); }}
+fn forja_pixel(in: VertexOutput, front: bool) -> vec4<f32> {{
     var s: Surface;
     s.position = in.world_position.xyz;
     s.normal = normalize(in.world_normal) * select(-1.0, 1.0, front);
@@ -658,6 +713,15 @@ fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0
     }}
     s.ambient = lights.ambient_color.rgb * view.exposure{sky};
     var c = surface(s, {params});
+    @if(FORJA_CUTOUT && !FORJA_SMOOTH) {{ if c.a < {CUT:?} {{ discard; }} }}
+    @if(FORJA_SMOOTH) {{
+        // The edge fades in the pixel just outside it, by keeping part of its 4 samples (other ones in each pixel, so two
+        // leaves do not hide the same part). The inside stays whole: it is where the depth pass has the object.
+        let part = u32(round(clamp((c.a - {CUT:?}) / clamp(fwidth(c.a), 0.0001, 0.5) + 1.0, 0.0, 1.0) * 4.0));
+        if part == 0u {{ discard; }}
+        forja_samples = ((((1u << part) - 1u) * 17u) >> ((u32(in.position.x) + 2u * u32(in.position.y)) & 3u)) & 15u;
+    }}
+    @if(FORJA_CUTOUT) {{ c.a = 1.0; }}
     c.a = c.a * (1.0 - forja_values[16].z);
     @if(DISTANCE_FOG) {{ c = apply_fog(fog, c, s.position, view.world_position, in.position.xy); }}
     @if(TONEMAP_IN_SHADER) {{ c = tone_mapping(c, view.color_grading); }}
@@ -791,6 +855,23 @@ mod tests {
         assert!(header(add).unwrap().additive && header(&add.replace("@additive", "@blend additive")).unwrap().additive);
         assert!(!header(add).unwrap().blend, "additive is not alpha blend");
         assert!(compose(add, &header(add).unwrap(), Target::Gpu).0.contains("@if(FORJA_ADDITIVE) { c = vec4(c.rgb * c.a, 0.0); }"));
+    }
+
+    /// `// @cutout`: the holes are where alpha is below 0.5, and the depth and shadow step asks the same file where they are.
+    #[test]
+    fn a_file_can_cut_holes() {
+        let cut = TEX.replace("// @param escala", "// @cutout\n// @param escala").replace("0.2), 1.0)", "0.2), tex_pedra(s.uv).a)");
+        let h = header(&cut).unwrap();
+        assert!(h.cutout && !h.blend && header(&cut.replace("@cutout", "@blend cutout")).unwrap().cutout);
+        #[cfg(feature = "shader_check")]
+        check(&cut).unwrap();
+        let (color, _) = compose(&cut, &h, Target::Gpu);
+        assert!(color.contains("@if(FORJA_CUTOUT && !FORJA_SMOOTH) { if c.a < 0.5 { discard; } }") && color.contains("@builtin(sample_mask)"));
+        let (depth, before) = compose(&cut, &h, Target::Depth);
+        assert_eq!(depth.lines().nth(before), cut.lines().next(), "the file starts where compose says");
+        assert!(depth.contains("return surface(s, Params(forja_values[0].x)).a < 0.5;") && depth.contains("fn tex_pedra("));
+        assert!(!depth.contains("fetch_directional_shadow(0u"), "no light there");
+        assert!(depth.contains("uv, forja_view.mip_bias)") && color.contains("uv, view.mip_bias)"), "the same image, or the holes would not match");
     }
 
     const MOVES: &str = "// @param height float = 0.5 0..3 Height of the waves\n// @param relief texture linear = white\n// @reach 3\n\

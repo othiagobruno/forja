@@ -11,6 +11,7 @@ mod baked_light;
 mod basic;
 mod body;
 mod camera;
+mod cutout;
 mod data;
 mod decal_script;
 mod driver;

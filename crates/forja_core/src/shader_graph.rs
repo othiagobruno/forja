@@ -46,6 +46,9 @@ pub struct Graph {
     /// Transparent: alpha mixes with what is behind
     #[serde(default, skip_serializing_if = "not")]
     pub blend: bool,
+    /// Cutout: a hole where alpha is below 0.5, solid in the rest, with the holes in the shadow too (leaf, fence)
+    #[serde(default, skip_serializing_if = "not")]
+    pub cutout: bool,
     /// Draws both sides
     #[serde(default, skip_serializing_if = "not")]
     pub double_sided: bool,
@@ -58,7 +61,7 @@ pub struct Graph {
     pub links: Vec<Link>,
 }
 impl Default for Graph {
-    fn default() -> Graph { Graph { version: VERSION, about: String::new(), unlit: false, blend: false, double_sided: false, no_shadow: false, nodes: vec![], links: vec![] } }
+    fn default() -> Graph { Graph { version: VERSION, about: String::new(), unlit: false, blend: false, cutout: false, double_sided: false, no_shadow: false, nodes: vec![], links: vec![] } }
 }
 
 /// One block.
@@ -547,6 +550,7 @@ pub fn generate(g: &Graph, graph_path: &str) -> Result<String, Error> {
         if k.is_param() { text.push_str(&param_line(n, k)?); text.push('\n'); }
     }
     if g.blend { text.push_str("// @blend\n"); }
+    if g.cutout { text.push_str("// @cutout\n"); }
     if g.double_sided { text.push_str("// @double_sided\n"); }
     if g.no_shadow { text.push_str("// @no_shadow\n"); }
     if rotate { text.push('\n'); text.push_str(ROTATE); }

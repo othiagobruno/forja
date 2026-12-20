@@ -153,3 +153,26 @@ save("moving", [
 save("many_moving", [obj("piso", mesh=mesh("plane", [40, 1, 40], "#8a8c90"))]
     + [upright(f"p{i}", [(i % 20) * 1.6 - 15, 0, (i // 20) * 1.6 - 14], [0.8, 1.6], (i * 37) % 180, 8, held=-0.8, size=1.6, sway=0.5) for i in range(200)]
     + [sol, cam([0, 14, 22], [-35, 0, 0])], {"wind": [7, 0, 2]})
+
+# Cutout: the clear parts of an image are holes, in the shadow too. Each flower is two crossed planes that sway with the
+# wind; the paper figures use the common material, with `blend` in `materials`.
+def cut(o):
+    if "shader" in o["components"]: o["components"]["shader"]["blend"] = "cutout"
+    else: o["components"]["materials"] = {"*": {"blend": "cutout"}}
+    return o
+def flowers(n, x0, x1, z0, z1):
+    out = []
+    for i in range(n):
+        x, z, size = (round((i * k) % 1.0, 3) for k in (0.754878, 0.569840, 0.43))
+        size, pos = round(0.7 + 0.35 * size, 2), [round(x0 + (x1 - x0) * x, 2), -0.05, round(z0 + (z1 - z0) * z, 2)]
+        out += [cut(upright(f"flower{i}_{k}", pos, [size, size], (i * 67) % 90 + 90 * k, 6, image="textures/flower.png", color="#ffffff",
+            held=-size / 2, size=size, sway=0.25, flutter=0.01)) for k in range(2)]
+    return out
+def figure(id, x, z, turn): return cut(obj(id, pos=[x, 0.75, z], rot=[90, turn, 0], mesh=mesh("plane", [1.7, 1, 1.7], texture="textures/figure.png")))
+save("cutout", [
+    obj("ground", mesh=mesh("plane", [60, 1, 60], "#8aa564")),
+    *flowers(60, -5.5, 5.5, -4.5, 2.6),
+    figure("figure_near", -1.7, 2.4, 12), figure("figure_right", 2.3, 1.2, -18), figure("figure_far", 0.4, -2.4, 5),
+    obj("sun", rot=[-38, 38, 0], light={"kind": "directional", "intensity": 9000, "shadows": True}),
+    cam([0, 1.9, 6.6], [-13, 0, 0]),
+], {"wind": [5, 0, 1], "sky": "gradient", "sky_color": "#4d86c8", "horizon_color": "#cfdde6"})

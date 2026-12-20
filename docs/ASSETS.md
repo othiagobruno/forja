@@ -24,6 +24,7 @@ User's decision (17/12/2026): sounds come from **ElevenLabs** and default images
 | `crates/forja_editor/assets/materials/textures/<name>.png` | 12 textures for the material library that repeat seamlessly on all 4 sides (prompt `materials`) | 512×512 |
 | `crates/forja_editor/assets/materials/thumbnails/<name>.png` | 21 spheres for the material gallery, background #121316 (prompt `materials`) | 112×112 |
 | `crates/forja_core/library/styles/images/<name>.png` | 3 nine-slice frames for the screen style library (panel, button, field), white and gray so the theme can color them (prompt `styles`, `docs/SCREEN_KIT.md`) | 128×128, 128×64, 96×48 |
+| `test_scenes/shader/textures/flower.png`, `figure.png` | one tile of `test_scenes/tilemap/images/` each (same origin), with a clear border of 2 pixels, for the cutout proof | 36×36 |
 
 - The prompts are in `scripts/assets/codex/<name>/prompt.txt`. To remake one: `CODEX=<codex binary> PY=<python with Pillow> scripts/assets/codex/run.sh character`, check `out/preview.png` and copy the file into place.
 - The size of the sprite and the tile in the world comes from `width`/`height` and `tile_size`, not from the pixels.
