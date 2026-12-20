@@ -98,3 +98,73 @@ fn opening_a_scene_reads_each_image_once() {
     let want: BTreeMap<String, u32> = ["blocks", "floor", "hero", "wall"].map(|n| (format!("images/{n}.png"), 1)).into();
     assert_eq!(*seen.lock().unwrap(), want, "{r}");
 }
+
+/// Two models as the phone build writes them (forja_cli::textures): the images are KTX2 files next to the models, with
+/// every level, and the color is the same file for both. It is in memory once. The color is read as sRGB and the normal
+/// map as plain values, as the material asks; the engine leaves the levels alone and adds the angled filter.
+#[test]
+fn models_with_astc_images_next_to_them_share_every_level() {
+    use bevy::image::{CompressedImageFormatSupport, ImageAddressMode, ImageSampler};
+    use forja_core::texture::{ktx2, level_sizes};
+    use serde_json::json;
+    use std::{collections::BTreeMap, sync::{Arc, Mutex}};
+    let root = std::env::temp_dir().join(format!("forja-astc-model-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    forja_core::ops::create_project(&root, "Astc model", "com.test.astcmodel").unwrap();
+    std::fs::create_dir_all(root.join("models")).unwrap();
+    let image = |side: usize, block: usize, srgb: bool| {
+        let levels: Vec<Vec<u8>> = level_sizes(side, side).map(|(w, h)| vec![0xFC; w.div_ceil(block) * h.div_ceil(block) * 16]).collect();
+        ktx2((block as u32, block as u32), (side as u32, side as u32), &levels.iter().map(Vec::as_slice).collect::<Vec<_>>(), srgb).unwrap()
+    };
+    std::fs::write(root.join("models/aa-llcc.ktx2"), image(16, 8, true)).unwrap();
+    std::fs::write(root.join("models/bb-llcc.ktx2"), image(8, 4, false)).unwrap();
+    let corners: Vec<u8> = [0.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0].iter().flat_map(|v| v.to_le_bytes()).collect();
+    let model = |normal: bool| {
+        let mut j = json!({"asset": {"version": "2.0"}, "buffers": [{"byteLength": corners.len()}], "bufferViews": [{"buffer": 0, "byteLength": corners.len()}],
+            "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0, 0, 0], "max": [1, 1, 0]}],
+            "samplers": [{"magFilter": 9729, "minFilter": 9729, "wrapS": 33071, "wrapT": 33071}],
+            "images": [{"uri": "aa-llcc.ktx2"}], "textures": [{"source": 0, "sampler": 0}],
+            "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}], "nodes": [{"mesh": 0}], "scenes": [{"nodes": [0]}], "scene": 0});
+        if normal {
+            j["images"].as_array_mut().unwrap().push(json!({"uri": "bb-llcc.ktx2"}));
+            j["textures"].as_array_mut().unwrap().push(json!({"source": 1, "sampler": 0}));
+            j["materials"][0]["normalTexture"] = json!({"index": 1});
+        }
+        let mut j = j.to_string().into_bytes();
+        j.resize(j.len().next_multiple_of(4), b' ');
+        let mut glb = b"glTF".to_vec();
+        for v in [2, 28 + j.len() + corners.len(), j.len()] { glb.extend((v as u32).to_le_bytes()); }
+        glb.extend([b"JSON".to_vec(), j, (corners.len() as u32).to_le_bytes().to_vec(), b"BIN\0".to_vec(), corners.clone()].concat());
+        glb
+    };
+    for (name, normal) in [("lamp", true), ("pole", false)] { std::fs::write(root.join(format!("models/{name}.glb")), model(normal)).unwrap(); }
+    let scene = json!({"objects": [{"id": "camera", "position": [0, 2, 8], "components": {"camera": {}}},
+        {"id": "lamp", "components": {"model": {"path": "models/lamp.glb"}}}, {"id": "pole", "components": {"model": {"path": "models/pole.glb"}}}]});
+    forja_core::ops::write(&root.join("scenes/main.scene.json"), &scene.to_string()).unwrap();
+    // Path -> format, levels, angled filter, edge, and how many images in memory.
+    type Seen = BTreeMap<String, (TextureFormat, u32, u16, ImageAddressMode, usize)>;
+    let seen: Arc<Mutex<Seen>> = Arc::default();
+    let found = seen.clone();
+    let plan = forja_core::RunPlan { frames: 30, ..Default::default() };
+    forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
+        // The video card of a phone: without a window nobody says which formats it reads.
+        app.insert_resource(CompressedImageFormatSupport(CompressedImageFormats::ASTC_LDR));
+        app.add_systems(Last, move |images: Res<Assets<Image>>, server: Res<AssetServer>| {
+            let mut now = Seen::new();
+            for (id, i) in images.iter() {
+                let (Some(p), ImageSampler::Descriptor(s)) = (server.get_path(id), &i.sampler) else { continue };
+                let d = &i.texture_descriptor;
+                now.entry(p.to_string()).or_insert((d.format, d.mip_level_count, s.anisotropy_clamp, s.address_mode_u, 0)).4 += 1;
+            }
+            *found.lock().unwrap() = now;
+        });
+    });
+    let r = std::fs::read_to_string(root.join("out/report.json")).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    let want: Seen = [
+        ("models/aa-llcc.ktx2".into(), (TextureFormat::Astc { block: AstcBlock::B8x8, channel: AstcChannel::UnormSrgb }, 5, 8, ImageAddressMode::ClampToEdge, 1)),
+        ("models/bb-llcc.ktx2".into(), (TextureFormat::Astc { block: AstcBlock::B4x4, channel: AstcChannel::Unorm }, 4, 8, ImageAddressMode::ClampToEdge, 1)),
+    ].into();
+    assert_eq!(*seen.lock().unwrap(), want, "{r}");
+}

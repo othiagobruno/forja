@@ -25,6 +25,9 @@ pub(crate) struct Stamp {
     pub engine: String,
     /// "assets/scenes/main.scene.json" -> (tamanho, data)
     pub assets: Files,
+    /// The same list as it went into the app (app/src/main/assets): some files go in another version (crate::textures),
+    /// and one that changes can change another (a model and its .bin). The quick build replaces what differs here.
+    pub packed: Files,
     /// "lib/arm64-v8a/libforja_player.so" -> (tamanho, data) do arquivo em jniLibs
     pub libs: Files,
     pub out: PathBuf,
@@ -88,9 +91,7 @@ pub(crate) fn native(root: &Path, p: &Project, release: bool) -> String {
     // forja por qualquer outro motivo nao pode pedir o Gradle de novo).
     // Script que passa a usar a rede pede INTERNET no manifesto: Gradle.
     let net = format!("uses={:?}", crate::mobile::script_uses(root));
-    // Textura que passa a ser (ou deixa de ser) de material muda de formato no app sem o arquivo mudar: Gradle.
-    let tex = format!("tex={}:{:?}", p.android.compress_textures, crate::textures::referenced(root));
-    digest(&[json, format!("release={release}"), key, file_hash(GENERATOR.as_bytes()), net, tex], &files)
+    digest(&[json, format!("release={release}"), key, file_hash(GENERATOR.as_bytes()), net], &files)
 }
 
 /// Fonte do que vira o projeto Android, embutida no executavel.
@@ -106,6 +107,13 @@ pub(crate) fn engine() -> String {
     digest(&[], &files)
 }
 
+/// The game files as they are in the Android project (`mobile::assets` just copied them).
+pub(crate) fn packed(main: &Path) -> Files {
+    let mut f = Files::new();
+    walk(&main.join("assets"), "assets", &[], &mut f);
+    f
+}
+
 /// Os .so que o cargo ndk deixou em jniLibs, com o caminho de dentro do APK.
 pub(crate) fn libs(main: &Path) -> Files {
     let mut f = Files::new();
@@ -115,7 +123,7 @@ pub(crate) fn libs(main: &Path) -> Files {
 
 /// Grava a marca depois de um build que deu certo.
 pub(crate) fn save(root: &Path, p: &Project, release: bool, main: &Path, out: &Path) {
-    let s = Stamp { native: native(root, p, release), engine: engine(), assets: assets(root), libs: libs(main), out: out.into() };
+    let s = Stamp { native: native(root, p, release), engine: engine(), assets: assets(root), packed: packed(main), libs: libs(main), out: out.into() };
     if let Ok(t) = serde_json::to_string(&s) { let _ = fs::write(stamp_file(root, release), t); }
 }
 
@@ -156,17 +164,13 @@ fn debug_key() -> Option<PathBuf> {
 /// (os arquivos do jogo ja sincronizados em assets/ e os .so em jniLibs/). Devolve o que trocou.
 pub(crate) fn patch(root: &Path, p: &Project, plan: &Plan, main: &Path) -> Result<Value, String> {
     let bt = build_tools().ok_or("Android build-tools not found. Run: forja doctor android")?;
-    let now_assets = assets(root);
     let now_libs = libs(main);
     let changed = |old: &Files, new: &Files| -> (Vec<String>, Vec<String>) {
         let put: Vec<String> = new.iter().filter(|(k, m)| old.get(*k) != Some(m)).map(|(k, _)| k.clone()).collect();
         let gone: Vec<String> = old.keys().filter(|k| !new.contains_key(*k)).cloned().collect();
         (put, gone)
     };
-    let (mut put_a, mut gone_a) = changed(&plan.stamp.assets, &now_assets);
-    // Textura comprimida leva o .meta junto (crate::textures): entra e sai com ela.
-    for k in put_a.clone() { if main.join(format!("{k}.meta")).is_file() { put_a.push(format!("{k}.meta")); } }
-    for k in gone_a.clone() { gone_a.push(format!("{k}.meta")); }
+    let (put_a, gone_a) = changed(&plan.stamp.packed, &packed(main));
     let (put_l, gone_l) = changed(&plan.stamp.libs, &now_libs);
     let apk = plan.stamp.out.clone();
     let work = root.join(".forja/android/rapido");
