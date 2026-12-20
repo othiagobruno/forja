@@ -17,7 +17,7 @@
 //!
 //! The timed spans are marks between system sets: systems of other parts that run in parallel inside a span are
 //! counted in it. Memory is sampled twice per second; drawing (draw calls, triangles, objects, lights with
-//! shadow) once per frame, from the render phases (draw calls) and from the visible meshes.
+//! shadow) once per frame, from the render phases (draw calls) and from the lists of what is drawn.
 use bevy::{
     app::{AnimationSystems, MainScheduleOrder}, asset::UntypedAssetId, ecs::schedule::ScheduleLabel, prelude::*,
     render::{Render, RenderApp, RenderSystems, mesh::{RenderMesh, RenderMeshBufferInfo}, render_asset::RenderAssets,
@@ -255,9 +255,9 @@ fn sorted<P: SortedPhaseItem>(world: &World) -> usize {
     world.get_resource::<ViewSortedRenderPhases<P>>().map_or(0, |v| v.0.values().map(|p| p.items.len()).sum())
 }
 
-/// Visible meshes of this frame: objects, triangles and lights that cast shadows.
+/// What this frame draws: objects, triangles and lights that cast shadows.
 #[allow(clippy::type_complexity)]
-fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, mut ev: MessageReader<AssetEvent<Mesh>>, slim: Option<Res<crate::thrift::Slim>>, shown: Query<(&Mesh3d, &ViewVisibility)>,
+fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, mut ev: MessageReader<AssetEvent<Mesh>>, slim: Option<Res<crate::thrift::Slim>>, (lists, shown): (crate::cull::Lists, Query<&Mesh3d>),
     lights: Query<(Option<&PointLight>, Option<&SpotLight>, Option<&DirectionalLight>, &ViewVisibility), Or<(With<PointLight>, With<SpotLight>, With<DirectionalLight>)>>) {
     let mut d = Drawing::default();
     let answers = std::mem::take(&mut p.render.lock().unwrap().answers);
@@ -269,8 +269,7 @@ fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, mut ev: MessageRe
         AssetEvent::Removed { id } => { p.triangles.remove(id); }
         _ => {}
     } }
-    for (m, v) in &shown {
-        if !v.get() { continue; }
+    for m in lists.meshes().iter().filter_map(|e| shown.get(*e).ok()) {
         d.objects += 1;
         let id = m.id();
         let t = match p.triangles.get(&id) { Some(t) => *t, None => {

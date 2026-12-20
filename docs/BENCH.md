@@ -440,7 +440,8 @@ Mac, not a fixed region switch. Region work per frame stayed steady at 2.2 ms (2
 
 What the test shows:
 - Regions cut what the camera draws by 4 times, and memory follows the route (from +1.8 GB flat to +0.3 to +0.9 GB).
-- Occlusion cost about 2.4 ms per frame here; now it only turns on with `settings.occlusion: true`.
+- Occlusion cost about 2.4 ms per frame here, so it was off from then on. Since 20/12 it is another thing, made by the processor, and on
+  ("Objects hidden behind walls").
 
 Official round, Mac free (17/12, release, 3 rounds, median; "before" at 14:18 with load 7, "after" at 14:22 with
 load 4; after = main with `8fd422e`):
@@ -458,7 +459,7 @@ spin (a light script) and have no physics. Full tables: `/tmp/thais-p20-antes/ta
 `/tmp/thais-p20-depois/tabela.md`.
 
 André's fixes after this test (17/12):
-- Occlusion off by default, on high quality too. It only turns on with `settings.occlusion: true` in a scene that proves a gain.
+- Occlusion off by default, on high quality too. (Until 20/12: see "Objects hidden behind walls".)
 - Loading only asks for the files of what is born with the scene (what is always there and the nearby regions, `region::first`).
   Each region asks for its own on entering, and they leave memory when it leaves. In the city in `test_scenes/regions` (one
   texture per row), images in memory were 39 → 39 → 39 (start, peak, end). Now they are
@@ -1157,9 +1158,8 @@ for every scene.
 - **The picture is the same**, pixel by pixel, in the 9 test scenes compared (lamps and sun with shadow, terrain, copies, a city).
 - **Equal objects with an image do not flicker any more.** On the card's way their order changed from one frame to the next, and
   with it some pixels on the edges of the triangles (scene `many_tex`: 720 to 1,766 of 921 thousand). Now it is 0.
-- **`settings.occlusion`** (on high, leaves out what is hidden behind something else) only exists on the card's way: a scene that
-  asks for it keeps that way. The way is picked when a scene opens, and stays until the next one: going up to high in the middle
-  of a scene does not turn the hidden part off.
+- **`settings.occlusion`** (leaves out what is hidden behind something else) was made by the card, so a scene that asked for it kept the
+  card's way. Now the processor does it too ("Objects hidden behind walls"), and the way no longer depends on the scene.
 - **Vulkan** (Android, Windows, Linux) stays with the card: there one order really draws the whole list, and it was not measured.
   `FORJA_X_INDIRECT=1` (card) or `0` (processor) compares the two ways on any device. DirectX 12 already had only the processor's.
 - **Draw calls** in the profiler now count each group of equal objects, as the limit of 150 for phones does. On the card's way a
@@ -1316,3 +1316,43 @@ place in blocks of 32 letters and copies only the piece. Same map, the first 150
 | A script that reads such a table, in the 6 frames when it does | 37 ms | **3.8 ms** |
 | Frames of more than 20 ms | 6 | **0** |
 | The slowest frame | 45.8 ms | **17.5 ms** |
+
+## Objects hidden behind walls (20/12/2026)
+In a city the camera has hundreds of objects in front of it, and most of them are behind a building. In 160 places of an open map there
+were 416 objects in view, and 302 of them were completely hidden, on average. All of them were drawn. What Bevy has for this runs on
+the graphics card, needs the depth of the last frame, works on few cards and cost more than it gave, so it was off.
+
+Now the processor leaves them out before the card hears of them (`crates/forja_runtime/src/hidden.rs`), on every quality and with any
+card, phones and the browser too. On every frame it draws the walls that cover most of the screen in a small picture that has only
+depths (37 thousand points, up to 2,048 triangles, the biggest ones of each model), and asks it for the box of each object in view.
+
+The open map of before, release, M5 Max, high, 1280x576, 600 frames, middle of 5 interleaved rounds:
+
+| | Without | With |
+|---|---|---|
+| Objects that the camera draws, mean of 40 places of the city | 376 | **249** |
+| A place of the city: a frame, p50 | 6.10 ms | **5.85 ms** |
+| The same, p95 | 9.67 ms | **8.94 ms** |
+| A drive along the streets: a frame, p50 | 5.13 ms | **4.98 ms** |
+| The same, p95 | 8.99 ms | **8.20 ms** |
+| Work of the graphics card in each frame | 1.64 ms | **1.55 ms** |
+| Of that, the points of the objects in the main picture | 0.49 ms | **0.38 ms** |
+| Opening the scene | 547 ms | 546 ms |
+
+Where nothing hides anything it sleeps and costs nothing: a street with 84 objects takes 2.41 ms without it and 2.42 with it.
+
+- **Nothing to prepare and nothing to mark.** The walls of a model come with it, and the ones of that whole map take 0.7 MB and 10 ms
+  when it opens. An object leaves after 4 frames behind something, and comes back in the same frame in which it can show.
+- **It never leaves out what shows:** the 160 places were compared with a big picture of all the triangles of the map. It hid 224 of
+  the 302 and none by mistake. The box is asked with a margin, 1% nearer, and the small picture moves a little from frame to frame,
+  so that a thin gap between two walls counts as a gap.
+- **What hides** is what is solid: no holes, nothing see-through, nothing with bones or moved by a shader, no object that is mixing with
+  another version of itself. The relief (`terrain`) does not hide yet.
+- **The shadows and the game do not change.** What is hidden goes on casting its shadow, and it goes on being "in view" for
+  animations and scripts.
+- **Photos:** the 116 test scenes give the same 232 photos with it and without it, byte by byte, also the six where it leaves
+  something out: the city of `test_scenes/regions` goes from 1,258 objects drawn to 65. In 40 places of the open map, three times each
+  way, never more than 100 of the 414,720 points changed, by a little, where two surfaces touch, and nothing was missing. The rest of
+  what differs there also differs between two equal runs: people and cars that move.
+- **To turn it off:** `"occlusion": false` in the settings of the scene. `FORJA_X_HIDDEN=0` does the same for a measurement, and the report
+  of `forja run` has how many objects were left out (`timing.drawn.hidden`).

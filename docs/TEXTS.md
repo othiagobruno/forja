@@ -1439,7 +1439,7 @@ and `campo.value` (Valor), which are already in the catalog.
 | `campo.regions` | Regiões | Scene settings; scene built around the camera: regions created and released by distance |
 | `campo.load` | Carregar até | meters from the camera; regions leave at 1.25 times this |
 | `campo.sleep` | Dormir além de | meters from the camera; physics, scripts and animation stop; 0 = nobody sleeps |
-| `campo.occlusion` | Recortar o que está escondido | high quality only; turn on only if the scene proves a gain (costs GPU time) |
+| `campo.occlusion` | Recortar o que está escondido | what is completely behind something solid is not drawn; on by default, on every quality |
 | `campo.baked` | Luz assada | item 30: on fixed objects, diffuse light and shadow come from the baked file |
 | `campo.editor_limit` | Editor carrega tudo até | objects; above this the editor loads around its camera, and saving keeps the whole scene |
 | `campo.max_particles` | Limite | particles alive at the same time; protects the phone |

@@ -64,9 +64,9 @@ for r in $(seq 1 "$RODADAS"); do
     mkdir -p "$dir"
     q=$QUADROS
     case "$cena" in route*) q=$PERCURSO_Q ;; esac
-    # A variavel vazia ja desligaria a oclusao (o jogo so olha se ela existe): so entra nesta cena.
+    # Only this scene goes without the cut of hidden objects.
     extra=FORJA_SERIE=1
-    if [ "$cena" = route_no_occlusion ]; then extra="FORJA_SERIE=1 FORJA_X_SEM_OCLUSAO=1"; fi
+    if [ "$cena" = route_no_occlusion ]; then extra="FORJA_SERIE=1 FORJA_X_HIDDEN=0"; fi
     if [ "$cena" = basica ]; then proj="$SAIDA/basico"; plano="{\"frames\":$q,\"seed\":1,\"screenshots\":[$q],\"until\":\"false\"}"
     else proj="$PROJ"; plano="{\"scene\":\"$arq\",\"frames\":$q,\"seed\":1,\"screenshots\":[$q],\"until\":\"false\"}"; fi
     echo "$plano" > "$dir/plan.json"

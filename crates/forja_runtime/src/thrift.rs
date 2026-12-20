@@ -106,7 +106,7 @@ pub fn plugin(app: &mut App) {
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
         r.insert_resource(vertices::buffers()).add_systems(ExtractSchedule, boxes.after(AssetExtractionSystems)).add_systems(Render, (shader_code, spare_rows).in_set(RenderSystems::Cleanup));
     }
-    app.init_resource::<Needs>().init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().insert_resource(Blind(blind))
+    app.init_resource::<Needs>().init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().init_resource::<hidden::Walls>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
         .add_systems(PostUpdate, ((halves.run_if(crate::card::half_floats).after(crate::mips::made), images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
@@ -340,9 +340,9 @@ fn close(mut s: ResMut<Slim>) { s.open.retain(|_, o| o.1.elapsed() < Duration::f
 fn file_of(server: &AssetServer, id: AssetId<Mesh>) -> Option<String> { Some(name_of(&server.get_path(id)?)) }
 fn name_of(p: &bevy::asset::AssetPath<'_>) -> String { p.path().to_string_lossy().replace('\\', "/") }
 
-/// A mesh that arrived: itself, what stays of it, what its file says about it, and its light versions (the error, the mesh,
-/// what stays of it).
-struct New { id: AssetId<Mesh>, mesh: Mesh, slim: Mesh, about: model_files::About, light: Vec<(f32, Mesh, Mesh)> }
+/// A mesh that arrived: itself, what stays of it, what its file says about it, its light versions (the error, the mesh, what
+/// stays of it), and what it hides others with.
+struct New { id: AssetId<Mesh>, mesh: Mesh, slim: Mesh, about: model_files::About, light: Vec<(f32, Mesh, Mesh)>, wall: Option<hidden::Wall> }
 impl New {
     /// Everything that the video card gets, in the bytes it needs.
     fn ready(&mut self, editor: bool) {
@@ -354,12 +354,14 @@ impl New {
             vertices::shrink(&mut m, self.about.size);
             Some((error, m, s))
         }).collect();
+        self.wall = hidden::Wall::of(&self.mesh);
         vertices::shrink(&mut self.mesh, self.about.size);
     }
 }
 /// A mesh from a file arrived: in this same frame it goes to the video card, without leaving a copy behind.
-fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>, mut lods: ResMut<auto_lod::AutoLods>, server: Option<Res<AssetServer>>, held: Option<Res<model_files::Held>>,
-    (edit, whole, blind): (Option<Res<EditMode>>, Option<Res<WholeMeshes>>, Res<Blind>)) {
+#[allow(clippy::too_many_arguments, clippy::type_complexity)] // a system of Bevy
+pub(crate) fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>, mut lods: ResMut<auto_lod::AutoLods>, server: Option<Res<AssetServer>>, held: Option<Res<model_files::Held>>,
+    (edit, whole, blind, mut walls): (Option<Res<EditMode>>, Option<Res<WholeMeshes>>, Res<Blind>, ResMut<hidden::Walls>)) {
     if edit.is_some() && !slim.editor { slim.editor = true; }
     let Some(server) = server.filter(|_| whole.is_none()) else { ev.clear(); return };
     let mut new = vec![];
@@ -374,19 +376,20 @@ fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>
         // Nothing changed for the game: no event.
         let Some(m) = all.bypass_change_detection().get_mut_untracked(id).filter(|m| m.asset_usage == RenderAssetUsages::default()) else { continue };
         // New meshes are made out of this one: it stays as the file has it.
-        if slim.kept.get(&name_of(&path)).is_some_and(|k| points_of(m) <= k.0) { slim.forget(id); slim.leaving.retain(|l| l.0 != id); if lods.has(id) { lods.leave(id); } continue; }
+        if slim.kept.get(&name_of(&path)).is_some_and(|k| points_of(m) <= k.0) { slim.forget(id); slim.leaving.retain(|l| l.0 != id); walls.leave(id); if lods.has(id) { lods.leave(id); } continue; }
         let mut about = held.as_ref().map(|h| h.mesh(&path)).unwrap_or_default();
         // The mouse of the editor goes through the points of everything on the screen: there they stay open.
         if slim.editor { about.packed = None; }
         let Some(s) = (if about.packed.is_some() { Some(size_only(m)) } else { points(m) }) else { continue };
         let empty = Mesh::new(m.primitive_topology(), RenderAssetUsages::RENDER_WORLD);
-        new.push(New { id, mesh: std::mem::replace(m, empty), slim: s, about, light: vec![] });
+        new.push(New { id, mesh: std::mem::replace(m, empty), slim: s, about, light: vec![], wall: None });
     }
     // The points of `slim` stay as the file has them. Without a video card nobody sees the rest.
     let editor = slim.editor;
     if !blind.0 { vertices::each(&mut new, |n| n.mesh.count_vertices(), |n| n.ready(editor)); }
-    for New { id, mesh: mut m, slim: mut s, about, light } in new {
+    for New { id, mesh: mut m, slim: mut s, about, light, wall } in new {
         slim.open.remove(&id);
+        walls.arrive(id, wall);
         // Read again: the versions that came before are not of this mesh.
         if lods.has(id) { lods.leave(id); }
         if !light.is_empty() {
@@ -597,7 +600,7 @@ mod tests {
         std::fs::write(dir.join("a.ball"), "").unwrap();
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, AssetPlugin { file_path: dir.to_string_lossy().into(), ..default() })).init_asset::<Mesh>().init_asset_loader::<Balls>()
-            .init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().insert_resource(Blind(false)).add_systems(First, slim_down).add_systems(PostUpdate, models.after(AssetEventSystems));
+            .init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().init_resource::<hidden::Walls>().insert_resource(Blind(false)).add_systems(First, slim_down).add_systems(PostUpdate, models.after(AssetEventSystems));
         let h: Handle<Mesh> = app.world().resource::<AssetServer>().load("a.ball");
         let id = h.id();
         let kind = |app: &App| app.world().resource::<Assets<Mesh>>().get(id).map(|m| m.asset_usage);

@@ -428,7 +428,7 @@
 "Size of each item, in points": "Tamanho de cada item, em pontos",
 "Size of the whole row": "Tamanho da fileira toda",
 "Size when fading out": "Tamanho ao sumir",
-"Skips drawing what is hidden behind other objects (high quality only). Off: it cost\n~2.4 ms per frame with no gain on the test route (docs/BENCH.md); turn it on only in a scene that proves a gain": "Recorta na placa o que está escondido atrás de outro objeto (só na qualidade alta). Desligado: custou\n~2,4 ms por quadro sem ganho no percurso da prova (docs/BENCH.md); ligue só numa cena que prove ganho",
+"Skips drawing what is completely hidden behind something solid (a wall, a house, a hill made of a model)": "Não desenha o que está totalmente escondido atrás de algo sólido (uma parede, uma casa, um morro feito de modelo)",
 "Sky color at the horizon line (gradient). null = the lightened sky": "Cor do céu na linha do horizonte (degradê). null = o céu clareado",
 "Slack in meters: the target moves this much without the camera moving": "Folga em metros: o alvo anda isto sem a câmera mexer",
 "Smallest and largest copy: 1 = the object's own size": "Menor e maior cópia: 1 = o tamanho do próprio objeto",

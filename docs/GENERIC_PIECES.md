@@ -31,7 +31,7 @@ or store; emulator only in Test mode. Acceptance criteria: `GAME_FEATURES.md`, s
 | 17 | Large game: compressed textures, extra file packs, load on demand | Mateus | ASTC textures (dcce64e; of models and shaders too, and BC7 on computers, 20/12) and extra `install_time` packs (f5d0775) done; missing `fast_follow`/`on_demand`, loading and releasing packs from script, and the proof with a 1.5 GB AAB |
 | 18 | Scale proof with a large generated project (many models, textures and sounds) | Thaís | done: `forja bench midia`, `scripts/bench-media.sh` (`escala` suite in the editor), measurements in docs/BENCH.md |
 | 19 | Acceptance criteria in generic terms and PT/EN texts | Lara | done |
-| 20 | Scene built around the camera: draw only what the camera sees (cut by the view on every kind of object, cut what is hidden behind something else where the graphics card can handle it), scene split into regions loaded and released by distance in the background, far objects sleep (physics, script, animation) | André (engine), Thaís (proof) | done (83f3ad3: 181 → 265 FPS, memory goes up and down with the camera) |
+| 20 | Scene built around the camera: draw only what the camera sees (cut by the view on every kind of object, cut what is hidden behind something solid, on every quality and any graphics card), scene split into regions loaded and released by distance in the background, far objects sleep (physics, script, animation) | André (engine), Thaís (proof) | done (83f3ad3: 181 → 265 FPS, memory goes up and down with the camera) |
 
 ## Phase 2: complete the platform (user, 17/12: "let's go ahead with all of them")
 Same rules as above (LEVE with before/after, generic, queue of 2 builds, neutral test scene, PT/EN texts).

@@ -215,9 +215,8 @@ pub struct SceneSettings {
     /// null = everything always present and awake
     #[serde(skip_serializing_if = "Option::is_none")]
     pub regions: Option<Regions>,
-    /// Skips drawing what is hidden behind other objects (high quality only). Off: it cost
-    /// ~2.4 ms per frame with no gain on the test route (docs/BENCH.md); turn it on only in a scene that proves a gain
-    #[serde(skip_serializing_if = "is_false")]
+    /// Skips drawing what is completely hidden behind something solid (a wall, a house, a hill made of a model)
+    #[serde(skip_serializing_if = "is_true")]
     pub occlusion: bool,
     /// Fog thickness per meter (0.02 = light haze, 0.1 = thick). With it, the fog grows with distance like real air
     /// (from fog_start) and lights up towards the sun. 0 = only the linear fog of fog_end
@@ -272,7 +271,7 @@ impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false, sky_light: 0.0, shadow_distance: None, wind: [0.0; 3], regions: None, occlusion: false, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth, ignore_collision: vec![] }
+            ambient_from_sky: false, sky_light: 0.0, shadow_distance: None, wind: [0.0; 3], regions: None, occlusion: true, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth, ignore_collision: vec![] }
     }
 }
 

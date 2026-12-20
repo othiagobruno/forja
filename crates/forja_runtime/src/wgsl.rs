@@ -65,6 +65,11 @@ pub struct ProjectMaterial {
 pub struct Key { slot: u32, double_sided: bool, additive: bool, moves: bool, cutout: bool }
 impl From<&ProjectMaterial> for Key { fn from(m: &ProjectMaterial) -> Key { Key { slot: m.slot, double_sided: m.double_sided, additive: m.additive, moves: m.moves, cutout: m.cutout } } }
 
+impl ProjectMaterial {
+    /// None = something behind it shows, or its points move. true = it is drawn from both sides.
+    pub(crate) fn solid(&self) -> Option<bool> { (!self.blend && !self.additive && !self.moves && !self.cutout).then_some(self.double_sided) }
+}
+
 impl crate::thrift::Pictures for ProjectMaterial {
     fn pictures(&self) -> impl Iterator<Item = &Handle<Image>> { [&self.t0, &self.t1, &self.t2, &self.t3].into_iter().flatten() }
 }

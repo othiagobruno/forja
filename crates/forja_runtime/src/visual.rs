@@ -6,7 +6,6 @@ use bevy::{
     anti_alias::{contrast_adaptive_sharpening::ContrastAdaptiveSharpening, fxaa::Fxaa, smaa::{Smaa, SmaaPreset}},
     camera::Hdr,
     core_pipeline::{prepass::DepthPrepass, tonemapping::Tonemapping},
-    render::occlusion_culling::OcclusionCulling,
     light::{Atmosphere, CascadeShadowConfig, CascadeShadowConfigBuilder, NotShadowCaster, NotShadowReceiver, atmosphere::ScatteringMedium},
     pbr::AtmosphereSettings,
     post_process::{bloom::{Bloom, BloomPrefilter}, dof::{DepthOfField, DepthOfFieldMode}, effect_stack::{ChromaticAberration, Vignette}},
@@ -349,7 +348,7 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     let (_, hor, _) = colors(world);
     let fog_c = world.resource::<SkyState>().fog.unwrap_or(lin(hor));
     let mut w = world.entity_mut(e);
-    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass, OcclusionCulling, Fxaa, Smaa, ContrastAdaptiveSharpening)>();
+    w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass, Fxaa, Smaa, ContrastAdaptiveSharpening)>();
     // Reflexo do ceu nos metais lisos (envmap.rs): media e alta.
     crate::envmap::camera(world, e, q);
     crate::render_scale::camera(world, e, visual);
@@ -361,10 +360,8 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     // FORJA_X_SEM_PREPASS=1 tira, so para medir o custo.
     if q == Quality::High && std::env::var_os("FORJA_X_SEM_PREPASS").is_none() {
         w.insert(DepthPrepass);
-        // Recorte do que esta atras de outro objeto (peca 20): roda na placa, em cima da profundidade da cena; so na
-        // alta e so com settings.occlusion (custou ~2,4 ms sem ganho no percurso). FORJA_X_SEM_OCLUSAO=1 tira, para medir.
-        if s.occlusion && std::env::var_os("FORJA_X_SEM_OCLUSAO").is_none() { w.insert(OcclusionCulling); }
     }
+    crate::hidden::camera(&mut w, s.occlusion);
     // U5: fog with density or height (fog.rs) takes the place of the linear one.
     let physical = s.fog_density > 0.0 || s.fog_height.is_some();
     if let Some(end) = s.fog_end && !physical {
@@ -506,12 +503,13 @@ mod tests {
         w.insert_resource(QualityLevel(Quality::High));
         camera(&mut w, e, None, &core::SceneSettings::default());
         assert!(w.get::<DepthPrepass>(e).is_some());
-        assert!(w.get::<OcclusionCulling>(e).is_none(), "oclusao desligada por padrao, tambem na alta");
-        camera(&mut w, e, None, &core::SceneSettings { occlusion: true, ..default() });
-        assert!(w.get::<OcclusionCulling>(e).is_some(), "so quando a cena pede");
         w.insert_resource(QualityLevel(Quality::Medium));
         camera(&mut w, e, None, &core::SceneSettings::default());
         assert!(w.get::<DepthPrepass>(e).is_none(), "media sem prepass (celular, LEVE)");
+        // What is behind a wall is left out on every quality, unless the scene says no.
+        assert!(w.get::<crate::hidden::Hides>(e).is_some());
+        camera(&mut w, e, None, &core::SceneSettings { occlusion: false, ..default() });
+        assert!(w.get::<crate::hidden::Hides>(e).is_none());
     }
 
     /// Every quality but low smooths the edges, with only one way at a time; the camera's choice wins and changing it
