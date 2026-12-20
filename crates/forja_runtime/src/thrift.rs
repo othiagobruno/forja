@@ -48,6 +48,7 @@ const NONE: usize = 16;
 
 pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
+    if blind { crate::blind::plugin(app); }
     app.init_resource::<Needs>().init_resource::<Slim>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))

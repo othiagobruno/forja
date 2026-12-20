@@ -900,6 +900,7 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 | `forja run`, 2 scenes with photos (18 → 2 threads) | 2.54 to 2.58 s of CPU | **1.45 to 1.61 s** |
 | `forja run`, 18 tests of a large open-world game, no photos: memory (median) | 2,140 MB | **369 MB** |
 | The same 18 tests: CPU and time, added up | 466 s of CPU, 363 s | **228 s of CPU, 196 s** |
+| Those 18 tests, pictures not opened: largest memory, footprint and resident | 2,082 and 2,173 MB | **237 and 518 MB** |
 | Largest process of the build (memory) | 2.2 to 2.4 GB | the same |
 | Builds at the same time | 2, with 4 cores each | **1, with 2 cores** |
 | Pieces compiled again by `cargo build -p forja_player` after `check.sh` | 153 (50 of Bevy) | **1 (the program)** |
@@ -920,6 +921,10 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
   one script that mentioned `screenshot(` turned the card on for every run of that game. Now the run starts over with the
   card only when a script really takes a picture. Those 18 tests, debug player, 1 round, card off and on one after the
   other: same checks, errors, positions, sounds and variables (only what follows the computer clock changed).
+- Without the card the pictures are not opened either: only the size is read from the file, and the pictures inside a model
+  become 1 pixel (`blind.rs`). Models are read a few at a time. The same 18 tests, the player of before and the one with the
+  3 changes taking turns, 2 rounds: same reports. Largest memory 2,082 → 237 MB (resident 2,173 → 518): the scene with 75
+  vehicles went from 2,082 to 181 and loads in 0.3 s instead of 0.9. Median 268 → 222 MB (resident 616 → 507).
 - `scripts/warm.sh` keeps one folder compiled, in `~/Library/Caches/forja-warm` (18 GB, safe to delete), and checks your
   commit there without the edits of others. `--copy` gives a folder of your own that shares the disk with it until a file
   changes, and takes no turn in the queue. Our programs that keep the path of their folder are compiled again in the copy:

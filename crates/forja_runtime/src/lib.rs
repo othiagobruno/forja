@@ -46,6 +46,7 @@ mod model_files;
 pub mod modules;
 pub mod style;
 pub mod thrift;
+mod blind;
 mod tilemap;
 pub mod terrain;
 mod lod;
