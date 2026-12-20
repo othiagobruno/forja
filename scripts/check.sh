@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 # No maximo 2 compilacoes ao mesmo tempo no Mac (scripts/queue.sh): espera uma vaga e segura ate o fim.
 [ -n "${FORJA_FILA_VAGA:-}" ] || exec sh scripts/queue.sh sh scripts/check.sh "$@"
-export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 echo "== jobs: $CARGO_BUILD_JOBS"
 # Engine generica (AGENTS.md): palavra de jogo barra (GUARDA_ESTRITO=0 so avisa).
 sh scripts/guard-generic.sh
