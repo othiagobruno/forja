@@ -454,12 +454,17 @@ pub struct Mesh {
     /// Meters per texture repeat: a 20 m floor with 2 repeats the image 10 x 10 times. 0 = stretches the image over the object
     #[serde(default, skip_serializing_if = "is_zero_f")]
     pub texture_tile: f32,
+    /// Plane only: pieces on each side, so a shader that moves the surface (waves, flag) has points to move, up to 256. Empty = 1
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub divisions: Option<u32>,
     /// Ready-made material applied (materials/<name>.material.json or the library). Only a label: the values are
     /// in the fields above, and changing them later marks the object "Custom"
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub material: Option<String>,
 }
 fn rough() -> f32 { 0.7 }
+/// Most pieces on each side of a plane (`mesh.divisions`).
+pub const MAX_DIVISIONS: u32 = 256;
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

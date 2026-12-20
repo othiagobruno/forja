@@ -543,8 +543,8 @@ spotlights with their shadows, reflection probe or sky; U5).
   error with the `node` and the block list (`kind(inputs) -> outputs`); the MCP guide explains the format.
 - **Neutral examples** (`crates/forja_core/library/shader_graphs`): water with foam, dissolve, edge light, scrolling
   image.
-- **Not in this round:** shaders for screens and particles, shared sub-graphs, vertex displacement (needs a vertex
-  stage in the project shader; it waits for Júlio's review).
+- **Not in this round:** shaders for screens and particles, shared sub-graphs, vertex displacement in the graph (a
+  `.wgsl` file already has it: `displace`, 20/12).
 
 Proof: `test_scenes/shader`, plan `proof_graph.json` on the `graph` scene (`graph.py`): the graph water (left) next to
 the hand-written water (right), edge light, dissolve (the script moves `amount` and the rim color by name) and the
@@ -971,3 +971,30 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   `ambient_occlusion::low_quality_and_thick_fog_go_without_it`.
 
 ![The same place on high: without it, and with strength 1](img/effects/ambient_occlusion.jpg)
+
+## Project shader that moves the surface: wind and waves, 20/12
+- **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on
+  top. The way out was a skeleton per plant, or a script moving each object.
+- **Use:** a second function in the same `.wgsl`, `displace(v: Point, p: Params) -> vec3<f32>`, returns how far each point of
+  the mesh goes, in meters (`guide('shader')`, "Moving the surface"). The parameters are the ones of the file, so the
+  inspector, `set_shader_param` and `tween` already work. It also gets the scene's wind (`settings.wind`, `set_wind`).
+- **Ready examples:** `wind` (plants, vines, signs, cloth: held at one height, each object at its own moment) and `waves`
+  (the water really rises, with foam on the crests and the surroundings reflected).
+- **`mesh.divisions`:** cuts the plane, up to 256 pieces on each side. A plane has only 4 corners, and a wave needs points to
+  bend.
+- **How (`crates/forja_runtime/src/wgsl.rs`):** the file becomes two shaders, the color and the vertex step. The color, the
+  depth and the shadow use the same step, so the shadow moves with the plant. The direction of the light is worked out again
+  from 3 nearby points. `// @reach 2` grows the box that says if the object is on the screen.
+- **No holes on high:** high quality draws the depth first and then the color only where the depth is the same. The position
+  is marked `@invariant`, so the card rounds both steps in the same way. Without the mark, a cloth in the wind had holes.
+- **Without `displace`, nothing changes:** Bevy's own step is used, with the same cost.
+- **Good to know:** the physics does not see the movement: the collider stays where it was.
+- **Time (Mac, release, 1920x1080, ms per frame, standing still / moving):** 200 equal plants (`many_moving`) 3.82 / 3.90 on
+  medium and 4.18 / 4.29 on high. A sea of 160 x 160 pieces (`moving`) costs the same when it moves: 4.04 / 4.01 on medium.
+- **What costs is an object with values of its own:** the 90 tufts of `moving` have 90 heights, so each one is a separate order to
+  the graphics card, when it moves also in each shadow: 6.40 / 11.62 on medium and 7.10 / 14.39 on high. Use a few kinds of
+  values instead of a different one for each object. Not measured on a phone.
+- **Tests:** `shader_moves::` (the picture and the shadow move), `shader::` in the core (the text of each step) and
+  `validate` (reach and divisions out of range).
+
+![Wind on the plants and waves on the water, medium quality](img/effects/shader_moves.jpg)

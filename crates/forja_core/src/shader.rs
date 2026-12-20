@@ -18,6 +18,9 @@
 //! U5: `forja_light` also adds the lamps and spotlights with their shadows (`forja_lamps`), and `forja_reflect`
 //! gives what the surroundings reflect in a direction (reflection probe, sky cube or ambient).
 //!
+//! `fn displace(v: Point, p: Params) -> vec3<f32>` is optional: it moves each point of the mesh, in meters (wind, waves,
+//! flag). The shadow, the depth and the light follow it; `@reach 2` says how far it can go (empty = 1 m).
+//!
 //! `@additive` (or `@blend additive`) adds the color x alpha to what is behind (neon, glow, halo); the component's
 //! `blend` field overrides the file.
 //! `@blend` deixa o objeto transparente (o alfa da cor mistura com o que esta atras), `@double_sided` desenha os
@@ -38,6 +41,12 @@ pub const MAX_PARAMS: usize = 16;
 /// le como cor sRGB, para `texture linear` desfazer so nelas: PNG de 8 bits sim, cinza de 16 bits nao; z = fade,
 /// 1 - alpha, from `set_fade` in the runtime: 0 = as the file draws it).
 pub const EXTRA: usize = MAX_PARAMS;
+/// Place of the scene's wind in the uniform (xyz, m/s), after the engine's vec4.
+pub const WIND: usize = MAX_PARAMS + 1;
+/// How many vec4 the uniform has.
+pub const VALUES: usize = MAX_PARAMS + 2;
+/// `@reach` of a file that does not say it, in meters.
+pub const REACH: f32 = 1.0;
 /// Quantas texturas cabem num arquivo (fora do uniform: cada uma e uma imagem e um jeito de ler).
 pub const MAX_TEXTURES: usize = 4;
 
@@ -81,6 +90,8 @@ pub const LIBRARY: &[(&str, &str)] = &[
     ("sparkle_paint", include_str!("../library/shaders/sparkle_paint.wgsl")),
     ("see_through", include_str!("../library/shaders/see_through.wgsl")),
     ("textured", include_str!("../library/shaders/textured.wgsl")),
+    ("wind", include_str!("../library/shaders/wind.wgsl")),
+    ("waves", include_str!("../library/shaders/waves.wgsl")),
 ];
 /// Primeira linha de comentario do exemplo: o que ele faz.
 #[cfg(feature = "library")]
@@ -127,6 +138,10 @@ pub struct Header {
     pub no_shadow: bool,
     /// Additive (`// @additive` or `// @blend additive`): adds color x alpha to what is behind (neon, glow, halo).
     pub additive: bool,
+    /// The file has `displace`: it moves the points of the mesh.
+    pub moves: bool,
+    /// How far `displace` can take a point, in meters (`// @reach 2`); 0 in a file that moves nothing.
+    pub reach: f32,
 }
 impl Header {
     /// Parametros que vao no uniform (sem as texturas), na ordem: o indice e a posicao no uniform.
@@ -157,12 +172,19 @@ fn ident(s: &str) -> bool {
 
 /// Le as linhas `// @param` e `// @blend` do arquivo.
 pub fn header(src: &str) -> Result<Header, Error> {
-    let mut h = Header::default();
+    let mut h = Header { moves: moves(src), ..Header::default() };
+    if h.moves { h.reach = REACH; }
     for (i, line) in src.lines().enumerate() {
         let Some(rest) = line.trim().strip_prefix("//").map(str::trim) else { continue };
         match rest { "@blend" => { h.blend = true; continue; } "@additive" | "@blend additive" => { h.additive = true; continue; } "@double_sided" => { h.double_sided = true; continue; } "@no_shadow" => { h.no_shadow = true; continue; } _ => {} }
-        let Some(rest) = rest.strip_prefix("@param") else { continue };
         let n = i + 1;
+        if let Some(r) = rest.strip_prefix("@reach") {
+            let r = r.split_whitespace().next().and_then(|r| r.parse::<f32>().ok()).filter(|r| r.is_finite() && *r >= 0.0);
+            let r = r.ok_or_else(|| Error::at(n, "@reach needs how far displace can move a point, in meters. Write: // @reach 2"))?;
+            if h.moves { h.reach = r; }
+            continue;
+        }
+        let Some(rest) = rest.strip_prefix("@param") else { continue };
         let bad = |m: &str| Error::at(n, format!("{m}. Write: // @param name float = 1 0..4 Help text"));
         let mut words = rest.split_whitespace();
         let name = words.next().ok_or_else(|| bad("the parameter name is missing"))?.trim_end_matches(':').to_string();
@@ -254,9 +276,9 @@ pub fn textures(h: &Header, params: &Map<String, Value>) -> Result<Vec<Option<St
     }).collect()
 }
 
-/// Para quem monta o shader: GPU (o Bevy) ou so a checagem.
+/// Para quem monta o shader: GPU (o Bevy) ou so a checagem. `Vertex` is the step that moves the points (`displace`).
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Target { Gpu, Check }
+pub enum Target { Gpu, Check, Vertex }
 
 /// Parte comum: entrada, parametros e ajudas. Os nomes `forja_*` sao da Forja.
 const COMMON: &str = "\
@@ -420,7 +442,6 @@ const POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT: u32 = 1u;
 const POINT_LIGHT_FLAGS_SPOT_LIGHT_Y_NEGATIVE: u32 = 2u;
 fn forja_lamps(s: Surface, diffuse: vec3<f32>, spec: vec3<f32>, gloss: f32) -> vec3<f32> { return vec3<f32>(0.0); }
 fn forja_reflect(s: Surface, dir: vec3<f32>, gloss: f32) -> vec3<f32> { return s.ambient; }
-@group(2) @binding(0) var<uniform> forja_values: array<vec4<f32>, 17>;
 ";
 
 const GPU_HEAD: &str = "\
@@ -436,20 +457,161 @@ import bevy_pbr::render::clustered_forward::{ClusterableObjectIndexRanges, view_
 @if(DISTANCE_FOG) import bevy_pbr::render::mesh_view_bindings::fog;
 @if(DISTANCE_FOG) import bevy_pbr::render::pbr_functions::apply_fog;
 @if(TONEMAP_IN_SHADER) import bevy_core_pipeline::tonemapping::tone_mapping;
-@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> forja_values: array<vec4<f32>, 17>;
 ";
+
+/// Head of the vertex step (files with `displace`). The same text serves the color pass and, with PREPASS_PIPELINE, the
+/// depth and shadow passes. The names from the engine get a `forja_` prefix: none can meet a name of the file.
+const VERTEX_HEAD: &str = "\
+@if(PREPASS_PIPELINE) import bevy_pbr::prepass::io::{Vertex as ForjaVertex, decompress_vertex as forja_vertex};
+@if(!PREPASS_PIPELINE) import bevy_pbr::render::forward_io::{Vertex as ForjaVertex, decompress_vertex as forja_vertex};
+import bevy_pbr::render::mesh_functions as forja_mesh;
+import bevy_pbr::render::skinning as forja_skin;
+import bevy_pbr::render::view_transformations::position_world_to_clip as forja_clip;
+import bevy_render::globals::Globals as ForjaGlobals;
+@if(FORJA_NORMAL_PACKED) import bevy_render::utils::decompress_vertex_normal as forja_unpack_normal;
+@if(MORPH_TARGETS) import bevy_pbr::render::mesh_bindings::mesh as forja_meshes;
+@if(MORPH_TARGETS) import bevy_pbr::render::morph as forja_morph;
+@if(PREPASS_PIPELINE) @group(0) @binding(1) var<uniform> forja_globals: ForjaGlobals;
+@if(!PREPASS_PIPELINE) @group(0) @binding(11) var<uniform> forja_globals: ForjaGlobals;
+";
+
+/// What the vertex step sends on: Bevy's own `VertexOutput` of each pass, with the position marked `@invariant`. High quality
+/// draws the depth first and then the color only where the depth is the same: without the mark the card may round the two
+/// steps in different ways, and the object gets holes.
+const MOVED: &str = "\
+@if(PREPASS_PIPELINE) struct ForjaMoved {
+    @invariant @builtin(position) position: vec4<f32>,
+    @if(VERTEX_UVS_A) @location(0) uv: vec2<f32>,
+    @if(VERTEX_UVS_B) @location(1) uv_b: vec2<f32>,
+    @if(NORMAL_PREPASS_OR_DEFERRED_PREPASS) @location(2) world_normal: vec3<f32>,
+    @if(NORMAL_PREPASS_OR_DEFERRED_PREPASS && VERTEX_TANGENTS) @location(3) world_tangent: vec4<f32>,
+    @location(4) world_position: vec4<f32>,
+    @if(MOTION_VECTOR_PREPASS) @location(5) previous_world_position: vec4<f32>,
+    @if(UNCLIPPED_DEPTH_ORTHO_EMULATION) @location(6) unclipped_depth: f32,
+    @if(VERTEX_OUTPUT_INSTANCE_INDEX) @location(7) @interpolate(flat) instance_index: u32,
+    @if(VERTEX_COLORS) @location(8) color: vec4<f32>,
+    @if(VISIBILITY_RANGE_DITHER) @location(9) @interpolate(flat) visibility_range_dither: i32,
+}
+@if(!PREPASS_PIPELINE) struct ForjaMoved {
+    @invariant @builtin(position) position: vec4<f32>,
+    @location(0) world_position: vec4<f32>,
+    @location(1) world_normal: vec3<f32>,
+    @if(VERTEX_UVS_A) @location(2) uv: vec2<f32>,
+    @if(VERTEX_UVS_B) @location(3) uv_b: vec2<f32>,
+    @if(VERTEX_TANGENTS) @location(4) world_tangent: vec4<f32>,
+    @if(VERTEX_COLORS) @location(5) color: vec4<f32>,
+    @if(VERTEX_OUTPUT_INSTANCE_INDEX) @location(6) @interpolate(flat) instance_index: u32,
+    @if(VISIBILITY_RANGE_DITHER) @location(7) @interpolate(flat) visibility_range_dither: i32,
+}
+";
+
+/// What `displace` receives: one point of the mesh, where the object (and its bones) put it.
+const POINT: &str = "\
+struct Point {
+    position: vec3<f32>,
+    normal: vec3<f32>,
+    uv: vec2<f32>,
+    color: vec4<f32>,
+    local: vec3<f32>,
+    origin: vec3<f32>,
+    wind: vec3<f32>,
+    time: f32,
+}
+";
+
+/// The vertex step: Bevy's own (position, bones, blend shapes, normal, uv), plus what `displace` returns. The normal
+/// comes from two more points, 5 cm to each side, so the light follows a wave; the depth and shadow passes skip it.
+fn vertex_step(params: &str) -> String {
+    format!("\
+fn forja_beside(at: Point, side: vec3<f32>, to_local: mat4x4<f32>, p: Params) -> vec3<f32> {{
+    var b = at;
+    b.position += side;
+    b.local += (to_local * vec4<f32>(side, 0.0)).xyz;
+    return side + displace(b, p);
+}}
+@vertex
+fn vertex(raw: ForjaVertex,
+    @if(FORJA_NORMAL && !FORJA_NORMAL_PACKED) @location(3) own_normal: vec3<f32>,
+    @if(FORJA_NORMAL && FORJA_NORMAL_PACKED) @location(3) own_normal: vec2<f32>,
+) -> ForjaMoved {{
+    let i = raw.instance_index;
+    var v = forja_vertex(raw, i);
+    var n = vec3<f32>(0.0);
+    @if(VERTEX_NORMALS && (!PREPASS_PIPELINE || NORMAL_PREPASS_OR_DEFERRED_PREPASS)) {{ n = v.normal; }}
+    @if(FORJA_NORMAL && !FORJA_NORMAL_PACKED) {{ n = own_normal; }}
+    @if(FORJA_NORMAL && FORJA_NORMAL_PACKED) {{ n = forja_unpack_normal(own_normal); }}
+    @if(MORPH_TARGETS) {{
+        let shape = forja_meshes[i].morph_descriptor_index;
+        let k = v.index - forja_meshes[i].first_vertex_index;
+        for (var j = 0u; j < forja_morph::layer_count(shape); j++) {{
+            let w = forja_morph::weight_at(j, shape);
+            if w == 0.0 {{ continue; }}
+            v.position += w * forja_morph::morph_position(k, j, shape);
+            n += w * forja_morph::morph_normal(k, j, shape);
+        }}
+    }}
+    let object = forja_mesh::get_world_from_local(i);
+    var at: Point;
+    at.local = v.position;
+    @if(SKINNED) {{
+        let bones = forja_skin::skin_model(v.joint_indices, v.joint_weights, i);
+        at.position = (bones * vec4<f32>(v.position, 1.0)).xyz;
+        if dot(n, n) > 0.0 {{ at.normal = forja_skin::skin_normals(bones, n); }}
+    }}
+    @if(!SKINNED) {{
+        at.position = forja_mesh::mesh_position_local_to_world(object, vec4<f32>(v.position, 1.0)).xyz;
+        at.normal = forja_mesh::mesh_normal_local_to_world(n, i);
+    }}
+    @if(VERTEX_UVS_A) {{ at.uv = v.uv; }}
+    at.color = vec4<f32>(1.0);
+    @if(VERTEX_COLORS) {{ at.color = v.color; }}
+    at.origin = object[3].xyz;
+    at.wind = forja_values[{WIND}].xyz;
+    at.time = forja_globals.time;
+    let p = {params};
+    let shift = displace(at, p);
+    var out: ForjaMoved;
+    out.world_position = vec4<f32>(at.position + shift, 1.0);
+    out.position = forja_clip(out.world_position.xyz);
+    @if(UNCLIPPED_DEPTH_ORTHO_EMULATION) {{
+        out.unclipped_depth = out.position.z;
+        out.position.z = min(out.position.z, 1.0);
+    }}
+    @if(VERTEX_UVS_A) {{ out.uv = v.uv; }}
+    @if(VERTEX_UVS_B) {{ out.uv_b = v.uv_b; }}
+    @if(VERTEX_COLORS) {{ out.color = v.color; }}
+    @if(VERTEX_OUTPUT_INSTANCE_INDEX) {{ out.instance_index = i; }}
+    @if(VISIBILITY_RANGE_DITHER) {{ out.visibility_range_dither = forja_mesh::get_visibility_range_dither_level(i, object[3]); }}
+    @if(!PREPASS_PIPELINE || NORMAL_PREPASS_OR_DEFERRED_PREPASS) {{
+        out.world_normal = at.normal;
+        if dot(at.normal, at.normal) > 0.0 {{
+            let up = normalize(at.normal);
+            let a = normalize(cross(up, select(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), abs(up.x) > 0.7))) * 0.05;
+            let b = cross(up, a);
+            let to_local = forja_mesh::get_local_from_world(i);
+            out.world_normal = normalize(cross(forja_beside(at, a, to_local, p) - shift, forja_beside(at, b, to_local, p) - shift));
+        }}
+    }}
+    return out;
+}}
+")
+}
 
 /// Shader inteiro e a linha (0 = antes da primeira) em que o arquivo do usuario comeca.
 pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
     let mut out = String::new();
-    out.push_str(if target == Target::Gpu { GPU_HEAD } else { CHECK_STUBS });
+    out.push_str(match target { Target::Gpu => GPU_HEAD, Target::Check => CHECK_STUBS, Target::Vertex => VERTEX_HEAD });
+    // The whole file goes in the vertex step too: what only `surface` calls stays empty there.
+    if target == Target::Vertex { out.push_str(CHECK_STUBS); }
+    let group = if target == Target::Check { "2" } else { "constants::MATERIAL_BIND_GROUP" };
+    out.push_str(&format!("@group({group}) @binding(0) var<uniform> forja_values: array<vec4<f32>, {VALUES}>;\n"));
     out.push_str(COMMON);
+    if h.moves { out.push_str(POINT); }
     if target == Target::Gpu { out.push_str(&lamps_gpu(!h.no_shadow)); }
     out.push_str("struct Params {\n");
     if h.uniforms().next().is_none() { out.push_str("    forja_none: f32,\n"); }
     for p in h.uniforms() { out.push_str(&format!("    {}: {},\n", p.name, p.kind.wgsl())); }
     out.push_str("}\n");
-    let group = if target == Target::Gpu { "constants::MATERIAL_BIND_GROUP" } else { "2" };
     for (i, p) in h.textures().enumerate() {
         let (t, s) = (1 + 2 * i, 2 + 2 * i);
         // With a render scale the camera's bias keeps the detail of the full size; without one it is 0.
@@ -471,7 +633,9 @@ pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
         }" } else { "" };
     let sky = if uses_ambient(src) { " + forja_sky(s)" } else { "" };
     let params = format!("Params({})", args.join(", "));
+    if target == Target::Vertex { out.push_str(MOVED); out.push_str(&vertex_step(&params)); return (out, before); }
     if target == Target::Check {
+        if h.moves { out.push_str(&format!("@vertex\nfn forja_check_move(@location(0) at: vec3<f32>) -> @builtin(position) vec4<f32> {{\n    var v: Point;\n    v.position = at;\n    return vec4<f32>(displace(v, {params}), 1.0);\n}}\n")); }
         out.push_str(&format!("@fragment\nfn forja_check(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {{\n    var s: Surface;\n    s.screen = pos.xy;\n    return surface(s, {params});\n}}\n"));
         return (out, before);
     }
@@ -502,6 +666,20 @@ fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0
 }}
 "));
     (out, before)
+}
+
+/// Does the file move the points of the mesh? Only a `fn displace` that receives a `Point` counts: an older file can have a
+/// helper with the same name.
+fn moves(src: &str) -> bool { displace_line(src).is_some() }
+/// Line (from 0) of `fn displace(v: Point, ...)`.
+fn displace_line(src: &str) -> Option<usize> {
+    let code: Vec<&str> = src.lines().map(|l| l.split("//").next().unwrap_or("")).collect();
+    code.iter().enumerate().find_map(|(i, l)| {
+        let rest = l.split("fn displace").nth(1)?;
+        let args = format!("{rest} {}", code[i + 1..].join(" "));
+        let args = args.trim_start().strip_prefix('(')?.split(')').next()?;
+        args.split([':', ',', ' ']).any(|w| w == "Point").then_some(i)
+    })
 }
 
 /// O arquivo le a sombra do sol (direto em `s.shadow` ou pela `forja_light`)?
@@ -547,6 +725,10 @@ fn compile(src: &str, h: &Header) -> Result<(), Error> {
         let mut msg = e.as_inner().to_string();
         let mut cur: Option<&dyn std::error::Error> = std::error::Error::source(e.as_inner());
         while let Some(s) = cur { msg.push_str(": "); msg.push_str(&s.to_string()); cur = s.source(); }
+        if h.moves && msg.contains("forbidden at this stage") {
+            let line = displace_line(src).map_or(1, |l| l + 1);
+            return Error::at(line, "displace runs for each point of the mesh, where tex_name(uv), dpdx, dpdy and fwidth don't work. Read an image with tex_name_level(uv, 0.0)");
+        }
         Error { line, column, message: msg }
     })?;
     Ok(())
@@ -609,6 +791,48 @@ mod tests {
         assert!(header(add).unwrap().additive && header(&add.replace("@additive", "@blend additive")).unwrap().additive);
         assert!(!header(add).unwrap().blend, "additive is not alpha blend");
         assert!(compose(add, &header(add).unwrap(), Target::Gpu).0.contains("@if(FORJA_ADDITIVE) { c = vec4(c.rgb * c.a, 0.0); }"));
+    }
+
+    const MOVES: &str = "// @param height float = 0.5 0..3 Height of the waves\n// @param relief texture linear = white\n// @reach 3\n\
+        fn wave(x: f32, t: f32) -> f32 { return sin(x + t); }\n\
+        fn displace(v: Point, p: Params) -> vec3<f32> {\n    return vec3(0.0, wave(v.position.x + v.origin.z + v.local.y, v.time) * p.height * tex_relief_level(v.uv, 0.0).r, 0.0) + v.wind * v.color.r + v.normal * 0.0;\n}\n\
+        fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(forja_light(s, vec3(p.height), 0.5), 1.0); }\n";
+
+    /// `displace` is optional; only the one that receives a Point counts, and `@reach` says how far it goes.
+    #[test]
+    fn a_file_can_move_the_points() {
+        let h = header(MOVES).unwrap();
+        assert!(h.moves && h.reach == 3.0);
+        assert_eq!(header(&MOVES.replace("// @reach 3\n", "")).unwrap().reach, REACH);
+        assert!(header(&MOVES.replace("@reach 3", "@reach far")).unwrap_err().message.contains("in meters"));
+        assert_eq!(header(&MOVES.replace("@reach 3", "@reach -1")).unwrap_err().line, 3);
+        let split = MOVES.replace("fn displace(v: Point, p: Params)", "fn displace(\n    v: Point, // where it is\n    p: Params,\n)");
+        assert!(header(&split).unwrap().moves, "arguments on their own lines");
+        for old in [OK, "// fn displace(v: Point, p: Params) -> vec3<f32>\nfn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(1.0); }\n",
+            "struct Point { x: f32 }\nfn displace(x: vec2<f32>) -> f32 { return x.x; }\nfn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(displace(s.uv)); }\n"] {
+            let h = header(old).unwrap();
+            assert!(!h.moves && h.reach == 0.0, "{old}");
+            assert!(!compose(old, &h, Target::Gpu).0.contains("wind: vec3<f32>"), "an older file keeps its own names");
+            #[cfg(feature = "shader_check")]
+            check(old).unwrap();
+        }
+        let (step, before) = compose(MOVES, &h, Target::Vertex);
+        assert!(step.contains("let shift = displace(at, p);") && step.contains("let p = Params(forja_values[0].x);") && step.contains("fn tex_relief_level"));
+        assert_eq!(step.lines().nth(before), MOVES.lines().next(), "the file starts where compose says");
+        assert!(!compose(MOVES, &h, Target::Gpu).0.contains("@vertex"), "the color keeps its own shader");
+    }
+
+    /// The check compiles `displace` too: an error shows its line, and a reading that only exists per pixel says what to use.
+    #[cfg(feature = "shader_check")]
+    #[test]
+    fn displace_is_checked() {
+        check(MOVES).unwrap();
+        let e = check(&MOVES.replace("wave(v.position.x", "tide(v.position.x")).unwrap_err();
+        assert_eq!(e.line, 6, "{e:?}");
+        let e = check(&MOVES.replace("tex_relief_level(v.uv, 0.0)", "tex_relief(v.uv)")).unwrap_err();
+        assert!(e.line == 5 && e.message.contains("tex_name_level"), "{e:?}");
+        let e = check(&MOVES.replace("-> vec3<f32> {\n    return vec3(0.0", "-> f32 {\n    return 0.0; } fn rest(v: Point, p: Params) -> vec3<f32> {\n    return vec3(0.0")).unwrap_err();
+        assert!(e.line >= 5, "{e:?}");
     }
 
     #[cfg(all(feature = "library", feature = "shader_check"))]

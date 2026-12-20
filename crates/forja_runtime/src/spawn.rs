@@ -27,8 +27,9 @@ pub fn color(s: &str) -> Color {
 }
 pub fn rotation(d: V3) -> Quat { Quat::from_euler(EulerRot::YXZ, d[1].to_radians(), d[0].to_radians(), d[2].to_radians()) }
 
-pub fn mesh(world: &mut World, shape: Shape, s: V3) -> Handle<bevy::prelude::Mesh> {
-    let key = format!("{shape:?}{s:?}");
+/// `pieces`: how many on each side of a plane (`mesh.divisions`); the other shapes have their own.
+pub fn mesh(world: &mut World, shape: Shape, s: V3, pieces: u32) -> Handle<bevy::prelude::Mesh> {
+    let key = format!("{shape:?}{s:?}{pieces}");
     if let Some(h) = world.resource::<Cache>().meshes.get(&key) { return h.clone(); }
     let r = s[0].min(s[2]) / 2.0;
     let m: bevy::prelude::Mesh = match shape {
@@ -37,7 +38,7 @@ pub fn mesh(world: &mut World, shape: Shape, s: V3) -> Handle<bevy::prelude::Mes
         Shape::Capsule => Capsule3d::new(r, (s[1] - 2.0 * r).max(0.01)).mesh().longitudes(24).latitudes(12).into(),
         Shape::Cylinder => Cylinder::new(r, s[1]).mesh().resolution(28).into(),
         Shape::Cone => Cone { radius: r, height: s[1] }.mesh().resolution(28).into(),
-        Shape::Plane => Plane3d::default().mesh().size(s[0], s[2]).into(),
+        Shape::Plane => Plane3d::default().mesh().size(s[0], s[2]).subdivisions(pieces - 1).into(),
         Shape::Torus => bevy::prelude::Torus { minor_radius: s[1] / 2.0, major_radius: (s[0] - s[1]).max(0.01) / 2.0 }.mesh().into(),
     };
     let h = world.resource_mut::<Assets<bevy::prelude::Mesh>>().add(m);
@@ -351,7 +352,8 @@ pub fn quad(cache: &mut Cache, meshes: &mut Assets<bevy::prelude::Mesh>, s: &cor
 }
 /// Forma e material de uma malha. Tambem serve para trocar os dois com o jogo rodando.
 pub fn mesh_parts(world: &mut World, e: Entity, m: &core::Mesh) {
-    let (h, mat) = (mesh(world, m.shape, m.size), mesh_material(world, m));
+    let pieces = if m.shape == Shape::Plane { m.divisions.unwrap_or(1).clamp(1, core::MAX_DIVISIONS) } else { 1 };
+    let (h, mat) = (mesh(world, m.shape, m.size, pieces), mesh_material(world, m));
     world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat)));
 }
 /// Luz do objeto. Troca de tipo sem sobrar a luz antiga.
@@ -380,12 +382,25 @@ mod tests {
     /// MATERIALS.md C1: chao de 20 m com texture_tile 2 repete 10 x 10; 0 estica como antes.
     #[test]
     fn textura_repete_pelo_tamanho_do_objeto() {
-        let m = |shape, size, tile| core::Mesh { shape, size, color: "#ffffff".into(), metallic: 0.0, roughness: 1.0, emissive: 0.0, texture: Some("images/g.png".into()), texture_tile: tile, material: None };
+        let m = |shape, size, tile| core::Mesh { shape, size, color: "#ffffff".into(), metallic: 0.0, roughness: 1.0, emissive: 0.0, texture: Some("images/g.png".into()), texture_tile: tile, divisions: None, material: None };
         assert_eq!(tile_uv(&m(Shape::Plane, [20.0, 1.0, 20.0], 2.0)), Vec2::new(10.0, 10.0));
         assert_eq!(tile_uv(&m(Shape::Plane, [20.0, 1.0, 20.0], 0.0)), Vec2::ONE, "0 estica");
         assert_eq!(tile_uv(&m(Shape::Box, [20.0, 0.2, 10.0], 2.0)), Vec2::new(10.0, 5.0), "chao baixo usa a profundidade");
         assert_eq!(tile_uv(&m(Shape::Box, [6.0, 3.0, 0.2], 1.5)), Vec2::new(4.0, 2.0), "parede usa a altura");
         assert_eq!(tile_uv(&core::Mesh { texture: None, ..m(Shape::Plane, [20.0, 1.0, 20.0], 2.0) }), Vec2::ONE, "sem imagem nao repete nada");
+    }
+
+    /// `mesh.divisions`: 4 pieces on each side are 5 x 5 points, on the same size; planes with other divisions don't mix.
+    #[test]
+    fn a_plane_can_have_more_points() {
+        let mut w = World::new();
+        w.init_resource::<Assets<bevy::prelude::Mesh>>();
+        w.init_resource::<Cache>();
+        let size = [6.0, 1.0, 2.0];
+        let (whole, four) = (mesh(&mut w, Shape::Plane, size, 1), mesh(&mut w, Shape::Plane, size, 4));
+        assert_eq!(mesh(&mut w, Shape::Plane, size, 4), four, "the same plane is the same mesh");
+        let points = |w: &World, h: &Handle<bevy::prelude::Mesh>| w.resource::<Assets<bevy::prelude::Mesh>>().get(h).unwrap().count_vertices();
+        assert_eq!((points(&w, &whole), points(&w, &four)), (4, 25));
     }
 
     #[test]

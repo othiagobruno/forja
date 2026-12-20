@@ -4,12 +4,17 @@
 //! shader e cada um tem os seus valores num uniform de 16 vec4 e ate 4 imagens (parametros `texture`, que repetem nas
 //! bordas e ficam uma so na memoria). Mudar um valor pelo script so escreve o uniform (ou troca a imagem).
 //!
+//! A file with `displace` also moves the points of the mesh (wind, waves): its vertex step is a second shader (`mover`), used
+//! by the color, the depth and the shadow alike. A file without it keeps Bevy's own step and costs the same as before.
+//!
 //! Arquivo com erro: linha e mensagem no Console, e o objeto fica xadrez rosa e preto ate o arquivo ser salvo
 //! certo. Salvar o arquivo com o jogo rodando troca o shader na hora (aviso do hub, `reload`).
 //! Parado, nao gasta nada: so trabalha quando o componente muda, o modelo termina de carregar ou o arquivo e salvo.
 use crate::*;
 use bevy::{
     asset::uuid::Uuid,
+    camera::{primitives::Aabb, visibility::VisibilitySystems},
+    math::Vec3A,
     mesh::MeshVertexBufferLayoutRef,
     pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin},
     render::render_resource::{AsBindGroup, RenderPipelineDescriptor, SpecializedMeshPipelineError},
@@ -23,7 +28,7 @@ use forja_core::shader::{self as sh, Header};
 #[bind_group_data(Key)]
 pub struct ProjectMaterial {
     #[uniform(0)]
-    values: [Vec4; sh::MAX_PARAMS + 1],
+    values: [Vec4; sh::VALUES],
     // Parametros `texture`, na ordem do arquivo. Sem imagem = branca.
     #[texture(1)]
     #[sampler(2)]
@@ -45,22 +50,35 @@ pub struct ProjectMaterial {
     /// `@blend` in the file: what `set_fade(.., 1.0)` goes back to.
     #[allow(dead_code)] // read by set_fade, which the camera see-through (U9) calls
     file_blend: bool,
+    /// The file has `displace`: the points of the mesh move.
+    moves: bool,
 }
 /// Qual shader montado o pipeline usa e se desenha os dois lados.
 #[derive(Clone, Copy, Hash, PartialEq, Eq, Debug)]
-pub struct Key { slot: u32, double_sided: bool, additive: bool }
-impl From<&ProjectMaterial> for Key { fn from(m: &ProjectMaterial) -> Key { Key { slot: m.slot, double_sided: m.double_sided, additive: m.additive } } }
+pub struct Key { slot: u32, double_sided: bool, additive: bool, moves: bool }
+impl From<&ProjectMaterial> for Key { fn from(m: &ProjectMaterial) -> Key { Key { slot: m.slot, double_sided: m.double_sided, additive: m.additive, moves: m.moves } } }
 
 impl crate::thrift::Pictures for ProjectMaterial {
     fn pictures(&self) -> impl Iterator<Item = &Handle<Image>> { [&self.t0, &self.t1, &self.t2, &self.t3].into_iter().flatten() }
 }
 
 impl Material for ProjectMaterial {
-    fn alpha_mode(&self) -> AlphaMode { if self.additive { AlphaMode::Add } else if self.blend { AlphaMode::Blend } else { AlphaMode::Opaque } }
-    fn specialize(_: &MaterialPipeline, d: &mut RenderPipelineDescriptor, _: &MeshVertexBufferLayoutRef, key: MaterialPipelineKey<Self>) -> Result<(), SpecializedMeshPipelineError> {
+    fn alpha_mode(&self) -> AlphaMode {
+        if self.additive { return AlphaMode::Add; }
+        if self.blend { return AlphaMode::Blend; }
+        // Bevy draws the depth and the shadow of an opaque object without its values, which `displace` needs. Mask gives
+        // them, file by file: who moves nothing keeps the cheaper path. Nothing is cut out (the file's alpha is not read).
+        if self.moves { AlphaMode::Mask(0.0) } else { AlphaMode::Opaque }
+    }
+    fn specialize(_: &MaterialPipeline, d: &mut RenderPipelineDescriptor, layout: &MeshVertexBufferLayoutRef, key: MaterialPipelineKey<Self>) -> Result<(), SpecializedMeshPipelineError> {
         if key.bind_group_data.double_sided { d.primitive.cull_mode = None; }
-        // Sombra e profundidade ficam com o shader do motor: so a cor vem do arquivo.
-        if d.label.as_deref() == Some("prepass_pipeline") { return Ok(()); }
+        let depth = d.label.as_deref() == Some("prepass_pipeline");
+        if key.bind_group_data.moves {
+            d.vertex.shader = mover(key.bind_group_data.slot);
+            if depth { with_normal(d, layout)?; }
+        }
+        // Sombra e profundidade ficam com o shader do motor (ou so com o passo que move os pontos): a cor vem do arquivo.
+        if depth { return Ok(()); }
         if let Some(f) = d.fragment.as_mut() {
             f.shader = handle(key.bind_group_data.slot);
             // Bevy blends Add as premultiplied: the file's color goes out as (rgb x alpha, 0).
@@ -70,8 +88,23 @@ impl Material for ProjectMaterial {
     }
 }
 
+/// The depth and shadow passes do not read the mesh's normal, and `displace` can use it: it goes in as one more input.
+fn with_normal(d: &mut RenderPipelineDescriptor, layout: &MeshVertexBufferLayoutRef) -> Result<(), SpecializedMeshPipelineError> {
+    use bevy::mesh::MeshAttributeCompressionFlags as Packed;
+    const PLACE: u32 = 3;
+    let Some(b) = d.vertex.buffers.first_mut() else { return Ok(()) };
+    if b.attributes.iter().any(|a| a.shader_location == PLACE) || !layout.0.contains(Mesh::ATTRIBUTE_NORMAL) { return Ok(()); }
+    b.attributes.extend(layout.0.get_layout(&[Mesh::ATTRIBUTE_NORMAL.at_shader_location(PLACE)])?.attributes);
+    d.vertex.shader_defs.push("FORJA_NORMAL".into());
+    if layout.0.get_attribute_compression().contains(Packed::COMPRESS_NORMAL) { d.vertex.shader_defs.push("FORJA_NORMAL_PACKED".into()); }
+    Ok(())
+}
+
 /// Lugar fixo do shader montado de um arquivo: trocar o conteudo recompila quem usa, sem mexer nos materiais.
 fn handle(slot: u32) -> Handle<Shader> { Handle::Uuid(Uuid::from_u128(0x466f_726a_6153_6864_0000_0000_0000_0000 | slot as u128), Default::default()) }
+
+/// Place of the step that moves the points (`displace`), next to the file's color shader.
+fn mover(slot: u32) -> Handle<Shader> { Handle::Uuid(Uuid::from_u128(0x466f_726a_6153_6864_0000_0001_0000_0000 | slot as u128), Default::default()) }
 
 /// Desenho de aviso: xadrez rosa e preto no mundo, sem parametros.
 const WARNING: &str = "fn surface(s: Surface, p: Params) -> vec4<f32> {\n    let c = floor(s.position * 4.0 + 0.001);\n    let k = abs(c.x + c.y + c.z) % 2.0;\n    return vec4(mix(vec3(1.0, 0.0, 1.0), vec3(0.05), k), 1.0);\n}\n";
@@ -138,7 +171,8 @@ pub fn plugin(app: &mut App) {
         .init_asset::<WgslText>()
         .register_asset_loader(Loader)
         .add_observer(|ev: On<WorldInstanceReady>, mut q: Query<&mut Active>| { if let Ok(mut a) = q.get_mut(ev.entity) { a.set_changed(); } })
-        .add_systems(Update, (refresh, requality.run_if(resource_exists_and_changed::<crate::visual::QualityLevel>)));
+        .add_systems(Update, (refresh, requality.run_if(resource_exists_and_changed::<crate::visual::QualityLevel>), blow.run_if(resource_exists_and_changed::<crate::particles::Wind>)))
+        .add_systems(PostUpdate, grow.run_if(any_with_component::<Reach>).after(VisibilitySystems::CalculateBounds).before(VisibilitySystems::CheckVisibility));
 }
 
 #[derive(TypePath)]
@@ -165,6 +199,7 @@ pub fn detach(world: &mut World, e: Entity) {
     world.entity_mut(e).remove::<Mat>();
     for x in std::iter::once(e).chain(parts(world, e)) {
         shadow(world, x, false);
+        reach(world, x, 0.0);
         let Some(s) = world.entity_mut(x).take::<Saved>() else { continue };
         world.entity_mut(x).remove::<MeshMaterial3d<ProjectMaterial>>().insert(MeshMaterial3d(s.0));
     }
@@ -194,6 +229,10 @@ fn build(world: &mut World, path: &str, slot: u32) -> Option<Header> {
     let full = sh::compose(&src, h.as_ref().unwrap_or(&Header::default()), sh::Target::Gpu).0;
     if let Some(mut shaders) = world.get_resource_mut::<Assets<Shader>>() {
         let _ = shaders.insert(handle(slot).id(), Shader::from_wesl(full, format!("forja/projeto/shader_{slot}.wesl")));
+        if let Some(h) = h.as_ref().filter(|h| h.moves) {
+            let step = sh::compose(&src, h, sh::Target::Vertex).0;
+            let _ = shaders.insert(mover(slot).id(), Shader::from_wesl(step, format!("forja/projeto/shader_{slot}_move.wesl")));
+        }
     }
     h
 }
@@ -255,9 +294,10 @@ fn parts(world: &World, e: Entity) -> Vec<Entity> {
 }
 
 /// Valores do uniform; parametro errado vira aviso e fica o padrao do arquivo.
-fn values(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShader) -> [Vec4; sh::MAX_PARAMS + 1] {
-    let mut out = [Vec4::ZERO; sh::MAX_PARAMS + 1];
+fn values(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShader) -> [Vec4; sh::VALUES] {
+    let mut out = [Vec4::ZERO; sh::VALUES];
     out[sh::EXTRA].x = quality(world);
+    out[sh::WIND] = wind(world);
     let Some(h) = h else { return out };
     let v = sh::values(h, &s.params).unwrap_or_else(|e| {
         say(world, format!("{id}: shader {}: {e}", s.path));
@@ -337,6 +377,40 @@ fn requality(world: &mut World) {
     for id in old { if let Some(mut m) = mats.get_mut(id) { m.values[sh::EXTRA].x = q; } }
 }
 
+/// The scene's wind (`settings.wind`, `set_wind`), for the files that move the points.
+fn wind(world: &World) -> Vec4 { world.get_resource::<crate::particles::Wind>().map_or(Vec4::ZERO, |w| w.0.extend(0.0)) }
+/// Wind changed: only who moves with it is written again.
+fn blow(world: &mut World) {
+    let w = wind(world);
+    let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return };
+    let old: Vec<_> = mats.iter().filter(|(_, m)| m.moves && m.values[sh::WIND] != w).map(|(id, _)| id).collect();
+    for id in old { if let Some(mut m) = mats.get_mut(id) { m.values[sh::WIND] = w; } }
+}
+
+/// How far the file's `displace` can take the points: the box that tells if the object is on the screen grows by it.
+/// `of` = the box Bevy made and the one that grew from it.
+#[derive(Component)]
+struct Reach { meters: f32, of: Option<(Aabb, Aabb)> }
+#[allow(clippy::type_complexity)]
+fn grow(mut q: Query<(&mut Reach, &GlobalTransform, &mut Aabb), Or<(Changed<Reach>, Changed<Aabb>, Changed<GlobalTransform>)>>) {
+    for (mut r, at, mut now) in &mut q {
+        let own = match r.of { Some((own, grown)) if grown == *now => own, _ => *now };
+        let size = at.to_scale_rotation_translation().0.abs().max(Vec3::splat(0.0001));
+        let grown = Aabb { half_extents: own.half_extents + Vec3A::from(r.meters / size), ..own };
+        // Turning changes the last digits of the size: only a real difference is written.
+        if now.center == grown.center && now.half_extents.abs_diff_eq(grown.half_extents, 0.001) { continue; }
+        r.of = Some((own, grown));
+        *now = grown;
+    }
+}
+/// Puts (or takes) the reach on a mesh of the object.
+fn reach(world: &mut World, x: Entity, meters: f32) {
+    let mut w = world.entity_mut(x);
+    if meters > 0.0 {
+        if let Some(mut r) = w.get_mut::<Reach>() { r.meters = meters; } else { w.insert(Reach { meters, of: None }); }
+    } else if let Some(Reach { of: Some((own, _)), .. }) = w.take::<Reach>() && let Some(mut b) = w.get_mut::<Aabb>() { *b = own; }
+}
+
 fn apply(world: &mut World, e: Entity) {
     let Some(s) = world.get::<Active>(e).map(|a| a.0.clone()) else { return };
     let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
@@ -357,7 +431,8 @@ fn apply(world: &mut World, e: Entity) {
     v[sh::EXTRA].y = srgb_bits(world, [&t0, &t1, &t2, &t3]) as f32;
     let blend = found && flag(|h| h.blend);
     let additive = found && match s.blend { Some(b) => b == core::material::Blend::Additive, None => flag(|h| h.additive) };
-    let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend, additive, double_sided: flag(|h| h.double_sided), file_blend: blend };
+    let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend, additive, double_sided: flag(|h| h.double_sided), file_blend: blend, moves: found && flag(|h| h.moves) };
+    let far = if m.moves { h.as_ref().map_or(0.0, |h| h.reach) } else { 0.0 };
     let no_shadow = flag(|h| h.no_shadow);
     let had = world.get::<Mat>(e).map(|m| m.0.clone());
     let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return };
@@ -372,6 +447,7 @@ fn apply(world: &mut World, e: Entity) {
         if let Some(std) = world.entity_mut(x).take::<MeshMaterial3d<StandardMaterial>>() { world.entity_mut(x).insert(Saved(std.0)); }
         world.entity_mut(x).insert(MeshMaterial3d(mat.clone()));
         shadow(world, x, no_shadow);
+        reach(world, x, far);
     }
 }
 fn shadow(world: &mut World, x: Entity, off: bool) {
@@ -496,7 +572,7 @@ mod tests {
     fn fade_liga_mistura_e_volta() {
         let mut w = World::new();
         w.init_resource::<Assets<ProjectMaterial>>();
-        let mk = |file_blend| ProjectMaterial { values: [Vec4::ZERO; sh::MAX_PARAMS + 1], t0: None, t1: None, t2: None, t3: None, slot: 1, blend: file_blend, additive: false, double_sided: false, file_blend };
+        let mk = |file_blend| ProjectMaterial { values: [Vec4::ZERO; sh::VALUES], t0: None, t1: None, t2: None, t3: None, slot: 1, blend: file_blend, additive: false, double_sided: false, file_blend, moves: false };
         let opaque = w.resource_mut::<Assets<ProjectMaterial>>().add(mk(false));
         let glass = w.resource_mut::<Assets<ProjectMaterial>>().add(mk(true));
         let a = w.spawn(MeshMaterial3d(opaque.clone())).id();

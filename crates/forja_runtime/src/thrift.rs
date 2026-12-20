@@ -355,10 +355,10 @@ mod tests {
         w.init_resource::<spawn::Cache>();
         w.init_resource::<Assets<Mesh>>();
         w.init_resource::<Assets<StandardMaterial>>();
-        let used = spawn::mesh(&mut w, core::Shape::Box, [1.0; 3]);
-        let lost = spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3]).id();
+        let used = spawn::mesh(&mut w, core::Shape::Box, [1.0; 3], 1);
+        let lost = spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3], 1).id();
         w.resource_mut::<spawn::Cache>().sweep();
-        assert_eq!(spawn::mesh(&mut w, core::Shape::Box, [1.0; 3]), used, "quem esta em uso continua dividido");
-        assert_ne!(spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3]).id(), lost, "a esfera sem dono saiu");
+        assert_eq!(spawn::mesh(&mut w, core::Shape::Box, [1.0; 3], 1), used, "quem esta em uso continua dividido");
+        assert_ne!(spawn::mesh(&mut w, core::Shape::Sphere, [1.0; 3], 1).id(), lost, "a esfera sem dono saiu");
     }
 }

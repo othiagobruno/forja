@@ -351,6 +351,8 @@ pub mod campo {
     pub const TEXTURE: Txt = Txt(["Textura", "Textura"]);
     /// `campo.texture_tile`
     pub const TEXTURE_TILE: Txt = Txt(["Repetir a cada", "Repeat every"]);
+    /// `campo.divisions`
+    pub const DIVISIONS: Txt = Txt(["Divisões", "Divisions"]);
     /// `campo.path`
     pub const PATH: Txt = Txt(["Arquivo", "Arquivo"]);
     /// `campo.animation`
@@ -2803,6 +2805,8 @@ pub mod conserto {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
     /// `conserto.visual_value`
     pub const VISUAL_VALUE: Txt = Txt(["Use de 0,25 a 1 em Escala de resolução, de 0 a 1 em Sombra nos cantos e mais que 0 em Alcance nos cantos.", "Use 0.25 to 1 in Render scale, 0 to 1 in Ambient occlusion and more than 0 in Occlusion radius."]);
+    /// `conserto.mesh_divisions`
+    pub const MESH_DIVISIONS: Txt = Txt(["Use Divisões só no plano, de 1 a 256. Nas outras formas, apague o valor.", "Use Divisions only on the plane, from 1 to 256. On other shapes, clear the value."]);
     /// `conserto.animator_without_model`
     pub const ANIMATOR_WITHOUT_MODEL: Txt = Txt(["Ponha o Animador no objeto do personagem, junto do Modelo 3D.", "Put the Animator on the character's object, next to the 3D model."]);
     /// `conserto.animator_value`
@@ -4369,6 +4373,8 @@ pub mod problema {
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
     /// `problema.visual_value`
     pub const VISUAL_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Visual.", "{objeto} has an invalid value in Visual."]);
+    /// `problema.mesh_divisions`
+    pub const MESH_DIVISIONS: Txt = Txt(["{objeto} tem um valor inválido em Divisões.", "{objeto} has an invalid value in Divisions."]);
     /// `problema.animator_without_model`
     pub const ANIMATOR_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Animador, mas não tem Modelo 3D.", "{objeto} has an Animator but no 3D model."]);
     /// `problema.animator_value`
@@ -5230,6 +5236,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.emissive", campo::EMISSIVE),
     ("campo.texture", campo::TEXTURE),
     ("campo.texture_tile", campo::TEXTURE_TILE),
+    ("campo.divisions", campo::DIVISIONS),
     ("campo.path", campo::PATH),
     ("campo.animation", campo::ANIMATION),
     ("campo.image", campo::IMAGE),
@@ -6279,6 +6286,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.visual_no_camera", conserto::VISUAL_NO_CAMERA),
     ("problema.visual_value", problema::VISUAL_VALUE),
     ("conserto.visual_value", conserto::VISUAL_VALUE),
+    ("problema.mesh_divisions", problema::MESH_DIVISIONS),
+    ("conserto.mesh_divisions", conserto::MESH_DIVISIONS),
     ("comp.animator", comp::ANIMATOR),
     ("campo.parameters", campo::PARAMETERS),
     ("campo.animator.layers", campo::ANIMATOR_LAYERS),

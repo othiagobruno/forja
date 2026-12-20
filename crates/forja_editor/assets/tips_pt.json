@@ -253,6 +253,7 @@
 "Meters per texture repeat": "Metros por repeticao das texturas",
 "Meters per texture repeat (a 20 m floor with 2 repeats 10 x 10 times). 0 = stretches": "Metros por repeticao da textura (chao de 20 m com 2 repete 10 x 10 vezes). 0 = estica",
 "Meters per texture repeat: a 20 m floor with 2 repeats the image 10 x 10 times. 0 = stretches the image over the object": "Metros por repeticao da textura: chao de 20 m com 2 repete a imagem 10 x 10 vezes. 0 = estica a imagem no objeto",
+"Plane only: pieces on each side, so a shader that moves the surface (waves, flag) has points to move, up to 256. Empty = 1": "So no plano: pedacos de cada lado, para um shader que mexe a superficie (ondas, bandeira) ter pontos para mover, ate 256. Vazio = 1",
 "Meters to the right of the line for whoever walks on a two-way link (negative = left). 0 = everyone on the line": "Metros a direita da linha para quem anda numa ligacao de mao dupla (negativo = esquerda). 0 = todos na linha",
 "Meters up to which it is still at full volume": "Metros ate onde ele ainda esta no volume cheio",
 "Meters where the sound fades out. 0 = plays the same anywhere": "Metros em que o som some. 0 = toca igual em qualquer lugar",

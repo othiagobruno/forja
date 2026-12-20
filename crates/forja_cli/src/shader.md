@@ -26,6 +26,35 @@ fn surface(s: Surface, p: Params) -> vec4<f32>
 Helpers: `forja_light(s, color, brightness)` (it already darkens in the sun's shadow), `forja_noise(v2)`,
 `forja_hash(v2)`.
 
+## Moving the surface (optional)
+
+A second function, `displace`, moves each point of the mesh: wind on plants, waves, a flag, a pulse. The shadow and the
+light follow it.
+
+```wgsl
+// @reach 2
+fn displace(v: Point, p: Params) -> vec3<f32> {
+    return vec3(0.0, sin(v.position.x * 2.0 + v.time) * p.height, 0.0);
+}
+```
+
+It returns how far the point goes, in meters, in the world's axes. `v` has:
+- `position` and `normal` in the world, `uv`, `color` (the vertex color, white without one), `time`;
+- `origin`: the object's place in the world. Use it to give each object its own moment;
+- `local`: the point in the object, before its size and rotation;
+- `wind`: the scene's wind in m/s (`settings.wind`, `set_wind`).
+
+Good to know:
+- Only the points of the mesh move, and a `plane` has just the 4 corners. Give it `"divisions": 64` in the `mesh` for
+  waves (up to 256 pieces on each side).
+- `// @reach 2` says how far a point can go, in meters (empty = 1). An object that goes farther can disappear near the
+  edge of the screen.
+- Read an image here with `tex_name_level(uv, 0.0)`; `tex_name(uv)` only works in `surface`.
+- The light follows a movement that depends on `position` or `local`. One that depends only on `uv` moves the surface
+  but keeps the old light.
+- The physics does not see it: the collider stays where it was.
+- Ready examples: `wind` and `waves`.
+
 ## Parameters
 
 A parameter is a comment line. It becomes a field in the inspector and `p.<name>` in the shader:

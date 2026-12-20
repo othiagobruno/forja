@@ -298,6 +298,10 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         if c.materials.is_some() && c.model.is_none() && c.mesh.is_none() { add("warning", "materials_no_model", id, "materials only works on an object with model or mesh".into(), "put materials on the model object"); }
         if c.visual.is_some() && c.camera.is_none() { add("warning", "visual_no_camera", id, "visual only works on the same object as the camera".into(), "move visual to the camera object"); }
+        if let Some((m, n)) = c.mesh.as_ref().and_then(|m| Some((m, m.divisions?))) {
+            if m.shape != Shape::Plane { add("warning", "mesh_divisions", id, "mesh.divisions only works on a plane".into(), "use shape plane, or a model with more points"); }
+            else if !(1..=MAX_DIVISIONS).contains(&n) { add("warning", "mesh_divisions", id, format!("mesh.divisions {n} is outside 1 to {MAX_DIVISIONS}"), "use 1 to 256: 64 is enough for most waves"); }
+        }
         if let Some(r) = c.visual.as_ref().and_then(|v| v.render_scale) && !(0.25..=1.0).contains(&r) { add("warning", "visual_value", id, format!("visual.render_scale {r} is outside 0.25 to 1"), "use 0.25 to 1: 0.75 draws the 3D at 75% of the screen's resolution"); }
         if let Some(a) = c.visual.as_ref().and_then(|v| v.ambient_occlusion) && !(0.0..=1.0).contains(&a) { add("warning", "visual_value", id, format!("visual.ambient_occlusion {a} is outside 0 to 1"), "use 0 to 1: 0 = off, 1 = the darkest corners"); }
         if let Some(r) = c.visual.as_ref().and_then(|v| v.ambient_occlusion_radius) && !(r > 0.0 && r <= 50.0) { add("warning", "visual_value", id, format!("visual.ambient_occlusion_radius {r} is outside 0 to 50 meters"), "use the distance in meters that the shade reaches: 0.5 works for most scenes"); }
@@ -761,6 +765,14 @@ mod tests {
         assert_eq!(of("visual_no_camera"), ["solto"]);
         assert_eq!(of("visual_value"), ["erro", "forte", "alcance"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
+    }
+    #[test]
+    fn divisions_only_on_a_plane_and_up_to_the_limit() {
+        let mut s = Scene { settings: Default::default(), objects: vec![] };
+        let o = |id: &str, shape: &str, n: u32| json!({"id": id, "components": {"mesh": {"shape": shape, "divisions": n}}});
+        ops::upsert(&mut s, &[o("waves", "plane", 64), o("most", "plane", 256), o("none", "plane", 0), o("many", "plane", 257), o("box", "box", 8)]).unwrap();
+        let issues = validate(Path::new("/"), &s);
+        assert_eq!(issues.iter().filter(|i| i.code == "mesh_divisions").map(|i| i.object.as_str()).collect::<Vec<_>>(), ["none", "many", "box"]);
     }
     #[test]
     fn probe_faces_must_exist() {

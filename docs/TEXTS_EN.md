@@ -313,6 +313,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.inherit` | Inherit motion | |
 | `comp.camera_view` | Camera on screen |  |
 | `campo.texture_tile` | Repeat every |  |
+| `campo.divisions` | Divisions |  |
 | `campo.follow_offset` | Distance from target |  |
 | `campo.follow_turn` | Turns with target |  |
 | `campo.round` | Round |  |
@@ -411,6 +412,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.ambient_occlusion_radius` | Occlusion radius | |
 | `problema.visual_value` | {objeto} has an invalid value in Visual. | |
 | `conserto.visual_value` | Use 0.25 to 1 in Render scale, 0 to 1 in Ambient occlusion and more than 0 in Occlusion radius. | |
+| `problema.mesh_divisions` | {objeto} has an invalid value in Divisions. | |
+| `conserto.mesh_divisions` | Use Divisions only on the plane, from 1 to 256. On other shapes, clear the value. | |
 | `campo.fog_density` | Fog density | |
 | `campo.fog_height` | Fog height | |
 | `campo.fog_thickness` | Fog layer | |

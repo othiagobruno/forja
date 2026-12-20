@@ -330,6 +330,7 @@ Review of the names in `inspector.rs`. The "Old label" column only when it chang
 | `campo.emissive` | Brilho próprio | |
 | `campo.texture` | Textura | |
 | `campo.texture_tile` | Repetir a cada | Shape 3D; meters per texture repeat (tiled floor); 0 = stretch the whole image over the object |
+| `campo.divisions` | Divisões | Shape 3D, plane only: pieces on each side, for a shader that moves the surface (waves, flag); empty = 1 |
 | `campo.path` | Arquivo | |
 | `campo.animation` | Animação | |
 | `campo.image` | Imagem | |
@@ -1530,6 +1531,8 @@ and `campo.value` (Valor), which are already in the catalog.
 | `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
 | `problema.visual_value` | {objeto} tem um valor inválido em Visual. | `validate` code `visual_value` |
 | `conserto.visual_value` | Use de 0,25 a 1 em Escala de resolução, de 0 a 1 em Sombra nos cantos e mais que 0 em Alcance nos cantos. | 0.75 = 75% of the screen |
+| `problema.mesh_divisions` | {objeto} tem um valor inválido em Divisões. | `validate` code `mesh_divisions` |
+| `conserto.mesh_divisions` | Use Divisões só no plano, de 1 a 256. Nas outras formas, apague o valor. | 64 is enough for most waves |
 
 ### 21.8 Animator and shapes (Heitor, U2; `animator` schema and `Model.blend_shapes`)
 

@@ -123,3 +123,33 @@ def com_lampadas(objs):
     return out
 save("many_tex_lamps", com_lampadas(muitos_tex()), NIGHT)
 save("many_without_lamps", com_lampadas(muitos(False)), NIGHT)
+
+# Points that move (`displace`): a sea with waves that rise, grass held at the base and a banner held at the top, with the
+# scene's wind. The shadows on the sand move along. Grass and banner are upright planes with `divisions`.
+def upright(id, pos, area, turn, pieces, **params):
+    return obj(id, pos=[pos[0], round(pos[1] + area[1] / 2, 3), pos[2]], rot=[90, turn, 0], mesh=mesh("plane", [area[0], 1, area[1]], divisions=pieces), shader=sh("wind", **params))
+def grass(n, x0, x1, z0, z1):
+    out = []
+    for i in range(n):
+        x, z, tall = (round((i * k) % 1.0, 3) for k in (0.754878, 0.569840, 0.43))
+        tall = round(0.8 + 0.5 * tall, 2)
+        out.append(upright(f"grass{i}", [round(x0 + (x1 - x0) * x, 2), 0.3, round(z0 + (z1 - z0) * z, 2)], [0.16, tall], (i * 67) % 180, 8,
+            held=-tall / 2, size=1.3, sway=0.5, color=["#6f9a45", "#86ad52", "#5f8a3e"][i % 3]))
+    return out
+save("moving", [
+    obj("sea", pos=[0, -0.5, -24], mesh=mesh("plane", [80, 1, 56], divisions=160), shader=sh("waves", height=0.9, spacing=9, direction=70)),
+    obj("sand", pos=[0, -0.2, 6], mesh=mesh("box", [80, 1, 12], "#d8c49a")),
+    obj("post_left", pos=[1.6, 1.7, 3], mesh=mesh("box", [0.12, 2.8, 0.12], "#7a5a3c")),
+    obj("post_right", pos=[4.4, 1.7, 3], mesh=mesh("box", [0.12, 2.8, 0.12], "#7a5a3c")),
+    obj("bar", pos=[3, 3, 3], mesh=mesh("box", [3.1, 0.12, 0.12], "#7a5a3c")),
+    upright("banner", [3, 1.14, 3], [2.4, 1.8], 0, 24, held=0.9, size=1.8, sway=0.5, flutter=0.03, color="#d8553a"),
+    *grass(90, -6, 0.6, 2.2, 5.6),
+    obj("ball", pos=[-7.2, 0.9, 3.4], mesh=mesh("sphere", [1.2, 1.2, 1.2], "#e0a040")),
+    obj("sun", rot=[-32, 120, 0], light={"kind": "directional", "intensity": 9000, "shadows": True}),
+    cam([-0.6, 2.4, 10.5], [-9, 0, 0]),
+], {"wind": [7, 0, 2], "sky": "gradient", "sky_color": "#4d86c8", "horizon_color": "#cfdde6"})
+
+# Cost: 200 planes that sway, each with its own shadow.
+save("many_moving", [obj("piso", mesh=mesh("plane", [40, 1, 40], "#8a8c90"))]
+    + [upright(f"p{i}", [(i % 20) * 1.6 - 15, 0, (i // 20) * 1.6 - 14], [0.8, 1.6], (i * 37) % 180, 8, held=-0.8, size=1.6, sway=0.5) for i in range(200)]
+    + [sol, cam([0, 14, 22], [-35, 0, 0])], {"wind": [7, 0, 2]})
