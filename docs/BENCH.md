@@ -908,6 +908,7 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 | A folder of your own, ready to build and test | clone and compile from zero: 504 s, 1,020 s of CPU | **`warm.sh --copy`: 5 s** |
 | `check.sh` on a commit that changed `forja_core` (everything of ours compiled again, 803 tests) | a clone first: the 504 s above, and then the check | **`warm.sh`: 409 s, 728 s of CPU, 2.6 GB** |
 | The tests of that commit again, nothing changed | | **0.6 s** |
+| `cargo build --release -p forja_player` after an engine change | 355 s, 592 s of CPU, 6.4 GB | **301 s, 589 s of CPU, 4.1 GB** |
 
 - 41 test programs became 3 (`tests/all.rs`, `packs`, `multiplayer`). Dependencies have no debug info in dev.
 - 2 threads: same report as with 18 in the 6 scenes, and no scene slower.
@@ -928,6 +929,11 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
   which gives the features of the whole project, and names the targets so only what was asked is built. Pieces counted
   in Cargo's own unit graph and confirmed with the real commands. `lightweight.sh` keeps the exact form
   (`FORJA_QUEUE_EXACT=1`): it measures the player as it ships.
+- A release build through `queue.sh` compiles `forja_runtime` and `forja_core` in 16 pieces instead of 1: that is what used
+  the memory. The player that comes out, against the one that ships (4 rounds, one after the other, 3 of those tests without
+  pictures and 1 with): same reports, CPU -0.4% to +0.5%, scripts within 1% and physics within 2%, skeletons up to 0.2 ms a frame
+  more with 51 people, program 90.3 MB instead of 87.6. What ships and the scripts that measure (`make-app.sh`, `lightweight.sh`,
+  `bench-*.sh`, `camera-view-bench.sh`) stay in 1 piece, with `FORJA_QUEUE_EXACT=1`.
 
 ## Open world: view distance measured, unseen characters stop posing (19/12/2026, Dev Senior)
 Large open-world game scene (1,002 models over ~1,360 x 1,130 m, 51 animated people), standalone player, release,

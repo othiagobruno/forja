@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.cargo/bin:$PATH"
 VERSION="${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)}"
 BUILD="${BUILD:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}"
-sh scripts/queue.sh cargo build --release -p forja_editor -p forja_cli -p forja_player
+FORJA_QUEUE_EXACT=1 sh scripts/queue.sh cargo build --release -p forja_editor -p forja_cli -p forja_player
 A=dist/Forja.app/Contents; rm -rf dist/Forja.app; mkdir -p $A/MacOS $A/Resources
 R="${CARGO_TARGET_DIR:-target}/release"
 cp "$R/forja_editor" "$R/forja" "$R/forja_player" $A/MacOS/

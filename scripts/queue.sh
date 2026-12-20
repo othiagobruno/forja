@@ -48,6 +48,7 @@ vagas() {
 
 [ "$1" = "--ver" ] && { ver; echo "vagas agora: $(vagas) de $N (emulador e Unity abertos ocupam uma cada)"; exit 0; }
 [ $# -gt 0 ] || { echo "uso: scripts/queue.sh comando... | scripts/queue.sh --ver" >&2; exit 2; }
+typed="$*"
 # Cores of each build, also for a build inside a script. CARGO_BUILD_JOBS=4 before the command asks for more.
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 
@@ -111,6 +112,20 @@ if [ "$1" = cargo ] && [ -z "$FORJA_QUEUE_EXACT" ] && [ -f crates/forja_editor/C
         echo "fila: com as pecas do projeto inteiro (nada compila duas vezes): $*" >&2
     fi
 fi
+# Release of the engine: its two big crates in 16 pieces instead of 1. A player after an engine change takes 4.1 GB instead
+# of 6.4 and 301 s instead of 355; in the game the CPU is the same (+0.4%), and only the skeletons cost more, up to 0.2 ms a
+# frame. What ships stays in 1 piece: make-app.sh, the phone and exported builds, and FORJA_QUEUE_EXACT=1.
+if [ "$1" = cargo ] && [ -z "$FORJA_QUEUE_EXACT" ] && [ -f crates/forja_runtime/Cargo.toml ]; then
+    release=""
+    case "$2" in build|b|run|r|test|t) for a in "$@"; do case "$a" in --) break ;; --release|-r) release=1 ;; esac; done ;; esac
+    if [ -n "$release" ]; then
+        kind=$2; shift 2
+        for c in forja_runtime forja_core; do set -- --config "profile.release.package.$c.codegen-units=16" "$@"; done
+        set -- cargo "$kind" "$@"
+        echo "fila: release em 16 pecas, gasta menos memoria (FORJA_QUEUE_EXACT=1 compila como o que vai para o jogador)" >&2
+    fi
+fi
+
 [ -n "$FORJA_FILA_VAGA" ] && exec "$@"
 
 # Builds use only the first slot(s); everything else uses the ones after it. With 1 slot left, both share it.
@@ -134,7 +149,7 @@ ocupada() {
     { [ -n "$p" ] && kill -0 "$p" 2>/dev/null; } || { [ -n "$f" ] && kill -0 "$f" 2>/dev/null; }
 }
 
-quem="$(basename "$PWD"): $*"
+quem="$(basename "$PWD"): $typed"
 esperou=0
 aviso=0
 # First come, first served: each one waiting has a ticket, and only the oldest of its kind (build or game) looks for a

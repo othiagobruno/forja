@@ -20,7 +20,7 @@ SCREEN=${SCREEN:-1920x1080}
 BIN=${BIN:-target/release/forja}
 SCENES=${SCENES:-thirty_empty thirty thirty_ik thirty_animator}
 W=${SCREEN%x*}; H=${SCREEN#*x}
-case "$1" in --no-build|--sem-build) ;; *) sh scripts/queue.sh cargo build --release -p forja_cli -p forja_player ;; esac
+case "$1" in --no-build|--sem-build) ;; *) FORJA_QUEUE_EXACT=1 sh scripts/queue.sh cargo build --release -p forja_cli -p forja_player ;; esac
 mkdir -p "$OUT"
 rm -f "$OUT"/*.json "$OUT"/*.mem
 k=1

@@ -31,7 +31,7 @@ if [ "$BUILD" = 1 ]; then
   pkgs="-p forja_cli -p forja_player"
   if [ "$EDITOR" = 1 ]; then pkgs="$pkgs -p forja_editor"; fi
   # shellcheck disable=SC2086
-  sh scripts/queue.sh cargo build --release $pkgs
+  FORJA_QUEUE_EXACT=1 sh scripts/queue.sh cargo build --release $pkgs
 fi
 
 mkdir -p "$SAIDA"

@@ -13,7 +13,7 @@ BIN="${BIN:-release}"
 RODADAS="${RODADAS:-5}"
 mkdir -p "$OUT"
 if [ -z "$NOBUILD" ]; then
-  if [ "$BIN" = release ]; then sh scripts/queue.sh cargo build -q --release -p forja_cli; else sh scripts/queue.sh cargo build -q -p forja_cli; fi
+  if [ "$BIN" = release ]; then FORJA_QUEUE_EXACT=1 sh scripts/queue.sh cargo build -q --release -p forja_cli; else sh scripts/queue.sh cargo build -q -p forja_cli; fi
 fi
 F="target/$BIN/forja"
 
