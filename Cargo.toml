@@ -73,6 +73,7 @@ panic = "abort"
 # Copies with a fix that no release has yet: what each one changes, why, and when to remove it are in
 # third_party/README.md.
 [patch.crates-io]
+bevy_ecs = { path = "third_party/bevy_ecs" }
 bevy_shader = { path = "third_party/bevy_shader" }
 offset-allocator = { path = "third_party/offset-allocator" }
 rhai = { path = "third_party/rhai" }

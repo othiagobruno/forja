@@ -107,6 +107,7 @@ macro_rules! define_lock_ranks {
 define_lock_ranks! {
     // Non-leaf ranks, in topological order.
     rank COMMAND_BUFFER_DATA "CommandBuffer::data" followed by {
+        DEVICE_STAGING_POOL,
         DEVICE_SNATCHABLE_LOCK,
         BUFFER_MAP_STATE,
         COMMAND_ALLOCATOR_FREE_ENCODERS,
@@ -117,6 +118,7 @@ define_lock_ranks! {
         SHARED_TRACKER_INDEX_ALLOCATOR_INNER,
     }
     rank DEVICE_SNATCHABLE_LOCK "Device::snatchable_lock" followed by {
+        DEVICE_STAGING_POOL,
         BUFFER_MAP_STATE,
         DEVICE_COMMAND_INDICES,
         QUEUE_PENDING_WRITES,
@@ -138,6 +140,7 @@ define_lock_ranks! {
         // COMMAND_BUFFER_DATA,
     }
     rank DEVICE_COMMAND_INDICES "Device::command_indices" followed by {
+        DEVICE_STAGING_POOL,
         BUFFER_POOL,
         QUEUE_PENDING_WRITES,
         QUEUE_LIFE_TRACKER,
@@ -146,6 +149,7 @@ define_lock_ranks! {
         SHARED_TRACKER_INDEX_ALLOCATOR_INNER,
     }
     rank QUEUE_PENDING_WRITES "Queue::pending_writes" followed by {
+        DEVICE_STAGING_POOL,
         BUFFER_MAP_STATE,
         DEVICE_TRACKERS,
         COMMAND_ALLOCATOR_FREE_ENCODERS,
@@ -160,6 +164,7 @@ define_lock_ranks! {
         TEXTURE_CLEAR_MODE,
     }
     rank QUEUE_LIFE_TRACKER "Queue::life_tracker" followed by {
+        DEVICE_STAGING_POOL,
         BUFFER_MAP_STATE,
         BUFFER_INITIALIZATION_STATUS,
         BUFFER_POOL,
@@ -169,6 +174,7 @@ define_lock_ranks! {
         SHARED_TRACKER_INDEX_ALLOCATOR_INNER,
     }
     rank BUFFER_MAP_STATE "Buffer::map_state" followed by {
+        DEVICE_STAGING_POOL,
         DEVICE_TRACE,
         SHARED_TRACKER_INDEX_ALLOCATOR_INNER,
     }
@@ -201,6 +207,7 @@ define_lock_ranks! {
     rank BUFFER_INITIALIZATION_STATUS "Buffer::initialization_status" followed by { }
     rank BUFFER_POOL "BufferPool::buffers" followed by { }
     rank DEVICE_DEFERRED_DESTROY "Device::deferred_destroy" followed by { }
+    rank DEVICE_STAGING_POOL "Device::staging_pool" followed by { }
     rank DEVICE_TRACE "Device::trace" followed by { }
     rank DEVICE_USAGE_SCOPES "Device::usage_scopes" followed by { }
     rank HUB_EXTERNAL_TEXTURES "Hub::external_textures" followed by { }

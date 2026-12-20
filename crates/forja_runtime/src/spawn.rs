@@ -157,13 +157,13 @@ pub fn settings(world: &mut World, s: &SceneSettings) {
     crate::layers::settings(world, s);
 }
 
-pub fn scene(world: &mut World, scene: core::Scene) {
-    let scene = std::sync::Arc::new(scene);
+pub fn scene(world: &mut World, scene: impl Into<std::sync::Arc<core::Scene>>) {
+    let scene = scene.into();
     settings(world, &scene.settings);
     world.resource_mut::<Current>().scene = Some(scene.clone());
     // Com regioes (peca 20), so nasce agora quem fica sempre e o que esta perto da camera.
     let live = crate::region::split(world, live_objects(&scene), scene.settings.regions.as_ref());
-    for o in &live { object(world, o.clone().into_owned()); }
+    for o in &live { object(world, Def::of(&scene, o)); }
     for o in &live { link(world, o); }
     for o in &live { parts::place(world, o); }
     for o in &live { join(world, o); }
@@ -220,7 +220,7 @@ pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
         if let Some(p) = o.components.model_part.as_mut() && family.contains(&p.of) { p.of = name(&p.of); }
         // Juntas entre partes do mesmo molde ligam as partes da copia.
         if let Some(t) = o.components.joint.as_mut().and_then(|j| j.to.as_mut()) && family.contains(t) { *t = name(t); }
-        made.push(o);
+        made.push(Def::from(o));
     }
     for o in &made { object(world, o.clone()); }
     for o in &made { link(world, o); }
@@ -231,18 +231,20 @@ pub fn template(world: &mut World, id: &str, new_id: &str, pos: Vec3) {
 /// A copy of a prefab (create and take): objects already named for the copy; the root goes to `pos`.
 pub fn copy(world: &mut World, mut made: Vec<GameObject>, pos: Vec3) {
     if let Some(r) = made.first_mut() { (r.parent, r.position, r.active) = (None, pos.into(), true); }
+    let made: Vec<Def> = made.into_iter().map(Def::from).collect();
     for o in &made { object(world, o.clone()); }
     for o in &made { link(world, o); }
     for o in &made { parts::place(world, o); }
     for o in &made { join(world, o); }
 }
 
-pub fn object(world: &mut World, o: GameObject) { object_with(world, o, true); }
+pub fn object(world: &mut World, o: Def) { object_with(world, o, true); }
 /// `script: false` monta o objeto sem ligar o script: quem chama mantem o script que ja roda (mudanca ao vivo).
-pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
-    let c = o.components.clone();
+pub fn object_with(world: &mut World, o: Def, script: bool) -> Entity {
+    let def = o.clone();
+    let c = &def.components;
     let tf = Transform { translation: o.position.into(), rotation: rotation(o.rotation), scale: o.scale.into() };
-    let (id, settings) = (o.id.clone(), world.resource::<Current>().scene.as_ref().map(|s| s.settings.clone()).unwrap_or_default());
+    let id = o.id.clone();
     let e = world.spawn((Name::new(id.clone()), Obj { def: o }, tf, Visibility::default())).id();
     world.resource_mut::<Index>().0.insert(id.clone(), e);
 
@@ -279,13 +281,14 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         if let Some(r) = &c.camera_rig { w.insert(rig::Rig::new(r.clone())); }
         else if let Some(t) = &k.follow { w.insert(fx::Follow { target: t.clone(), speed: k.follow_speed, offset: None }); }
         // Tonemapping, MSAA, brilho, cor, vinheta, desfoque, neblina e ceu, conforme a qualidade.
-        crate::visual::camera(world, e, c.visual.as_ref(), &settings);
+        let scene = world.resource::<Current>().scene.clone();
+        crate::visual::camera(world, e, c.visual.as_ref(), scene.as_ref().map_or(&SceneSettings::default(), |s| &s.settings));
     }
-    let shape = match collider_model(&c) {
+    let shape = match collider_model(c) {
         Some((path, fit)) => hull::collider(world, path, fit),
-        None => collider_shape(&c).map(|(shape, size)| collider(shape, size)),
+        None => collider_shape(c).map(|(shape, size)| collider(shape, size)),
     };
-    if let Some(s) = shape { solid(world, e, &c, s); }
+    if let Some(s) = shape { solid(world, e, c, s); }
     if let Some(b) = &c.rigidbody {
         let kind = match b.kind { BodyKind::Dynamic => RigidBody::Dynamic, BodyKind::Static => RigidBody::Static, BodyKind::Kinematic => RigidBody::Kinematic };
         let mut lock = LockedAxes::new();
@@ -298,7 +301,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         if b.kind != BodyKind::Static { w.insert(TransformInterpolation); }
     }
     if world.get::<RigidBody>(e).is_some_and(|b| b.is_kinematic()) && world.get::<avian3d::prelude::Collider>(e).is_some() { world.entity_mut(e).insert(avian3d::prelude::ActiveCollisionHooks::FILTER_PAIRS); }
-    if let Some(n) = &c.nav_agent { nav::attach(world, e, n, &c); }
+    if let Some(n) = &c.nav_agent { nav::attach(world, e, n, c); }
     if let Some(n) = &c.net_sync { crate::sync::attach(world, e, &id, n); }
     if let Some(n) = &c.nav_obstacle && !world.contains_resource::<EditMode>() { nav::obstacle(world, e, n); }
     if let Some(v) = &c.vehicle { vehicle::attach(world, e, &id, v); }
@@ -312,7 +315,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
     if let Some(k) = &c.ik { crate::ik::attach(world, e, k); }
     if let Some(a) = &c.animator && c.model.is_some() { crate::animator::attach(world, e, a); }
     if let Some(a) = &c.audio { sound::start(world, e, a); }
-    fx::ui(world, e, &c);
+    fx::ui(world, e, c);
     if let Some(s) = &c.script && script { script::attach(world, &id, s); }
     // No shadow and render layer (render_layers.rs): only objects that use them.
     let (cast, layer) = world.get::<Obj>(e).map_or((true, 0), |o| (o.def.cast_shadows, o.def.render_layer));

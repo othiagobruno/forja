@@ -100,13 +100,13 @@ pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
     if blind { crate::blind::plugin(app); }
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
-        r.insert_resource(vertices::buffers()).add_systems(ExtractSchedule, boxes.after(AssetExtractionSystems)).add_systems(Render, shader_code.in_set(RenderSystems::Cleanup));
+        r.insert_resource(vertices::buffers()).add_systems(ExtractSchedule, boxes.after(AssetExtractionSystems)).add_systems(Render, (shader_code, spare_rows).in_set(RenderSystems::Cleanup));
     }
     app.init_resource::<Needs>().init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
         .add_systems(PostUpdate, ((halves.run_if(crate::card::half_floats), images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
-        .add_systems(Last, cascades);
+        .add_systems(Last, (cascades, spare_rows));
 }
 
 /// The code of a shader, read and checked, is what the version of the video card is made from. A version that is ready does
@@ -131,6 +131,11 @@ fn shader_code(all: Res<PipelineCache>, mut code: Local<ShaderCode>) {
     let old = bevy::shader::old_modules(8);
     bevy::tasks::AsyncComputeTaskPool::get().spawn(async move { drop(old) }).detach();
 }
+
+/// Bevy keeps the entities in tables, one per kind, and each component that an entity gets moves it to another table. The ones
+/// on the way stay, with room for four rows, and a big scene leaves thousands of them. In each frame a few give back the
+/// memory of the rows that they do not have (third_party/bevy_ecs): no frame waits, and all of them are done in seconds.
+fn spare_rows(world: &mut World, mut at: Local<usize>) { world.trim_tables(&mut at, 16); }
 
 /// Cameras e sois com sombra, para `cascades`.
 type Suns = (Query<'static, 'static, (Entity, &'static Camera)>, Query<'static, 'static, (&'static DirectionalLight, &'static bevy::light::Cascades)>);
@@ -434,9 +439,9 @@ pub fn lean() {
 pub fn idle<T: Asset>(h: &Handle<T>) -> bool { matches!(h, Handle::Strong(a) if std::sync::Arc::strong_count(a) == 1) }
 
 /// Arquivos que uma cena usa: modelos e imagens.
-pub fn files(s: &core::Scene) -> (HashSet<&str>, HashSet<&str>) {
+pub fn files<'a>(objects: impl IntoIterator<Item = &'a core::GameObject>) -> (HashSet<&'a str>, HashSet<&'a str>) {
     let (mut models, mut images) = (HashSet::new(), HashSet::new());
-    for c in s.objects.iter().map(|o| &o.components) {
+    for c in objects.into_iter().map(|o| &o.components) {
         models.extend(c.model.as_ref().map(|m| m.path.as_str()));
         images.extend([c.sprite.as_ref().map(|x| &x.image), c.tilemap.as_ref().map(|x| &x.image), c.mesh.as_ref().and_then(|x| x.texture.as_ref())].into_iter().flatten().map(String::as_str));
     }
@@ -449,7 +454,7 @@ pub fn sweep(world: &mut World) {
     world.resource_scope(|world, mut cur: Mut<Current>| {
         let cur = &mut *cur;
         let Some(s) = &cur.scene else { return };
-        let (models, images) = files(s);
+        let (models, images) = files(&s.objects);
         // Scripts e shaders do projeto ficam: moldes criados depois e o arquivo salvo de novo leem daqui.
         cur.files.retain(|(p, _)| p.ends_with(".rhai") || p.ends_with(".wgsl") || models.contains(p.as_str()) || images.contains(p.as_str()));
         anim::keep(world, &models);

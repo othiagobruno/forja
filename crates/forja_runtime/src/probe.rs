@@ -448,7 +448,7 @@ mod tests {
         let mut w = World::new();
         w.insert_resource(crate::visual::QualityLevel(Quality::Medium));
         let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": "sala", "components": {"reflection_probe": {"size": [8, 3, 6], "blend": 0.5}}})).unwrap();
-        let e = w.spawn((Obj { def: def.clone() }, GlobalTransform::from_translation(Vec3::new(1.0, 2.0, 3.0)))).id();
+        let e = w.spawn((Obj { def: def.clone().into() }, GlobalTransform::from_translation(Vec3::new(1.0, 2.0, 3.0)))).id();
         w.run_system_once(attach).unwrap();
         let region = w.get::<Probe>(e).expect("probe on medium").region;
         let t = w.get::<Transform>(region).unwrap();
@@ -464,12 +464,12 @@ mod tests {
         // Component removed: the probe and its box leave.
         let mut none = def.clone();
         none.components.reflection_probe = None;
-        w.get_mut::<Obj>(e).unwrap().def = none;
+        w.get_mut::<Obj>(e).unwrap().def = none.into();
         w.run_system_once(attach).unwrap();
         assert!(w.get::<Probe>(e).is_none() && w.get_entity(region).is_err());
         // Low: no probe at all.
         w.insert_resource(crate::visual::QualityLevel(Quality::Low));
-        let e2 = w.spawn((Obj { def }, GlobalTransform::default())).id();
+        let e2 = w.spawn((Obj { def: def.into() }, GlobalTransform::default())).id();
         w.run_system_once(attach).unwrap();
         assert!(w.get::<Probe>(e2).is_none());
     }

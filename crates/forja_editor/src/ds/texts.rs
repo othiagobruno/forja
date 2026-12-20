@@ -2912,7 +2912,7 @@ pub mod desempenho {
     /// `desempenho.limite.draw_calls`
     pub const LIMITE_DRAW_CALLS: Txt = Txt(["Muitas chamadas de desenho para um celular: {n} (o limite é {max}). Junte objetos com o mesmo material.", "Too many draw calls for a phone: {n} (the limit is {max}). Group objects that share a material."]);
     /// `desempenho.limite.triangles`
-    pub const LIMITE_TRIANGLES: Txt = Txt(["Triângulos demais para um celular: {n} (o limite é {max}). Use versões mais leves dos modelos de longe (LOD).", "Too many triangles for a phone: {n} (the limit is {max}). Use lighter versions of far-away models (LOD)."]);
+    pub const LIMITE_TRIANGLES: Txt = Txt(["Triângulos demais para um celular: {n} (o limite é {max}). Use modelos mais simples perto da câmera ou esconda os que estão longe (LOD).", "Too many triangles for a phone: {n} (the limit is {max}). Use simpler models near the camera, or hide the ones far away (LOD)."]);
     /// `desempenho.limite.objects`
     pub const LIMITE_OBJECTS: Txt = Txt(["Objetos demais desenhados ao mesmo tempo: {n} (o limite é {max}). Esconda o que está longe ou junte cenário parado.", "Too many objects drawn at once: {n} (the limit is {max}). Hide what is far away or merge still scenery."]);
     /// `desempenho.limite.shadow_lights`

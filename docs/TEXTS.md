@@ -2736,7 +2736,7 @@ Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `r
 | Key | Text | Notes |
 |---|---|---|
 | `desempenho.limite.draw_calls` | Muitas chamadas de desenho para um celular: {n} (o limite é {max}). Junte objetos com o mesmo material. | |
-| `desempenho.limite.triangles` | Triângulos demais para um celular: {n} (o limite é {max}). Use versões mais leves dos modelos de longe (LOD). | |
+| `desempenho.limite.triangles` | Triângulos demais para um celular: {n} (o limite é {max}). Use modelos mais simples perto da câmera ou esconda os que estão longe (LOD). | |
 | `desempenho.limite.objects` | Objetos demais desenhados ao mesmo tempo: {n} (o limite é {max}). Esconda o que está longe ou junte cenário parado. | |
 | `desempenho.limite.shadow_lights` | Mais de uma luz com sombra: {n} (o limite é {max}). Deixe a sombra só na luz principal. | |
 | `desempenho.limite.memory_mb` | Memória alta para um celular: {n} MB (o limite é {max} MB). Diminua imagens grandes e sons longos. | |

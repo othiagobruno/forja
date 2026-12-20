@@ -90,6 +90,7 @@ pub mod ray_tracing;
 pub mod registry;
 pub mod resource;
 mod snatch;
+mod staging_pool;
 pub mod storage;
 mod timestamp_normalization;
 mod track;

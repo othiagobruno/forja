@@ -43,7 +43,7 @@ pub fn latest(world: &World) -> Option<core::Scene> {
 pub fn request(world: &mut World, new: core::Scene) -> Option<Applied> {
     let server = world.resource::<AssetServer>().clone();
     let known: HashSet<&str> = world.resource::<Current>().files.iter().map(|f| f.0.as_str()).collect();
-    let (models, images) = thrift::files(&new);
+    let (models, images) = thrift::files(&new.objects);
     // Com a pasta do projeto a mao (editor), o script e lido direto do disco.
     let scripts: HashSet<&str> = if world.contains_resource::<DiskRoot>() { default() } else { new.objects.iter().filter_map(|o| o.components.script.as_ref()).map(|s| s.path.as_str()).collect() };
     let fresh = |set: HashSet<&str>| set.into_iter().filter(|p| !known.contains(p)).map(String::from).collect::<Vec<_>>();
@@ -97,14 +97,18 @@ pub fn change(world: &mut World, new: core::Scene, still: bool) -> Applied {
         if still && o.components.model_part.is_none() && let Some(mut t) = world.get_mut::<Transform>(e) { let want = saved(o); if *t != want { *t = want; } }
         // Quase todos: comparar direto e muito mais barato que abrir cada componente.
         let same = prev == o;
-        if same && !(settings_changed && o.components.camera.is_some()) { continue; }
+        if same {
+            // It points to the new version too: the old one only leaves the memory when nobody does.
+            if let Some(mut obj) = world.get_mut::<Obj>(e) && obj.def.from_scene() { obj.bypass_change_detection().def = Def::of(&new, o); }
+            if !(settings_changed && o.components.camera.is_some()) { continue; }
+        }
         let changed = changed_components(prev, o);
         // A camera guarda nevoa e bloom da configuracao da cena.
         let camera_settings = settings_changed && o.components.camera.is_some();
         if changed.iter().any(|c| c == "script") { out.scripts.push(o.id.clone()); }
         let blocks = prev.components.tilemap.is_some() != o.components.tilemap.is_some();
         if blocks || camera_settings || changed.iter().any(|c| c != "script" && !IN_PLACE.contains(&c.as_str())) {
-            rebuild(world, e, prev, o);
+            rebuild(world, e, prev, Def::of(&new, o));
             rebuilt.insert(o.id.clone());
             out.rebuilt.push(o.id.clone());
             continue;
@@ -117,12 +121,12 @@ pub fn change(world: &mut World, new: core::Scene, still: bool) -> Applied {
             if in_place.is_empty() { out.moved.push(o.id.clone()); }
         }
         if prev.cast_shadows != o.cast_shadows || prev.render_layer != o.render_layer { crate::render_layers::apply(world, e, o.cast_shadows, o.render_layer); }
-        if let Some(mut obj) = world.get_mut::<Obj>(e) { obj.def = o.clone().into_owned(); }
+        if let Some(mut obj) = world.get_mut::<Obj>(e) { obj.def = Def::of(&new, o); }
     }
 
     // Objeto de uma regiao que nao esta carregada (cena grande no editor) espera a regiao dele: nao nasce aqui.
-    let fresh: Vec<&GameObject> = after.iter().map(|o| &**o).filter(|o| !world.resource::<Index>().0.contains_key(&o.id) && !crate::region::waiting(world, &o.id)).collect();
-    for o in &fresh { spawn::object(world, (*o).clone()); out.added.push(o.id.clone()); }
+    let fresh: Vec<&std::borrow::Cow<GameObject>> = after.iter().filter(|o| !world.resource::<Index>().0.contains_key(&o.id) && !crate::region::waiting(world, &o.id)).collect();
+    for o in &fresh { spawn::object(world, Def::of(&new, o)); out.added.push(o.id.clone()); }
     for o in &fresh { spawn::link(world, o); }
     for o in after.iter().filter(|o| out.added.contains(&o.id) || rebuilt.contains(&o.id) || o.components.model_part.as_ref().is_some_and(|p| rebuilt.contains(&p.of))) { parts::place(world, o); }
     // Juntas por ultimo, com os dois lados ja no lugar: as novas, as remontadas e as que apontam para remontados.
@@ -163,8 +167,8 @@ pub(crate) fn remove(world: &mut World, id: &str) {
 }
 
 /// Monta o objeto de novo, mantendo filhos, posicao no indice, velocidade e o script que ja roda.
-fn rebuild(world: &mut World, e: Entity, prev: &GameObject, o: &GameObject) {
-    let tf = pose(world, e, prev, o);
+fn rebuild(world: &mut World, e: Entity, prev: &GameObject, o: Def) {
+    let tf = pose(world, e, prev, &o);
     let speed = (world.get::<LinearVelocity>(e).copied(), world.get::<AngularVelocity>(e).copied());
     let goal = world.get::<nav::Agent>(e).and_then(|a| a.goal());
     // Pedacos do terreno e versoes leves sao refeitos junto com o objeto.
@@ -176,7 +180,7 @@ fn rebuild(world: &mut World, e: Entity, prev: &GameObject, o: &GameObject) {
     world.entity_mut(n).insert(tf);
     if let (Some(l), Some(a)) = speed && o.components.rigidbody.is_some() { world.entity_mut(n).insert((l, a)); }
     if goal.is_some() && let Some(mut a) = world.get_mut::<nav::Agent>(n) { a.go(goal, None); }
-    spawn::link(world, o);
+    spawn::link(world, &o);
     for k in kids { world.entity_mut(k).insert(ChildOf(n)); }
 }
 

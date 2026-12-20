@@ -755,7 +755,8 @@ pub fn set_image(world: &mut World, id: &str, path: &str) {
     if let Some(mut img) = world.get_mut::<ImageNode>(p) && img.image != h { img.image = h; }
     // O objeto guarda o caminho novo (relatorio e uma copia do objeto mostram a imagem de agora).
     let e = world.resource::<Index>().0.get(id).copied();
-    if let Some(e) = e && let Some(mut o) = world.get_mut::<Obj>(e) && let Some(i) = o.def.components.image.as_mut() { i.path = path.to_string(); }
+    if let Some(e) = e && world.get::<Obj>(e).is_some_and(|o| o.def.components.image.as_ref().is_some_and(|i| i.path != path))
+        && let Some(mut o) = world.get_mut::<Obj>(e) && let Some(i) = o.def.components.image.as_mut() { i.path = path.to_string(); }
 }
 /// set_rotation de item de tela: graus, positivo = anti-horario.
 pub fn set_rotation(world: &mut World, id: &str, deg: f32) {

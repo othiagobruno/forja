@@ -265,7 +265,7 @@ mod tests {
         w.init_resource::<Assets<Mesh>>();
         let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": "s", "components": {"sprite": {"image": "a.png", "columns": 4}}})).unwrap();
         let a = Anim::sheet(def.components.sprite.as_ref().unwrap());
-        let e = w.spawn((Obj { def }, a, Mesh3d::default())).id();
+        let e = w.spawn((Obj { def: def.into() }, a, Mesh3d::default())).id();
         let mut run = IntoSystem::into_system(sheets);
         run.initialize(w);
         let _ = run.run((), w);

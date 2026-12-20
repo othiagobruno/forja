@@ -40,6 +40,7 @@ mod screen;
 pub mod cull;
 pub mod region;
 mod spawn;
+mod def;
 pub mod sound;
 mod missing_image;
 mod model_files;
@@ -54,6 +55,7 @@ pub mod terrain;
 mod lod;
 mod card;
 mod draws;
+mod lamp_grid;
 pub mod shader_fix;
 mod offscreen;
 mod letters;
@@ -89,6 +91,7 @@ pub mod ui_blend;
 use avian3d::prelude::*;
 use bevy::{asset::{AssetLoader, LoadContext, UntypedHandle, io::Reader}, prelude::*};
 use forja_core as core;
+pub use def::Def;
 use std::collections::HashMap;
 
 /// Tamanho da tela em pixels logicos.
@@ -113,7 +116,7 @@ pub struct SceneOverride(pub Option<String>);
 #[derive(Asset, TypePath)]
 pub struct ProjectAsset(pub core::Project);
 #[derive(Asset, TypePath)]
-pub struct SceneAsset(pub core::Scene);
+pub struct SceneAsset(pub std::sync::Arc<core::Scene>);
 #[derive(Asset, TypePath)]
 pub struct ScriptAsset(pub String);
 
@@ -148,7 +151,7 @@ impl AssetLoader for SceneLoader {
         let mut b = vec![];
         r.read_to_end(&mut b).await?;
         let text = std::str::from_utf8(&b).map_err(std::io::Error::other)?;
-        if !text.contains("\"prefab\"") { return serde_json::from_str(text).map(SceneAsset).map_err(std::io::Error::other); }
+        if !text.contains("\"prefab\"") { return serde_json::from_str(text).map(|s: core::Scene| SceneAsset(s.into())).map_err(std::io::Error::other); }
         let v: serde_json::Value = serde_json::from_str(text).map_err(std::io::Error::other)?;
         let mut files: HashMap<String, serde_json::Value> = HashMap::new();
         let mut todo = core::prefab::names(&v);
@@ -160,7 +163,7 @@ impl AssetLoader for SceneLoader {
             files.insert(n, pv);
         }
         let mut p = core::prefab::Prefabs::from_fn(|n| files.get(n).cloned().ok_or_else(|| format!("prefab '{n}' not found")));
-        core::prefab::expand(v, &mut p).map(SceneAsset).map_err(std::io::Error::other)
+        core::prefab::expand(v, &mut p).map(|s| SceneAsset(s.into())).map_err(std::io::Error::other)
     }
     fn extensions(&self) -> &[&str] { &["scene.json"] }
 }
@@ -186,10 +189,10 @@ pub enum Flow {
 }
 pub fn running(f: Res<Flow>) -> bool { matches!(*f, Flow::Running) }
 
-/// Objeto da cena em execucao.
+/// Objeto da cena em execucao. `def` e lido como um GameObject (def.rs).
 #[derive(Component, Clone)]
 #[component(on_remove = script::gone)]
-pub struct Obj { pub def: core::GameObject }
+pub struct Obj { pub def: Def }
 #[derive(Resource, Default)]
 pub struct Index(pub HashMap<String, Entity, bevy::platform::hash::FixedHasher>);
 /// Cena atual: serve de fonte dos moldes usados por spawn().
@@ -224,7 +227,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(SceneSwitch, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, letters::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
             .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, shader_fix::plugin, style::plugin, probe::plugin, fog::plugin, render_scale::plugin, decal::plugin, render_layers::plugin, mips::plugin, offscreen::plugin, ambient_occlusion::plugin))
-            .add_plugins((draws::plugin, scatter::plugin, auto_scale::plugin, profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, auto_lod::plugin, ui_blend::plugin));
+            .add_plugins((draws::plugin, scatter::plugin, auto_scale::plugin, profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, auto_lod::plugin, ui_blend::plugin, lamp_grid::plugin));
     }
 }
 
@@ -357,8 +360,8 @@ fn flow(world: &mut World) {
                     if let Some(x) = &c.shader && !world.contains_resource::<DiskRoot>() { files.push((x.path.clone(), server.load::<wgsl::WgslText>(x.path.clone()).untyped())); }
                 }
                 // Com regioes, so os arquivos de quem nasce agora; cada regiao pede os dela quando entra.
-                let first = if world.contains_resource::<region::Everything>() { std::borrow::Cow::Borrowed(&s.0) } else { region::first(&s.0) };
-                let (models, images) = thrift::files(&first);
+                let first = if world.contains_resource::<region::Everything>() { s.0.objects.iter().collect() } else { region::first(&s.0) };
+                let (models, images) = thrift::files(first);
                 files.extend(models.into_iter().map(|p| (p.to_string(), server.load::<bevy::gltf::Gltf>(p.to_string()).untyped())));
                 files.extend(images.into_iter().map(|p| (p.to_string(), server.load::<Image>(p.to_string()).untyped())));
                 // Luz assada (peca 30): no pacote, o mapa vem junto com os arquivos; do disco, e lido na hora.
@@ -384,11 +387,12 @@ fn flow(world: &mut World) {
                 for (p, f) in &files {
                     if let Some(e) = load_error(world, p, f.id()) { script::error(world, e); }
                 }
-                let def = world.resource::<Assets<SceneAsset>>().get(&scene).unwrap().0.clone();
+                // The objects point into this same scene. It must stay in the list of files: a game that opens the scene again in
+                // the next frame gets this file back from Bevy, without reading it, and would wait forever for one that left.
+                let def = world.resource::<Assets<SceneAsset>>().get(&scene).expect("the scene was read").0.clone();
                 // Com regioes, os modelos e texturas das regioes ficam com os objetos vivos e saem com eles.
                 let regional: std::collections::HashSet<String> = {
-                    let (first, held) = (region::first(&def), region::held(&def));
-                    let (a, b) = (thrift::files(&first), thrift::files(&held));
+                    let (a, b) = (thrift::files(region::first(&def)), thrift::files(region::held(&def)));
                     a.0.iter().chain(&a.1).filter(|p| !b.0.contains(*p) && !b.1.contains(*p)).map(|p| p.to_string()).collect()
                 };
                 let packed = files.iter().find(|(p, _)| p.ends_with(".lightmap.json")).and_then(|(p, h)| {
@@ -426,7 +430,7 @@ fn open(world: &mut World, server: &AssetServer, name: String) -> Flow {
         return Flow::Scene(name, h);
     };
     match core::ops::load_scene(&root.0, &name) {
-        Ok(s) => { let h = world.resource_mut::<Assets<SceneAsset>>().add(SceneAsset(s)); Flow::Scene(name, h) }
+        Ok(s) => { let h = world.resource_mut::<Assets<SceneAsset>>().add(SceneAsset(s.into())); Flow::Scene(name, h) }
         Err(e) => { script::error(world, e); Flow::Failed }
     }
 }

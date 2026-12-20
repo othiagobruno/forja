@@ -226,7 +226,8 @@ pub fn set_style(world: &mut World, e: Entity, name: &str) {
 }
 /// Liga ou desliga os botoes de um objeto (`set_enabled`): desligado nao responde ao toque e usa `disabled`.
 pub fn set_enabled(world: &mut World, e: Entity, on: bool) {
-    if let Some(mut o) = world.get_mut::<Obj>(e) && let Some(b) = o.def.components.button.as_mut() && b.disabled == on { b.disabled = !on; }
+    if world.get::<Obj>(e).is_some_and(|o| o.def.components.button.as_ref().is_some_and(|b| b.disabled == on))
+        && let Some(mut o) = world.get_mut::<Obj>(e) && let Some(b) = o.def.components.button.as_mut() { b.disabled = !on; }
     for x in owned(world, e) { if let Some(mut s) = world.get_mut::<Styled>(x) && s.disabled == on { s.disabled = !on; } }
 }
 /// Entidades de tela de um objeto, com os filhos delas.

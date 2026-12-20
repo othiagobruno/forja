@@ -53,6 +53,7 @@ use crate::{
     },
     resource_log,
     snatch::{SnatchGuard, SnatchLock, Snatchable},
+    staging_pool::StagingPool,
     timestamp_normalization::TIMESTAMP_NORMALIZATION_BUFFER_USES,
     track::{BindGroupStates, DeviceTracker, TrackerIndexAllocators, UsageScope, UsageScopePool},
     validation::{self, check_color_attachment_count, PassthroughInterface, ShaderMetaData},
@@ -272,6 +273,8 @@ pub struct Device {
     pub(crate) ordered_texture_usages: wgt::TextureUses,
     pub(crate) instance_flags: wgt::InstanceFlags,
     pub(crate) deferred_destroy: Mutex<Vec<DeferredDestroy>>,
+    /// The buffers of [`StagingBuffer`]s that the card is done with, for the next ones.
+    pub(crate) staging_pool: Mutex<StagingPool<Box<dyn hal::DynBuffer>>>,
     pub(crate) usage_scopes: UsageScopePool,
     pub(crate) indirect_validation: Option<crate::indirect_validation::IndirectValidation>,
     // Optional so that we can late-initialize this after the queue is created.
@@ -323,6 +326,10 @@ impl Drop for Device {
         }
         if let Some(timestamp_normalizer) = self.timestamp_normalizer.take() {
             timestamp_normalizer.dispose(self.raw.as_ref());
+        }
+        let staging_buffers = self.staging_pool.lock().drain();
+        for buffer in staging_buffers {
+            unsafe { self.raw.destroy_buffer(buffer) };
         }
         unsafe {
             self.raw.destroy_buffer(zero_buffer);
@@ -557,6 +564,7 @@ impl Device {
             ordered_texture_usages,
             instance_flags,
             deferred_destroy: Mutex::new(rank::DEVICE_DEFERRED_DESTROY, Vec::new()),
+            staging_pool: Mutex::new(rank::DEVICE_STAGING_POOL, StagingPool::new()),
             usage_scopes: Mutex::new(rank::DEVICE_USAGE_SCOPES, Default::default()),
             timestamp_normalizer: OnceCellOrLock::new(),
             indirect_validation,
@@ -938,6 +946,11 @@ impl Device {
         } else {
             drop(snatch_guard);
         };
+
+        let unneeded = self.staging_pool.lock().look(current_finished_submission);
+        for buffer in unneeded {
+            unsafe { self.raw().destroy_buffer(buffer) };
+        }
 
         // Based on the queue empty status, and the current finished submission index, determine
         // the result of the poll.

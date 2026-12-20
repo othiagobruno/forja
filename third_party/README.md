@@ -4,6 +4,21 @@ Copies of crates.io dependencies with a fix that is not in a release yet. The ro
 with `[patch.crates-io]`. Each one is the released crate as downloaded, plus the change listed here. Remove the
 copy and the patch line once a release has the fix.
 
+## bevy_ecs 0.20.1 (MIT or Apache-2.0)
+
+- Change: where the memory of the entities goes, in lines marked "(Forja)". `src/archetype.rs`: the paths from a kind of
+  entity to the next ones are a short list, not a place for each bundle that exists. `src/storage/sparse_set.rs`: the lists
+  that find a component use 4 bytes per place, not 8, and a component kept apart (every resource is one) starts with one
+  place, not 64. `src/storage/table/` and `src/world/mod.rs`: the new `World::trim_tables` gives back, a few tables at a
+  time, what the tables reserve for rows that they do not have. The engine calls it in every frame (`spare_rows` in
+  `crates/forja_runtime/src/thrift.rs`).
+- Why: each component that an object gets moves it to another kind of entity, with its own table and lists, and the ones on
+  the way stay. Numbers in `docs/BENCH.md`, "Memory of a big open map".
+- Test: its own, with the new ones `a_few_bundles_in_order`, `places_grow_with_use` and `trim_gives_back_what_no_row_uses`:
+  `scripts/queue.sh cargo test --manifest-path third_party/bevy_ecs/Cargo.toml`.
+- Removed from the copy: `examples/`, `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
+- Drop when: a release keeps only the paths that were used, and gives back the memory of empty tables.
+
 ## bevy_shader 0.20.1 (MIT or Apache-2.0)
 
 - Change: `src/shader_cache.rs`. The cache holds the code of a shader (read, checked, ready to become a version of the
@@ -63,13 +78,19 @@ copy and the patch line once a release has the fix.
 
 ## wgpu-core 30.0.2 (MIT or Apache-2.0)
 
-- Change: `src/pipeline.rs` and `src/device/resource.rs`. A pipeline that is ready does not hold the shader modules that it
+- Change 1: `src/pipeline.rs` and `src/device/resource.rs`. A pipeline that is ready does not hold the shader modules that it
   was made from.
 - Why: nothing reads them after that, and on Metal, DirectX 12 and some phones each one is the whole code of a shader, so
   the memory that `bevy_shader` lets go of would stay here.
-- Test: every test of the engine that draws goes through it.
+- Change 2: `src/staging_pool.rs`, used by `src/resource.rs` and `src/device/resource.rs`. The buffer that carries a write to
+  the card is used again by another write when the card is done with it. Up to 8 MB stay free, and what nobody needed in 256
+  submissions is freed.
+- Why: the release makes a new one for every write and frees it after, also for 100 bytes. A game makes from 50 to some hundreds
+  of writes in every frame, and each one asked the system for memory twice.
+- Test: every test of the engine that draws goes through both. The pool alone:
+  `rustc --edition 2021 --test` on a copy of `src/staging_pool.rs` with `extern crate alloc;` before the first `use`.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
-- Drop when: a release makes pipelines without `_shader_modules`.
+- Drop when: a release makes pipelines without `_shader_modules`, and keeps its upload buffers.
 
 ## wgpu-hal 30.0.2 (MIT or Apache-2.0)
 

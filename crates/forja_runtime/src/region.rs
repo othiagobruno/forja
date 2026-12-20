@@ -143,28 +143,25 @@ fn partition(live: &[&GameObject], r: &Regions) -> Vec<Option<(String, Cell)>> {
     live.iter().map(|o| { let t = top(o, &by_id); (!keeps(t, r.size)).then(|| (t.id.clone(), cell_at(t.position))) }).collect()
 }
 
-/// A cena sem os objetos de regiao que `far` escolhe (pela distancia da regiao ate a camera da cena, na carga).
-fn without(scene: &Scene, far: impl Fn(f32, &Regions) -> bool) -> std::borrow::Cow<'_, Scene> {
-    use std::borrow::Cow;
-    let Some(r) = scene.settings.regions.as_ref().filter(|r| r.size > 0.0) else { return Cow::Borrowed(scene) };
+/// Os objetos da cena, sem os de regiao que `far` escolhe (pela distancia da regiao ate a camera da cena, na carga).
+fn without(scene: &Scene, far: impl Fn(f32, &Regions) -> bool) -> Vec<&GameObject> {
+    let all = || scene.objects.iter();
+    let Some(r) = scene.settings.regions.as_ref().filter(|r| r.size > 0.0) else { return all().collect() };
     let live = spawn::live_objects(scene);
     let refs: Vec<&GameObject> = live.iter().map(|o| o.as_ref()).collect();
     let cam = camera(refs.iter().copied());
     let out: HashSet<&str> = partition(&refs, r).into_iter().zip(&refs)
         .filter_map(|(p, o)| p.filter(|(_, c)| far(gap(*c, r.size, cam), r)).map(|_| o.id.as_str())).collect();
-    if out.is_empty() { return Cow::Borrowed(scene); }
-    let mut s = scene.clone();
-    s.objects.retain(|o| !out.contains(o.id.as_str()));
-    Cow::Owned(s)
+    all().filter(|o| !out.contains(o.id.as_str())).collect()
 }
 
-/// A cena so com quem nasce na carga do jogo (quem fica sempre e as regioes perto da camera): a carga pede os
+/// So quem nasce na carga do jogo (quem fica sempre e as regioes perto da camera): a carga pede os
 /// arquivos so destes; cada regiao que entra depois pede os dela, e os da que sai podem sair da memoria.
-pub fn first(scene: &Scene) -> std::borrow::Cow<'_, Scene> { without(scene, |d, r| d > r.load) }
+pub fn first(scene: &Scene) -> Vec<&GameObject> { without(scene, |d, r| d > r.load) }
 
-/// A cena sem nenhum objeto de regiao (quem fica sempre e os moldes): so os arquivos destes a cena segura ate o fim.
+/// Nenhum objeto de regiao (so quem fica sempre e os moldes): so os arquivos destes a cena segura ate o fim.
 /// Os das regioes ficam com os objetos vivos e saem com eles, tambem os da regiao do comeco.
-pub fn held(scene: &Scene) -> std::borrow::Cow<'_, Scene> { without(scene, |_, _| true) }
+pub fn held(scene: &Scene) -> Vec<&GameObject> { without(scene, |_, _| true) }
 
 /// O objeto existe na cena mas espera a regiao dele (nao nasce por uma mudanca do editor).
 pub fn waiting(world: &World, id: &str) -> bool {
@@ -200,19 +197,19 @@ fn eye(world: &mut World) -> Option<Vec3> {
 }
 
 /// O objeto como a cena diz agora. Refaz o mapa de ids quando a cena muda (editor ou edits do `run`).
-fn def(world: &mut World, id: &str) -> Option<GameObject> {
+fn def(world: &mut World, id: &str) -> Option<Def> {
     let scene = world.resource::<Current>().scene.clone()?;
     let mut st = world.resource_mut::<Streaming>();
     if !st.scene.as_ref().is_some_and(|s| Arc::ptr_eq(s, &scene)) {
         st.at = scene.objects.iter().enumerate().map(|(i, o)| (o.id.clone(), i)).collect();
         st.scene = Some(scene.clone());
     }
-    st.at.get(id).map(|i| scene.objects[*i].clone())
+    st.at.get(id).map(|i| Def::at(&scene, *i))
 }
 
 /// Arquivos que a familia usa: modelo, textura e imagem. Lidos antes de criar os objetos.
 fn files(world: &mut World, f: &Family) -> Vec<UntypedHandle> {
-    let defs: Vec<GameObject> = f.iter().filter_map(|id| def(world, id)).collect();
+    let defs: Vec<Def> = f.iter().filter_map(|id| def(world, id)).collect();
     for (p, n) in defs.iter().flat_map(|o| crate::thrift::needs(&o.components)) { crate::thrift::need(world, &p, n); }
     let s = world.resource::<AssetServer>();
     let mut v = vec![];
@@ -227,7 +224,7 @@ fn files(world: &mut World, f: &Family) -> Vec<UntypedHandle> {
 
 /// Cria a familia com os objetos como a cena diz agora. Quem saiu da cena (apagado no editor) fica de fora.
 fn spawn_family(world: &mut World, f: &Family) {
-    let mut defs: Vec<GameObject> = f.iter().filter_map(|id| def(world, id)).collect();
+    let mut defs: Vec<Def> = f.iter().filter_map(|id| def(world, id)).collect();
     defs.retain(|o| !world.resource::<Index>().0.contains_key(&o.id));
     for o in &defs { spawn::object(world, o.clone()); }
     for o in &defs { spawn::link(world, o); }
@@ -428,13 +425,11 @@ mod tests {
             {"id": "filho", "parent": "longe", "components": {"model": {"path": "models/longe.glb"}}},
             {"id": "placa", "position": [400, 0, 0], "tags": ["always"], "components": {"model": {"path": "models/placa.glb"}}},
         ]})).unwrap();
-        let f = first(&s);
-        let (models, images) = crate::thrift::files(&f);
+        let (models, images) = crate::thrift::files(first(&s));
         assert_eq!(images, ["images/perto.png"].into(), "a textura de longe espera a regiao");
         assert_eq!(models, ["models/placa.glb"].into(), "o modelo do filho de longe espera; o que fica sempre vem");
         let mut sem = s.clone();
         sem.settings.regions = None;
-        let f = first(&sem);
-        assert_eq!(crate::thrift::files(&f).1.len(), 2, "sem regioes, tudo na carga");
+        assert_eq!(crate::thrift::files(first(&sem)).1.len(), 2, "sem regioes, tudo na carga");
     }
 }
