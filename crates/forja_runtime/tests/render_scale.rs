@@ -126,8 +126,9 @@ fn a_smaller_image_shows_the_same_picture() {
                 let (a, b) = (color(&full, x, y), color(&less, x, y));
                 assert!((a - b).abs().max_element() <= 2.0, "{}: the UI changed at {x},{y}: {a} and {b}", name(n));
             } }
-            // And the 3D was really drawn smaller: some pixels are not the same.
-            assert!((0..SCREEN[0]).any(|x| (color(&full, x, 200) - color(&less, x, 200)).abs().max_element() > 4.0), "{}: nothing changed", name(n));
+            // And the 3D was really drawn smaller: the edges, below the screen, are softer.
+            let softer = (130 * SCREEN[0]..SCREEN[0] * SCREEN[1]).map(|i| (i % SCREEN[0], i / SCREEN[0])).filter(|&(x, y)| (color(&full, x, y) - color(&less, x, y)).abs().max_element() > 10.0).count();
+            assert!(softer > 100, "{}: only {softer} pixels changed", name(n));
         }
     }
 }
