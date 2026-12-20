@@ -23,9 +23,14 @@ copy and the patch line once a release has the fix.
   (`lerp(a, b, t)`), a bare call could run the other one's body: sometimes an error ("the function clamp01 does
   not exist" inside the module's code), sometimes a different result with no error.
 - Test: `forja_runtime` `modules::tests::same_function_name_in_script_and_module_stays_apart`.
+- Change of ours, not sent upstream: `src/eval/chaining.rs` and `src/eval/data_check.rs` (marked "Forja"). With the
+  size limits on (`forja_core` `validate::limit`), Rhai measures everything inside a map each time one of its
+  properties changes: `this.speed = 3` walked all the lists in `this`, 9 to 16% of the script time of a large game.
+  Now a number or a flag only checks the map's own length. A list, map or text measures everything, as before.
+- Test: `forja_runtime` `script::tests::runaway_scripts_stop`.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
 - Drop when: rhai > 1.27.0 is out with the change (its CHANGELOG: "A function called inside a module now always
-  resolves within that module").
+  resolves within that module"). Ask first if the second change still pays: it goes away with the copy.
 
 ## wgpu-hal 30.0.2 (MIT or Apache-2.0)
 

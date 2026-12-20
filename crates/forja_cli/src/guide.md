@@ -12,6 +12,7 @@ Mobile game engine in Rust. Everything is text: scenes in JSON, logic in Rhai. T
 3. `scene_edit` to create and change objects. `script_write` for logic. Both return the problems found.
 4. `run` with a plan: it simulates, taps the screen, takes pictures and checks expressions in `expect`.
    A run stops after 120 seconds of real time; a long plan, or a busy computer, takes `"timeout_s": 600` (10 to 3600): `{"frames": 18000, "timeout_s": 600, "expect": ["get_var(\"lap\") == 3"]}`.
+   The run goes as fast as the computer can. A test that talks to a server, or to another copy of the game, takes `"real_time": true`: 60 frames per second of the clock. Never wait in a loop inside a script: it uses a whole core.
    To see the game as the person sees it: `inspect: [frames]` lists each visible object and each text, button, joystick and bar with `rect` and `center` on screen (0 to 1, top-left corner, the same system as touch: tap a button's `center` to press it) and `closeups: [{"frame": 60, "id": "score"}]` sends a close-up picture.
    To play step by step, looking at each step: `play_start` opens the match, `play_step` advances a few frames with taps and buttons (`tap: "jump"` taps the center of the button by id) and returns a picture and the screen; `play_stop` closes it and returns the plan, which works as `plan` in `run`.
    Screen video with the game sound (MP4 in `.forja/videos/`): `play_stop` with `video: true` films the match you played; in `run`, `"video": {"from": 1, "to": 600, "fps": 30}`. For TikTok or Reels, use `screen: [1080, 1920]`.

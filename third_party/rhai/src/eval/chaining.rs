@@ -466,6 +466,9 @@ impl Engine {
                         self.dbg(global, caches, x!(s, b), this_ptr.as_deref_mut(), rhs)?;
 
                         let index = &mut x.2.clone().into();
+                        // Forja (third_party/README.md): does what went in have a size of its own?
+                        #[cfg(not(feature = "unchecked"))]
+                        let sized;
                         {
                             let obj = target.as_mut();
 
@@ -486,8 +489,13 @@ impl Engine {
                                 true, false,
                             )?;
                             self.eval_op_assignment(global, caches, op_info, root, item, new_val)?;
+                            #[cfg(not(feature = "unchecked"))]
+                            {
+                                sized = crate::eval::data_check::has_size(item.as_ref());
+                            }
                         }
-                        self.check_data_size(target.source(), op_info.position())?;
+                        #[cfg(not(feature = "unchecked"))]
+                        self.check_container_size(target.source(), sized, op_info.position())?;
                         Ok((Dynamic::UNIT, true))
                     }
                     // {xxx:map}.id

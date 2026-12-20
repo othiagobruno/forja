@@ -3,7 +3,8 @@ use forja_core::{RunPlan, ops};
 use serde_json::{Value, json};
 
 /// Copo aberto em cima, de 2 x 2 x 2 m com a base em y = 0: um cubo unitario repetido em cinco nos, dentro de um no pai subido 1 m.
-fn cup() -> Vec<u8> {
+fn cup() -> Vec<u8> { let (doc, bin) = cup_parts(); glb(&doc, &bin) }
+fn cup_parts() -> (Value, Vec<u8>) {
     let mut bin: Vec<u8> = vec![];
     for i in 0..8 { for b in 0..3 { bin.extend((if i >> b & 1 == 1 { 0.5f32 } else { -0.5 }).to_le_bytes()); } }
     let ix: [u16; 36] = [0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6];
@@ -15,22 +16,27 @@ fn cup() -> Vec<u8> {
         "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
         "accessors": [{"bufferView": 0, "componentType": 5126, "count": 8, "type": "VEC3", "min": [-0.5, -0.5, -0.5], "max": [0.5, 0.5, 0.5]}, {"bufferView": 1, "componentType": 5123, "count": 36, "type": "SCALAR"}],
         "bufferViews": [{"buffer": 0, "byteLength": 96}, {"buffer": 0, "byteOffset": 96, "byteLength": 72}], "buffers": [{"byteLength": bin.len()}]});
+    (doc, bin)
+}
+/// The text and its data in one file. Without data: the text says in which file they are.
+fn glb(doc: &Value, bin: &[u8]) -> Vec<u8> {
     let mut js = doc.to_string().into_bytes();
     while !js.len().is_multiple_of(4) { js.push(b' '); }
     let mut out = b"glTF".to_vec();
-    for n in [2, (28 + js.len() + bin.len()) as u32, js.len() as u32, 0x4E4F534A] { out.extend(n.to_le_bytes()); }
-    out.extend(js);
-    for n in [bin.len() as u32, 0x004E4942] { out.extend(n.to_le_bytes()); }
-    out.extend(bin);
-    out
+    let rest = if bin.is_empty() { vec![] } else { [&(bin.len() as u32).to_le_bytes()[..], b"BIN\0", bin].concat() };
+    for n in [2, (20 + js.len() + rest.len()) as u32, js.len() as u32, 0x4E4F534A] { out.extend(n.to_le_bytes()); }
+    [out, js, rest].concat()
 }
 
-fn play(name: &str, objects: Value, script: &str, expect: &[&str]) {
+fn play(name: &str, objects: Value, script: &str, expect: &[&str]) { play_with(name, &[("models/copo.glb", cup())], objects, script, expect) }
+fn play_with(name: &str, files: &[(&str, Vec<u8>)], objects: Value, script: &str, expect: &[&str]) {
     let root = std::env::temp_dir().join(format!("forja-modelo-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Modelo", "com.teste.modelo").unwrap();
-    std::fs::create_dir_all(root.join("models")).unwrap();
-    std::fs::write(root.join("models/copo.glb"), cup()).unwrap();
+    for (f, b) in files {
+        std::fs::create_dir_all(root.join(f).parent().unwrap()).unwrap();
+        std::fs::write(root.join(f), b).unwrap();
+    }
     let mut s = ops::load_scene(&root, "main").unwrap();
     ops::upsert(&mut s, objects.as_array().unwrap()).unwrap();
     ops::write(&root.join("scripts/j.rhai"), script).unwrap();
@@ -69,6 +75,32 @@ fn dynamic_model_lands() {
     m["components"].as_object_mut().unwrap().remove("script");
     play("cai", json!([c, m, ball([5.0, 3.0, 0.0])]), "fn on_start() { set_var(\"ar\", grounded(this.id)); set_var(\"novo\", create(\"molde\", -4, 3, 0)); }",
         &["grounded(\"copo\") && !get_var(\"ar\")", "position(\"copo\").y.abs() < 0.05", "position(get_var(\"novo\")).y.abs() < 0.05"]);
+}
+/// Without the video card nobody opens the pictures (blind.rs): here they are not even pictures, and the game plays. The
+/// shape of the model stays, with its data in the same file and in a .bin next to it.
+#[test]
+fn without_the_video_card_the_pictures_are_not_opened() {
+    let (mut doc, mut bin) = cup_parts();
+    doc["bufferViews"].as_array_mut().unwrap().push(json!({"buffer": 0, "byteOffset": bin.len(), "byteLength": 16}));
+    bin.extend(b"not a picture...");
+    doc["buffers"][0]["byteLength"] = json!(bin.len());
+    doc["images"] = json!([{"bufferView": 2, "mimeType": "image/png"}]);
+    doc["textures"] = json!([{"source": 0}, {"source": 0}]);
+    doc["materials"] = json!([{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}, "emissiveTexture": {"index": 1}}]);
+    doc["meshes"][0]["primitives"][0]["material"] = json!(0);
+    let inside = glb(&doc, &bin);
+    doc["buffers"][0]["uri"] = json!("beside.bin");
+    // The start and the end of a picture file, with nothing in the middle.
+    let mut picture = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/character.png")).unwrap();
+    let end = picture.len() - 12;
+    picture[33..end].fill(0);
+    let files = [("models/copo.glb", inside), ("models/beside.glb", glb(&doc, &[])), ("models/beside.bin", bin), ("images/empty.png", picture)];
+    let cup = |id: &str, path: &str, x: f32| { let mut c = cup_at([x, 10.0, 0.0], 1.0, json!({"fit": "exact"})); (c["id"], c["components"]["model"]["path"]) = (json!(id), json!(path)); c };
+    let mut other = ball([5.0, 13.0, 0.0]);
+    other["id"] = json!("other");
+    play_with("pictures", &files, json!([cup("copo", "models/copo.glb", 0.0), cup("beside", "models/beside.glb", 5.0), ball([0.0, 13.0, 0.0]), other,
+        {"id": "flat", "position": [-9, 0, 0], "components": {"sprite": {"image": "images/empty.png"}}}]), "",
+        &["(position(\"bola\").y - 10.5).abs() < 0.05", "(position(\"other\").y - 10.5).abs() < 0.05"]);
 }
 
 /// A model stays in common memory with its points and triangles only; the normals and the UVs are on the video card. An

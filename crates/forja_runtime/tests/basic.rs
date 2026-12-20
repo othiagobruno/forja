@@ -48,6 +48,24 @@ fn cena_basica_e_vencida_pelo_bot() {
     assert!(ok, "auto::run devolveu falha:\n{}", show());
 }
 
+/// A run is as fast as it can, and with `real_time` it follows the clock.
+#[test]
+fn real_time_follows_the_clock() {
+    let tmp = std::env::temp_dir().join(format!("forja-clock-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    forja_core::ops::create_project(&tmp, "Clock", "com.test.clock").unwrap();
+    let play = |real_time: bool| -> f64 {
+        let out = tmp.join("out");
+        assert!(forja_runtime::auto::run(&tmp, RunPlan { frames: 90, real_time, ..Default::default() }, &out));
+        let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        assert_eq!(r["frames"], 90);
+        r["simulate_ms"].as_f64().unwrap_or_else(|| panic!("no time in the report: {r:#}"))
+    };
+    let (fast, clock) = (play(false), play(true));
+    assert!(clock > 1400.0 && fast < clock, "90 frames: {fast} ms, by the clock {clock} ms");
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
 /// A plan without pictures plays without the video card. When the game itself takes a picture, the run starts over with
 /// the card: the picture is there and the game played the plan once, from the start.
 #[test]

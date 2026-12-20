@@ -37,6 +37,7 @@ pub(crate) struct Needs { pub(crate) sharp: HashSet<String>, repeat: HashSet<Str
 /// O jogo roda sem placa de video (testes): os pontos das imagens nao servem para nada.
 #[derive(Resource)]
 pub(crate) struct Blind(pub(crate) bool);
+pub(crate) fn blind(world: &World) -> bool { world.get_resource::<Blind>().is_some_and(|b| b.0) }
 
 /// Sombra do sol no jogo.
 const SHADOW: usize = 2048;
@@ -50,6 +51,7 @@ const NONE: usize = 16;
 
 pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
+    if blind { crate::blind::plugin(app); }
     app.init_resource::<Needs>().init_resource::<Slim>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))

@@ -1871,6 +1871,10 @@ pub struct RunPlan {
     /// need more: for example 600
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_s: Option<u32>,
+    /// Plays at the speed of the computer clock, 60 frames per second, instead of as fast as it can. For a game that talks
+    /// to a server or to another copy of itself. The wait uses no CPU; a script that waits in a loop uses a whole core
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub real_time: bool,
     /// Seed for random(): same seed, same result
     pub seed: u64,
     /// Fake date and time for now() and today(): seconds since 1970 (UTC) at the start, moving with the game.
@@ -1926,7 +1930,7 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, timeout_s: None, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None, profile: false }
+        Self { edits: vec![], scene: None, frames: 120, timeout_s: None, real_time: false, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None, profile: false }
     }
 }
 

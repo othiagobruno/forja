@@ -2518,9 +2518,12 @@ fn on_ws(c, tipo, dados) {{
     #[test]
     fn runaway_scripts_stop() {
         let e = engine(Default::default(), &mut vec![]);
-        for src in ["let s = \"x\"; loop { s += s; }", "let a = []; loop { a.push(1); }", "fn f(n) { f(n + 1) } f(0)", "loop { }"] {
+        // The last three grow through a property: only a number or a flag skips the full measure (third_party/README.md).
+        for src in ["let s = \"x\"; loop { s += s; }", "let a = []; loop { a.push(1); }", "fn f(n) { f(n + 1) } f(0)", "loop { }",
+            "let m = #{a: 1}; loop { let c = m; m.a = #{p: c, q: c}; }", "let m = #{a: \"x\"}; loop { m.a += m.a; }", "let m = #{a: [1]}; loop { m.a += m.a; }"] {
             assert!(e.run(src).is_err(), "{src}");
         }
         assert!(e.run("let a = []; for i in 0..1000 { a.push(i); } let s = \"\"; for i in 0..100 { s += \"abc\"; }").is_ok(), "uso normal continua");
+        assert_eq!(e.eval::<rhai::INT>("let m = #{n: 0, on: false, list: [1, 2]}; for i in 0..1000 { m.n += 1; m.on = i > 500; m.extra = i; } m.n + m.list.len()").unwrap(), 1002);
     }
 }

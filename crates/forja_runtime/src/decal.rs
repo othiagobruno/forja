@@ -11,6 +11,8 @@
 //!   it, the oldest one fades out (core::decal::FADE_SECS).
 //! - **Limits:** the decal does not follow a receiver that moves later, and skinned models do not receive.
 //! - Every quality: it is a mesh like any other (on phones the cost is the triangles of the decals only).
+//! - **Without the video card** (tests, `forja run` with no pictures) nobody sees a decal: it is the 2 triangles of its box
+//!   and nothing is cut. The list, the limits, the fading and the count of what is drawn stay the same.
 use crate::*;
 use std::collections::HashSet;
 use bevy::{asset::RenderAssetUsages, camera::primitives::Aabb, math::Affine3A, light::{NotShadowCaster, NotShadowReceiver}, mesh::{Indices, PrimitiveTopology, VertexAttributeValues, skinning::SkinnedMesh}};
@@ -68,7 +70,7 @@ fn attach(world: &mut World, mut seen: Local<bool>) {
 /// Receivers that arrive after the decal (a model that finished loading, the terrain relief, an object made by a script):
 /// the decals whose box touches them are cut again. Only looks while there are decals.
 fn late(world: &mut World, mut ground_count: Local<usize>) {
-    if world.resource::<Decals>().is_empty() { return; }
+    if world.resource::<Decals>().is_empty() || crate::thrift::blind(world) { return; }
     let grounds = world.get_resource::<script::Scripts>().map_or(0, |s| s.shared.lock().unwrap().grounds.len());
     let all = grounds != *ground_count;
     *ground_count = grounds;
@@ -186,6 +188,7 @@ fn build(list: &[&One]) -> Mesh {
 /// Cuts what is inside the box (center, rotation, full size) and returns the decal's triangles in the world.
 pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<Entity>) -> Geo {
     let half = (size * 0.5).max(Vec3::splat(0.01));
+    if crate::thrift::blind(world) { return flat(at, rot, half); }
     let to_local = Affine3A::from_scale_rotation_translation(half, rot, at).inverse();
     let up = rot * Vec3::Y;
     let corners = |a: Affine3A| (0..8).map(move |i| a.transform_point3(Vec3::new(if i & 1 == 0 { -1.0 } else { 1.0 }, if i & 2 == 0 { -1.0 } else { 1.0 }, if i & 4 == 0 { -1.0 } else { 1.0 })));
@@ -220,6 +223,18 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
         }
     }
     terrain(world, &to_local, up, half, rot, at, &mut geo);
+    geo
+}
+
+/// The decal of a run without the video card: the middle of the box, 2 triangles.
+fn flat(at: Vec3, rot: Quat, half: Vec3) -> Geo {
+    let mut geo = Geo::default();
+    for (x, z) in [(-1.0, -1.0), (-1.0, 1.0), (1.0, 1.0), (-1.0, -1.0), (1.0, 1.0), (1.0, -1.0)] {
+        geo.pos.push((at + rot * (half * Vec3::new(x, 0.0, z))).to_array());
+        geo.nor.push((rot * Vec3::Y).to_array());
+        geo.uv.push([x * 0.5 + 0.5, z * 0.5 + 0.5]);
+        geo.edge.push(1.0);
+    }
     geo
 }
 
@@ -408,6 +423,27 @@ mod tests {
         assert_eq!(huge.len(), 32 * 32 * 2);
         let big = forja_core::terrain::Relief::new(1025, 1025, |_, _| 0.0, false);
         assert!(relief_triangles(&big, [1024.0, 1.0, 1024.0], Affine3A::from_scale(Vec3::splat(1000.0))).len() <= MAX_CELLS * 2);
+    }
+
+    /// Without the video card: 2 triangles the size of the box, whatever is under it, and nothing is cut again.
+    #[test]
+    fn without_the_video_card_nothing_is_cut() {
+        let mut w = World::new();
+        w.init_resource::<Assets<Mesh>>();
+        w.init_resource::<Decals>();
+        w.insert_resource(crate::thrift::Blind(true));
+        let floor = w.resource_mut::<Assets<Mesh>>().add(Plane3d::default().mesh().size(10.0, 10.0).subdivisions(20).build());
+        w.spawn((Mesh3d(floor), GlobalTransform::default()));
+        add(&mut w, Request { image: "textures/x.png".into(), at: Vec3::new(1.0, 0.5, 0.0), rotation: Quat::IDENTITY, size: Vec3::new(2.0, 1.0, 4.0), color: [1.0; 4], max: 3 });
+        let d = w.resource::<Decals>();
+        assert_eq!((d.len(), d.triangles()), (1, 2));
+        let g = &d.list[0].geo;
+        let (lo, hi) = g.pos.iter().fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(Vec3::from(*p)), b.max(Vec3::from(*p))));
+        assert_eq!((lo, hi), (Vec3::new(0.0, 0.5, -2.0), Vec3::new(2.0, 0.5, 2.0)));
+        assert!((g.nor.len(), g.uv.len(), g.edge.len()) == (6, 6, 6) && g.nor.iter().all(|n| n[1] == 1.0));
+        // Same winding as the floor: the side that faces up.
+        let v: Vec<Vec3> = g.pos.iter().map(|p| Vec3::from(*p)).collect();
+        assert!((v[1] - v[0]).cross(v[2] - v[0]).y > 0.0 && (v[4] - v[3]).cross(v[5] - v[3]).y > 0.0);
     }
 
     #[test]
