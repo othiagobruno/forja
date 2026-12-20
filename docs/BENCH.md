@@ -898,10 +898,22 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 | `forja run`, 4 scenes without photos (18 → 2 threads) | 1.09 to 2.34 s of CPU | **0.47 to 0.88 s** |
 | `forja run`, 2 scenes with photos (18 → 2 threads) | 2.54 to 2.58 s of CPU | **1.45 to 1.61 s** |
 | Largest process of the build (memory) | 2.2 to 2.4 GB | the same |
+| Builds at the same time | 2, with 4 cores each | **1, with 2 cores** |
+| Pieces compiled again by `cargo build -p forja_player` after `check.sh` | 153 (50 of Bevy) | **1 (the program)** |
+| The same for `cargo test -p forja_runtime` | 156 (50 of Bevy) | **0** |
+| The same for `cargo build -p forja_editor` | 169 (53 of Bevy) | **1 (the program)** |
+| The same for `cargo build -p forja_cli -p forja_player` (`dev.sh`) | 83 (48 of Bevy) | **1 (the program)** |
 
 - 41 test programs became 3 (`tests/all.rs`, `packs`, `multiplayer`). Dependencies have no debug info in dev.
 - 2 threads: same report as with 18 in the 6 scenes, and no scene slower.
 - `check.sh` no longer runs `cargo check` before clippy, which checks the same code.
+- A whole debug build from zero (`cargo test --workspace --no-run`, 2 cores): 504 s, 1,020 s of CPU, 3.5 GB at the
+  peak (all its processes, sampled every second). After a change in `forja_runtime`: 1.3 to 1.5 GB.
+- Each form of `-p` had its own Bevy: the crates chosen decide the features of about 20 small crates (serde,
+  bevy_utils...), and everything above them is compiled again. `queue.sh` adds forja_editor and forja_cli to the choice,
+  which gives the features of the whole project, and names the targets so only what was asked is built. Pieces counted
+  in Cargo's own unit graph and confirmed with the real commands. `lightweight.sh` keeps the exact form
+  (`FORJA_QUEUE_EXACT=1`): it measures the player as it ships.
 
 ## Open world: view distance measured, unseen characters stop posing (19/12/2026, Dev Senior)
 Large open-world game scene (1,002 models over ~1,360 x 1,130 m, 51 animated people), standalone player, release,

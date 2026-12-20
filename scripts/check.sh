@@ -21,6 +21,7 @@ done
 # Clippy does everything `cargo check` does, so running both compiled the workspace twice. First: it fails fastest.
 cargo clippy --workspace --all-targets -- -D warnings
 # O teste de captura da loja (forja_cli/tests/capture.rs) roda o jogo: forja_player precisa existir ao lado do forja.
-cargo build -p forja_player
+# --workspace --bin: the same pieces as the tests below. `-p forja_player` compiled Bevy once more just for it.
+cargo build --workspace --bin forja_player
 cargo test --workspace
 echo "CHECK OK"
