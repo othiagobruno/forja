@@ -211,12 +211,12 @@ Tweaks behind a switch, off by default until a measurement proves the gain (`cra
 
 | Switch | What it changes |
 |---|---|
-| `FORJA_X_RETIDO=1` | Every object with a mesh gets `NoCpuCulling`: visibility is only rechecked when it changes (Bevy 0.20 keeps it in a table, in the main world and in the render queue), and camera culling is left to the GPU. |
-| `FORJA_X_SEM_INDIRETO=1` | Cameras with `NoIndirectDrawing`: batches built on the CPU, without the compute pass on the GPU. Compares the cost of `r_preparar`. |
+| `FORJA_X_RETIDO=1` | Every object with a mesh gets `NoCpuCulling`: visibility is only rechecked when it changes (Bevy 0.20 keeps it in a table, in the main world and in the render queue), and camera culling is left to the GPU, which then also orders the draws. |
+| `FORJA_X_INDIRECT=1` or `0` | Who orders the draws: the graphics card or the processor. Without it, the processor on the Mac and the iPhone and the card on Vulkan ("Draws ordered by the processor", at the end). |
 
 `scripts/bench-keys.sh` runs the `bench` suite only on the stress scene (`FORJA_BENCH_SO_QUADROS=1`), in debug and in
-release, with each switch (base, retido, sem_indireto, both), 3 interleaved rounds, and writes `tabela.md` and
-`tabela.json` to the output folder. `--so-build` compiles before the window; `--sem-build` only measures (~6 min); `--tabela DIR`
+release, with each switch (base, retido, indirect), 3 interleaved rounds, and writes `tabela.md` and
+`tabela.json` to the output folder. `--so-build` compiles before the window; `--sem-build` only measures (~5 min); `--tabela DIR`
 rebuilds the table. It needs the editor window free in front and nobody compiling.
 
 ## Path network and crowd (17/12/2026)
@@ -1071,3 +1071,52 @@ The first row is from another run of the same day, where the second version took
 - **On Android** nobody kept them for Vulkan, so each opening was like the first. Now a file of the app does
   (`third_party/README.md`, wgpu-hal). 400 pipelines with Vulkan on the Mac (MoltenVK): 0.26 s with the file and 0.66 s
   without it, where Metal still keeps its own part; the very first time took 30 s. Not measured on a phone.
+
+## Draws ordered by the processor (20/12/2026)
+Bevy leaves the list of what to draw to the graphics card. For each different material, in the picture and again in each shadow,
+the card runs small programs in every frame that write the list, and then one order draws the whole list. Metal (Mac and iPhone)
+has no such order: the list goes one draw at a time, so the work of the card was left over. There the processor now orders the
+draws itself (`crates/forja_runtime/src/draws.rs`).
+
+Measured on an M5 Max, release, no window, 1080x2400 (a phone's screen), 3 to 8 interleaved rounds, the median of each. "Processor time" is
+what a frame costs all the cores together. "Different materials" also counts an object with values of its own.
+
+| Scene of `test_scenes` | p50, card | p50, processor | p95 | Processor time |
+|---|---|---|---|---|
+| `shader/own`, medium: 90 tufts in the wind, each with a value of its own | 13.72 ms | **4.08 ms** | 14.34 → 4.38 | 12.12 → 6.93 |
+| `shader/moving`, medium: water and the same 90 tufts | 11.72 ms | **3.98 ms** | 12.54 → 4.41 | 10.77 → 6.86 |
+| `light/street`, high: lamps with shadow | 4.91 ms | **3.33 ms** | 5.27 → 4.68 | 6.12 → 5.44 |
+| `terrain/scatter`, medium: 4,000 plants | 5.19 ms | **4.44 ms** | 8.53 → 7.51 | 7.38 → 7.11 |
+| `regions/city`, medium | 4.33 ms | 3.95 ms | 6.77 → 5.96 | 8.03 → 8.00 |
+| `regions/city`, high | 4.30 ms | 4.61 ms | 6.98 → 7.15 | 8.16 → 8.12 |
+| `vehicle/many`, medium | 3.90 ms | 3.53 ms | 5.95 → 5.32 | 6.99 → 6.82 |
+| `animation/main`, medium | 4.09 ms | 3.69 ms | 6.31 → 5.68 | 7.03 → 7.03 |
+| `light/port`, medium (the rounds of the two ways overlap) | 2.71 ms | 4.00 ms | 3.22 → 4.71 | 5.49 → 5.76 |
+
+An open map with 2,865 objects (11,280 entities), on high at 1280x576, 900 frames, 3 rounds: p50 12.90 → **7.02 ms**, p95 20.10 → 9.98 ms,
+load 596 → 578 ms.
+
+**Where the processor loses:** thousands of different shapes with few materials, the best case of the card's way. Each row has that many
+objects on the screen:
+
+| Objects | p50 on medium, card → processor | p50 on high |
+|---|---|---|
+| 1,500 equal ones | 3.89 → 3.61 ms | 4.30 → 4.02 ms |
+| 200 shapes | 3.66 → 3.22 ms | 4.11 → 3.98 ms |
+| 600 shapes | 3.32 → 3.85 ms | 4.24 → 4.15 ms |
+| 1,500 shapes | 4.08 → 4.19 ms | 4.44 → 4.57 ms |
+| 4,000 shapes | 4.45 → 4.93 ms | 5.27 → 6.14 ms |
+
+A game rarely has 4,000 different shapes on the screen at once, and it very often has dozens of materials: that is why the rule is the same
+for every scene.
+
+- **The picture is the same**, pixel by pixel, in the 9 test scenes compared (lamps and sun with shadow, terrain, copies, a city).
+- **Equal objects with an image do not flicker any more.** On the card's way their order changed from one frame to the next, and
+  with it some pixels on the edges of the triangles (scene `many_tex`: 720 to 1,766 of 921 thousand). Now it is 0.
+- **`settings.occlusion`** (on high, leaves out what is hidden behind something else) only exists on the card's way: a scene that
+  asks for it keeps that way. The way is picked when a scene opens, and stays until the next one: going up to high in the middle
+  of a scene does not turn the hidden part off.
+- **Vulkan** (Android, Windows, Linux) stays with the card: there one order really draws the whole list, and it was not measured.
+  `FORJA_X_INDIRECT=1` (card) or `0` (processor) compares the two ways on any device. DirectX 12 already had only the processor's.
+- **Draw calls** in the profiler now count each group of equal objects, as the limit of 150 for phones does. On the card's way a
+  whole list counted as one, so the same scene shows a bigger number than before.

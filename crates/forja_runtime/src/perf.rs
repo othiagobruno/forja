@@ -117,24 +117,17 @@ fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
 /// Chaves de teste da frente "1500 objetos", desligadas por padrao ate a medida provar o ganho:
 /// - `FORJA_X_RETIDO=1`: todo objeto com malha ganha `NoCpuCulling`. A visibilidade dele sai da checagem
 ///   de todo quadro e so e revista quando ela muda (o Bevy guarda numa tabela); o corte pela camera
-///   fica com a placa, que hoje esta folgada.
-/// - `FORJA_X_SEM_INDIRETO=1`: cameras com `NoIndirectDrawing` (lotes montados na CPU, sem o passo
-///   de computacao na placa), para comparar o custo de "r_preparar".
+///   fica com a placa, que por isso tambem passa a ordenar os desenhos (draws.rs).
+/// - `FORJA_X_INDIRECT=1` ou `0`: quem ordena os desenhos, a placa ou o processador (draws.rs).
 pub fn switches(app: &mut App) {
-    let on = |k: &str| std::env::var(k).is_ok_and(|v| v == "1");
-    switches_with(app, on("FORJA_X_RETIDO"), on("FORJA_X_SEM_INDIRETO"));
+    switches_with(app, std::env::var("FORJA_X_RETIDO").is_ok_and(|v| v == "1"));
 }
 
-fn switches_with(app: &mut App, retido: bool, sem_indireto: bool) {
+fn switches_with(app: &mut App, retido: bool) {
     if retido {
         app.add_systems(PostUpdate, (|mut cmd: Commands, q: Query<Entity, (Added<Mesh3d>, Without<bevy::camera::visibility::NoCpuCulling>)>| {
             for e in &q { cmd.entity(e).try_insert(bevy::camera::visibility::NoCpuCulling); }
         }).before(bevy::camera::visibility::VisibilitySystems::CheckVisibility));
-    }
-    if sem_indireto {
-        app.add_systems(PostUpdate, |mut cmd: Commands, q: Query<Entity, (Added<Camera3d>, Without<bevy::render::view::NoIndirectDrawing>)>| {
-            for e in &q { cmd.entity(e).try_insert(bevy::render::view::NoIndirectDrawing); }
-        });
     }
 }
 
@@ -146,7 +139,7 @@ mod tests {
     fn chave_retido_marca_so_quem_tem_malha() {
         let mut app = App::new();
         app.add_plugins(MinimalPlugins);
-        switches_with(&mut app, true, false);
+        switches_with(&mut app, true);
         let malha = app.world_mut().spawn(Mesh3d(Handle::default())).id();
         let solto = app.world_mut().spawn(Transform::default()).id();
         app.update();

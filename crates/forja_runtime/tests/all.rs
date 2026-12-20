@@ -14,6 +14,7 @@ mod camera;
 mod cutout;
 mod data;
 mod decal_script;
+mod draws;
 mod driver;
 mod fog;
 mod joint;

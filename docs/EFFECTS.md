@@ -1041,9 +1041,10 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Good to know:** the physics does not see the movement: the collider stays where it was.
 - **Time (Mac, release, 1920x1080, ms per frame, standing still / moving):** 200 equal plants (`many_moving`) 3.82 / 3.90 on
   medium and 4.18 / 4.29 on high. A sea of 160 x 160 pieces (`moving`) costs the same when it moves: 4.04 / 4.01 on medium.
-- **What costs is an object with values of its own:** the 90 tufts of `moving` have 90 heights, so each one is a separate order to
-  the graphics card, when it moves also in each shadow: 6.40 / 11.62 on medium and 7.10 / 14.39 on high. Use a few kinds of
-  values instead of a different one for each object. Not measured on a phone.
+- **An object with values of its own** is a separate order to the graphics card, when it moves also in each shadow. The 90 tufts of
+  `moving` have 90 heights: on the Mac and the iPhone they cost about as much as equal ones since the processor orders the draws
+  (11.72 → 3.98 ms on medium at 1080x2400; docs/BENCH.md, "Draws ordered by the processor"). On Android the card still orders them,
+  and there a few kinds of values are better than a different one for each object. Not measured on a phone.
 - **Tests:** `shader_moves::` (the picture and the shadow move), `shader::` in the core (the text of each step) and
   `validate` (reach and divisions out of range).
 
@@ -1076,10 +1077,10 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Problem:** each object with a project shader had a material of its own, even with the same file and the same values. The
   graphics card got one order per object: 200 equal plants were 200 orders in the picture, and 200 more in each shadow.
 - **Now (`crates/forja_runtime/src/wgsl.rs`, `Shared`):** objects with the same file, values, images and options share one
-  material, and the ones of the same shape are drawn in one go. Nothing to turn on, and the picture is the same, except on
-  balls with an image: 1 to 2 thousand of 921 thousand pixels, on the edges of the triangles, change a little from one frame to
-  the next (at most 40 of 255 on medium, 16 on high). It comes from drawing many objects in one go: with a material for each one
-  it is 0, and the engine's own material with an image already did it on medium.
+  material, and the ones of the same shape are drawn in one go. Nothing to turn on, and the picture is the same. Where the
+  graphics card orders the draws (Android), 1 to 2 thousand of 921 thousand pixels of balls with an image, on the edges of the
+  triangles, change a little from one frame to the next (at most 40 of 255 on medium, 16 on high), as with the engine's own
+  material. On the Mac and the iPhone the processor orders them (docs/BENCH.md), and none changes.
 - **A value of its own:** `set_shader_param` and the camera that fades what is in front of it (`see_through`) give the object a
   copy, so the others stay as they are. A script that repeats the value the object already has writes nothing. When the fade
   ends, the object shares again.

@@ -228,7 +228,8 @@ fn draw_calls(world: &World) {
 
 fn binned<P: BinnedPhaseItem>(world: &World) -> usize {
     world.get_resource::<ViewBinnedRenderPhases<P>>().map_or(0, |v| v.0.values().map(|p| {
-        // A multidraw set is one call from the processor, however many meshes it draws.
+        // Ordered by the card (draws.rs), a whole list is one call, however many meshes it draws. Ordered by the processor, each
+        // group of equal objects is one.
         p.multidrawable_meshes.len() + p.batchable_meshes.len()
             + p.unbatchable_meshes.values().map(|u| u.entities.len()).sum::<usize>() + p.non_mesh_items.values().map(|u| u.entities.len()).sum::<usize>()
     }).sum())

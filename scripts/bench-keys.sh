@@ -4,9 +4,9 @@
 #
 # Uso (na raiz do projeto, com a janela do editor livre na frente e ninguem compilando):
 #   scripts/bench-keys.sh --so-build     # antes da janela: compila debug e release do editor
-#   scripts/bench-keys.sh --sem-build    # na janela: so mede (2 perfis x 4 chaves x 3 rodadas, ~6 min)
+#   scripts/bench-keys.sh --sem-build    # na janela: so mede (2 perfis x 3 chaves x 3 rodadas, ~5 min)
 #   scripts/bench-keys.sh --tabela DIR   # remonta a tabela de uma pasta ja medida
-# Variaveis: RODADAS (3), PERFIS ("debug release"), CHAVES ("base retido sem_indireto ambos"),
+# Variaveis: RODADAS (3), PERFIS ("debug release"), CHAVES ("base retido indirect"),
 #            PROJETO (test_scenes/basic), SAIDA (/tmp/forja-chaves-<hora>).
 # Rodadas intercaladas (rodada 1 de tudo, depois a 2...), para a carga do Mac pesar igual em todos.
 set -euo pipefail
@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 
 RODADAS=${RODADAS:-3}
 PERFIS=${PERFIS:-"debug release"}
-CHAVES=${CHAVES:-"base retido sem_indireto ambos"}
+CHAVES=${CHAVES:-"base retido indirect"}
 PROJETO=${PROJETO:-test_scenes/basic}
 SAIDA=${SAIDA:-/tmp/forja-chaves-$(date +%H%M%S)}
 modo=${1:-}
@@ -79,8 +79,7 @@ env_de() {
     case "$1" in
         base) echo "" ;;
         retido) echo "FORJA_X_RETIDO=1" ;;
-        sem_indireto) echo "FORJA_X_SEM_INDIRETO=1" ;;
-        ambos) echo "FORJA_X_RETIDO=1 FORJA_X_SEM_INDIRETO=1" ;;
+        indirect) echo "FORJA_X_INDIRECT=1" ;;
         *) echo "chave desconhecida: $1" >&2; exit 2 ;;
     esac
 }
