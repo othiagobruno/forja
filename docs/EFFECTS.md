@@ -944,27 +944,27 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Use:** `visual.ambient_occlusion` on the camera, 0 to 1 (empty = off), and `ambient_occlusion_radius`, how far the shade
   reaches in meters (empty = 0.5; 1 to 2 for buildings). Medium and high quality; low and the Web go without it.
 - **How (`crates/forja_runtime/src/ambient_occlusion.rs`):** after the solid objects and before glass, particles and
-  physical fog, three small passes: one reads the depth around each point at half the size (8 readings on medium, 12 on
-  high), one removes the grain without crossing the edge of an object, and the last one multiplies the picture. It works
-  with MSAA, with any material, project shader or terrain, and with `render_scale`. No extra drawing of the scene.
+  physical fog, four small passes: one writes the distance of each point in an image of half the size, one reads that image
+  around each point (8 readings on medium, 12 on high), one removes the grain without crossing the edge of an object, and
+  the last one multiplies the picture. It works with MSAA, with any material, project shader or terrain, and with
+  `render_scale`. No extra drawing of the scene.
 - **Good to know:** it also darkens the direct light in the corner (the price of not drawing the scene twice), so from 0.5
   to 0.8 looks more natural than 1. Glass and particles do not get it. It only knows what is on the screen. A camera over part
   of the screen goes without it. A baked map (`lightmap`) already has the shade of what does not move.
-- **Time** (Mac, release, phone screen of 1080x2400, 240 frames, middle of 7 interleaved rounds, 11 in `city` and `port`, ms per
-  frame, strength 1):
+- **Time** (Mac, release, phone screen of 1080x2400, 240 frames, middle of 7 interleaved rounds, ms per frame, strength 1):
 
-  | Scene | before | off | on | on, radius 1.5 | on, `render_scale` 0.75 |
-  |---|---|---|---|---|---|
-  | `light/street`, high | 5.57 | 5.61 | 8.12 | 8.27 | 6.75 |
-  | `light/street`, medium | 5.25 | 5.29 | 6.50 | 6.63 | 5.62 |
-  | `regions/city`, medium | 4.57 | 4.60 | 5.71 | 5.73 | 4.67 |
-  | `light/port`, medium | 5.12 | 5.06 | 6.27 | 6.18 | 4.97 |
-  | `baked_light/neighborhood`, medium | 2.73 | 2.69 | 2.88 | 2.93 | 2.82 |
+  | Scene | off | on | on, radius 1.5 | on, `render_scale` 0.75 |
+  |---|---|---|---|---|
+  | `light/street`, high | 5.41 | 6.52 | 6.75 | 5.70 |
+  | `light/street`, medium | 4.90 | 5.76 | 5.89 | 5.08 |
+  | `regions/city`, medium | 4.49 | 5.13 | 5.49 | 4.31 |
+  | `light/port`, medium | 4.97 | 5.75 | 6.05 | 4.67 |
 
-  About 1 ms on medium, which `render_scale` 0.75 gives back. High costs more because of MSAA: the picture and the depth
-  have 4 samples in each pixel. Not measured on a phone yet.
-- **Memory** (highest of the game, off and on): `light/street` medium 629 and 645 MB, high 829 and 844 MB; `regions/city` medium
-  596 and 612 MB.
+  Less than 1 ms on medium, which `render_scale` 0.75 gives back, and a little more on high because of MSAA: the picture and
+  the depth have 4 samples in each pixel. The first version worked out the distance from the full depth in every reading, and
+  cost 1.1 to 1.3 ms on medium and 2.4 on high. Not measured on a phone yet.
+- **Memory** (highest of the game, off and on): `light/street` medium 529 and 539 MB, high 721 and 732 MB; `regions/city` medium
+  530 and 539 MB.
 - **Without the field, nothing of this runs:** 8 scenes are the same as before, pixel by pixel, on medium and high.
 - **Looks** (strength 1): the floor at the foot of a box gets 18% darker, and the shade is gone about 50 cm away. Empty flat
   ground does not change, near or far.

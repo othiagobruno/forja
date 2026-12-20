@@ -65,8 +65,9 @@ fn it_darkens_where_things_touch_and_nothing_else() {
         let part = |p: Vec3| { let at = pixel(p, ortho); light(&with, at) / light(&without, at) };
         // On the floor, 10 centimeters from the box: well closed.
         let foot = part(Vec3::new(0.0, 0.0, 1.1));
-        assert!((0.3..0.8).contains(&foot), "{name}: next to the box the floor kept {foot} of its light");
-        // The shade gets weaker with the distance (less on a small image, where each pixel is 10 centimeters) and ends: a
+        // On a small image it is softer: the shade reads a picture of half its size, where each pixel is 20 centimeters.
+        assert!((0.3..if name == "half" { 0.85 } else { 0.8 }).contains(&foot), "{name}: next to the box the floor kept {foot} of its light");
+        // The shade gets weaker with the distance (less on a small image) and ends: a
         // little past its 0.5 meters, nothing changes.
         let middle = part(Vec3::new(0.0, 0.0, 1.3));
         assert!(middle > foot + if name == "half" { 0.02 } else { 0.05 } && middle < 0.99, "{name}: 30 centimeters away the floor kept {middle}, and {foot} next to the box");
@@ -74,6 +75,12 @@ fn it_darkens_where_things_touch_and_nothing_else() {
             ("the front of the box", Vec3::new(0.0, 1.3, 1.0)), ("the top of the box", Vec3::new(0.0, 2.0, 0.2))] {
             let kept = part(p);
             assert!((0.98..1.02).contains(&kept), "{name}: {what} changed: {kept} of its light");
+        }
+        // Nor on the edge of the picture, where a point has nothing on one side.
+        let [w, h] = SCREEN;
+        for (what, at) in [("left", uvec2(2, h - 60)), ("right", uvec2(w - 3, h - 60)), ("bottom", uvec2(w / 5, h - 3)), ("bottom right", uvec2(w - 3, h - 3))] {
+            let kept = light(&with, at) / light(&without, at);
+            assert!((0.98..1.02).contains(&kept), "{name}: the floor on the {what} edge of the picture changed: {kept} of its light");
         }
         // No halo: the floor seen over the top of the box is meters behind it.
         let over = pixel(Vec3::new(0.0, 2.0, -1.0), ortho) - UVec2::new(0, 5);
