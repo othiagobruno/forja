@@ -99,31 +99,33 @@ pub fn rgb9e5([r, g, b]: [f32; 3]) -> u32 {
     q(r) | (q(g) << 9) | (q(b) << 18) | ((e as u32) << 27)
 }
 
-/// Segundo UV das formas que o jogo desenha (o assador usa o mesmo): caixa em 6 quadros (3 x 2), plano e esfera com o
-/// UV deles. As outras formas ainda nao tem desdobra e ficam com luz em tempo real.
-pub fn uv1(shape: core::Shape, mesh: &bevy::prelude::Mesh) -> Option<Vec<[f32; 2]>> {
+/// Second UV of the shapes that the game draws (the baker uses the same one): a box in 6 frames, a plane and a sphere with their own
+/// UV. The other shapes have none yet, and keep their light in real time. `side`: see `core::lightmap::Entry`.
+pub fn uv1(shape: core::Shape, mesh: &bevy::prelude::Mesh, side: Option<u32>) -> Option<Vec<[f32; 2]>> {
     let Some(bevy::mesh::VertexAttributeValues::Float32x2(uv)) = mesh.attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_0) else { return None };
     match shape {
         core::Shape::Plane | core::Shape::Sphere => Some(uv.clone()),
-        core::Shape::Box => {
-            const PAD: f32 = 0.04;
-            Some(uv.iter().enumerate().map(|(i, t)| {
-                let f = (i / 4) as f32;
-                let (col, row) = (f % 3.0, (f / 3.0).floor());
-                [(col + PAD + t[0] * (1.0 - 2.0 * PAD)) / 3.0, (row + PAD + t[1] * (1.0 - 2.0 * PAD)) / 2.0]
-            }).collect())
-        }
+        core::Shape::Box => Some(frames(uv, side)),
         _ => None,
     }
+}
+/// The 6 faces of a box in 3 x 2 frames of one square. The edge of a face falls on the middle of a point of its own: the video card
+/// mixes each place with the points around it, and there it finds no point of another face.
+pub(crate) fn frames(uv: &[[f32; 2]], side: Option<u32>) -> Vec<[f32; 2]> {
+    let gap = side.map_or([0.04; 2], |n| [1.5 / n as f32, 1.0 / n as f32]);
+    uv.iter().enumerate().map(|(i, t)| {
+        let (f, n) = ([i / 4 % 3, i / 12], [3.0, 2.0]);
+        std::array::from_fn(|k| (f[k] as f32 + gap[k] + t[k] * (1.0 - 2.0 * gap[k])) / n[k])
+    }).collect()
 }
 /// Por que a forma fica de fora do assado (None = entra).
 pub fn shape_skip(shape: core::Shape) -> Option<&'static str> {
     (!matches!(shape, core::Shape::Box | core::Shape::Plane | core::Shape::Sphere)).then_some("shape has no second UV (use box, plane, sphere or a model with TEXCOORD_1)")
 }
 
-/// Malha com o segundo UV, uma por malha de forma (as formas iguais dividem a mesma).
+/// Meshes with the second UV: equal shapes share the same one (boxes, when their squares have the same size too).
 #[derive(Resource, Default)]
-struct Uv1(HashMap<AssetId<bevy::prelude::Mesh>, Handle<bevy::prelude::Mesh>>);
+struct Uv1(HashMap<(AssetId<bevy::prelude::Mesh>, Option<u32>), Handle<bevy::prelude::Mesh>>);
 
 /// Le o mapa da cena que vai nascer: do disco (editor e `forja run`) ou do pacote (ja carregado em `files`, na pasta nova
 /// `lightmaps/<cena>` ou, num projeto antigo, `luz/<cena>`).
@@ -176,14 +178,15 @@ fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Ob
         let Some(entry) = map.objects.get(&o.def.id) else { continue };
         let image: Handle<Image> = server.load(format!("{}/{}", baked.dir, entry.file));
         if let (Some(m), Some(def)) = (mesh, &o.def.components.mesh) {
-            let h = match cache.0.get(&m.0.id()) {
+            let key = (m.0.id(), entry.side);
+            let h = match cache.0.get(&key) {
                 Some(h) => h.clone(),
                 None => {
                     let Some(mut with) = meshes.get(&m.0).cloned() else { continue };
-                    let Some(uv) = uv1(def.shape, &with) else { continue };
+                    let Some(uv) = uv1(def.shape, &with, entry.side) else { continue };
                     with.insert_attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_1, uv);
                     let h = meshes.add(with);
-                    cache.0.insert(m.0.id(), h.clone());
+                    cache.0.insert(key, h.clone());
                     h
                 }
             };
@@ -224,4 +227,26 @@ fn lights(mut q: Query<(&Obj, Option<&mut DirectionalLight>, Option<&mut PointLi
 fn ambient(mut a: ResMut<GlobalAmbientLight>, mut cams: Query<&mut AmbientLight>) {
     if a.affects_lightmapped_meshes { a.affects_lightmapped_meshes = false; }
     for mut c in &mut cams { if c.affects_lightmapped_meshes { c.affects_lightmapped_meshes = false; } }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// On the edge of a face the video card reads only points of that face: there it stands right on the middle of one.
+    #[test]
+    fn each_face_of_a_box_ends_in_the_middle_of_its_own_points() {
+        let corners: Vec<[f32; 2]> = [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]].repeat(6);
+        for side in [6, 18, 1020] {
+            for (i, uv) in frames(&corners, Some(side)).into_iter().enumerate() {
+                let at = uv.map(|v| v * side as f32 - 0.5);
+                assert!(at.iter().all(|v| (v - v.round()).abs() < 1e-3), "corner {i} of a square of {side} points is at {at:?}");
+                let frame = [at[0].round() as u32 / (side / 3), at[1].round() as u32 / (side / 2)];
+                assert_eq!(frame, [i as u32 / 4 % 3, i as u32 / 12], "corner {i} of a square of {side} points");
+            }
+        }
+        // A light baked before keeps the place it had.
+        let old = frames(&corners, None);
+        assert!((old[0][0] - 0.04 / 3.0).abs() < 1e-6 && (old[0][1] - 0.02).abs() < 1e-6, "{:?}", old[0]);
+    }
 }

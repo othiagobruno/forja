@@ -456,7 +456,7 @@ With the prepass, the fog and smoke in the `macio` scene stop cutting straight t
 
 ## Baked light (piece 30, 17/12/2026, André)
 Optional feature: only those who mark objects `static` and a light `baked` pay for it; a scene without `lightmaps/` stays the same (the systems do not run).
-Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s.
+Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s (2.3 s since 20/12, with the light grid and the edges of the walls).
 
 **Light that bounces (20/12/2026).** Each ray that hit something took the color and the direction of the first triangle of the scene, not
 the ones of what it hit. A red wall gave no red to the floor beside it, and a red object that came first in the scene painted all the
@@ -476,6 +476,16 @@ out of date. Test: `the_light_that_bounces_has_the_color_of_what_it_hits` in `te
 
 On the Mac it costs ~0.5 ms of CPU in preparation; the expected gain is on the phone GPU, still without proof on a device. According to `FORJA_PERF`, the difference is render preparation (`r_preparar` 0.92 -> 1.41 ms). Status: done, optional;
 missing proof on a device.
+
+**Edges of the walls (20/12/2026).** The 6 faces of a box share one square of the image, and the light of one face showed at the edge of
+the next one: a band of daylight on the inside of every wall, next to the corners. In a closed room, the inside of a wall
+had 395 cd/m² in its middle and 764 at its end (the outside of the same wall has 1500); now it has 395 up to the end. In the photo, the
+same wall went from 119 to 130 of 255, and now from 116 to 117. The images of `neighborhood` go from 3.15 to 3.41 MB and its bake from
+1.4 to 1.7 s; nothing more per frame.
+Now each face has half a point to spare all around, the blur that takes out the grain stays inside the face, and the edge of a face
+takes the light of a bit further in, not the one behind the next wall. Bake again to get it: a light baked before looks as it did.
+
+![The inside of a closed room with baked light: before, daylight at the edges of the walls; now none](img/effects/bake_edges.jpg)
 
 ### Light grid: what moves in a scene with baked light (20/12/2026)
 Baked light was only on the `static` objects. In the same scene, whatever moves stayed in full sun inside the shade of a baked wall,

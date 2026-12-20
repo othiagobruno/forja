@@ -187,12 +187,12 @@ mod tests {
     /// A flat rectangle: its upper side is the one of `a` x `b`.
     fn sheet(id: &str, center: [f32; 3], a: [f32; 3], b: [f32; 3], albedo: [f32; 3], thin: bool) -> Part {
         let (c, a, b) = (Vec3::from(center), Vec3::from(a), Vec3::from(b));
-        Part { id: id.into(), cell: None, pos: vec![c - a - b, c + a - b, c + a + b, c - a + b], nor: vec![a.cross(b).normalize(); 4], uv: vec![[0.0; 2]; 4], idx: vec![[0, 1, 2], [0, 2, 3]], albedo: albedo.into(), thin }
+        Part { id: id.into(), cell: None, pos: vec![c - a - b, c + a - b, c + a + b, c - a + b], nor: vec![a.cross(b).normalize(); 4], uv: vec![[0.0; 2]; 4], idx: vec![[0, 1, 2], [0, 2, 3]], albedo: albedo.into(), thin, boxed: false }
     }
     fn floor(side: f32, albedo: [f32; 3]) -> Part { sheet("floor", [0.0; 3], [0.0, 0.0, side / 2.0], [side / 2.0, 0.0, 0.0], albedo, false) }
     fn block(center: [f32; 3], half: f32) -> Part {
         let c = Vec3::from(center);
-        let mut all = Part { id: "block".into(), cell: None, pos: vec![], nor: vec![], uv: vec![], idx: vec![], albedo: Vec3::splat(0.5), thin: false };
+        let mut all = Part { id: "block".into(), cell: None, pos: vec![], nor: vec![], uv: vec![], idx: vec![], albedo: Vec3::splat(0.5), thin: false, boxed: false };
         for (a, b) in [(Vec3::X, Vec3::Y), (Vec3::Y, Vec3::Z), (Vec3::Z, Vec3::X)] { for s in [1.0, -1.0] {
             let n = a.cross(b) * s;
             let p = sheet("", (c + n * half).to_array(), (a * half).to_array(), (b * half * s).to_array(), [0.5; 3], false);

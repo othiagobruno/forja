@@ -558,7 +558,7 @@ Within the noise in both cases. Details in docs/EFFECTS.md (items 28 and 29).
 
 ## Baked lighting (piece 30, 17/12/2026, André)
 Optional feature: only those who mark objects `static` and a `baked` light pay for it; a scene without `lightmaps/` stays the same (the systems do not run).
-Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s.
+Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s (2.3 s since 20/12, with the light grid and the edges of the walls).
 `forja run` in release, 600 frames, 3 alternating rounds:
 
 | Scene `test_scenes/baked_light` (257 static blocks, baked sun) | p50 | p95 | Meshes | Shadows drawn | Memory |

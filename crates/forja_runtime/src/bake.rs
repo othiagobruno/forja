@@ -7,8 +7,9 @@ use crate::*;
 use parry3d::{math::Vector as PV, query::{Ray, RayCast}, shape::TriMesh};
 use std::{collections::BTreeMap, path::Path, sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU64, Ordering}}};
 
-/// Malha de um objeto fixo em coordenadas do mundo, com o segundo UV. `thin`: the material draws both sides.
-pub struct Part { pub id: String, pub cell: Option<region::Cell>, pub pos: Vec<Vec3>, pub nor: Vec<Vec3>, pub uv: Vec<[f32; 2]>, pub idx: Vec<[u32; 3]>, pub albedo: Vec3, pub thin: bool }
+/// Malha de um objeto fixo em coordenadas do mundo, com o segundo UV. `thin`: the material draws both sides. `boxed`: the 6 faces of
+/// a box, that get their second UV when the size of its square is known (until then, `uv` is the one of each face).
+pub struct Part { pub id: String, pub cell: Option<region::Cell>, pub pos: Vec<Vec3>, pub nor: Vec<Vec3>, pub uv: Vec<[f32; 2]>, pub idx: Vec<[u32; 3]>, pub albedo: Vec3, pub thin: bool, pub boxed: bool }
 /// Luz assada: cor ja multiplicada pela forca (lux no sol; candela nas lampadas).
 #[derive(Clone)]
 pub struct Lamp { pub kind: core::LightKind, pub color: Vec3, pub pos: Vec3, pub dir: Vec3, pub range: f32, pub cos_out: f32, pub cos_in: f32 }
@@ -76,11 +77,13 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
         let cell = cells.get(&o.id).cloned().flatten();
         if o.components.scatter.is_some() { skipped.insert(o.id, "copies spread by scatter keep real-time light".into()); continue; }
         let (albedo, thin) = paint(e);
-        let mut part = Part { id: o.id.clone(), cell, pos: vec![], nor: vec![], uv: vec![], idx: vec![], albedo, thin };
+        let mut part = Part { id: o.id.clone(), cell, pos: vec![], nor: vec![], uv: vec![], idx: vec![], albedo, thin, boxed: false };
         if let Some(def) = &o.components.mesh {
             if let Some(why) = lightmap::shape_skip(def.shape) { skipped.insert(o.id, why.into()); continue; }
             let Some(mesh) = world.get::<Mesh3d>(e).and_then(|m| meshes.get(&m.0)) else { skipped.insert(o.id, "mesh didn't load".into()); continue };
-            let Some(uv) = lightmap::uv1(def.shape, mesh) else { skipped.insert(o.id, "mesh has no UV".into()); continue };
+            part.boxed = def.shape == core::Shape::Box;
+            let uv = if part.boxed { mesh.attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_0).and_then(|uv| match uv { bevy::mesh::VertexAttributeValues::Float32x2(uv) => Some(uv.clone()), _ => None }) } else { lightmap::uv1(def.shape, mesh, None) };
+            let Some(uv) = uv else { skipped.insert(o.id, "mesh has no UV".into()); continue };
             add(&mut part, e, mesh, uv);
         } else if o.components.model.is_some() {
             for &k in kids.get(&e).into_iter().flatten() {
@@ -127,7 +130,11 @@ fn layout(parts: &[Part], density: f32) -> (Vec<Page>, Vec<Slot>) {
     for (i, p) in parts.iter().enumerate() { by_cell.entry(p.cell.map_or("all".into(), |(x, z)| format!("r{x}_{z}"))).or_default().push(i); }
     let (mut pages, mut slots) = (vec![], vec![]);
     for (cell, mut ids) in by_cell {
-        let side = |i: usize| ((area(&parts[i]).sqrt() * density).ceil() as u32).clamp(8, 1024);
+        let side = |i: usize| {
+            let n = (area(&parts[i]).sqrt() * density).ceil() as u32;
+            // The 3 x 2 faces of a box get whole points.
+            if parts[i].boxed { n.clamp(1, 1020).next_multiple_of(6) } else { n.clamp(8, 1024) }
+        };
         ids.sort_by(|a, b| side(*b).cmp(&side(*a)).then(parts[*a].id.cmp(&parts[*b].id)));
         let total: u64 = ids.iter().map(|i| ((side(*i) + PAD) as u64).pow(2)).sum();
         let w = ((total as f64 * 1.15).sqrt().ceil() as u32).max(side(ids[0]) + PAD).next_power_of_two().clamp(16, MAX_SIDE);
@@ -147,11 +154,12 @@ fn layout(parts: &[Part], density: f32) -> (Vec<Page>, Vec<Slot>) {
     (pages, slots)
 }
 
-/// Ponto da superficie que cai num texel.
+/// Ponto da superficie que cai num texel. `step`: the farthest, in meters, that its neighbors on the same surface can be.
 #[derive(Clone, Copy)]
-struct Sample { page: u32, texel: u32, pos: Vec3, nor: Vec3 }
+struct Sample { page: u32, texel: u32, pos: Vec3, nor: Vec3, step: f32 }
 
-fn raster(parts: &[Part], slots: &[Slot], pages: &[Page]) -> Vec<Sample> {
+/// `texel`: meters between two points, as the project asks for.
+fn raster(parts: &[Part], slots: &[Slot], pages: &[Page], texel: f32) -> Vec<Sample> {
     let mut out: BTreeMap<(u32, u32), Sample> = BTreeMap::new();
     for s in slots {
         let p = &parts[s.part];
@@ -160,7 +168,12 @@ fn raster(parts: &[Part], slots: &[Slot], pages: &[Page]) -> Vec<Sample> {
             let [a, b, c] = t.map(|i| s.point(p.uv[i as usize]));
             let d = (b - a).perp_dot(c - a);
             if d.abs() < 1e-9 { continue; }
+            let (ab, ac) = (p.pos[t[1] as usize] - p.pos[t[0] as usize], p.pos[t[2] as usize] - p.pos[t[0] as usize]);
+            // What a place moves in the scene from one point of the image to the next, along X and along Y.
+            let step = Vec2::new((ab * (c - a).y - ac * (b - a).y).length(), (ac * (b - a).x - ab * (c - a).x).length()) / d.abs();
             let (lo, hi) = (a.min(b).min(c), a.max(b).max(c));
+            // The edge of a face of a box touches the floor or the next wall: its light is the one of a bit further in.
+            let inner = if p.boxed { (Vec2::splat(texel * 0.3) / step.max(Vec2::splat(1e-6))).min((hi - lo) * 0.25) } else { Vec2::ZERO };
             for ty in (lo.y.floor() as i64).max(s.y as i64)..=(hi.y.ceil() as i64).min((s.y + s.h) as i64 - 1) {
                 for tx in (lo.x.floor() as i64).max(s.x as i64)..=(hi.x.ceil() as i64).min((s.x + s.w) as i64 - 1) {
                     let q = Vec2::new(tx as f32 + 0.5, ty as f32 + 0.5);
@@ -168,11 +181,14 @@ fn raster(parts: &[Part], slots: &[Slot], pages: &[Page]) -> Vec<Sample> {
                     let w0 = 1.0 - w1 - w2;
                     const E: f32 = -0.02;
                     if w0 < E || w1 < E || w2 < E { continue; }
+                    let q = if p.boxed { q.clamp(lo + inner, hi - inner) } else { q };
+                    let (w1, w2) = ((q - a).perp_dot(c - a) / d, (b - a).perp_dot(q - a) / d);
+                    let w0 = 1.0 - w1 - w2;
                     let [i0, i1, i2] = t.map(|i| i as usize);
                     let pos = p.pos[i0] * w0 + p.pos[i1] * w1 + p.pos[i2] * w2;
                     let nor = (p.nor[i0] * w0 + p.nor[i1] * w1 + p.nor[i2] * w2).normalize_or_zero();
                     let texel = ty as u32 * w + tx as u32;
-                    out.insert((s.page as u32, texel), Sample { page: s.page as u32, texel, pos, nor });
+                    out.insert((s.page as u32, texel), Sample { page: s.page as u32, texel, pos, nor, step: step.element_sum() });
                 }
             }
         }
@@ -284,24 +300,27 @@ fn shade(w: &World3, inp: &Input, s: &Sample, samples: u32, texel: f32) -> (Vec3
     (d, ind / samples.max(1) as f32)
 }
 
-/// Borrao 3 x 3 so entre texels cobertos do mesmo arquivo (tira o granulado do ceu e do rebote).
-fn smooth(v: &mut [Option<Vec3>], w: u32, h: u32) {
+/// 3 x 3 blur (it takes the grain out of the sky and of the bounce), only between points that are neighbors in the scene too: next to
+/// the inside of a wall, the image may have its outside. `who`: the sample of each point.
+fn smooth(v: &mut [Option<Vec3>], who: &[u32], samples: &[Sample], w: u32, h: u32) {
     let prev = v.to_vec();
     for y in 0..h as i64 { for x in 0..w as i64 {
         let i = (y * w as i64 + x) as usize;
-        if prev[i].is_none() { continue; }
+        let Some(here) = samples.get(who[i] as usize) else { continue };
         let (mut sum, mut k) = (Vec3::ZERO, 0.0);
         for dy in -1..=1 { for dx in -1..=1 {
             let (nx, ny) = (x + dx, y + dy);
             if nx < 0 || ny < 0 || nx >= w as i64 || ny >= h as i64 { continue; }
-            if let Some(c) = prev[(ny * w as i64 + nx) as usize] { sum += c; k += 1.0; }
+            let j = (ny * w as i64 + nx) as usize;
+            let (Some(c), Some(s)) = (prev[j], samples.get(who[j] as usize)) else { continue };
+            if s.nor.dot(here.nor) > 0.5 && s.pos.distance(here.pos) <= here.step * 1.1 { sum += c; k += 1.0; }
         } }
-        v[i] = Some(sum / k);
+        if k > 0.0 { v[i] = Some(sum / k); }
     } }
 }
 
 /// Assa e grava. `progress` vai de 0 a 1000; `cancel` para no meio sem gravar nada.
-pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) -> Result<Report, String> {
+pub fn bake(mut inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) -> Result<Report, String> {
     let start = bevy::platform::time::Instant::now();
     let pool = rayon::ThreadPoolBuilder::new().num_threads(4).build().map_err(|e| e.to_string())?;
     // Densidade baixa sozinha ate caber no teto de memoria do projeto.
@@ -314,7 +333,9 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
         if bytes <= limit || density < 0.1 { break (pages, slots); }
         density *= (limit as f32 / bytes as f32).sqrt() * 0.95;
     };
-    let samples = raster(&inp.parts, &slots, &pages);
+    for s in &slots { let p = &mut inp.parts[s.part]; if p.boxed { p.uv = lightmap::frames(&p.uv, Some(s.w)); } }
+    let texel = 1.0 / density;
+    let samples = raster(&inp.parts, &slots, &pages, texel);
     let w3 = World3::new(&inp.parts);
     let total = samples.len().max(1) as u64;
     // A point of the grid casts as many rays as a few texels, and counts as them.
@@ -326,7 +347,6 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
         if to / 256 != (to - n) / 256 { progress.store(to * 1000 / work, Ordering::Relaxed); }
     };
     use rayon::prelude::*;
-    let texel = 1.0 / density;
     let lit: Vec<(Vec3, Vec3)> = pool.install(|| samples.par_iter().map(|s| {
         if cancel.load(Ordering::Relaxed) { return (Vec3::ZERO, Vec3::ZERO); }
         let c = shade(&w3, &inp, s, inp.settings.samples, texel);
@@ -337,8 +357,9 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
     // Imagens: texels cobertos e uma borda de 2 em volta (o filtro da placa le os vizinhos).
     let mut img: Vec<Vec<Option<Vec3>>> = pages.iter().map(|p| vec![None; (p.w * p.h) as usize]).collect();
     let mut ind = img.clone();
-    for (s, (_, i)) in samples.iter().zip(&lit) { ind[s.page as usize][s.texel as usize] = Some(*i); }
-    for (pi, p) in pages.iter().enumerate() { for _ in 0..2 { smooth(&mut ind[pi], p.w, p.h); } }
+    let mut who: Vec<Vec<u32>> = pages.iter().map(|p| vec![u32::MAX; (p.w * p.h) as usize]).collect();
+    for (n, (s, (_, i))) in samples.iter().zip(&lit).enumerate() { (ind[s.page as usize][s.texel as usize], who[s.page as usize][s.texel as usize]) = (Some(*i), n as u32); }
+    for (pi, p) in pages.iter().enumerate() { for _ in 0..2 { smooth(&mut ind[pi], &who[pi], &samples, p.w, p.h); } }
     for (s, (d, _)) in samples.iter().zip(&lit) { img[s.page as usize][s.texel as usize] = Some(*d + ind[s.page as usize][s.texel as usize].unwrap_or_default()); }
     for (pi, p) in pages.iter().enumerate() {
         for _ in 0..2 {
@@ -397,7 +418,9 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
     for s in &slots {
         let p = &pages[s.page];
         let (w, h) = (p.w as f32, p.h as f32);
-        map.objects.insert(inp.parts[s.part].id.clone(), core::lightmap::Entry { file: names[s.page].clone(), rect: [s.x as f32 / w, s.y as f32 / h, (s.x + s.w) as f32 / w, (s.y + s.h) as f32 / h] });
+        map.objects.insert(inp.parts[s.part].id.clone(), core::lightmap::Entry {
+            file: names[s.page].clone(), rect: [s.x as f32 / w, s.y as f32 / h, (s.x + s.w) as f32 / w, (s.y + s.h) as f32 / h], side: inp.parts[s.part].boxed.then_some(s.w),
+        });
     }
     let root_map = root.join(core::lightmap::map_path(&inp.scene));
     core::ops::write(&root_map, &(serde_json::to_string_pretty(&map).unwrap() + "\n")).map_err(|e| e.to_string())?;

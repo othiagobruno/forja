@@ -38,9 +38,16 @@ const GRID: f32 = 2.0;
 fn standard_grid(v: &f32) -> bool { *v == GRID }
 impl Default for Settings { fn default() -> Self { Self { density: 2.0, max_mb: 32, samples: 64, grid: GRID } } }
 
-/// Onde cada objeto achou a sua luz: arquivo e o retangulo dele no arquivo (de 0 a 1).
+/// Where an object found its light: the file, and its rectangle there (from 0 to 1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-pub struct Entry { pub file: String, pub rect: [f32; 4] }
+pub struct Entry {
+    pub file: String,
+    pub rect: [f32; 4],
+    /// Of a box: how many points the side of its square has. Its 6 faces share the square, each one with half a point to spare all
+    /// around. None = baked before that: the gap was a fixed part of the square, and the light of a face showed on the next one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub side: Option<u32>,
+}
 
 /// `lightmaps/<cena>/map.lightmap.json`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -95,8 +102,8 @@ pub fn load(root: &std::path::Path, scene: &str) -> Option<Map> { find(root, sce
 fn fnv(s: &str) -> u64 { s.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)) }
 
 /// Goes up when the baker itself gives another light: what was baked before is old then, and `validate` asks to bake again.
-/// 1: the light that bounces has the color of what it hits.
-const BAKER: u32 = 1;
+/// 1: the light that bounces has the color of what it hits. 2: no daylight at the edges of the inside of a wall.
+const BAKER: u32 = 2;
 
 /// O que entra no assado: objetos `static` (forma, modelo, material, posicao) e luzes `baked`, com o ceu e os ajustes.
 pub fn hash(scene: &Scene, s: &Settings) -> String {

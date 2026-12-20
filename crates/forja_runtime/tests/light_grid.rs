@@ -262,6 +262,19 @@ fn a_polished_floor_does_not_shine_with_a_sun_that_does_not_get_in() {
     for r in [root, old] { let _ = std::fs::remove_dir_all(r); }
 }
 
+/// The walls are boxes, and the 6 faces of a box share one square of the image: the light of the faces that are outside, in the sun,
+/// does not show at the edges of the ones that are inside.
+#[test]
+fn the_inside_of_a_wall_has_no_light_of_the_outside() {
+    let root = room("edges", vec![]);
+    let p = photo(&root, "medium", INSIDE, "edges");
+    let middle = p.lum([-1.0, 1.5, -4.0]);
+    let edges = [[-3.9, 1.5, -4.0], [3.9, 1.5, -4.0], [0.0, 0.1, -4.0], [0.0, 2.9, -4.0], [-4.0, 1.5, -3.7], [4.0, 1.5, -3.7], [1.0, 0.0, -3.6], [1.0, 3.0, -3.6]];
+    let seen: Vec<String> = edges.iter().map(|e| format!("{e:?} {:.3}", p.lum(*e))).collect();
+    assert!(edges.iter().all(|e| (p.lum(*e) / middle - 1.0).abs() < 0.1), "middle of the wall {middle:.3}, edges {seen:#?}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// What the game has in its scene: one grid, that goes away with the scene; and, only with it, baked floors that take shadows.
 #[test]
 fn the_grid_comes_and_goes_with_the_scene() {
