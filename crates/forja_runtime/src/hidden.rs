@@ -9,16 +9,20 @@
 //!   (thrift.rs), a shape of the engine the first time that a camera sees it.
 //! - `Picture`: the small picture. A box is asked with a margin of half a point to each side and 1% nearer, and what touches the
 //!   camera always shows. It moves by a part of a point from frame to frame, so that a gap between two walls never gets lost.
-//! - `cut`: the system. The groups that cover most of the screen do the hiding (`BUDGET`), and a part of the list is looked at
-//!   on each frame to find better ones. Where nothing hides anything it sleeps most of the time.
+//! - `look`: chooses the groups that cover most of the screen, which do the hiding (`BUDGET`). A part of the list is looked at on
+//!   each frame to find better ones. Where nothing hides anything it sleeps most of the time.
+//! - `Question`: the walls and the boxes of a camera. Another thread draws the picture and answers while the game goes on. The
+//!   thread that draws the frame takes what is hidden out of the list of the camera before it prepares anything (`leave_out`):
+//!   the game never waits for the answer.
 //!
 //! Only solid things hide: nothing with holes or see-through, with bones, moved by its shader, or mixing with another version of
 //! itself. The shadows have their own lists (a hidden object goes on casting its shadow), and for the rest of the game the
 //! object is still in view: animations and scripts do not stop.
 use crate::{auto_lod::Lods, wgsl::{ProjectMaterial, Reach}, *};
 use bevy::{camera::{primitives::Aabb, visibility::{DynamicSkinnedMeshBounds, NoFrustumCulling, VisibilityRange, VisibilitySystems, VisibleEntities}}, ecs::entity::EntityHashMap, math::{Affine3A, Vec3A},
-    mesh::{Indices, PrimitiveTopology, VertexAttributeValues, morph::MeshMorphWeights, skinning::SkinnedMesh}, render::render_resource::Face};
-use std::{any::TypeId, ops::Range};
+    mesh::{Indices, PrimitiveTopology, VertexAttributeValues, morph::MeshMorphWeights, skinning::SkinnedMesh}, tasks::ComputeTaskPool,
+    render::{ExtractSchedule, MainWorld, Render, RenderApp, RenderSystems, render_resource::Face, sync_world::MainEntity, view::{RenderExtractedVisibleEntities, collect_visible_cpu_culled_entities}}};
+use std::{any::TypeId, ops::Range, sync::{Arc, Condvar, Mutex}};
 
 /// Triangles in a group.
 const GROUP: usize = 32;
@@ -59,7 +63,7 @@ pub(crate) fn camera(w: &mut EntityWorldMut, on: bool) { if on { w.insert(Hides)
 
 /// `FORJA_X_HIDDEN`, only to measure and to compare photos.
 #[derive(Resource, Clone, Copy, PartialEq, Default)]
-enum Way {
+pub(crate) enum Way {
     #[default]
     Game,
     /// `0`: everything is there and nothing is left out, so that the game plays the same.
@@ -70,16 +74,20 @@ enum Way {
 
 pub fn plugin(app: &mut App) {
     let way = match std::env::var("FORJA_X_HIDDEN").as_deref() { Ok("0") => Way::Off, Ok("now") => Way::Now, _ => Way::Game };
-    app.init_resource::<Walls>().insert_resource(way)
-        .add_systems(PostUpdate, (changed, cut.run_if(not(resource_exists::<EditMode>))).chain().after(VisibilitySystems::CheckVisibility).after(thrift::models)
+    app.init_resource::<Walls>().init_resource::<Cut>().insert_resource(way)
+        .add_systems(PostUpdate, (changed, look.run_if(not(resource_exists::<EditMode>))).chain().after(VisibilitySystems::CheckVisibility).after(thrift::models)
             .before(cull::count).run_if(|b: Res<thrift::Blind>| !b.0));
+    if let Some(r) = app.get_sub_app_mut(RenderApp) {
+        r.init_resource::<Answers>().add_systems(ExtractSchedule, hand_over)
+            .add_systems(Render, leave_out.in_set(RenderSystems::PrepareAssets).before(collect_visible_cpu_culled_entities));
+    }
 }
 
 /// What hides, by the whole mesh. None = nothing of it hides.
 #[derive(Resource, Default)]
-pub(crate) struct Walls(HashMap<AssetId<Mesh>, Option<Box<Wall>>>);
+pub(crate) struct Walls(HashMap<AssetId<Mesh>, Option<Arc<Wall>>>);
 impl Walls {
-    pub(crate) fn arrive(&mut self, id: AssetId<Mesh>, wall: Option<Wall>) { self.0.insert(id, wall.map(Box::new)); }
+    pub(crate) fn arrive(&mut self, id: AssetId<Mesh>, wall: Option<Wall>) { self.0.insert(id, wall.map(Arc::new)); }
     pub(crate) fn leave(&mut self, id: AssetId<Mesh>) { self.0.remove(&id); }
 }
 /// A mesh that someone changes while the game runs (cloth, a script) is not a wall. The ones from files have their own way.
@@ -246,28 +254,38 @@ impl Picture {
         if top > bottom || left > right { return; }
         let one = 1.0 / area;
         let (dx, dy) = ((ab.z * ac.y - ac.z * ab.y) * one, (ac.z * ab.x - ab.z * ac.x) * one);
-        // Each side of the triangle: where it starts, how much it goes to the side in a line, and if the inside is to its right.
-        // The same side of the neighbor triangle gives exactly the same numbers, so no point is lost between the two.
-        let side = |p: Vec3A, q: Vec3A| {
+        // The sides that the inside is to the right of, and the ones that it is to the left of: where each one starts, and how much
+        // it goes to the side in a line. No more than two of each: the ones that are missing stay out of the way. The same side of
+        // the neighbor triangle gives exactly the same numbers, so no point is lost between the two.
+        let (mut lefts, mut rights) = ([(f32::MIN, 0.0); 2], [(f32::MAX, 0.0); 2]);
+        let (mut l, mut r) = (0, 0);
+        for (p, q) in [(a, b), (b, c), (c, a)] {
             let (u, v) = if (p.y, p.x) <= (q.y, q.x) { (p, q) } else { (q, p) };
             let slope = (v.x - u.x) / (v.y - u.y);
-            (u.x - u.y * slope, slope, (q.y > p.y) == (area < 0.0), slope.is_finite())
-        };
-        let sides = [side(a, b), side(b, c), side(c, a)];
-        for y in top as usize..=bottom as usize {
-            let at = y as f32 + 0.5;
-            let (mut l, mut r) = (left, right);
-            for &(x, slope, inside_right, crosses) in &sides {
-                if !crosses { continue; }
-                let x = x + at * slope - 0.5;
-                if inside_right { l = l.max((x - 0.001).ceil()); } else { r = r.min((x + 0.001).floor()); }
+            if !slope.is_finite() { continue; }
+            let side = (u.x - u.y * slope, slope);
+            if (q.y > p.y) == (area < 0.0) { lefts[l] = side; l += 1; } else { rights[r] = side; r += 1; }
+        }
+        // Most lines have fewer points than a tile. All the lines of a narrow triangle go through the same tiles, and the points
+        // outside it keep what they had: no choice depends on the line, for the processor would guess it wrong.
+        let (first, last) = (left as usize / TILE, right as usize / TILE);
+        let wide = last - first > 2;
+        let lines = self.near[top as usize * self.wide..(bottom as usize + 1) * self.wide].chunks_exact_mut(self.wide);
+        for (y, line) in lines.enumerate() {
+            let at = top + y as f32 + 0.5;
+            let x = |s: (f32, f32)| s.0 + at * s.1 - 0.5;
+            let l = (x(lefts[0]).max(x(lefts[1])) - 0.001).max(left);
+            let r = (x(rights[0]).min(x(rights[1])) + 0.001).min(right);
+            let z = a.z + dy * (at - a.y);
+            let (first, last) = if !wide { (first, last) } else if l > r { continue } else { (l as usize / TILE, r as usize / TILE) };
+            let mut x = first as f32 * TILE as f32 + Vec4::new(0.0, 1.0, 2.0, 3.0);
+            for tile in &mut line.as_chunks_mut::<TILE>().0[first..=last] {
+                for four in tile.as_chunks_mut::<4>().0 {
+                    let old = Vec4::from_array(*four);
+                    *four = Vec4::select(x.cmpge(Vec4::splat(l)) & x.cmple(Vec4::splat(r)), old.max(z + (x + (0.5 - a.x)) * dx), old).to_array();
+                    x += 4.0;
+                }
             }
-            if l > r { continue; }
-            let z = a.z + dx * (l + 0.5 - a.x) + dy * (at - a.y);
-            let (four, rest) = self.near[y * self.wide + l as usize..=y * self.wide + r as usize].as_chunks_mut::<4>();
-            let mut v = Vec4::new(z, z + dx, z + dx * 2.0, z + dx * 3.0);
-            for f in four { *f = Vec4::from_array(*f).max(v).to_array(); v += dx * 4.0; }
-            for (p, z) in rest.iter_mut().zip(v.to_array()) { *p = p.max(z); }
         }
     }
 
@@ -332,38 +350,121 @@ type Boxed = (&'static GlobalTransform, &'static Aabb, Has<MeshMorphWeights>);
 type Followed = (Without<NoFrustumCulling>, Or<(Without<SkinnedMesh>, With<DynamicSkinnedMeshBounds>)>);
 type Looks<'w> = (Option<Res<'w, Assets<StandardMaterial>>>, Option<Res<'w, Assets<ProjectMaterial>>>);
 
-/// What a camera knows from the frame before.
+/// What a camera knows from the frames before.
 #[derive(Default)]
 struct Seen {
     /// The objects that did the hiding.
     walls: Vec<Entity>,
-    /// Objects behind something, in the order of the list, and for how many frames in a row. And the same of the frame before.
-    behind: Vec<(Entity, u8)>, before: Vec<(Entity, u8)>,
     awake: u32, sleep: u32, place: usize,
     /// The part of the list that leaves, over the last frames.
     part: f32,
     /// The smallest group that had a place in the picture. 0 = there was room for more.
     last: f32,
+    /// What left its list on the last frame that was answered, in order.
+    left: Vec<Entity>,
 }
 /// An object that may hide others, as this camera sees it.
 struct Candidate { entity: Entity, mesh: AssetId<Mesh>, clip: Mat4, both: bool }
-/// Kept from frame to frame only to not ask for memory again.
-#[derive(Default)]
-struct Work { pic: Picture, all: Vec<Candidate>, picks: Vec<(f32, u16, u16)> }
 /// How a camera sees the world. `flat`: without perspective.
 struct Eye { at: Vec3A, back: Vec3A, flat: bool, clip: Mat4 }
 
-#[allow(clippy::too_many_arguments, clippy::type_complexity)] // a system of Bevy
-fn cut(mut seen: Local<EntityHashMap<Seen>>, mut work: Local<Work>, way: Res<Way>, mut walls: ResMut<Walls>, meshes: Res<Assets<Mesh>>, looks: Looks,
-    mut cams: Query<(Entity, &Camera, &GlobalTransform, &mut VisibleEntities), (With<Camera3d>, With<Hides>)>, solid: Query<Solid, Stiff>, boxes: Query<Boxed, Followed>, mut drawn: ResMut<cull::Drawn>) {
-    drawn.hidden(0);
+/// An object that would be drawn: the way from its box to the world, and the box.
+struct Asked { entity: Entity, at: Affine3A, center: Vec3A, half: Vec3A }
+/// What a camera asks on a frame: which of these boxes are behind these walls? It has nothing of the world in it, so another
+/// thread answers while the game goes on.
+#[derive(Default)]
+struct Question {
+    pic: Picture,
+    /// What hides: the way from the mesh to what the camera sees, if it is seen from both sides, and a group of the mesh.
+    groups: Vec<(Mat4, bool, Arc<Wall>, u16)>,
+    /// After the answer, only the ones that are behind something.
+    boxes: Vec<Asked>,
+    /// What the thread that draws took out of the list, in order.
+    left: Vec<Entity>,
+    clip: Mat4, aspect: f32,
+    /// How many pictures have to agree, and where the first one is.
+    pictures: usize, place: usize,
+}
+impl Question {
+    fn answer(&mut self) {
+        for k in 0..self.pictures {
+            self.pic.start(self.aspect);
+            let clip = self.pic.moved(PLACES[(self.place + k) % PLACES.len()]);
+            for (at, both, wall, group) in &self.groups {
+                let (unpack, points, triangles) = wall.part(&wall.groups[usize::from(*group)]);
+                self.pic.draw(&(clip * *at * unpack), points, triangles, *both);
+            }
+            self.pic.finish();
+            let (clip, pic) = (clip * self.clip, &self.pic);
+            self.boxes.retain(|b| pic.hides(&(clip * b.at), b.center, b.half));
+        }
+    }
+}
+/// A question on its way. Who comes first answers it: a thread of the pool, or the one of the game when it needs the answer and
+/// nobody took the question yet (they are busy, or there is no other thread, as in the browser).
+#[derive(Default)]
+struct Job { question: Mutex<Option<Question>>,
+    /// If it ended, and what came out. Nothing = it went wrong.
+    answer: Mutex<(bool, Option<Question>)>, done: Condvar }
+impl Job {
+    fn ask(q: Question) -> Arc<Self> {
+        let job = Arc::new(Job { question: Mutex::new(Some(q)), ..default() });
+        if cfg!(not(target_arch = "wasm32")) && let Some(pool) = ComputeTaskPool::try_get() {
+            let job = job.clone();
+            pool.spawn(async move { job.work() }).detach();
+        }
+        job
+    }
+    fn work(&self) {
+        let Some(mut q) = self.question.lock().unwrap().take() else { return };
+        /// Says that it ended, whatever happens, so that nobody waits forever.
+        struct End<'a>(&'a Job, Option<Question>);
+        impl Drop for End<'_> {
+            fn drop(&mut self) { *self.0.answer.lock().unwrap() = (true, self.1.take()); self.0.done.notify_one(); }
+        }
+        let mut end = End(self, None);
+        q.answer();
+        end.1 = Some(q);
+    }
+    fn wait(&self) -> Option<Question> {
+        self.work();
+        let mut a = self.answer.lock().unwrap();
+        while !a.0 { a = self.done.wait(a).unwrap(); }
+        a.1.take()
+    }
+}
+
+/// The question of a camera, on its way to the thread that draws. `counts`: its answer says what the main camera drew, for the report.
+struct Asks { camera: Entity, job: Arc<Job>, counts: bool }
+
+/// What each camera knows, and the questions of this frame.
+#[derive(Resource, Default)]
+pub(crate) struct Cut {
+    seen: EntityHashMap<Seen>, asked: Vec<Asks>,
+    /// Kept from frame to frame only to not ask for memory again.
+    free: Vec<Question>, all: Vec<Candidate>, picks: Vec<(f32, u16, u16)>,
+}
+impl Cut {
+    /// Did this camera ask on this frame? Then what it draws is counted with the answer, on the next frame.
+    pub(crate) fn counts(&mut self, camera: Entity) -> bool { self.asked.iter_mut().find(|a| a.camera == camera).map(|a| a.counts = true).is_some() }
+    /// What a camera left out on the last frame that was answered, in order.
+    pub(crate) fn left(&self, camera: Entity) -> &[Entity] { self.seen.get(&camera).map_or(&[], |s| &s.left) }
+}
+
+type Cameras<'w, 's, List> = Query<'w, 's, (Entity, &'static Camera, &'static GlobalTransform, List), (With<Camera3d>, With<Hides>)>;
+
+/// Chooses what hides and puts the question of each camera.
+#[allow(clippy::too_many_arguments)] // a system of Bevy
+fn look(mut cut: ResMut<Cut>, way: Res<Way>, mut walls: ResMut<Walls>, meshes: Res<Assets<Mesh>>, looks: Looks, cams: Cameras<&'static VisibleEntities>, solid: Query<Solid, Stiff>,
+    boxes: Query<Boxed, Followed>) {
+    let Cut { seen, asked, free, all, picks } = &mut *cut;
+    asked.clear();
     if *way == Way::Off { return; }
     let now = *way == Way::Now;
     seen.retain(|e, _| cams.get(*e).is_ok_and(|c| c.1.is_active));
-    let Work { pic, all, picks } = &mut *work;
-    for (camera, cam, at, mut list) in &mut cams {
+    for (camera, cam, at, list) in &cams {
         if !cam.is_active { continue; }
-        let Some(list) = list.entities.get_mut(&TypeId::of::<Mesh3d>()).filter(|l| l.len() >= LEAST) else { seen.remove(&camera); continue };
+        let Some(list) = list.entities.get(&TypeId::of::<Mesh3d>()).filter(|l| l.len() >= LEAST) else { seen.remove(&camera); continue };
         let s = seen.entry(camera).or_default();
         if s.sleep > 0 { s.sleep -= 1; continue; }
         let (lens, at) = (cam.clip_from_view(), at.affine());
@@ -397,43 +498,81 @@ fn cut(mut seen: Local<EntityHashMap<Seen>>, mut work: Local<Work>, way: Res<Way
         s.last = if full { picks.iter().fold(f32::MAX, |m, p| m.min(p.0)) } else { 0.0 };
         s.walls.extend(picks.iter().map(|p| all[usize::from(p.1)].entity));
 
-        // What is behind it.
-        let pictures = if now { s.behind.clear(); WAIT + 1 } else { 1 };
-        for _ in 0..pictures {
-            pic.start(lens.y_axis.y / lens.x_axis.x);
-            let clip = pic.moved(PLACES[s.place]);
-            s.place = (s.place + 1) % PLACES.len();
-            for &(_, i, g) in &*picks {
-                let c = &all[usize::from(i)];
-                let Some(Some(wall)) = walls.0.get(&c.mesh) else { continue };
-                let (unpack, points, triangles) = wall.part(&wall.groups[usize::from(g)]);
-                pic.draw(&(clip * c.clip * unpack), points, triangles, c.both);
-            }
-            pic.finish();
-            let clip = clip * eye.clip;
-            std::mem::swap(&mut s.behind, &mut s.before);
-            s.behind.clear();
-            let mut before = s.before.iter().peekable();
-            for e in list.iter() {
-                let Ok((at, b, morphs)) = boxes.get(*e) else { continue };
+        // What may be behind it.
+        let mut q = free.pop().unwrap_or_default();
+        (q.clip, q.aspect, q.place, q.pictures) = (eye.clip, lens.y_axis.y / lens.x_axis.x, s.place, if now { usize::from(WAIT) + 1 } else { 1 });
+        (s.place, s.awake) = ((s.place + q.pictures) % PLACES.len(), s.awake + 1);
+        q.groups.clear();
+        q.groups.extend(picks.iter().filter_map(|&(_, i, g)| { let c = &all[usize::from(i)]; Some((c.clip, c.both, walls.0.get(&c.mesh)?.clone()?, g)) }));
+        q.boxes.clear();
+        if !q.groups.is_empty() {
+            q.boxes.extend(list.iter().filter_map(|e| boxes.get(*e).ok().map(|(at, b, morphs)| {
                 // The box of a mesh does not know how far its shapes (a smile, a fist) take it.
-                let half = if morphs { b.half_extents * 1.5 } else { b.half_extents };
-                if !pic.hides(&(clip * at.affine()), b.center, half) { continue; }
-                while before.next_if(|o| o.0 < *e).is_some() {}
-                s.behind.push((*e, before.next_if(|o| o.0 == *e).map_or(1, |o| o.1.saturating_add(1))));
-            }
+                Asked { entity: *e, at: at.affine(), center: b.center, half: if morphs { b.half_extents * 1.5 } else { b.half_extents } }
+            })));
         }
-        let count = list.len();
-        let mut behind = s.behind.iter().filter(|b| b.1 > WAIT).peekable();
-        list.retain(|e| {
-            while behind.next_if(|b| b.0 < *e).is_some() {}
-            behind.next_if(|b| b.0 == *e).is_none()
+        asked.push(Asks { camera, job: Job::ask(q), counts: false });
+    }
+}
+
+/// In the world of the thread that draws: the questions of this frame, for how many frames in a row each object of a camera has been
+/// behind something, and the answers that go back to the game.
+#[derive(Resource, Default)]
+struct Answers { asked: Vec<Asks>, behind: EntityHashMap<Vec<(Entity, u8)>>, before: Vec<(Entity, u8)>,
+    /// The camera, if its answer counts, how many objects it had, and the answer.
+    done: Vec<(Entity, bool, usize, Question)> }
+
+/// Between two frames, while the game waits: the answers of the last frame go to the game, and the questions of this one to the
+/// thread that draws.
+fn hand_over(mut main: ResMut<MainWorld>, mut answers: ResMut<Answers>) {
+    let way = main.get_resource::<Way>().copied().unwrap_or_default();
+    main.try_resource_scope(|w, mut cut: Mut<Cut>| if let Some(mut drawn) = w.get_resource_mut::<cull::Drawn>() { trade(&mut cut, &mut drawn, way, &mut answers); });
+}
+/// What came back goes to what each camera knows and to the count of the report. A camera that went to sleep or away gives its
+/// memory back.
+fn trade(cut: &mut Cut, drawn: &mut cull::Drawn, way: Way, answers: &mut Answers) {
+    for (camera, counts, of, mut q) in answers.done.drain(..) {
+        let gone = q.left.len();
+        if counts { drawn.camera(of - gone, gone); }
+        let Some(s) = cut.seen.get_mut(&camera).filter(|s| s.sleep == 0) else { continue };
+        s.part += (gone as f32 / of.max(1) as f32 - s.part) / 16.0;
+        std::mem::swap(&mut s.left, &mut q.left);
+        if s.awake > LOOK && s.part < WORTH && way == Way::Game { *s = Seen { sleep: SLEEP, ..default() }; continue; }
+        cut.free.push(q);
+    }
+    answers.asked.clear();
+    std::mem::swap(&mut answers.asked, &mut cut.asked);
+    let Answers { asked, behind, .. } = answers;
+    behind.retain(|camera, _| asked.iter().any(|a| a.camera == *camera));
+}
+
+/// In the thread that draws, before it prepares the frame: what is behind something leaves the list of the camera.
+fn leave_out(mut answers: ResMut<Answers>, mut views: Query<(&MainEntity, &mut RenderExtractedVisibleEntities)>) {
+    let Answers { asked, behind, before, done } = &mut *answers;
+    for a in asked.drain(..) {
+        let Some(mut q) = a.job.wait() else { continue };
+        // For how many frames in a row it was there.
+        let now = behind.entry(a.camera).or_default();
+        std::mem::swap(now, before);
+        now.clear();
+        let mut was = before.iter().peekable();
+        for b in &q.boxes {
+            while was.next_if(|o| o.0 < b.entity).is_some() {}
+            now.push((b.entity, was.next_if(|o| o.0 == b.entity).map_or(0, |o| o.1).saturating_add(q.pictures as u8)));
+        }
+        q.left.clear();
+        let Some((_, mut view)) = views.iter_mut().find(|v| v.0.id() == a.camera) else { continue };
+        let Some(list) = view.classes.get_mut(&TypeId::of::<Mesh3d>()) else { continue };
+        let of = list.entities.len();
+        let mut gone = now.iter().filter(|b| b.1 > WAIT).map(|b| b.0).peekable();
+        list.entities.retain(|(_, e)| {
+            let e = e.id();
+            while gone.next_if(|b| *b < e).is_some() {}
+            if gone.next_if(|b| *b == e).is_none() { return true; }
+            q.left.push(e);
+            false
         });
-        let gone = count - list.len();
-        if cam.order == 0 { drawn.hidden(gone); }
-        s.awake += 1;
-        s.part += (gone as f32 / count as f32 - s.part) / 16.0;
-        if s.awake > LOOK && s.part < WORTH && !now { *s = Seen { sleep: SLEEP, ..default() }; }
+        done.push((a.camera, a.counts, of, q));
     }
 }
 
@@ -481,7 +620,7 @@ fn score(wall: &Wall, c: &Candidate, at: &Affine3A, index: u16, eye: &Eye, least
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bevy::{asset::RenderAssetUsages, camera::CameraProjection};
+    use bevy::{asset::RenderAssetUsages, camera::CameraProjection, render::view::RenderExtractedVisibleEntitiesClass};
 
     fn lens(fov: f32, aspect_ratio: f32) -> Mat4 { PerspectiveProjection { fov, aspect_ratio, near: 0.1, ..default() }.get_clip_from_view() }
 
@@ -613,16 +752,23 @@ mod tests {
     /// A camera, a big wall in front of it, 60 boxes behind the wall and 4 at its side. No box is behind another one.
     fn scene() -> (App, Entity, Entity) {
         let mut app = App::new();
-        app.init_resource::<Assets<Mesh>>().init_resource::<Assets<StandardMaterial>>().init_resource::<Walls>().init_resource::<cull::Drawn>().init_resource::<Way>();
+        app.init_resource::<Assets<Mesh>>().init_resource::<Assets<StandardMaterial>>().init_resource::<Walls>().init_resource::<cull::Drawn>().init_resource::<Cut>().init_resource::<Way>()
+            .init_resource::<Answers>();
+        // The game, what goes from it to the thread that draws between two frames, and that thread, all in the same world.
         app.add_systems(Update, ((|mut cams: Query<&mut VisibleEntities>, all: Query<Entity, With<Mesh3d>>| for mut v in &mut cams {
             let mut all: Vec<Entity> = all.iter().collect();
             all.sort_unstable();
             v.entities.insert(TypeId::of::<Mesh3d>(), all);
-        }), cut).chain());
+        }), look, cull::count, |mut cut: ResMut<Cut>, mut drawn: ResMut<cull::Drawn>, way: Res<Way>, mut answers: ResMut<Answers>| trade(&mut cut, &mut drawn, *way, &mut answers),
+        |mut cams: Query<(&VisibleEntities, &mut RenderExtractedVisibleEntities)>| for (v, mut out) in &mut cams {
+            let list = v.entities.get(&TypeId::of::<Mesh3d>()).into_iter().flatten().map(|e| (*e, MainEntity::from(*e))).collect();
+            out.classes.insert(TypeId::of::<Mesh3d>(), RenderExtractedVisibleEntitiesClass { entities: list });
+        }, leave_out).chain());
         let w = app.world_mut();
         let mut camera = Camera::default();
         camera.computed.clip_from_view = lens(1.0, 1.5);
-        let eye = w.spawn((Camera3d::default(), camera, Hides, GlobalTransform::IDENTITY)).id();
+        let eye = w.spawn((Camera3d::default(), camera, Hides, GlobalTransform::IDENTITY, RenderExtractedVisibleEntities::default())).id();
+        w.entity_mut(eye).insert(MainEntity::from(eye));
         let small = w.resource_mut::<Assets<Mesh>>().add(Cuboid::from_length(1.0));
         let big = w.resource_mut::<Assets<Mesh>>().add(Cuboid::new(8.0, 6.0, 0.5));
         let mat = w.resource_mut::<Assets<StandardMaterial>>().add(StandardMaterial::default());
@@ -637,8 +783,10 @@ mod tests {
     /// How many objects the camera draws after `n` more frames.
     fn after(app: &mut App, eye: Entity, n: usize) -> usize {
         for _ in 0..n { app.update(); }
-        let list = app.world().get::<VisibleEntities>(eye).unwrap().entities.get(&TypeId::of::<Mesh3d>()).unwrap();
-        assert!(list.is_sorted(), "the video card needs the list in order");
+        let list = &app.world().get::<RenderExtractedVisibleEntities>(eye).unwrap().classes[&TypeId::of::<Mesh3d>()].entities;
+        assert!(list.is_sorted_by_key(|e| e.1), "the video card needs the list in order");
+        let all = app.world().get::<VisibleEntities>(eye).unwrap().entities[&TypeId::of::<Mesh3d>()].len();
+        assert!(all == 65 || all == 64, "the game sees every object: {all}");
         list.len()
     }
 
@@ -674,6 +822,16 @@ mod tests {
         assert_eq!(after(&mut app, eye, 20), 5);
         app.world_mut().entity_mut(wall).despawn();
         assert_eq!(after(&mut app, eye, 1), 64);
+    }
+
+    /// The report counts what the main camera drew and what it left out, also with the answer coming a frame later.
+    #[test]
+    fn the_report_counts_what_was_left_out() {
+        let (mut app, eye, _) = scene();
+        after(&mut app, eye, 40);
+        let r = cull::report(app.world().resource::<cull::Drawn>()).unwrap();
+        let n = |k: &str| r[k].as_f64().unwrap();
+        assert!((n("camera") + n("hidden") - 65.0).abs() < 1e-3 && n("hidden") > 50.0 && n("camera_min") == 5.0 && n("camera_max") == 65.0, "{r}");
     }
 
     #[test]

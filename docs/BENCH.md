@@ -1432,20 +1432,32 @@ Now the processor leaves them out before the card hears of them (`crates/forja_r
 card, phones and the browser too. On every frame it draws the walls that cover most of the screen in a small picture that has only
 depths (37 thousand points, up to 2,048 triangles, the biggest ones of each model), and asks it for the box of each object in view.
 
-The open map of before, release, M5 Max, high, 1280x576, 600 frames, middle of 5 interleaved rounds:
+The game only asks: the walls and the boxes of each camera go in a question, a thread of the pool draws the small picture and
+answers, and the thread that draws the frame takes what is hidden out of the list of the camera before it prepares anything. The
+game never waits for the answer.
+
+The open map of before, release, M5 Max, high, 1280x576, 600 frames, middle of 5 interleaved rounds, with the processor waiting
+for the card at each frame (as `forja run` does) and with it a frame ahead (as a game in a window does):
 
 | | Without | With |
 |---|---|---|
-| Objects that the camera draws, mean of 40 places of the city | 376 | **249** |
-| A place of the city: a frame, p50 | 6.10 ms | **5.85 ms** |
-| The same, p95 | 9.67 ms | **8.94 ms** |
-| A drive along the streets: a frame, p50 | 5.13 ms | **4.98 ms** |
-| The same, p95 | 8.99 ms | **8.20 ms** |
-| Work of the graphics card in each frame | 1.64 ms | **1.55 ms** |
-| Of that, the points of the objects in the main picture | 0.49 ms | **0.38 ms** |
-| Opening the scene | 547 ms | 546 ms |
+| Objects that the camera draws in a place of the city, mean of the frames | 627 | **390** (237 left out) |
+| The same along a drive | 458 | **270** |
+| A place of the city: a frame, p50 / p95, waiting for the card | 3.60 / 5.67 ms | **3.53 / 5.62 ms** |
+| The same, a frame ahead | 2.40 / 3.97 ms | **2.37** / 3.99 ms |
+| A drive along the streets, waiting for the card | 3.36 / 5.61 ms | **3.29 / 5.55 ms** |
+| The same, a frame ahead | 2.30 / 4.10 ms | **2.24 / 4.06 ms** |
+| Opening the scene | 525 ms | 524 ms |
 
-Where nothing hides anything it sleeps and costs nothing: a street with 84 objects takes 2.41 ms without it and 2.42 with it.
+Where nothing hides anything it sleeps and costs nothing: a street with 84 objects takes 0.50 ms without it and 0.51 with it
+(a frame ahead).
+
+The first numbers here (a place of the city 6.10 -> 5.85 ms, a drive 5.13 -> 4.98, the work of the card 1.64 -> 1.55 ms per
+frame, of that the points of the main picture 0.49 -> 0.38) were measured with the cut on the game's thread, waiting for the
+card at each frame. With the processor a frame ahead, that cut cost more than it saved, 2.62 -> 2.77 ms: the game waited for
+the answer at the end of each frame. Since the evening of 20/12 it runs as above; it leaves out the same objects, and of the
+240 photos of the test scenes 234 are equal byte by byte (the other 6, moving physics and the first frames of TAA, differ as two
+equal runs do).
 
 - **Nothing to prepare and nothing to mark.** The walls of a model come with it, and the ones of that whole map take 0.7 MB and 10 ms
   when it opens. An object leaves after 4 frames behind something, and comes back in the same frame in which it can show.
