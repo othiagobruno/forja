@@ -40,6 +40,9 @@ Layers that add (`additive` in a layer of the animator):
 - additive: "plain" plays "both", "layered" plays "look" with "nod" in a layer that adds, "alone" plays "look", "neck"
   plays "neck" and "masked" plays "look" with "nod" in a layer that adds with the mask ["Neck"]; small boxes on the heads
   and on the left hands show where the bones are.
+Small on screen, fewer poses:
+- crowd_far: 12 figures that walk in four rows, at 6, 16, 32 and 60 m from the camera (each row a little wider), two of
+  each row by `model.animation` and one by the animator; boxes follow a hand of a near one and of two of the farthest.
 Rodar: python3 test_scenes/animation/generate.py"""
 import json, math, os, struct
 
@@ -543,6 +546,18 @@ def main():
         *probes("plain", "#d9a441"), *probes("layered", "#3a8fd9"), *probes("alone", "#b23a2e"), *probes("masked", "#3a8fd9"), *probes("neck", "#d9a441"),
         obj("camera", {"camera": {"fov": 45}}, (0.0, 1.1, -5.6), (-3, 180, 0)),
     ])
+
+    # Small on screen, fewer poses.
+    walker = {"layers": [{"name": "base", "states": [{"name": "walk", "clip": "walk"}]}]}
+    rows = []
+    for row, z in (("near", 0), ("mid", 10), ("far", 26), ("tiny", 54)):
+        for i, x in enumerate((-1.5, 0.0, 1.5)):
+            c = {"model": dict(lay, path="models/figure.glb", animations_from=["animations/locomotion.glb"], animation="walk")} if i < 2 else \
+                {"model": dict(lay, animations_from=["animations/locomotion.glb"]), "animator": walker}
+            rows.append(obj(f"{row}{i}", c, (x * (1 + z / 12), 0, z), (0, 180, 0)))
+    hands = [obj(f + "_hand", dict(box("#d9a441", (0.06, 0.06, 0.06)), bone_attachment={"bone": "LeftHand"}), parent=f) for f in ("near0", "tiny0", "tiny2")]
+    scene("crowd_far", [LIGHTS[0], obj("piso", box("#4a4d52", (240, 1, 240), True, "plane"))] + rows + hands + [
+        obj("camera", {"camera": {"fov": 50}}, (0.0, 1.6, -6.0), (0, 180, 0))])
 
 if __name__ == "__main__":
     main()

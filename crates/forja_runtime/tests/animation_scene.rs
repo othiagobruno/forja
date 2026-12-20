@@ -164,6 +164,30 @@ fn thirty_characters_with_animator() {
     eprintln!("30 com animator (debug, sem desenho): quadro p50 {} ms, animator {} ms, esqueleto {} ms", r["timing"]["frame_ms"]["p50"], r["timing"]["animator_ms_avg"], r["timing"]["skeleton_ms_avg"]);
 }
 
+/// Figures seen small pose less often, by `model.animation` and by the animator; the near ones pose every frame.
+#[test]
+fn small_figures_pose_less_often() {
+    clean("crowd_far");
+    // How many of the 99 frames from 22 to 120 a box on a hand moved in (the photo at 140 holds a few frames still).
+    let bot = "fn count(id) { let p = world_position(id); let was = get_var(id + \"_at\"); \
+        if was != () && (was.x != p.x || was.y != p.y || was.z != p.z) { set_var(id, (get_var(id) ?? 0) + 1); } set_var(id + \"_at\", p); } \
+        fn on_update(dt) { let n = (get_var(\"n\") ?? 0) + 1; set_var(\"n\", n); if n > 20 && n <= 120 { count(\"near0_hand\"); count(\"tiny0_hand\"); count(\"tiny2_hand\"); } }";
+    // `profile` keeps the camera drawing every frame (without it the headless run poses everything).
+    let r = run("crowd_far", RunPlan { scene: Some("crowd_far".into()), frames: 140, profile: true, bot: Some(bot.into()), screenshots: vec![140], ..Default::default() });
+    assert_eq!(r["ok"], true, "{r:#}");
+    assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{}", r["errors"]);
+    let (v, o) = (&r["vars"], &r["timing"]["offscreen"]);
+    let moved = |id: &str| v[id].as_i64().unwrap_or(0);
+    eprintln!("moved in 99 frames: near {}, far {} and {} (animator); {o}", moved("near0_hand"), moved("tiny0_hand"), moved("tiny2_hand"));
+    assert!(moved("near0_hand") >= 95, "the near one poses every frame: {v}");
+    // 1/15 s at 60 frames per second: one frame in four, and still walking.
+    for id in ["tiny0_hand", "tiny2_hand"] { assert!((20..=30).contains(&moved(id)), "{id}: {v}"); }
+    // Per frame: 3 at 1/30 s skip half, 3 at 1/20 s two thirds, 3 at 1/15 s three quarters (5.75), less while they load.
+    let skipped = o["skipped_avg"].as_f64().unwrap();
+    assert!((4.5..=6.5).contains(&skipped), "{o}");
+    assert_eq!(o["asleep_max"], 0, "all of them are seen: {o}");
+}
+
 /// Figures nobody sees do not pose their bones; facing them again, all of them move.
 #[test]
 fn unseen_figures_rest_and_wake_up() {

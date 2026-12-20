@@ -705,6 +705,9 @@ root motion; blend shapes from the model.
 - [x] **Layers that add** (20/12): `"additive": true` in a layer puts the movement of its animations, counted from their
       first frame, on top of the layers below (a nod or a breath while walking), by the weight of the layer
       (`docs/EFFECTS.md`, "Layers of the animator that add").
+- [x] **Small on screen, fewer poses** (20/12): a character under 15% of the height of the view poses its bones every
+      1/30 s, under 7.5% every 1/20 s and under 4% every 1/15 s, with nothing to set (Unreal's "update rate
+      optimization"; `docs/EFFECTS.md`, "Characters seen small pose less often").
 - [ ] **Animation events:** a mark at a time of an animation calls the script function with that name, or
       `on_animation_event(name)` (footstep sound); it fires only once per loop, also inside a blend tree, counting on
       the strongest animation of the state.

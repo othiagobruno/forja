@@ -1308,6 +1308,29 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   hips that the nod moves); with the mask ["Neck"] only the head nods; with the layer at weight 0 it stands like the one that
   only looks.
 
+## Characters seen small pose less often, 20/12
+- **Problem:** every animated character wrote the pose of all its bones every frame, also a person 60 m away who is 30
+  pixels tall on the screen. Each written bone is propagated again and sent to the video card as skin. Unreal calls the
+  missing piece "update rate optimization"; in Unity each game writes it in a script.
+- **Use:** nothing to set: it is on in the game, and in `run` while a camera draws. `FORJA_X_ANIM_RATE=0` poses every
+  seen character every frame again (to compare); `FORJA_X_ANIM_ALL=1` also poses the unseen ones.
+- **How (`crates/forja_runtime/src/offscreen.rs`):** each model is measured every 8 frames, each one on its own frame: its
+  meshes as a ball around their box, from each camera, against the height the camera sees at that distance. Under 15% of the
+  height of the view it poses every 1/30 s, under 7.5% every 1/20 s and under 4% every 1/15 s; to pose every frame again it
+  has to grow past 17%, so one at the edge does not switch back and forth. Each model starts at its own point of the wait,
+  so the work spreads over the frames. On the frames between, the link of each of its bones to the animation player points
+  to no player (changed in place, nothing moves in memory): Bevy's animation step skips them, and the transforms and the
+  skin after it have no new work for them. The clock of the animations, the states, the transitions and the events keep
+  running every frame: only the pose waits.
+- **Good to know:** a small character moves in steps of 1/15 s at most, which the eye does not see at that size. Models with
+  ik, a ragdoll, spring bones or root motion pose every frame (they read the pose of the bones every frame), and so does
+  everything in the editor and without a camera. The `run` report has `skipped_avg` and `skipped_max` in
+  `timing.offscreen`: how many models waited for their next pose per frame.
+- **Time:** see `docs/BENCH.md`, "Unseen characters stop posing".
+- **Tests:** `animation_scene::small_figures_pose_less_often` with the scene `crowd_far` (12 figures walking at 6 to 60 m,
+  by `model.animation` and by the animator): a box on a hand of a near one moves every frame, one on a hand of the farthest
+  ones moves one frame in four, and the report counts the waits of all the rows.
+
 ## Project shader that moves the surface: wind and waves, 20/12
 - **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on
   top. The way out was a skeleton per plant, or a script moving each object.

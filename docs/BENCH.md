@@ -1011,6 +1011,26 @@ behind the camera. Now a model whose skinned meshes no camera and no shadow saw 
 - Test: `animation_scene::unseen_figures_rest_and_wake_up` (camera away: 40 of 40 rest; turned around: all move).
   The `run` report has `timing.offscreen` (models, asleep_avg, asleep_max).
 
+**Characters seen small pose less often (`offscreen.rs`, on by default, 20/12):** a model under 15% of the height of the
+view poses its bones every 1/30 s, under 7.5% every 1/20 s and under 4% every 1/15 s, each one on its own frames
+(`docs/EFFECTS.md`). `FORJA_X_ANIM_RATE=0` turns it off for an A/B (the unseen ones still rest). Release, M5 Max, high,
+1280x576, 600 frames, every frame drawn, all the cores, median of 5 interleaved rounds:
+
+| | Every frame | By the size on the screen |
+|---|---|---|
+| Open map: models that skip the frame, mean (10.6 more are not seen and rest) | 0 | **25.1** |
+| Open map: the skeletons (`skeleton_ms_avg`) | 0.24 ms | **0.18 ms** |
+| Open map: `p_transform` | 0.35 ms | **0.27 ms** |
+| Open map: processor in each frame, all the threads together | 10.68 ms | **10.50 ms** |
+| Open map: frame p50 / p95 | 3.55 / 5.68 ms | 3.55 / 5.68 ms |
+| `crowd_far` (12 walkers in four rows): skeletons and `p_transform` | 0.04 and 0.08 ms | 0.03 and 0.06 ms |
+| A street without characters: frame p50 | 0.97 ms | 0.97 ms |
+
+- The frame of the Mac does not change: the skeletons and the transforms are parallel, and the frame waits for other things.
+  What drops is the work of the processor; on a phone with 4 to 8 slower cores the same work weighs more.
+- The near ones do not change: in `crowd_far` the hand of the near walker moves on 96 of 99 frames, the far ones on 25 and 23
+  (`animation_scene::small_figures_pose_less_often`). `timing.offscreen` has skipped_avg and skipped_max.
+
 ## Memory of a big open map, step by step (20/12/2026)
 Large open-world game scene (757 models of 308 files, 2,864 objects, 32 animated people), standalone player, release, high
 quality, 1280x576, Mac M5 Max, every frame drawn. The number is the footprint (what macOS and the phone count) when it

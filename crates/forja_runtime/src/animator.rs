@@ -219,6 +219,9 @@ fn drive(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim, &mut Machine)
 }
 
 /// Relatorio do `run`: estado de cada camada e parametros de cada objeto com animator. None = a cena nao usa.
+/// Does the animator of `e` move the object by the hips (root motion)? It reads the pose of the bones every frame.
+pub(crate) fn moves_by_hips(world: &World, e: Entity) -> bool { world.get::<Machine>(e).is_some_and(|m| m.def.root_motion) }
+
 pub fn report(world: &mut World) -> Option<serde_json::Value> {
     let mut out = serde_json::Map::new();
     for (o, m) in world.query::<(&Obj, &Machine)>().iter(world) {
