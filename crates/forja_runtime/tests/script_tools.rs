@@ -108,3 +108,37 @@ fn destroy_of_an_unknown_name_is_an_error() {
     let r = run("apaga-errado", 10, json!([]), "fn on_start() { destroy(\"pisoo\"); }", &[]);
     assert!(r["errors"][0].as_str().is_some_and(|e| e.contains("'pisoo' isn't in the scene")), "{:#}", r["errors"]);
 }
+/// `nearby` looks again only at what moved since the last question. What the game moves by itself, what is inside of something that
+/// moves, who changes parent, who comes back and who is new are found just the same: `distance` reads each object when it is asked.
+#[test]
+fn nearby_follows_everything_that_moves() {
+    let thing = |id: &str, p: [f32; 3], parent: &str| { let mut o = json!({"id": id, "position": p, "tags": ["thing"], "components": {"mesh": {"shape": "box"}}}); if !parent.is_empty() { o["parent"] = json!(parent); } o };
+    let mut all: Vec<Value> = (0..8).map(|i| thing(&format!("w{i}"), [i as f32 * 3.0 - 12.0, 20.0, 0.0], "")).collect();
+    all.extend([thing("a", [0.0, 20.0, 0.0], ""), thing("arm", [4.0, 20.0, 0.0], ""), thing("hand", [5.0, 0.0, 0.0], "arm"), thing("finger", [1.0, 0.0, 0.0], "hand"), thing("still", [0.0, 25.0, 0.0], "")]);
+    all.extend([thing("cart", [30.0, 20.0, 0.0], ""), thing("loose", [2.0, 20.0, 2.0], "")]);
+    let mut fall = cube("fall", [1.0, 27.0, 1.0], "dynamic");
+    fall["tags"] = json!(["thing"]);
+    all.push(fall);
+    for id in ["mold", "ball"] { let mut o = thing(id, [0.0, 0.0, 0.0], ""); o["active"] = json!(false); all.push(o); }
+    play("perto", 240, json!(all), r#"
+        fn on_start() {
+            this.n = 0; this.checks = 0; this.wrong = ""; this.sizes = [];
+            for i in 0..8 { move_to("w" + i, 12 - i * 3, 20, i, 0.5 + i * 0.4, "linear"); }
+            rotate_to("arm", 0, 180, 0, 3); move_to("cart", 0, 20, 3, 2.5);
+        }
+        fn on_update(dt) {
+            this.n += 1;
+            let got = nearby("a", 6);
+            if this.n == 20 { attach("loose", "cart"); }
+            if this.n == 130 { detach("loose"); }
+            if this.n == 25 { this.made = create("mold", 1, 20, 1); }
+            if this.n == 70 { destroy(this.made); }
+            if this.n % 40 == 10 { this.kept = take("ball", 2, 20, 0); }
+            if this.n % 40 == 30 { give_back(this.kept); }
+            if this.n % 9 != 0 { return; }
+            this.checks += 1;
+            if !this.sizes.contains(got.len()) { this.sizes.push(got.len()); }
+            for id in find_tag("thing") { if id != "a" && (distance("a", id) <= 6.0) != got.contains(id) { this.wrong += `${this.n}:${id} `; } }
+            set_var("checks", this.checks); set_var("wrong", this.wrong); set_var("sizes", this.sizes.len());
+        }"#, &["get_var(\"checks\") == 26", "get_var(\"wrong\") == \"\"", "get_var(\"sizes\") >= 4"]);
+}

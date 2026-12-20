@@ -1387,6 +1387,22 @@ as before. The same game and map, 5 rounds in turns:
 
 48,000 programs made at random, half of them of several files, gave the same answers, errors and number of operations in both forms.
 
+**An object is read when a script asks for it.** Before each step the engine copied the place, the turn, the size, the speed and a few
+more things of every object that had moved, for scripts that look at some of them. Now a script gets an object from the game when it
+asks for it, once in each step. While the scripts of a step run nothing in the game moves, so they see the same as before. Who asks
+about all of them (`nearby`) brings up to date only the places of the ones that moved since the last time. The same game and map, 5
+rounds in turns, both without the cut of what is hidden behind walls:
+
+| | Before | Only what is asked for |
+|---|---|---|
+| Scripts in each frame | 0.83 ms | **0.65 ms** |
+| Frame, p50 | 2.62 ms | **2.51 ms** |
+| Frame, p95 | 4.05 ms | **3.96 ms** |
+| Processor for each frame, all the threads together | 10.89 ms | **10.68 ms** |
+
+The photos of the 120 test scenes are the same, and the test `nearby_follows_everything_that_moves` compares the two ways of asking
+with objects that fall, change parent, come and go.
+
 ## Objects hidden behind walls (20/12/2026)
 In a city the camera has hundreds of objects in front of it, and most of them are behind a building. In 160 places of an open map there
 were 416 objects in view, and 302 of them were completely hidden, on average. All of them were drawn. What Bevy has for this runs on

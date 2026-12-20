@@ -56,7 +56,7 @@ is `forja bench grande` (with `--keep pasta`, the project is kept for other meas
 | What | Today | Target |
 |---|---|---|
 | Scripts per frame, 300 scripts, 20 thousand objects | 4.39 → **0.44 ms** (1,500 objects: 0.34); frame 6.49 → 2.27 ms ✓ | **< 1 ms**, almost the same with 1,500 or 20 thousand |
-| Scripts per frame in a real open map, 54 files and 9,951 lines | 3.17 → 1.79 → 0.87 → **0.82 ms** ✓ (our copy of the script language; `docs/BENCH.md`, "Scripts") | **< 1 ms** |
+| Scripts per frame in a real open map, 54 files and 9,951 lines | 3.17 → 1.79 → 0.87 → 0.82 → **0.65 ms** ✓ (our copy of the script language; `docs/BENCH.md`, "Scripts") | **< 1 ms** |
 | `forja edit` of 1 object in the 10 thousand scene | 690 → 140 ms in the CLI (a new process compiles the 200 scripts); **~30 ms** in MCP, which stays open | **< 30 ms** |
 | `forja check` of the whole project | 2.5 s → **134 ms** ✓; after changing 1 file, 41 ms in MCP | **< 300 ms**; after changing 1 file, only that file (< 20 ms) |
 | History per edit | 3.6 MB and 21.5 ms → **~0.3 KB and 7.4 ms** (91ad0fe, 602fa57) ✓; undo 76 → 28 ms | **only what changed** (< 10 KB for a small edit) |

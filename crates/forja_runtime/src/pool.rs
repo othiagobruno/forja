@@ -43,6 +43,7 @@ pub fn take(world: &mut World, id: &str, pos: Vec3) {
     for k in family(world, e) {
         let Some(o) = world.get::<Obj>(k).map(|o| o.def.clone()) else { continue };
         if world.entity_mut(k).take::<Pooled>().is_none() { continue; }
+        script::recall(world, k);
         if let Some(mut t) = world.get_mut::<Transform>(k) { *t = Transform { translation: if k == e { pos } else { o.position.into() }, rotation: spawn::rotation(o.rotation), scale: t.scale }; }
         script::shelve(world, k, true);
         show(world, k, true);
