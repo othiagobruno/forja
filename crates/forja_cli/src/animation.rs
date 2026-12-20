@@ -4,7 +4,7 @@ use crate::api::{self, Res, writing};
 use forja_core::{GameObject, RunPlan, files, glb, live, ops, timeline};
 use forja_import::animate::{self, Animation, Field, Rig, Track, Unit};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
 use std::path::Path;
 
 #[derive(Deserialize, schemars::JsonSchema, Default)]
@@ -253,12 +253,14 @@ fn preview(root: &Path, model: &str, file: &str) -> Res {
     let size: [f32; 3] = std::array::from_fn(|i| rig.high[i] - rig.low[i]);
     let big = (size[0].hypot(size[2])).max(size[1]).max(0.01);
     let (mid, gap) = (rig.low[1] + size[1] / 2.0, big * 0.6);
+    // Lids, doors and drawers leave the model: more room around it.
+    let far = if rig.skinned() { 4.2 } else { 6.0 };
     let object = |id: &str, x: f32, turn: f32| json!({"id": id, "position": [x, 0, 0], "rotation": [0, turn, 0], "components": {"model": {"path": model, "animation": clip, "animations_from": [file]}}});
     let scene = json!({"settings": {}, "objects": [
         object("side", -gap, -90.0), object("front", gap, -145.0),
         {"id": "floor", "position": [0, rig.low[1] - big * 0.01, 0], "components": {"mesh": {"shape": "box", "color": "#8a8f98"}}, "scale": [big * 6.0, big * 0.02, big * 3.0]},
-        {"id": "sun", "position": [big, big * 3.0, big * 2.0], "components": {"light": {"kind": "directional"}}},
-        {"id": "camera", "position": [0, mid + big * 0.25, big * 4.2], "rotation": [-3.4, 0, 0], "components": {"camera": {"fov": 24}}}]});
+        {"id": "sun", "position": [big, big * 3.0, big * 2.0], "components": {"light": {"kind": "directional", "intensity": 9000}}},
+        {"id": "camera", "position": [0, mid + big * 0.06 * far, big * far], "rotation": [-3.4, 0, 0], "components": {"camera": {"fov": 24}}}]});
     let s = ops::parse_scene(&tmp, &scene.to_string())?;
     ops::save_scene(&tmp, "animation_preview", &s)?;
     let cycle = (secs * 60.0).max(1.0);

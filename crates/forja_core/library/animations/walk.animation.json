@@ -1,7 +1,7 @@
 {
  "seconds": 1.0, "loop": true, "unit": "leg",
  "tracks": [
-  {"part": "pelvis", "field": "move", "keys": [{"time": 0, "value": [0, -0.075, 0]}, {"time": 0.25, "value": [-0.03, -0.035, 0]}, {"time": 0.5, "value": [0, -0.075, 0]}, {"time": 0.75, "value": [0.03, -0.035, 0]}]},
+  {"part": "pelvis", "field": "move", "keys": [{"time": 0, "value": [0, -0.064, 0]}, {"time": 0.25, "value": [-0.03, -0.014, 0]}, {"time": 0.5, "value": [0, -0.064, 0]}, {"time": 0.75, "value": [0.03, -0.014, 0]}]},
   {"part": "pelvis", "field": "turn", "keys": [{"time": 0, "value": [-2, -6, 0]}, {"time": 0.25, "value": [-2, 0, -3]}, {"time": 0.5, "value": [-2, 6, 0]}, {"time": 0.75, "value": [-2, 0, 3]}]},
   {"part": "chest", "field": "turn", "keys": [{"time": 0, "value": [0, 12, 0]}, {"time": 0.25, "value": [0, 0, 3]}, {"time": 0.5, "value": [0, -12, 0]}, {"time": 0.75, "value": [0, 0, -3]}]},
   {"part": "head", "field": "turn", "keys": [{"time": 0, "value": [2, -5, 0]}, {"time": 0.5, "value": [2, 5, 0]}]},
