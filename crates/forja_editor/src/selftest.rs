@@ -2,15 +2,15 @@
 //!
 //! `FORJA_EDITOR_TEST=pasta forja_editor test_scenes/basic` roda e grava as fotos e `manifest.json` em `pasta`.
 //! `FORJA_EDITOR_SUITE=fluxo,telas,montar,idioma,codigo,ia,build` (`montar-telas` roda com test_scenes/screens, `pincel` com
-//! test_scenes/tilemap, `luz` com test_scenes/baked_light) escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
+//! test_scenes/tilemap, `luz` com test_scenes/baked_light, `sculpt` com test_scenes/sculpt) escolhe as partes (padrao: todas menos build, que gera o APK e leva minutos;
 //! `tudo` inclui o build). `codigo` e `ia` esperam o projeto de teste (test_scenes/basic). `pecas` abre e joga cada
 //! cena de `FORJA_EDITOR_CENAS` com fotos (scripts/proof-editor.sh).
 //!
 //! Cada passo espera uma condicao, com tempo maximo, em vez de um horario: o teste nao depende
 //! da velocidade da maquina. O projeto aberto e copiado para uma pasta temporaria, entao o
 //! original nunca muda, mesmo se o teste cair no meio. Falha = mensagem `FALHOU` e codigo de saida 1.
-use crate::{app::cli, doc::*, panels::{build, code::{error_link, open_at, open_code}, hierarchy::{delete, duplicate, family}, viewport::View}};
-use bevy::{input::touch::{TouchInput, TouchPhase}, prelude::*, render::view::screenshot::{Screenshot, save_to_disk}};
+use crate::{app::cli, doc::*, panels::{build, code::{error_link, open_at, open_code}, hierarchy::{self, delete, duplicate, family}, viewport::View}};
+use bevy::{camera::{ImageRenderTarget, RenderTarget}, input::touch::{TouchInput, TouchPhase}, prelude::*, render::view::screenshot::{Screenshot, save_to_disk}};
 use bevy_egui::{PrimaryEguiContext, egui, input::EguiInputEvent};
 use forja_core::{history, ops};
 use serde_json::{Value, json};
@@ -55,18 +55,42 @@ fn until(name: &str, max: f32, f: impl Fn(&Ed, &Path) -> bool + Send + Sync + 's
 /// Deixa a tela assentar (layout do egui, cena carregada) antes de uma foto.
 /// Parado, o editor nao desenha sozinho (frente LEVE): a espera acorda a janela a cada quadro.
 fn settle(n: u32) -> Step { step(format!("esperar {n} quadros"), 30.0, move |w, c| { redraw(w); c.frames += 1; if c.frames >= n { c.frames = 0; Ok(true) } else { Ok(false) } }) }
+/// The screen of the Mac is locked: the system gives a black picture of any window.
+fn locked() -> bool {
+    cfg!(target_os = "macos") && std::process::Command::new("ioreg").args(["-n", "Root", "-d1"]).output().is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("\"CGSSessionScreenIsLocked\"=Yes"))
+}
+/// Where the interface is drawn: the window or, only for a picture with the screen locked, an image of the same size.
+fn surface(w: &mut World, to: RenderTarget) { for mut t in w.query_filtered::<&mut RenderTarget, With<PrimaryEguiContext>>().iter_mut(w) { *t = to.clone(); } }
 /// Foto da janela, e espera o arquivo existir.
 fn shot(name: &'static str) -> Vec<Step> {
+    // The picture is taken of the same target, scale included: with another scale Bevy gives a black one.
+    let img: std::sync::Arc<std::sync::Mutex<Option<RenderTarget>>> = Default::default();
+    let (made, seen) = (img.clone(), img.clone());
     vec![
+        step(format!("onde desenhar {name}"), 2.0, move |w, _| {
+            redraw(w);
+            if !locked() { return Ok(true); }
+            let (px, scale) = w.query_filtered::<&Window, With<bevy::window::PrimaryWindow>>().single(w).map(|x| (x.physical_size(), x.scale_factor())).map_err(|e| e.to_string())?;
+            let h = w.resource_mut::<Assets<Image>>().add(Image::new_target_texture(px.x, px.y, bevy::render::render_resource::TextureFormat::Rgba8UnormSrgb, None));
+            let to = RenderTarget::Image(ImageRenderTarget { handle: h, scale_factor: scale });
+            surface(w, to.clone());
+            *made.lock().unwrap() = Some(to);
+            Ok(true)
+        }),
         settle(8),
         step(format!("foto {name}"), 1.0, move |w, c| {
             let file = c.out.join(format!("{name}.png"));
             let _ = std::fs::remove_file(&file);
-            w.spawn(Screenshot::primary_window()).observe(save_to_disk(file));
+            w.spawn(seen.lock().unwrap().clone().map_or_else(Screenshot::primary_window, Screenshot)).observe(save_to_disk(file));
             c.shots.push(name.into());
             Ok(true)
         }),
-        step(format!("gravar {name}.png"), 10.0, move |w, c| { redraw(w); Ok(c.out.join(format!("{name}.png")).is_file()) }),
+        step(format!("gravar {name}.png"), 10.0, move |w, c| {
+            redraw(w);
+            if !c.out.join(format!("{name}.png")).is_file() { return Ok(false); }
+            if img.lock().unwrap().take().is_some() { surface(w, RenderTarget::Window(bevy::window::WindowRef::Primary)); }
+            Ok(true)
+        }),
     ]
 }
 /// Foto da janela e da imagem onde o editor desenha a cena ou o jogo (`<nome>-vista.png`). A da imagem sai certa
@@ -499,6 +523,30 @@ fn cpu_secs() -> Result<f64, String> {
     t.split(':').try_fold(0.0, |acc, p| p.trim().parse::<f64>().map(|v| acc * 60.0 + v)).map_err(|_| format!("ps devolveu {t:?}"))
 }
 
+/// CPU com o editor parado: 10 s sem acordar a janela.
+fn idle_cpu(what: &'static str) -> Step {
+    step(format!("medir {what} (10 s)"), 20.0, move |w, c| {
+        let now = cpu_secs()?;
+        match c.cpu {
+            None => {
+                c.cpu = Some((Instant::now(), now));
+                // Out of focus or with the screen locked, the sleeping editor takes up to 60 s to have another frame.
+                std::thread::spawn(|| { std::thread::sleep(Duration::from_secs(10)); wake(); });
+                Ok(false)
+            }
+            Some((t, s0)) if t.elapsed() >= Duration::from_secs(10) => {
+                let pct = (now - s0) / t.elapsed().as_secs_f64() * 100.0;
+                c.bench.push(json!({"medida": what, "pct": ms(pct)}));
+                c.cpu = None;
+                // The time of the next step already counts, and it only runs when there is a frame.
+                redraw(w);
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
+    })
+}
+
 /// Da criacao do app ate o projeto da linha de comando aberto.
 fn app_open() -> Step {
     step("medir abrir o app com o projeto", 30.0, |w, c| {
@@ -536,21 +584,8 @@ fn bench() -> Vec<Step> {
         }));
         v.push(measure("mudanca da IA (MCP) visivel no editor", 5.0, false, move |w, _| has(w.resource::<Ed>(), id)));
     }
-    // CPU com o editor parado: 10 s sem acordar a janela.
     v.push(settle(10));
-    v.push(step("medir CPU do editor parado (10 s)", 20.0, |_, c| {
-        let now = cpu_secs()?;
-        match c.cpu {
-            None => { c.cpu = Some((Instant::now(), now)); Ok(false) }
-            Some((t, s0)) if t.elapsed() >= Duration::from_secs(10) => {
-                let pct = (now - s0) / t.elapsed().as_secs_f64() * 100.0;
-                c.bench.push(json!({"medida": "CPU do editor parado", "pct": ms(pct)}));
-                c.cpu = None;
-                Ok(true)
-            }
-            _ => Ok(false),
-        }
-    }));
+    v.push(idle_cpu("CPU do editor parado"));
     // Com o jogo rodando: script salvo e mudanca da IA chegam?
     v.extend([
         trigger("jogar", |ed, _| { ed.acts.push(Act::Play); Ok(()) }),
@@ -1266,6 +1301,251 @@ fn pincel() -> Vec<Step> {
     v
 }
 
+/// Modeling in the scene (test_scenes/sculpt). The proof is the model alive in the world, not only the file: the mouse
+/// pulls the top of the stand up, undo gives it back, the AI changes a measure through the real MCP server with the game
+/// stopped and playing (the ball resting on the stand falls to the new height), and the Add menu makes a new model.
+fn sculpt() -> Vec<Step> {
+    use crate::panels::sculpt::Tool;
+    use bevy::camera::primitives::Aabb;
+    use std::sync::{Arc, Mutex};
+    /// Box of the object as the engine has it now, in the world: every mesh under it.
+    fn alive(w: &World, id: &str) -> Option<(Vec3, Vec3)> { under(w, *w.resource::<forja_runtime::Index>().0.get(id)?) }
+    /// The same, only of the copies that the object spreads (component `scatter`).
+    fn copies(w: &World, id: &str) -> Option<(Vec3, Vec3)> {
+        let e = *w.resource::<forja_runtime::Index>().0.get(id)?;
+        under(w, *w.get::<Children>(e)?.into_iter().find(|k| w.get::<Name>(**k).is_some_and(|n| n.as_str() == "copies"))?)
+    }
+    fn under(w: &World, e: Entity) -> Option<(Vec3, Vec3)> {
+        let (mut lo, mut hi, mut todo) = (Vec3::MAX, Vec3::MIN, vec![e]);
+        while let Some(e) = todo.pop() {
+            if let Some(c) = w.get::<Children>(e) { todo.extend(c.iter()); }
+            let (Some(_), Some(a), Some(g)) = (w.get::<Mesh3d>(e), w.get::<Aabb>(e), w.get::<GlobalTransform>(e)) else { continue };
+            for i in 0..8 {
+                let side = Vec3::new(if i & 1 == 0 { -1.0 } else { 1.0 }, if i & 2 == 0 { -1.0 } else { 1.0 }, if i & 4 == 0 { -1.0 } else { 1.0 });
+                let p = g.transform_point(Vec3::from(a.center) + Vec3::from(a.half_extents) * side);
+                (lo, hi) = (lo.min(p), hi.max(p));
+            }
+        }
+        (lo.x <= hi.x).then_some((lo, hi))
+    }
+    fn text(root: &Path) -> String { std::fs::read_to_string(root.join("models/stand.sculta")).unwrap_or_default() }
+    /// Waits for the live model to have this height and this width.
+    fn becomes(name: &str, id: &'static str, height: f32, width: f32) -> Step {
+        let seen: Arc<Mutex<Option<(Vec3, Vec3)>>> = Default::default();
+        let mut tries = 0;
+        step(name, 8.0, move |w, _| {
+            redraw(w);
+            *seen.lock().unwrap() = alive(w, id);
+            let ok = seen.lock().unwrap().is_some_and(|(lo, hi)| (hi.y - lo.y - height).abs() < 0.006 && (hi.x - lo.x - width).abs() < 0.006);
+            tries += 1;
+            check(ok || tries < 360, || format!("{id} is {:?}, expected height {height} and width {width}", seen.lock().unwrap().map(|(a, b)| b - a)))?;
+            Ok(ok)
+        })
+    }
+    /// Asks the AI tool for a change, in another program, and measures until the live model has the new height.
+    fn ai(name: &'static str, height: f32, what: &'static str) -> Vec<Step> {
+        let t0: Arc<Mutex<Option<Instant>>> = Default::default();
+        let t = t0.clone();
+        vec![
+            step(name, 30.0, move |w, c| {
+                redraw(w);
+                mcp_call(&c.root, "model_sculpt", json!({"action": "set", "name": "stand", "values": {"height": height}}))?;
+                *t.lock().unwrap() = Some(Instant::now());
+                Ok(true)
+            }),
+            step(format!("{name}: on the screen"), 8.0, move |w, c| {
+                redraw(w);
+                if !alive(w, "stand").is_some_and(|(lo, hi)| (hi.y - lo.y - height).abs() < 0.006) { return Ok(false); }
+                c.bench.push(json!({"medida": what, "valor": ms(t0.lock().unwrap().unwrap().elapsed().as_secs_f64() * 1000.0), "build": if cfg!(debug_assertions) { "debug" } else { "release" }}));
+                Ok(true)
+            }),
+        ]
+    }
+    /// A panel that just opened is half transparent for some frames: the picture waits.
+    fn faded_in() -> Step {
+        let mut since: Option<Instant> = None;
+        step("the panel is fully in", 3.0, move |w, _| { redraw(w); Ok(since.get_or_insert_with(Instant::now).elapsed().as_secs_f32() > 0.4) })
+    }
+    /// What the panel and the tools cost in each frame (viewport.rs), while the mouse events in the queue go in (or for
+    /// 40 frames, without any): median and worst.
+    fn cost(name: &str, what: &'static str) -> Step {
+        let mut all: Vec<f32> = vec![];
+        step(name, 30.0, move |w, c| {
+            redraw(w);
+            all.extend(ui_ctx(w).and_then(|x| x.data(|d| d.get_temp::<f32>(egui::Id::new("escultura-us")))));
+            let more = match w.remove_resource::<Pendentes>() {
+                Some(mut p) if !p.0.is_empty() => { w.write_message(EguiInputEvent { context: p.1, event: p.0.remove(0) }); w.insert_resource(p); true }
+                Some(_) => false,
+                None => all.len() < 40,
+            };
+            if more { return Ok(false); }
+            all.sort_by(f32::total_cmp);
+            c.bench.push(json!({"medida": what, "mediana_us": all.get(all.len() / 2), "maior_us": all.last(), "quadros": all.len(), "build": if cfg!(debug_assertions) { "debug" } else { "release" }}));
+            Ok(true)
+        })
+    }
+    let top: Arc<Mutex<egui::Pos2>> = Default::default();
+    let steps: Arc<Mutex<usize>> = Default::default();
+    let mut v = vec![
+        act("stand selected in the Scene tab", |ed, _| {
+            (ed.tab, ed.show_ai, ed.problems, ed.build.open) = (Tab::Scene, false, false, false);
+            ed.selected = Some("stand".into());
+            check(has(ed, "stand"), || "the open scene has no stand (open test_scenes/sculpt)".into())
+        }),
+        step("view", 1.0, |w, _| { let mut v = w.resource_mut::<View>(); (v.yaw, v.pitch, v.dist, v.target) = (0.6, 0.5, 4.2, Vec3::new(0.0, 0.55, 0.0)); redraw(w); Ok(true) }),
+        becomes("the model of the file is on the screen", "stand", 0.8, 1.4),
+    ];
+    v.push(faded_in());
+    v.extend(shot("57-sculpt-panel"));
+    v.push(cost("cost of the open panel", "modelar: custo do painel aberto por quadro"));
+    // Nobody touching anything: the open panel and nothing selected must cost the same.
+    v.push(settle(10));
+    v.push(idle_cpu("modelar: CPU do editor parado, com o painel aberto"));
+    v.push(act("nothing selected", |ed, _| { ed.selected = None; Ok(()) }));
+    v.push(settle(10));
+    v.push(idle_cpu("modelar: CPU do editor parado, sem nada selecionado"));
+    v.push(act("stand selected again", |ed, _| { ed.selected = Some("stand".into()); Ok(()) }));
+    v.push(settle(4));
+    // P, and the mouse walks over the scene until the top of the stand lights up.
+    v.extend(input("P: pull", key(egui::Key::P, egui::Modifiers::NONE)));
+    v.push(act("the tool is on", |ed, _| check(ed.sculpt.tool == Tool::Pull, || format!("{:?}", ed.sculpt.tool))));
+    let (t, mut n) = (top.clone(), 0usize);
+    v.push(step("mouse on the top of the stand", 20.0, move |w, _| {
+        redraw(w);
+        let ctx = ui_ctx(w).ok_or("no egui context")?;
+        let r = ctx.content_rect();
+        // Three frames in each place: the event, the look for the face, the answer.
+        let at = |k: usize| r.min + r.size() * egui::vec2(0.36 + 0.04 * (k / 24) as f32, 0.2 + 0.025 * (k % 24) as f32);
+        if n % 3 == 2 && w.resource::<Ed>().sculpt.face().is_some_and(|f| f.part == "top" && f.normal == [0.0, 1.0, 0.0]) { *t.lock().unwrap() = at(n / 3); return Ok(true); }
+        if n % 3 == 0 {
+            let e = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("no egui context")?;
+            w.write_message(EguiInputEvent { context: e, event: egui::Event::PointerMoved(at(n / 3)) });
+        }
+        n += 1;
+        check(n < 3 * 24 * 8, || "the top of the stand never lit up".into())?;
+        Ok(false)
+    }));
+    v.extend(shot("58-sculpt-face"));
+    let (t, s) = (top.clone(), steps.clone());
+    v.push(step("press and pull up, without letting go", 2.0, move |w, _| {
+        redraw(w);
+        *s.lock().unwrap() = w.resource::<Ed>().steps();
+        let a = *t.lock().unwrap();
+        let e = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("no egui context")?;
+        let mut evs = vec![egui::Event::PointerButton { pos: a, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }];
+        evs.extend((1..=30).map(|k| egui::Event::PointerMoved(a - egui::vec2(0.0, 3.0 * k as f32))));
+        w.insert_resource(Pendentes(evs, e));
+        Ok(true)
+    }));
+    v.push(cost("pulling", "modelar: custo por quadro puxando a face, com o modelo gerado e gravado"));
+    let (s, mut tries) = (steps.clone(), 0);
+    v.push(step("the model follows the mouse and the text waits", 8.0, move |w, c| {
+        redraw(w);
+        tries += 1;
+        let now = alive(w, "stand");
+        let ed = w.resource::<Ed>();
+        if !now.is_some_and(|(_, hi)| hi.y > 0.95) {
+            check(tries < 360, || format!("the stand goes from {:?}, expected a top above 0.95; face {:?}; log: {}", now, ed.sculpt.face().map(|f| (&f.part, f.normal)), logs(ed)))?;
+            return Ok(false);
+        }
+        check(ed.steps() == *s.lock().unwrap() && !text(&c.root).contains("extrude"), || "the text changed before the person let go".into())?;
+        Ok(true)
+    }));
+    v.extend(shot("59-sculpt-pulling"));
+    let t = top.clone();
+    v.push(step("let go", 1.0, move |w, _| {
+        redraw(w);
+        let e = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("no egui context")?;
+        let pos = *t.lock().unwrap() - egui::vec2(0.0, 90.0);
+        w.write_message(EguiInputEvent { context: e, event: egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() } });
+        Ok(true)
+    }));
+    let s = steps.clone();
+    v.push(step("one undo step, and the screen shows what the text says", 8.0, move |w, c| {
+        redraw(w);
+        let src = text(&c.root);
+        if !src.contains("top = top | extrude(\"top\"") { return Ok(false); }
+        let n = w.resource::<Ed>().steps();
+        check(n == *s.lock().unwrap() + 1, || format!("{n} undo steps"))?;
+        let want = forja_import::sculpt::build(&src)?.parts.iter().find(|p| p.name == "top").map(|p| p.size[1]).ok_or("no top")?;
+        Ok(alive(w, "stand").is_some_and(|(_, hi)| (hi.y - (0.74 + want)).abs() < 0.006))
+    }));
+    v.push(act("undo", |ed, _| { ed.step(true); Ok(()) }));
+    v.push(becomes("the model came back", "stand", 0.8, 1.4));
+    v.push(until("the text came back", 2.0, |_, root| !text(root).contains("extrude")));
+    // B, and the mouse goes down from the same place until it is close to the edge of the top: only that edge lights up.
+    v.extend(input("B: round", key(egui::Key::B, egui::Modifiers::NONE)));
+    let (t, mut n) = (top.clone(), 0usize);
+    v.push(step("mouse close to one edge of the top", 10.0, move |w, _| {
+        redraw(w);
+        if n % 3 == 2 && w.resource::<Ed>().sculpt.face().is_some_and(|f| f.part == "top" && f.edge.is_some()) { return Ok(true); }
+        if n % 3 == 0 {
+            let e = w.query_filtered::<Entity, With<PrimaryEguiContext>>().iter(w).next().ok_or("no egui context")?;
+            w.write_message(EguiInputEvent { context: e, event: egui::Event::PointerMoved(*t.lock().unwrap() + egui::vec2(0.0, 4.0 * (n / 3) as f32)) });
+        }
+        n += 1;
+        check(n < 3 * 80, || "no edge of the top lit up".into())?;
+        Ok(false)
+    }));
+    v.extend(shot("59-sculpt-edge"));
+    v.extend(input("Esc: no tool", key(egui::Key::Escape, egui::Modifiers::NONE)));
+    v.push(act("the tool is off", |ed, _| check(ed.sculpt.tool == Tool::Off, || format!("{:?}", ed.sculpt.tool))));
+    // The AI, in another program, with the game stopped.
+    v.extend(ai("AI: height 1.2", 1.2, "modelar: da resposta da IA ao modelo novo na tela, parado (ms)"));
+    v.extend(shot("60-sculpt-ai"));
+    v.extend(ai("AI: height 0.8 again", 0.8, "modelar: da resposta da IA ao modelo novo na tela, parado, 2a vez (ms)"));
+    // Playing: the game goes on, and what stands on the model follows it.
+    v.push(act("play", |ed, _| { ed.acts.push(Act::Play); Ok(()) }));
+    v.push(until("game running", 20.0, |ed, _| ed.mode == Mode::Play));
+    v.push(step("the ball rests on the stand", 10.0, |w, _| { redraw(w); Ok(alive(w, "ball").is_some_and(|(lo, _)| (lo.y - 0.8).abs() < 0.03)) }));
+    v.push(act("Scene tab", |ed, _| { ed.tab = Tab::Scene; Ok(()) }));
+    v.extend(ai("AI, playing: height 0.5", 0.5, "modelar: da resposta da IA ao modelo novo na tela, jogando (ms)"));
+    v.push(step("the ball fell to the new height, in the same game", 10.0, |w, _| {
+        redraw(w);
+        check(w.resource::<Ed>().mode == Mode::Play, || "the game stopped".into())?;
+        Ok(alive(w, "ball").is_some_and(|(lo, _)| (lo.y - 0.5).abs() < 0.03))
+    }));
+    v.extend(shot("61-sculpt-playing"));
+    v.push(act("stop", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }));
+    v.push(until("stopped", 10.0, |ed, _| ed.mode == Mode::Edit));
+    v.push(becomes("the change made while playing stays", "stand", 0.5, 1.4));
+    // Changed with the game stopped, and played again: the collision is of the new model too.
+    v.extend(ai("AI, stopped again: height 0.7", 0.7, "modelar: da resposta da IA ao modelo novo na tela, parado de novo (ms)"));
+    v.push(act("play again", |ed, _| { ed.acts.push(Act::Play); Ok(()) }));
+    v.push(until("game running again", 20.0, |ed, _| ed.mode == Mode::Play));
+    v.push(step("the ball rests on the new height", 10.0, |w, _| { redraw(w); Ok(alive(w, "ball").is_some_and(|(lo, _)| (lo.y - 0.7).abs() < 0.03)) }));
+    v.push(act("stop again", |ed, _| { ed.acts.push(Act::Stop); Ok(()) }));
+    v.push(until("stopped again", 10.0, |ed, _| ed.mode == Mode::Edit));
+    // Some seconds after the last change, `forja textures` gives the model its ready version, like any other, and it enters the
+    // stopped scene. The next change goes back to the file itself.
+    v.push(step("the ready version of the model is in the scene", 60.0, |w, c| {
+        redraw(w);
+        let made = forja_core::ready::Ready::open(&c.root).is_some_and(|r| r.find(&c.root, "models/stand.glb").is_some());
+        Ok(made && w.resource::<Ed>().textures.idle() && crate::reload::idle(w))
+    }));
+    v.push(becomes("the ready version has the same size", "stand", 0.7, 1.4));
+    v.extend(ai("AI, over the ready version: height 0.9", 0.9, "modelar: da resposta da IA ao modelo novo na tela, depois da versao pronta (ms)"));
+    // Add menu: a new model, with its text, selected and ready.
+    v.push(act("Add: model to shape", |ed, _| { hierarchy::add_preset(ed, "model"); Ok(()) }));
+    v.push(until("object, text and .glb exist", 5.0, |ed, root| ed.selected.as_deref() == Some("model") && root.join("models/model.sculta").is_file() && root.join("models/model.glb").is_file()));
+    v.push(becomes("the new model is on the screen", "model", 1.0, 1.0));
+    v.push(faded_in());
+    v.extend(shot("62-sculpt-new"));
+    // The same model spread over an area: the copies follow it too.
+    let tall = |name: &str, height: f32| step(name, 10.0, move |w, _| { redraw(w); Ok(copies(w, "spread").is_some_and(|(lo, hi)| (hi.y - lo.y - height).abs() < 0.006)) });
+    v.push(step("AI: copies of the model over an area", 30.0, |w, c| {
+        redraw(w);
+        let spread = json!({"count": 6, "area": [8, 4], "size": [1, 1], "tilt": 0, "on_ground": false, "distance": 0});
+        mcp_call(&c.root, "scene_edit", json!({"scene": "main", "upsert": [{"id": "spread", "position": [0, 0, -5], "components": {"model": {"path": "models/stand.glb"}, "scatter": spread}}]})).map(|_| true)
+    }));
+    v.push(tall("the copies are on the screen", 0.9));
+    v.extend(ai("AI, with copies: height 0.6", 0.6, "modelar: da resposta da IA ao modelo novo na tela, com copias (ms)"));
+    v.push(tall("the copies follow the model", 0.6));
+    v.extend(shot("63-sculpt-copies"));
+    v.push(act("no errors in the log", |ed, _| check(!ed.log.iter().any(|l| l.0 == Level::Error), || logs(ed))));
+    v
+}
+
 /// Seletor de idioma da aba Jogo: o projeto ganha dois idiomas (pt e en), o seletor troca o motor parado e jogando,
 /// "Do aparelho" volta ao que o motor escolhe sozinho, e nada vai para o progresso gravado do jogador.
 fn idioma() -> Vec<Step> {
@@ -1394,6 +1674,7 @@ fn plan() -> Vec<Step> {
     if has("montar") { v.extend(montar()); }
     if suite.split(',').any(|x| x.trim() == "montar-telas") { v.extend(montar_telas()); }
     if suite.split(',').any(|x| x.trim() == "pincel") { v.extend(pincel()); }
+    if suite.split(',').any(|x| x.trim() == "sculpt") { v.extend(sculpt()); }
     if has("idioma") { v.extend(idioma()); }
     if suite.split(',').any(|x| x.trim() == "luz") { v.extend(luz()); }
     if has("codigo") { v.extend(codigo()); }

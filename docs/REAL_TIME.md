@@ -19,7 +19,7 @@ phone or emulator, without restarting, without recompiling and without losing th
 | Save a script → effect in the running game, keeping state | < 100 ms | to measure |
 | AI change (MCP) → visible in the editor and the game | < 100 ms | ~330 ms (disk read 3x/s) |
 | Saved change → shows on the connected phone/emulator | < 300 ms, no build | does not exist (build only) |
-| Swap an image/sound/model → updated | < 200 ms | to measure |
+| Swap an image/sound/model → updated | < 200 ms | model: 7.6 ms with the game stopped, 8.1 ms with it running (debug, 20/12, `docs/BENCH.md`); image and sound: to measure |
 | Idle editor | < 2% CPU | to measure |
 | Editor with 1500 objects | 60 fps, frame < 8 ms | to measure |
 | Incremental APK build / iOS app | < 45 s / < 70 s (only to publish) | ~40 s / ~67 s |

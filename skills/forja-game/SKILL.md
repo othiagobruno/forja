@@ -107,6 +107,8 @@ Before saying it's ready:
 ## Paid art or sound generation
 First: the running game shows the problem, you name it and say what would make you accept or reject the
 result. If a change in the scene solves it, make the change in the scene.
+A prop, a piece of furniture, a machine or a building may cost nothing: `model_sculpt` makes the 3D model from a
+short text, and the person changes its measures in the editor. Read `guide` with topic `sculpt`.
 1. Read the service's price and fields; open-ended price, don't send.
 2. Send only the approved file, once. Keep the request number. Taking long? Check the request; never send
    again just to see progress.

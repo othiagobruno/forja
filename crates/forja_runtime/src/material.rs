@@ -3,7 +3,7 @@
 //! So trabalha quando o componente muda ou o modelo termina de carregar: parado, nao gasta nada (docs/LIGHTWEIGHT.md).
 //! Partes com o mesmo material de origem e os mesmos campos dividem o material, e o motor desenha juntas.
 use crate::*;
-use bevy::world_serialization::WorldInstanceReady;
+use bevy::{app::SceneSpawnerSystems, world_serialization::WorldInstanceReady};
 use forja_core::MaterialSpec;
 
 /// Materiais atuais do objeto. Mudar este componente troca os materiais no proximo quadro.
@@ -17,11 +17,23 @@ struct Original(Handle<StandardMaterial>);
 #[derive(Resource, Default)]
 struct Made(HashMap<String, Handle<StandardMaterial>>);
 const CACHE_MAX: usize = 512;
+/// An object that does not look like its file: materials of its own, or a shader of the project.
+type OwnLook = Or<(With<PartMaterials>, With<crate::wgsl::Active>)>;
+/// Objects with a look of their own whose pieces were just made: the model arrived, or its file changed.
+#[derive(Resource, Default)]
+struct Fresh(Vec<Entity>);
 
 pub fn plugin(app: &mut App) {
-    app.init_resource::<Made>()
-        .add_observer(|ev: On<WorldInstanceReady>, mut q: Query<&mut PartMaterials>| { if let Ok(mut p) = q.get_mut(ev.entity) { p.set_changed(); } })
-        .add_systems(Update, refresh);
+    app.init_resource::<Made>().init_resource::<Fresh>()
+        .add_observer(|ev: On<WorldInstanceReady>, own: Query<(), OwnLook>, mut new: ResMut<Fresh>| {
+            if own.contains(ev.entity) { new.0.push(ev.entity); }
+        })
+        .add_systems(Update, refresh)
+        // In the same frame, before it is drawn: the pieces never show the look of the file.
+        .add_systems(SpawnScene, dress.run_if(|new: Res<Fresh>| !new.0.is_empty()).after(SceneSpawnerSystems::WorldInstanceSpawn));
+}
+fn dress(world: &mut World) {
+    for e in std::mem::take(&mut world.resource_mut::<Fresh>().0) { apply(world, e); crate::wgsl::apply(world, e); }
 }
 
 pub fn attach(world: &mut World, e: Entity, m: &core::Materials) { world.entity_mut(e).insert(PartMaterials(m.clone())); }
@@ -184,6 +196,38 @@ mod tests {
         assert_eq!(mode(&w, &autumn), mode(&w, &leaf), "another color keeps the holes");
         let faint = made(&mut w, &leaf, &MaterialSpec { opacity: Some(0.4), ..default() });
         assert_eq!(mode(&w, &faint), AlphaMode::Blend);
+    }
+
+    /// A painted model never shows the colors of its file, not even in the frame in which its pieces appear.
+    #[test]
+    fn pieces_are_born_painted() {
+        use forja_core::ops;
+        use std::sync::{Arc, Mutex};
+        #[derive(Resource, Default)]
+        struct Born(bool);
+        let root = std::env::temp_dir().join(format!("forja-born-painted-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        ops::create_project(&root, "Painted", "com.test.painted").unwrap();
+        std::fs::create_dir_all(root.join("models")).unwrap();
+        std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/robot.glb"), root.join("models/robot.glb")).unwrap();
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        ops::upsert(&mut s, &[json!({"id": "robot", "components": {"model": {"path": "models/robot.glb"}, "materials": {"*": {"color": "#1040ff"}}}})]).unwrap();
+        ops::save_scene(&root, "main", &s).unwrap();
+        // Pieces and painted pieces in each frame in which a model is made.
+        let seen: Arc<Mutex<Vec<(usize, usize)>>> = Default::default();
+        let log = seen.clone();
+        crate::auto::run_with(&root, serde_json::from_value(json!({"frames": 10})).unwrap(), &root.join("out"), move |app| {
+            app.init_resource::<Born>().add_observer(|_: On<WorldInstanceReady>, mut b: ResMut<Born>| b.0 = true);
+            app.add_systems(PostUpdate, move |world: &mut World| {
+                if !std::mem::take(&mut world.resource_mut::<Born>().0) { return; }
+                let Some(e) = world.query_filtered::<Entity, With<PartMaterials>>().iter(world).next() else { return };
+                let (all, mats) = (parts(world, e), world.resource::<Assets<StandardMaterial>>());
+                let blue = |x: &&Entity| world.get::<MeshMaterial3d<StandardMaterial>>(**x).and_then(|m| mats.get(&m.0)).is_some_and(|m| m.base_color == spawn::color("#1040ff"));
+                log.lock().unwrap().push((all.len(), all.iter().filter(blue).count()));
+            });
+        });
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(*seen.lock().unwrap(), [(6, 6)], "pieces, and how many were painted");
     }
 
     /// Numa malha simples, set_material troca o material no lugar (mesma entidade) e reset_material volta.

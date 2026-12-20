@@ -1,0 +1,12 @@
+# Measures: each line with @param is a slider in the editor
+width = 1.4  # @param 0.6..3 step 0.05 Width
+depth = 0.8  # @param 0.4..2 step 0.05 Depth
+height = 0.8  # @param 0.4..1.6 step 0.05 Height
+leg = 0.08  # @param 0.04..0.2 step 0.01 Leg thickness
+thick = 0.06
+
+# Numbers with _ stay inside the text
+_x = width / 2 - leg
+_y = depth / 2 - leg
+top = box(width, depth, thick, z0=height - thick) | mat("top", color=(0.55, 0.34, 0.18), roughness=0.6)
+legs = box(leg, leg, height - thick, z0=0, at=[(-_x, -_y, 0), (_x, -_y, 0), (-_x, _y, 0), (_x, _y, 0)]) | mat("legs", color=(0.25, 0.27, 0.3), metallic=0.6, roughness=0.4)

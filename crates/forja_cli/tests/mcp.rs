@@ -73,7 +73,7 @@ fn ferramentas_listadas() {
     let mut m = Mcp::open(&t.0);
     let r = m.request("tools/list", json!({}));
     let names: Vec<&str> = r["result"]["tools"].as_array().expect("sem lista de ferramentas").iter().filter_map(|t| t["name"].as_str()).collect();
-    for n in ["guide", "project_create", "project_info", "scene_get", "scene_edit", "script_write", "history", "undo", "validate", "run", "build", "animation"] {
+    for n in ["guide", "project_create", "project_info", "scene_get", "scene_edit", "script_write", "history", "undo", "validate", "run", "build", "animation", "model_sculpt"] {
         assert!(names.contains(&n), "falta a ferramenta {n}: {names:?}");
     }
     for t in r["result"]["tools"].as_array().unwrap() {
@@ -139,6 +139,47 @@ fn prefab_tool() {
     m.ok("prefab", json!({"action": "place", "scene": "main", "id": "caixa2", "name": "box", "position": [3, 0, 0]}));
     assert_eq!(m.ok("prefab", json!({"action": "list"}))["prefabs"][0]["used_in"], json!([{"in": "scenes/main", "copies": 2}]));
     m.fails("prefab", json!({"action": "open", "name": "nothing"}), "not found");
+}
+
+#[test]
+fn model_sculpt_tool() {
+    let t = Tmp::new("sculpt");
+    let mut m = Mcp::open(&t.0);
+    m.ok("project_create", json!({"name": "Test", "bundle_id": "com.test.game"}));
+    assert!(m.ok("guide", json!({"topic": "sculpt"})).as_str().is_some_and(|g| g.contains("@param") && g.contains("bevel(")));
+
+    let text = "width = 2  # @param 1..3 Width\nbody = box(width, 1, 1, z0=0) | mat(\"wood\", color=(0.5, 0.3, 0.1))\n";
+    let r = m.ok("model_sculpt", json!({"action": "write", "name": "crate", "source": text}));
+    assert_eq!((&r["model"], &r["parts"][0]["size"][0], &r["params"][0]["name"]), (&json!("models/crate.glb"), &json!(2.0), &json!("width")), "{r}");
+    let glb = t.0.join("models/crate.glb");
+    let first = std::fs::read(&glb).unwrap();
+
+    let r = m.ok("model_sculpt", json!({"action": "set", "name": "models/crate.glb", "values": {"width": 2.5}}));
+    assert_eq!(r["parts"][0]["size"][0], json!(2.5), "{r}");
+    assert_ne!(std::fs::read(&glb).unwrap(), first);
+
+    // Undo gives back the text and the model; undoing the creation takes the model away.
+    m.ok("undo", json!({"seq": r["history"]}));
+    assert_eq!(std::fs::read(&glb).unwrap(), first);
+    assert_eq!(m.ok("model_sculpt", json!({"action": "get", "name": "crate"}))["text"], text);
+
+    // An error changes nothing.
+    m.fails("model_sculpt", json!({"action": "write", "name": "crate", "source": "body = box(1,"}), "Nothing was saved");
+    m.fails("model_sculpt", json!({"action": "set", "name": "crate", "values": {"width": 9}}), "goes from 1 to 3");
+    m.fails("model_sculpt", json!({"action": "write", "name": "../x", "source": text}), "invalid name");
+    assert_eq!(std::fs::read(&glb).unwrap(), first);
+    assert_eq!(m.ok("model_sculpt", json!({"action": "list"}))["models"].as_array().unwrap().len(), 1);
+
+    // Undoing the creation takes the model and its text away.
+    let r = m.ok("model_sculpt", json!({"action": "write", "name": "props/stool", "source": text}));
+    let stool = t.0.join("models/props/stool.glb");
+    assert!(stool.is_file());
+    m.ok("undo", json!({"seq": r["history"]}));
+    assert!(!stool.exists() && !t.0.join("models/props/stool.sculta").exists());
+
+    // Renaming the model keeps its text with it.
+    m.ok("file_rename", json!({"path": "models/crate.glb", "to": "chest"}));
+    assert!(t.0.join("models/chest.sculta").is_file() && !t.0.join("models/crate.sculta").exists());
 }
 
 #[test]

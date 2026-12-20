@@ -1104,3 +1104,36 @@ The first row is from another run of the same day, where the second version took
 - **On Android** nobody kept them for Vulkan, so each opening was like the first. Now a file of the app does
   (`third_party/README.md`, wgpu-hal). 400 pipelines with Vulkan on the Mac (MoltenVK): 0.26 s with the file and 0.66 s
   without it, where Metal still keeps its own part; the very first time took 30 s. Not measured on a phone.
+
+## 3D models made from text: panel, mouse and the change on the screen (20/12/2026)
+Editor self-test, suite `sculpt` (`test_scenes/sculpt`: a stand of 2 pieces and 60 triangles, with a ball on it), debug
+build, Mac M5 Max, window of 1440 x 900 points.
+
+| What | Measured |
+|---|---|
+| AI tool answered -> new model on the screen, game stopped | 7.6 / 7.2 ms |
+| The same with the game running (model, collision and the ball that stands on it) | 8.1 ms |
+| The same after the game stops | 6.6 ms |
+| Open panel, per frame | 34 us (worst 43 us) |
+| Pulling a face: find, build the model, save the `.glb` and draw the panel, per frame | 561 us (worst 939 us) |
+| CPU of the idle editor: nothing selected / panel open | 0.3% / 0.3% |
+
+What it costs to who does not use it, before (main, 1703bb5) and after, debug, 2 rounds one after the other:
+
+| | Before | After |
+|---|---|---|
+| Idle editor on `test_scenes/basic`: CPU | 0.1% / 0.1% | 0.1% / 0.1% |
+| Idle editor: footprint / RSS | 176 / 177 MB, RSS 314 / 313 MB | 179 / 178 MB, RSS 315 / 313 MB |
+| Game without a window, `basic`, 600 frames: peak footprint of `forja_player` | 29.3 / 29.6 MB | 29.4 / 29.3 MB |
+| The same with 1 thread, median of 6 rounds: instructions, peak footprint | 4.56 G, 28.6 MB | 4.55 G, 28.8 MB |
+| Game without a window, `materials`, 600 frames: peak footprint | 29.3 / 29.5 MB | 29.3 / 29.6 MB |
+| The same with 1 thread, median of 6 rounds: instructions, peak footprint | 3.87 G, 28.6 MB | 3.86 G, 28.6 MB |
+| Size of the programs: `forja_player` (goes into games) | 245.3 MB | 245.3 MB |
+| `forja_editor` and `forja` (tools) | 280.2 MB and 44.3 MB | 284.4 MB and 48.2 MB |
+
+- Before this, with the game stopped, a `.glb` that changed on disk stayed old on the screen: Bevy only reads again a file
+  that somebody holds, and the stopped scene holds only the model's scene. `reload.rs` holds the file while it is read.
+- Changes in a row (one per frame while the mouse pulls) could leave the last one out. `reload.rs` keeps one load per
+  model at a time, the newest content goes next, and a change that Bevy may have skipped is told once more.
+- The game gets only the `.glb`: no package of the modeling engine goes into it (`cargo tree -p forja_player`).
+- The box of the selected object has the size of its model (`viewport.rs`). Before, every 3D model had the same 0.8 m cube.

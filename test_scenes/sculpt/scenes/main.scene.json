@@ -1,0 +1,73 @@
+{
+  "settings": {
+    "sky_color": "#9fc4e8",
+    "ambient_brightness": 260.0
+  },
+  "objects": [
+    {
+      "id": "camera",
+      "position": [2.6, 2.3, 3.6],
+      "rotation": [-25, 36, 0],
+      "components": {
+        "camera": {
+          "fov": 45.0
+        }
+      }
+    },
+    {
+      "id": "sun",
+      "position": [-2.5, 2.2, 0],
+      "rotation": [-50, 30, 0],
+      "components": {
+        "light": {
+          "kind": "directional",
+          "intensity": 9000,
+          "shadows": true
+        }
+      }
+    },
+    {
+      "id": "ground",
+      "position": [0, -0.5, 0],
+      "components": {
+        "mesh": {
+          "shape": "box",
+          "size": [10, 1, 10],
+          "color": "#8a9199"
+        },
+        "collider": {},
+        "rigidbody": {
+          "kind": "static"
+        }
+      }
+    },
+    {
+      "id": "stand",
+      "components": {
+        "model": {
+          "path": "models/stand.glb"
+        },
+        "collider": {},
+        "rigidbody": {
+          "kind": "static"
+        }
+      }
+    },
+    {
+      "id": "ball",
+      "position": [0, 1.4, 0],
+      "components": {
+        "mesh": {
+          "shape": "sphere",
+          "size": [0.3, 0.3, 0.3],
+          "color": "#3e63dd"
+        },
+        "collider": {},
+        "rigidbody": {
+          "kind": "dynamic",
+          "angular_damping": 4.0
+        }
+      }
+    }
+  ]
+}

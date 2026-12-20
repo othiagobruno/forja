@@ -81,6 +81,8 @@ pub mod add {
     pub const TOCHA: Txt = Txt(["Tocha", "Tocha"]);
     /// `add.trilho_camera`
     pub const TRILHO_CAMERA: Txt = Txt(["Trilho de câmera", "Trilho de câmera"]);
+    /// `add.modelo_texto`
+    pub const MODELO_TEXTO: Txt = Txt(["Modelo para moldar", "Model to shape"]);
 }
 
 pub mod ao_vivo {
@@ -2951,6 +2953,46 @@ pub mod erro {
     pub const CENA_COM_ERRO_NO_DISCO: Txt = Txt(["A cena no disco tem um erro e não foi carregada. Peça para a IA corrigir ou desfaça a última mudança.", "The scene on disk has an error and wasn't loaded. Ask the AI to fix it or undo the last change."]);
     /// `erro.id_pacote_invalido`
     pub const ID_PACOTE_INVALIDO: Txt = Txt(["Use letras minúsculas, números e pontos, como com.estudio.jogo.", "Use lowercase letters, numbers and dots, like com.studio.game."]);
+}
+
+pub mod escultura {
+    use super::Txt;
+    /// `escultura.titulo`
+    pub const TITULO: Txt = Txt(["Modelagem", "Modeling"]);
+    /// `escultura.recolher`
+    pub const RECOLHER: Txt = Txt(["Recolher", "Collapse"]);
+    /// `escultura.puxar`
+    pub const PUXAR: Txt = Txt(["Puxar", "Pull"]);
+    /// `escultura.borda`
+    pub const BORDA: Txt = Txt(["Borda por dentro", "Inner border"]);
+    /// `escultura.arredondar`
+    pub const ARREDONDAR: Txt = Txt(["Arredondar", "Round"]);
+    /// `escultura.dica`
+    pub const DICA: Txt = Txt(["Escolha uma ferramenta e arraste uma face do modelo.", "Pick a tool and drag a face of the model."]);
+    /// `escultura.dica_puxar`
+    pub const DICA_PUXAR: Txt = Txt(["Arraste uma face para fora ou para dentro. Shift anda mais rápido.", "Drag a face out or in. Shift moves in larger steps."]);
+    /// `escultura.dica_borda`
+    pub const DICA_BORDA: Txt = Txt(["Arraste para a direita para criar uma face menor por dentro.", "Drag to the right to make a smaller face inside."]);
+    /// `escultura.dica_arredondar`
+    pub const DICA_ARREDONDAR: Txt = Txt(["Arraste para a direita para arredondar as bordas da face. Perto de uma borda, arredonda só ela.", "Drag to the right to round the edges of the face. Close to an edge, it rounds only that one."]);
+    /// `escultura.dica_copia`
+    pub const DICA_COPIA: Txt = Txt(["Esta peça é uma cópia. Para mudar, abra o texto e mude a peça original.", "This piece is a copy. To change it, open the text and change the original piece."]);
+    /// `escultura.quanto_puxa`
+    pub const QUANTO_PUXA: Txt = Txt(["{n} m", "{n} m"]);
+    /// `escultura.quanto_borda`
+    pub const QUANTO_BORDA: Txt = Txt(["borda de {n} m", "border of {n} m"]);
+    /// `escultura.quanto_arredonda`
+    pub const QUANTO_ARREDONDA: Txt = Txt(["arredonda {n} m", "rounds {n} m"]);
+    /// `escultura.sem_medidas`
+    pub const SEM_MEDIDAS: Txt = Txt(["Este modelo não tem medidas para mudar. Abra o texto e dê um nome a um número, como width = 1.", "This model has no measures to change. Open the text and name a number, like width = 1."]);
+    /// `escultura.erro`
+    pub const ERRO: Txt = Txt(["Não deu para montar o modelo: {erro}", "The model could not be built: {erro}"]);
+    /// `escultura.abrir_texto`
+    pub const ABRIR_TEXTO: Txt = Txt(["Abrir o texto", "Open the text"]);
+    /// `escultura.peso_um`
+    pub const PESO_UM: Txt = Txt(["1 peça · {t} triângulos", "1 part · {t} triangles"]);
+    /// `escultura.peso_varios`
+    pub const PESO_VARIOS: Txt = Txt(["{p} peças · {t} triângulos", "{p} parts · {t} triangles"]);
 }
 
 pub mod estilo {
@@ -7472,6 +7514,25 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.scatter_color", conserto::SCATTER_COLOR),
     ("problema.scatter_no_ground", problema::SCATTER_NO_GROUND),
     ("conserto.scatter_no_ground", conserto::SCATTER_NO_GROUND),
+    ("add.modelo_texto", add::MODELO_TEXTO),
+    ("escultura.titulo", escultura::TITULO),
+    ("escultura.recolher", escultura::RECOLHER),
+    ("escultura.puxar", escultura::PUXAR),
+    ("escultura.borda", escultura::BORDA),
+    ("escultura.arredondar", escultura::ARREDONDAR),
+    ("escultura.dica", escultura::DICA),
+    ("escultura.dica_puxar", escultura::DICA_PUXAR),
+    ("escultura.dica_borda", escultura::DICA_BORDA),
+    ("escultura.dica_arredondar", escultura::DICA_ARREDONDAR),
+    ("escultura.dica_copia", escultura::DICA_COPIA),
+    ("escultura.quanto_puxa", escultura::QUANTO_PUXA),
+    ("escultura.quanto_borda", escultura::QUANTO_BORDA),
+    ("escultura.quanto_arredonda", escultura::QUANTO_ARREDONDA),
+    ("escultura.sem_medidas", escultura::SEM_MEDIDAS),
+    ("escultura.erro", escultura::ERRO),
+    ("escultura.abrir_texto", escultura::ABRIR_TEXTO),
+    ("escultura.peso_um", escultura::PESO_UM),
+    ("escultura.peso_varios", escultura::PESO_VARIOS),
 ];
 
 

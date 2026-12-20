@@ -4,6 +4,7 @@
 pub mod animate;
 pub mod gltf;
 mod fbx;
+pub mod sculpt;
 
 use serde::Serialize;
 use std::{path::{Path, PathBuf}, time::Instant};

@@ -1,6 +1,6 @@
 //! Area central: cena com camera livre e alcas, ou o jogo rodando dentro de uma tela de celular.
 use crate::{doc::*, ds::{icons, texts, tokens::{color as tk, radius, size, space, text as tt}, widgets::{Button, Segmented, Variant, icon_button}}};
-use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, ui::{ComputedNode, UiGlobalTransform}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, prelude::*, render::render_resource::TextureFormat};
+use bevy::{camera::{ImageRenderTarget, RenderTarget, primitives::Aabb}, ui::{ComputedNode, UiGlobalTransform}, core_pipeline::tonemapping::Tonemapping, input::touch::{TouchInput, TouchPhase}, mesh::skinning::SkinnedMesh, prelude::*, render::render_resource::TextureFormat};
 use bevy_egui::{EguiTextureHandle, EguiUserTextures, egui::{self, Align2, Color32, FontId, Pos2, Sense, Stroke, StrokeKind}};
 use forja_core::{GameObject, LightKind, Orientation};
 use forja_runtime::{Index, Obj, OffscreenTarget, Screen};
@@ -27,6 +27,27 @@ pub fn spawn_camera(mut cmd: Commands, q: Option<Res<forja_runtime::visual::Qual
     if q.is_some_and(|q| q.0 == forja_core::Quality::High) { c.insert(bevy::core_pipeline::prepass::DepthPrepass); }
 }
 
+/// Place and size of a mesh, and whether bones move it.
+type Piece = (&'static GlobalTransform, &'static Aabb, Has<SkinnedMesh>);
+/// Corner `i` (0 to 7) of a box from -1 to 1.
+fn corner(i: usize) -> Vec3 { Vec3::new(if i & 1 == 0 { -1.0 } else { 1.0 }, if i & 2 == 0 { -1.0 } else { 1.0 }, if i & 4 == 0 { -1.0 } else { 1.0 }) }
+/// Middle and half of the size of a 3D model, in the space of its object `e`: every mesh that the file brought. An object of
+/// the scene under this one has a box of its own. None while the model loads, and for a character: the bones move the skin,
+/// and the box of the file does not know where.
+fn model_box(e: Entity, g: &GlobalTransform, object: impl Fn(Entity) -> bool, kids: &Query<&Children>, pieces: &Query<Piece, With<Mesh3d>>) -> Option<(Vec3, Vec3)> {
+    let back = g.affine().inverse();
+    let (mut lo, mut hi, mut todo) = (Vec3::MAX, Vec3::MIN, vec![e]);
+    while let Some(x) = todo.pop() {
+        if x != e && object(x) { continue; }
+        if let Ok(c) = kids.get(x) { todo.extend(c.iter()); }
+        let Ok((at, a, skin)) = pieces.get(x) else { continue };
+        if skin { return None; }
+        let m = back * at.affine();
+        for i in 0..8 { let p = m.transform_point3(Vec3::from(a.center) + Vec3::from(a.half_extents) * corner(i)); (lo, hi) = (lo.min(p), hi.max(p)); }
+    }
+    (lo.x <= hi.x).then(|| ((lo + hi) / 2.0, (hi - lo) / 2.0))
+}
+
 /// Estado do motor que a area central le e altera.
 #[derive(bevy::ecs::system::SystemParam)]
 #[allow(clippy::type_complexity)] // consultas do Bevy
@@ -42,6 +63,9 @@ pub struct Stage<'w, 's> {
     moves: Query<'w, 's, &'static mut Transform, (With<Obj>, Without<EditorCam>)>,
     eye: Single<'w, 's, &'static mut Transform, With<EditorCam>>,
     parents: Query<'w, 's, &'static ChildOf>,
+    /// What the file of a 3D model put in the scene, for the box of the selected object
+    kids: Query<'w, 's, &'static Children>,
+    pieces: Query<'w, 's, Piece, With<Mesh3d>>,
     rays: MeshRayCast<'w, 's>,
     touch: MessageWriter<'w, TouchInput>,
     gizmos: Gizmos<'w, 's>,
@@ -191,7 +215,8 @@ fn tools(ui: &mut egui::Ui, rect: egui::Rect, ed: &mut Ed) {
     let mut i = ALL.iter().position(|t| *t == ed.tool).unwrap_or(0);
     egui::Area::new(ui.id().with("ferramentas")).fixed_pos(rect.left_top() + egui::vec2(space::S12, space::S12)).show(ui.ctx(), |ui| {
         ui.horizontal(|ui| {
-            ui.add(Segmented::new(&mut i, &opts));
+            // Choosing one here, like W, E and R, puts the brush and the modeling tools away.
+            if ui.add(Segmented::new(&mut i, &opts)).clicked() { super::brush::desligar(ui.ctx()); ed.sculpt.off(); }
             ed.tool = ALL[i];
             // Previa dos efeitos: so aparece quando a cena tem algum (particulas ou visual da camera).
             let any = ed.doc.as_ref().is_some_and(|d| d.scene.objects.iter().any(|o| o.components.particles.is_some() || o.components.visual.is_some()));
@@ -245,7 +270,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let brush = ed.born().is_none() && super::brush::ligado(ui.ctx(), ed.selected.as_deref()) && ed.object().is_some_and(|o| o.components.tilemap.is_some());
     let pan = r.dragged_by(egui::PointerButton::Middle) || (!brush && r.dragged_by(egui::PointerButton::Secondary)) || (alt && r.dragged());
     if pan { let s = st.view.dist * 0.0013; st.view.target += rot * Vec3::new(-delta.x * s, delta.y * s, 0.0); }
-    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() && st.view.rail.is_none() && super::paths::estado(ui.ctx()).drag.is_none() && !brush { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
+    else if r.dragged_by(egui::PointerButton::Primary) && st.view.drag.is_none() && st.view.aim.is_none() && st.view.rail.is_none() && super::paths::estado(ui.ctx()).drag.is_none() && !brush && !ed.sculpt.holding() { st.view.yaw -= delta.x * 0.006; st.view.pitch = (st.view.pitch + delta.y * 0.006).clamp(-PITCH_MAX, PITCH_MAX); }
     let rot = cam_rot(&st.view);
     **st.eye = Transform { translation: st.view.target + rot * Vec3::Z * st.view.dist, rotation: rot, scale: Vec3::ONE };
     grid(&mut st.gizmos, &st.view, st.sky.0);
@@ -295,9 +320,12 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
         chips.push((id, q));
     }
     let boxed = |id: &str, col: Color32, w: f32| {
-        let Some((_, g, a)) = st.index.0.get(id).and_then(|e| st.things.get(*e).ok()) else { return };
-        let (c, h) = a.map(|a| (Vec3::from(a.center), Vec3::from(a.half_extents))).unwrap_or((Vec3::ZERO, Vec3::splat(0.4)));
-        let v: Vec<Option<Pos2>> = (0..8).map(|i| show(g.transform_point(c + h * Vec3::new(if i & 1 == 0 { -1.0 } else { 1.0 }, if i & 2 == 0 { -1.0 } else { 1.0 }, if i & 4 == 0 { -1.0 } else { 1.0 })))).collect();
+        let Some(&e) = st.index.0.get(id) else { return };
+        let Ok((o, g, a)) = st.things.get(e) else { return };
+        // The object of `scatter` is not drawn, and its copies cover a whole area: it keeps the common box.
+        let model = || o.def.components.scatter.is_none().then(|| model_box(e, g, |x| st.things.contains(x), &st.kids, &st.pieces)).flatten();
+        let (c, h) = a.map(|a| (Vec3::from(a.center), Vec3::from(a.half_extents))).or_else(model).unwrap_or((Vec3::ZERO, Vec3::splat(0.4)));
+        let v: Vec<Option<Pos2>> = (0..8).map(|i| show(g.transform_point(c + h * corner(i)))).collect();
         for (a, b) in [(0, 1), (2, 3), (4, 5), (6, 7), (0, 2), (1, 3), (4, 6), (5, 7), (0, 4), (1, 5), (2, 6), (3, 7)] { if let (Some(a), Some(b)) = (v[a], v[b]) { p.line_segment([a, b], Stroke::new(w, col)); } }
     };
     if let Some(d) = &ed.doc { for (id, t) in &d.flash { boxed(id, tk::INFO.gamma_multiply((1.0 - t.elapsed().as_secs_f32() / 2.5).max(0.0)), 2.0); } }
@@ -307,12 +335,13 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     let rail_hot = rail(&p, ui, &r, ed, st, &show, &ray_at, mouse, shift);
     let path_hot = paths(&p, ui, &r, ed, st, &show, &ray_at, mouse, shift);
     let brush_hot = tiles(&p, ui, &r, ed, st, &show, &ray_at, mouse, rect);
+    let sculpt_hot = sculpt(&p, ui, &r, ed, st, &show, &ray_at, mouse, rect);
     camera_marks(&p, ed, st, &show);
     virtual_cameras(&p, ed, st, &show);
 
     // Alcas do objeto selecionado.
     let sel = ed.selected.clone().and_then(|s| { let e = *st.index.0.get(&s)?; let g = *st.things.get(e).ok()?.1; Some((s, e, g)) })
-        .filter(|_| ed.mode == Mode::Edit && !brush && ed.object().is_some_and(|o| { let c = &o.components; c.text.is_none() && c.button.is_none() && c.joystick.is_none() && c.bar.is_none() }));
+        .filter(|_| ed.mode == Mode::Edit && !brush && ed.sculpt.tool == super::sculpt::Tool::Off && ed.object().is_some_and(|o| { let c = &o.components; c.text.is_none() && c.button.is_none() && c.joystick.is_none() && c.bar.is_none() }));
     let mut hot = None;
     if let Some((id, e, g)) = &sel {
         let o = g.translation();
@@ -360,7 +389,7 @@ pub fn scene(ui: &mut egui::Ui, ed: &mut Ed, st: &mut Stage) {
     }
     if !r.dragged() && (st.view.drag.take().is_some() | st.view.aim.take().is_some() | st.view.rail.take().is_some()) { ed.commit(true); ed.acts.push(Act::Show); }
 
-    if r.clicked() && let Some(m) = mouse && hot.is_none() && !sun_hot && !rail_hot && !path_hot && !brush_hot {
+    if r.clicked() && let Some(m) = mouse && hot.is_none() && !sun_hot && !rail_hot && !path_hot && !brush_hot && !sculpt_hot {
         let chip = chips.iter().find(|(_, q)| q.distance(m) < 11.0).map(|c| c.0.clone());
         let hit = chip.or_else(|| {
             let ray = ray_at(m)?;
@@ -474,6 +503,20 @@ fn tiles(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: 
     // Pincelada parada no meio: o passo de desfazer so fecha ao soltar.
     if brush::estado(ctx).pintando { ed.hold(); }
     ctx.data_mut(|d| d.insert_temp(egui::Id::new("pincel-us"), t0.elapsed().as_secs_f32() * 1e6));
+    hot
+}
+
+/// Object with a model made from text selected (panels/sculpt.rs): the measures panel, below the axis compass, and the
+/// tools that pull, border and round its faces. Works stopped and playing. Without such a model nothing runs.
+#[allow(clippy::too_many_arguments)] // mesmo jeito do trilho
+fn sculpt(p: &egui::Painter, ui: &egui::Ui, r: &egui::Response, ed: &mut Ed, st: &Stage, show: &impl Fn(Vec3) -> Option<Pos2>, ray_at: &impl Fn(Pos2) -> Option<Ray3d>, mouse: Option<Pos2>, rect: egui::Rect) -> bool {
+    use super::sculpt;
+    let t0 = std::time::Instant::now();
+    if !sculpt::refresh(ed) { return false; }
+    let Some(g) = ed.selected.as_ref().and_then(|id| st.index.0.get(id)).and_then(|e| st.things.get(*e).ok()).map(|x| *x.1) else { return false };
+    let hot = sculpt::scene(p, ui, r, ed, g.affine(), show, ray_at, mouse);
+    sculpt::panel(ui.ctx(), ed, rect.right_top() + egui::vec2(-space::S12, 104.0), rect.height() - 104.0 - space::S12);
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::new("escultura-us"), t0.elapsed().as_secs_f32() * 1e6));
     hot
 }
 
@@ -737,7 +780,7 @@ fn hot_at(m: Pos2, show: &impl Fn(Vec3) -> Option<Pos2>, tool: Tool, g: &GlobalT
         pts.windows(2).any(|s| seg_dist(m, s[0], s[1]) < 8.0)
     })
 }
-fn seg_dist(p: Pos2, a: Pos2, b: Pos2) -> f32 {
+pub(super) fn seg_dist(p: Pos2, a: Pos2, b: Pos2) -> f32 {
     let (ab, ap) = (b - a, p - a);
     let t = (ap.dot(ab) / ab.length_sq().max(0.001)).clamp(0.0, 1.0);
     (a + ab * t).distance(p)
@@ -761,6 +804,25 @@ pub fn orientation(ed: &mut Ed) { if let Some(d) = &ed.doc { ed.landscape = d.pr
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The box of the selected object covers the pieces of its model, wherever the file put them, and nothing of another object.
+    #[test]
+    fn the_box_of_a_model_covers_its_pieces() {
+        use bevy::ecs::system::SystemState;
+        let mut w = World::new();
+        let mut piece = |at: [f32; 3], half: [f32; 3]| w.spawn((GlobalTransform::from_translation(at.into()), Mesh3d::default(), Aabb { center: default(), half_extents: half.into() })).id();
+        let (top, leg, other) = (piece([10.0, 0.8, 0.0], [0.7, 0.1, 0.4]), piece([10.5, 0.35, 0.0], [0.05, 0.35, 0.05]), piece([13.0, 0.0, 0.0], [1.0; 3]));
+        let at = GlobalTransform::from_xyz(10.0, 0.0, 0.0);
+        let node = w.spawn(at).add_children(&[top, leg]).id();
+        let model = w.spawn(at).add_children(&[node, other]).id();
+        let mut q = SystemState::<(Query<&Children>, Query<Piece, With<Mesh3d>>)>::new(&mut w);
+        let mut size = |w: &World, e: Entity| { let (kids, pieces) = q.get(w).unwrap(); model_box(e, &at, |x| x == other, &kids, &pieces) };
+        let (c, h) = size(&w, model).unwrap();
+        assert!(c.abs_diff_eq(Vec3::new(0.0, 0.45, 0.0), 1e-4) && h.abs_diff_eq(Vec3::new(0.7, 0.45, 0.4), 1e-4), "{c} {h}");
+        let empty = w.spawn(at).id();
+        assert_eq!(size(&w, empty), None, "still loading");
+        w.entity_mut(leg).insert(SkinnedMesh::default());
+        assert_eq!(size(&w, model), None, "a character");
+    }
     /// Bug do usuario: mover o sol nao mudava a luz. Agora o sol mira o mesmo ponto de onde estiver,
     /// e o giro gravado na cena (graus) leva a luz para la.
     #[test]

@@ -14,6 +14,7 @@ mod native;
 mod project;
 mod publish;
 mod quick;
+mod sculpt;
 mod session;
 mod signing;
 mod store;
@@ -63,6 +64,9 @@ enum Cmd {
         /// Half turn to face -Z (default: only models with a skeleton); --turn-around false turns it off
         #[arg(long)] turn_around: Option<bool>,
     },
+    /// 3D models written as text (models/<name>.sculta builds models/<name>.glb): JSON with action (list, get, write, set,
+    /// build) and its fields; "-" reads from standard input. Read `forja guide sculpt`
+    Sculpt { json: String },
     /// Save a script; the code comes from standard input
     Script { path: String },
     /// Check all scenes and scripts
@@ -255,6 +259,7 @@ async fn main() {
             let list: Vec<PathBuf> = list.into_iter().map(|f| if f.is_absolute() { f } else { std::env::current_dir().map(|d| d.join(&f)).unwrap_or(f) }).collect();
             files::import(&p, "cli", &list, to.as_deref(), forja_import::Options { in_place, scale, turn_around, ..Default::default() })
         }
+        Cmd::Sculpt { json } => parse(json).and_then(|e| sculpt::sculpt(&p, "cli", e)),
         Cmd::Script { path } => input("-".into()).and_then(|s| api::script_write(&p, "cli", &path, &s)),
         Cmd::Check => api::check(&p),
         Cmd::History { limit } => api::history(&p, limit),

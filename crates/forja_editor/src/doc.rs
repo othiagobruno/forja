@@ -142,6 +142,8 @@ pub struct Ed {
     pub idiomas: Idiomas,
     /// Luz calculada em andamento (botao das configuracoes da cena)
     pub assar: Option<crate::panels::light::Assando>,
+    /// Model made from text being shaped in the Scene tab (panels/sculpt.rs)
+    pub sculpt: crate::panels::sculpt::Sculpt,
     /// Texturas prontas para a placa de video, feitas em segundo plano
     pub textures: crate::textures::Textures,
     pub problems: bool,
@@ -175,7 +177,7 @@ impl Default for Ed {
     fn default() -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, images: vec![], image_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
+        Self { sculpt: default(), doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, images: vec![], image_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
             new_name: "Meu Jogo".into(), new_bundle: None, recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, preview: false, previewing: false, preview_one: false, muted: false, montar: false, idiomas: Idiomas { geracao: u64::MAX, ..default() }, assar: None, textures: default(), import: default(), problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
 }
@@ -254,6 +256,7 @@ impl Ed {
         show
     }
     pub fn step(&mut self, back: bool) {
+        crate::panels::sculpt::flush(self);
         self.commit(true);
         // A pessoa pediu para desfazer algo que ja via, nao a mudanca que chegou agora.
         if self.catch_up() { self.say(Level::Info, "A cena acabou de mudar por fora. Desfaça de novo se quiser voltar essa mudança."); return; }
@@ -265,6 +268,7 @@ impl Ed {
         // O registro acompanha a cena: sem isto ele continuaria mostrando so o nome que foi desfeito.
         let what = match (&name, &s.delta) {
             (Some((old, new)), _) => format!("\"{old}\" {} \"{new}\"", if back { "voltou a se chamar" } else { "agora se chama" }),
+            (None, None) if s.files.iter().all(|f| f.path.ends_with(".sculta")) => "o modelo".into(),
             (None, None) => "scripts".into(),
             (None, Some(x)) => x.diff(&d.scene).text(if back { "voltou" } else { "criou" }),
         };
@@ -348,9 +352,21 @@ impl Ed {
         self.acts.push(Act::Show);
         Ok(written)
     }
+    /// Builds a model made from text and puts its `.glb` on the screen (scene and running game). The text is not saved
+    /// here: a drag shows the model before the person lets go (panels/sculpt.rs).
+    pub fn show_sculpt(&mut self, path: &str, text: &str) -> Result<(), String> {
+        let built = self.sculpt.build(text)?;
+        let Some(d) = &mut self.doc else { return Ok(()) };
+        let (glb, changed) = forja_import::sculpt::write_glb(&d.root, path, &built)?;
+        // Without this the next poll() would say that the AI changed the file. A file nobody saw yet is loaded too.
+        let now = std::fs::metadata(d.root.join(&glb)).and_then(|m| m.modified()).ok();
+        let seen = now.is_some() && now.and_then(|t| d.stamps.insert(glb.clone(), t)) == now;
+        if changed || !seen { self.acts.push(Act::Files(vec![glb])); }
+        Ok(())
+    }
     /// Grava os textos e devolve como voltar atras. Pula, com aviso, o arquivo que mudou nesse meio tempo.
     fn write_files(&mut self, files: Vec<Edit>) -> Vec<Edit> {
-        let mut back = vec![];
+        let (mut back, mut models) = (vec![], vec![]);
         for e in files {
             let Some(d) = &mut self.doc else { break };
             let path = d.root.join(&e.path);
@@ -364,8 +380,11 @@ impl Ed {
             match std::fs::metadata(&path).and_then(|m| m.modified()) { Ok(t) => { d.stamps.insert(e.path.clone(), t); } Err(_) => { d.stamps.remove(&e.path); } }
             d.recheck();
             for c in self.code.iter_mut().filter(|c| c.path == e.path) { c.text = e.text.clone(); c.saved = e.text.clone(); c.error = None; }
+            if e.path.ends_with(".sculta") { models.push((e.path.clone(), e.text.clone())); }
             back.push(Edit { path: e.path, text: e.now, now: e.text });
         }
+        // The .glb always follows the text, also when the person undoes.
+        for (p, t) in models { if let Err(e) = self.show_sculpt(&p, &t) { self.say(Level::Error, format!("{p}: {e}")); } }
         back
     }
     pub fn can(&self) -> (bool, bool) { self.doc.as_ref().map(|d| (!d.undo.is_empty() || d.base.is_some(), !d.redo.is_empty())).unwrap_or_default() }
@@ -391,14 +410,16 @@ impl Ed {
         if news == 0 && notes.is_empty() && d.polled.elapsed().as_millis() < every { return; }
         d.polled = Instant::now();
         d.flash.retain(|_, t| t.elapsed().as_secs_f32() < 2.5);
-        let (mut reload, mut check, mut molds) = (vec![], false, false);
+        let (mut reload, mut check, mut molds, mut models) = (vec![], false, false, vec![]);
         d.scenes = ops::list_scenes(&d.root);
         d.files = list_files(&d.root);
         for f in d.files.clone() {
             let Ok(t) = std::fs::metadata(d.root.join(&f)).and_then(|m| m.modified()) else { continue };
-            match d.stamps.insert(f.clone(), t) {
-                Some(old) if old != t => { check |= f.ends_with(".rhai") || f.ends_with(".wgsl") || f.starts_with(forja_core::data::DIR); molds |= f.starts_with(forja_core::prefab::DIR); reload.push(f.clone()); notes.push((Level::Ai, format!("{f} mudou"))); }
-                None => { check = true; notes.push((Level::Ai, format!("{f} foi criado"))); }
+            let known = d.stamps.insert(f.clone(), t);
+            if known != Some(t) && f.ends_with(".sculta") { models.push(f.clone()); }
+            match known {
+                Some(old) if old != t => { check |= f.ends_with(".rhai") || f.ends_with(".wgsl") || f.starts_with(forja_core::data::DIR); molds |= f.starts_with(forja_core::prefab::DIR); reload.push(f.clone()); if !from_text(&d.files, &f) { notes.push((Level::Ai, format!("{f} mudou"))); } }
+                None => { check = true; if !from_text(&d.files, &f) { notes.push((Level::Ai, format!("{f} foi criado"))); } }
                 _ => {}
             }
         }
@@ -420,9 +441,16 @@ impl Ed {
         }
         for (l, m) in notes { self.say(l, m); }
         if !reload.is_empty() { self.acts.push(Act::Files(reload)); }
+        // Text of a model written by the AI or by another program: the model follows it.
+        for f in models {
+            let Some(text) = self.doc.as_ref().and_then(|d| std::fs::read_to_string(d.root.join(&f)).ok()) else { continue };
+            if let Err(e) = self.show_sculpt(&f, &text) { self.say(Level::Error, format!("{f}: {e}")); }
+        }
         if show { if self.object().is_none() && self.born().is_none() { self.selected = None; } self.acts.push(Act::Show); }
     }
 }
+/// A model that a text of the project builds: the Console only speaks of the text.
+fn from_text(files: &[String], f: &str) -> bool { f.strip_suffix(".glb").is_some_and(|s| files.iter().any(|x| x.strip_suffix(".sculta") == Some(s))) }
 fn list_files(root: &Path) -> Vec<String> {
     fn walk(root: &Path, d: &Path, out: &mut Vec<String>) {
         for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
@@ -563,6 +591,11 @@ impl Doc {
         let text = text_of(&self.root, &self.scene).unwrap_or_else(|_| serde_json::to_string_pretty(&self.scene).unwrap_or_default() + "\n");
         ops::write(&p, &text)?;
         Ok(p.strip_prefix(&self.root).unwrap_or(&p).display().to_string())
+    }
+    /// Files this editor just wrote: known from now on, so poll() does not announce them as made by someone else.
+    pub fn adopt(&mut self) {
+        self.files = list_files(&self.root);
+        for f in self.files.clone() { if !self.stamps.contains_key(&f) && let Ok(t) = std::fs::metadata(self.root.join(&f)).and_then(|m| m.modified()) { self.stamps.insert(f, t); } }
     }
     /// Quando o vigia de arquivos viu o arquivo mudar pela ultima vez (sem ir ao disco).
     pub fn stamp(&self, f: &str) -> Option<std::time::SystemTime> { self.stamps.get(f).copied() }

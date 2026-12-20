@@ -35,6 +35,7 @@ fn presets() -> Vec<(&'static str, &'static str, Value)> {
     vec![
         ("Caixa", "box", solid("box", "#c9ced8")), ("Esfera", "sphere", solid("sphere", "#c9ced8")), ("Cápsula", "capsule", json!({"mesh": {"shape": "capsule", "size": [0.8, 1.6, 0.8], "color": "#ff7a3d"}, "collider": {}, "rigidbody": {"kind": "dynamic", "lock_rotation": true}})),
         ("Cilindro", "cylinder", solid("cylinder", "#c9ced8")), ("Chão", "ground", json!({"mesh": {"shape": "box", "size": [10, 1, 10], "color": "#7cc96b"}, "collider": {}, "rigidbody": {"kind": "static"}})),
+        (texts::add::MODELO_TEXTO.get(), "model", json!({"model": {"path": ""}, "collider": {}, "rigidbody": {"kind": "static"}})),
         ("-", "", json!({})), ("Sol", "sun", json!({"light": {"kind": "directional", "intensity": 8000, "shadows": true}})), ("Lâmpada", "lamp", json!({"light": inspector::initial("light")})), ("Câmera", "camera", json!({"camera": {}})), ("Partículas", "particles", json!({"particles": {"rate": 20}})),
         ("-", "", json!({})), ("Texto", "text", json!({"text": inspector::initial("text")})), ("Botão", "button", json!({"button": inspector::initial("button")})), ("Joystick", "joystick", json!({"joystick": inspector::initial("joystick")})), ("Barra", "bar", json!({"bar": inspector::initial("bar")})),
         ("-", "", json!({})), (texts::add::SPRITE_ANIMADO.get(), "sprite2d", json!({"sprite": {"image": "images/character.png", "columns": 4, "rows": 2, "pixel_art": true, "animations": [{"name": "andar", "from": 0, "to": 3}, {"name": "pular", "from": 4, "to": 7}]},
@@ -50,6 +51,8 @@ fn choose(ui: &mut egui::Ui) -> Option<(&'static str, Value)> {
     for (n, id, c) in presets() { if n == "-" { ui.separator(); } else if ui.button(n).clicked() { r = Some((id, c)); } }
     r
 }
+/// A ready object of the Add menu, by its id (selftest.rs).
+pub fn add_preset(ed: &mut Ed, id: &str) { if let Some((_, base, c)) = presets().into_iter().find(|p| p.1 == id) { add(ed, base, c, None); } }
 /// Relevo do terreno pronto (imagem do Codex, 16 bits, assets/terrain/ORIGIN.md).
 const HEIGHTMAP: &str = "images/terrain/heightmap.png";
 /// Poe no projeto um arquivo que acompanha um modelo pronto. Reaproveita o que ja existe: o nome novo ou, em
@@ -84,10 +87,16 @@ fn starter(root: &std::path::Path, comps: &mut Value) {
 }
 fn add(ed: &mut Ed, base: &str, mut comps: Value, parent: Option<String>) {
     let Some(d) = &ed.doc else { return };
+    // Model to shape: its text and its .glb are born with the object (panels/sculpt.rs).
+    if base == "model" {
+        match super::sculpt::create(&d.root, base) { Ok(glb) => comps["model"]["path"] = json!(glb), Err(e) => { ed.say(Level::Error, e); return } }
+        if let Some(d) = &mut ed.doc { d.adopt(); }
+    }
+    let Some(d) = &ed.doc else { return };
     starter(&d.root, &mut comps);
     let id = d.free_id(base);
     let mut v = json!({"id": id, "components": comps});
-    if base == "sun" { v["rotation"] = json!([-50, 35, 0]); v["position"] = json!([0, 6, 0]); } else if base == "tilemap" { v["position"] = json!([-6, 3, 0]); } else if base == "terrain" { v["position"] = json!([0, -1, 0]); } else if parent.is_none() { v["position"] = json!([0, 0.5, 0]); }
+    if base == "sun" { v["rotation"] = json!([-50, 35, 0]); v["position"] = json!([0, 6, 0]); } else if base == "tilemap" { v["position"] = json!([-6, 3, 0]); } else if base == "terrain" { v["position"] = json!([0, -1, 0]); } else if parent.is_none() && base != "model" { v["position"] = json!([0, 0.5, 0]); }
     if let Some(p) = parent { ed.tree.closed.remove(&p); v["parent"] = json!(p); }
     let o: GameObject = serde_json::from_value(v).expect("modelo pronto valido");
     ed.edit(|s| s.objects.push(o));

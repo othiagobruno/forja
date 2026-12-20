@@ -5,7 +5,9 @@ use bevy::gltf::{Gltf, GltfMesh, GltfNode};
 
 /// Um collider por arquivo e tipo; copias do mesmo modelo dividem a mesma forma.
 #[derive(Resource, Default)]
-struct Shapes(HashMap<(String, bool), Collider>);
+struct Shapes(Kept);
+/// Each shape remembers the load of the file that it came from.
+type Kept = HashMap<(String, bool), (AssetId<Gltf>, Collider)>;
 
 /// Modelos que mudaram no disco e ainda esperam carregar de novo para refazer o collider.
 #[derive(Resource, Default)]
@@ -17,12 +19,17 @@ pub fn plugin(app: &mut App) {
 /// Solta as formas dos modelos que a cena nao usa.
 pub fn keep(world: &mut World, models: &std::collections::HashSet<&str>) { world.resource_mut::<Shapes>().0.retain(|(p, _), _| models.contains(p.split('#').next().unwrap_or(p))); }
 /// Esquece as formas de um arquivo; as outras continuam guardadas.
-fn forget(shapes: &mut HashMap<(String, bool), Collider>, path: &str) { shapes.retain(|(p, _), _| p.split('#').next() != Some(path)); }
+fn forget(shapes: &mut Kept, path: &str) { shapes.retain(|(p, _), _| p.split('#').next() != Some(path)); }
+/// Is there a shape that came from another load of this file?
+fn outdated(shapes: &Kept, path: &str, file: AssetId<Gltf>) -> bool { shapes.iter().any(|((p, _), (from, _))| *from != file && p.split('#').next() == Some(path)) }
 
 /// Tempo real: um .glb salvo de novo vira collider novo nos objetos que usam a forma dele.
-fn notice(mut ev: MessageReader<AssetEvent<Gltf>>, server: Res<AssetServer>, mut changed: ResMut<Changed>) {
+fn notice(mut ev: MessageReader<AssetEvent<Gltf>>, server: Res<AssetServer>, shapes: Res<Shapes>, mut changed: ResMut<Changed>) {
     for e in ev.read() {
-        if let AssetEvent::Modified { id } = e && let Some(p) = server.get_path(*id) { changed.0.insert(p.path().to_string_lossy().replace('\\', "/")); }
+        // Modified: the file was in use. Added: nobody held it anymore (models of regions, the stopped editor), and it was read again.
+        let (id, used) = match e { AssetEvent::Modified { id } => (*id, true), AssetEvent::Added { id } => (*id, false), _ => continue };
+        let Some(p) = server.get_path(id).map(|p| p.path().to_string_lossy().replace('\\', "/")) else { continue };
+        if used || outdated(&shapes.0, &p, id) { changed.0.insert(p); }
     }
 }
 fn refit(world: &mut World) {
@@ -43,7 +50,7 @@ fn refit(world: &mut World) {
 /// O modelo ja deve estar carregado. Na cena parada do editor ele pode nao estar, e ai nao ha collider.
 pub fn collider(world: &mut World, path: &str, fit: Fit) -> Option<Collider> {
     let key = (path.to_string(), fit == Fit::Exact);
-    if let Some(c) = world.resource::<Shapes>().0.get(&key) { return Some(c.clone()); }
+    if let Some((_, c)) = world.resource::<Shapes>().0.get(&key) { return Some(c.clone()); }
     let h = world.resource::<AssetServer>().get_handle::<Gltf>(path.to_string())?;
     let g = world.resource::<Assets<Gltf>>().get(&h)?;
     let nodes = world.resource::<Assets<GltfNode>>();
@@ -52,7 +59,7 @@ pub fn collider(world: &mut World, path: &str, fit: Fit) -> Option<Collider> {
     let todo = g.nodes.iter().filter(|h| !inner.contains(&h.id())).map(|h| (h.clone(), Transform::IDENTITY)).collect();
     let c = shape(world, todo, fit);
     match &c {
-        Some(c) => { world.resource_mut::<Shapes>().0.insert(key, c.clone()); }
+        Some(c) => { world.resource_mut::<Shapes>().0.insert(key, (h.id(), c.clone())); }
         None => script::error(world, format!("couldn't build the collider of '{path}'; use collider.shape and collider.size")),
     }
     c
@@ -60,11 +67,12 @@ pub fn collider(world: &mut World, path: &str, fit: Fit) -> Option<Collider> {
 /// Collider de uma parte do modelo, visto dela mesma: sem a pose que ela tem no arquivo.
 pub fn part(world: &mut World, path: &str, name: &str, node: Handle<GltfNode>, fit: Fit) -> Option<Collider> {
     let key = (format!("{path}#{name}"), fit == Fit::Exact);
-    if let Some(c) = world.resource::<Shapes>().0.get(&key) { return Some(c.clone()); }
+    if let Some((_, c)) = world.resource::<Shapes>().0.get(&key) { return Some(c.clone()); }
+    let file = world.resource::<AssetServer>().get_handle::<Gltf>(path.to_string())?.id();
     let undo = world.resource::<Assets<GltfNode>>().get(&node)?.transform.to_matrix().inverse();
     let c = shape(world, vec![(node, Transform::from_matrix(undo))], fit);
     match &c {
-        Some(c) => { world.resource_mut::<Shapes>().0.insert(key, c.clone()); }
+        Some(c) => { world.resource_mut::<Shapes>().0.insert(key, (file, c.clone())); }
         None => script::error(world, format!("part '{name}' of '{path}' has no mesh to become a collider; use collider.shape and collider.size")),
     }
     c
@@ -92,9 +100,21 @@ mod tests {
     use super::*;
     #[test]
     fn esquecer_um_modelo_nao_apaga_os_outros() {
-        let mut m = HashMap::new();
-        for (p, exact) in [("a.glb", false), ("a.glb", true), ("b.glb", false)] { m.insert((p.to_string(), exact), Collider::sphere(1.0)); }
+        let mut m = Kept::new();
+        for (p, exact) in [("a.glb", false), ("a.glb", true), ("b.glb", false)] { m.insert((p.to_string(), exact), (AssetId::default(), Collider::sphere(1.0))); }
         forget(&mut m, "a.glb");
         assert_eq!(m.keys().map(|k| k.0.as_str()).collect::<Vec<_>>(), vec!["b.glb"]);
+    }
+    /// The first load of a model builds its shape once; a file read again after everybody let it go gives a new one.
+    #[test]
+    fn a_file_read_again_is_not_the_one_of_the_shape() {
+        let files = Assets::<Gltf>::default();
+        let (first, again) = (files.reserve_handle().id(), files.reserve_handle().id());
+        let mut m = Kept::new();
+        assert!(!outdated(&m, "a.glb", first), "no shape yet");
+        m.insert(("a.glb#door".into(), false), (first, Collider::sphere(1.0)));
+        assert!(!outdated(&m, "a.glb", first), "the load that made it");
+        assert!(outdated(&m, "a.glb", again), "another load, and the shape is of a part");
+        assert!(!outdated(&m, "b.glb", again), "another file");
     }
 }

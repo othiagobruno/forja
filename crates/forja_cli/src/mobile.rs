@@ -202,8 +202,8 @@ fn copy_new(from: &Path, meta: &fs::Metadata, to: &Path, n: &mut Synced) -> Resu
 const NOT_GAME: [&str; 6] = ["target", "dist", "build", "node_modules", forja_core::store::DIR, "native"];
 /// Arquivos de origem que o jogo nao le: desenho, pintura de textura e modelagem. E os `.meta` que outro motor deixou ao
 /// lado das imagens: o Bevy leria como dele, e a imagem nao abriria no app.
-const SOURCE_FILES: [&str; 23] = ["meta", "psd", "psb", "kra", "xcf", "ai", "sketch", "fig", "aseprite", "ase", "spp", "sbs", "sbsar",
-    "blend", "blend1", "max", "ma", "mb", "fbx", "ztl", "zpr", "c4d", "3ds"];
+const SOURCE_FILES: [&str; 24] = ["meta", "psd", "psb", "kra", "xcf", "ai", "sketch", "fig", "aseprite", "ase", "spp", "sbs", "sbsar",
+    "blend", "blend1", "max", "ma", "mb", "fbx", "ztl", "zpr", "c4d", "3ds", "sculta"];
 
 /// O que vai para o app (celular e computador), como no Unity: toda pasta do projeto, menos as ocultas, as de
 /// NOT_GAME e o `build.exclude` do forja.json, e nenhum arquivo de origem. Scripts pedem caminhos em texto

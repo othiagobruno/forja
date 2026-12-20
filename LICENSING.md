@@ -19,6 +19,9 @@ As an additional permission under section 7 of the GPL version 3: what the Forja
 your app (scenes, scripts, data, shaders, Gradle and Xcode files, manifests, pipelines) is not covered by the GPL,
 even when it contains pieces of the tools' own text. You can use it under any terms you want.
 
+The same is true for a 3D model made from text (`model_sculpt`, the Modeling panel): the `.glb` is yours. Sculta, the
+library that builds it, is `GPL-3.0-or-later` and lives only in `crates/forja_import`, a tool. It never goes into a game.
+
 ## Platform SDKs
 
 The parts that go inside a game may be joined with platform and store SDKs (Google Play, ads, purchases, Firebase,

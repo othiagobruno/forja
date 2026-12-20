@@ -1,0 +1,7 @@
+{
+  "name": "Models made from text",
+  "bundle_id": "com.forja.sculpt",
+  "version": "0.1.0",
+  "start_scene": "main",
+  "orientation": "landscape"
+}

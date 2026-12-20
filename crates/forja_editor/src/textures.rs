@@ -21,6 +21,8 @@ pub struct Textures {
 impl Textures {
     /// Again in `s` seconds. Asked for before that, the time starts over.
     pub fn soon(&mut self, s: u64) { self.due = Some(Instant::now() + Duration::from_secs(s)); }
+    /// Nothing to do, in course or on its way to the scene.
+    pub fn idle(&self) -> bool { self.due.is_none() && self.run.is_none() && self.fresh.is_empty() }
 }
 
 /// A change in this file can ask for a new ready texture.
