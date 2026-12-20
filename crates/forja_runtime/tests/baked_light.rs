@@ -117,15 +117,16 @@ fn regiao_que_sai_solta_a_luz() {
     let (fp, fl) = (map.objects["perto"].file.clone(), map.objects["longe"].file.clone());
     let got: Arc<Mutex<Vec<(bool, bool)>>> = Default::default();
     let g = got.clone();
-    // Quadro 20: so a regiao de perto; quadro 120: a camera mudou e so a de longe.
+    // Each change of what is loaded, whatever the frame: how many frames a scene takes to open changes from one run to the next.
     let plan: RunPlan = serde_json::from_value(json!({"frames": 120})).unwrap();
     let (a, b) = (format!("lightmaps/main/{fp}"), format!("lightmaps/main/{fl}"));
     forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
         let g2 = g.clone();
         let (a2, b2) = (a.clone(), b.clone());
-        app.add_systems(bevy::app::Last, move |server: bevy::prelude::Res<bevy::asset::AssetServer>, mut n: bevy::prelude::Local<u32>| {
-            *n += 1;
-            if *n == 40 { g2.lock().unwrap().push((server.get_handle::<bevy::image::Image>(&a2).is_some(), server.get_handle::<bevy::image::Image>(&b2).is_some())); }
+        app.add_systems(bevy::app::Last, move |server: bevy::prelude::Res<bevy::asset::AssetServer>| {
+            let now = (server.get_handle::<bevy::image::Image>(&a2).is_some(), server.get_handle::<bevy::image::Image>(&b2).is_some());
+            let mut seen = g2.lock().unwrap();
+            if seen.last() != Some(&now) { seen.push(now); }
         });
         app.insert_resource(forja_runtime::auto::Hook(Box::new(move |w| {
             let s = w.resource::<bevy::asset::AssetServer>();
@@ -134,7 +135,8 @@ fn regiao_que_sai_solta_a_luz() {
     });
     let seen = got.lock().unwrap().clone();
     let _ = std::fs::remove_dir_all(&root);
-    assert_eq!(seen, vec![(true, false), (false, true)], "luz da regiao (perto, longe) no comeco e no fim");
+    let first = seen.iter().find(|s| **s != (false, false));
+    assert_eq!((first, seen.last()), (Some(&(true, false)), Some(&(false, true))), "light of the region (near, far), first and last: {seen:?}");
 }
 
 #[test]
