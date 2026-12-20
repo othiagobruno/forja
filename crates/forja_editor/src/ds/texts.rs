@@ -4486,7 +4486,7 @@ pub mod problema {
     /// `problema.shader_texture`
     pub const SHADER_TEXTURE: Txt = Txt(["O shader de \"{objeto}\" usa uma imagem que não existe.", "The shader of \"{objeto}\" uses an image that doesn't exist."]);
     /// `problema.lightmap_old`
-    pub const LIGHTMAP_OLD: Txt = Txt(["A luz calculada ficou velha: o cenário mudou depois do cálculo.", "The calculated lighting is out of date: the scene changed after it was calculated."]);
+    pub const LIGHTMAP_OLD: Txt = Txt(["A luz calculada ficou velha: o cenário mudou depois do cálculo, ou a Forja passou a calcular melhor.", "The calculated lighting is out of date: the scene changed after it was calculated, or Forja calculates it better now."]);
     /// `problema.scatter_value`
     pub const SCATTER_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Espalhar cópias.", "{objeto} has an invalid value in Scatter copies."]);
     /// `problema.scatter_source`

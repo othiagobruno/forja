@@ -439,7 +439,7 @@ fn lightmap_issues(root: &Path, scene: &Scene) -> Vec<Issue> {
         let fresh = [(crate::lightmap::DIR, crate::lightmap::MAP), (crate::lightmap::OLD_DIR, crate::lightmap::OLD_MAP)].iter()
             .flat_map(|(dir, map)| std::fs::read_dir(root.join(dir)).into_iter().flatten().flatten().map(move |d| d.path().join(map)))
             .any(|p| std::fs::read(p).ok().and_then(|b| serde_json::from_slice::<crate::lightmap::Map>(&b).ok()).is_some_and(|m| m.hash == h));
-        if !fresh { out.push(Issue { level: "warning", code: "lightmap_old", object: String::new(), message: "the baked light is old or was never baked: static objects or baked lights changed".into(), fix: "bake again (editor: Light, Bake light)".into() }); }
+        if !fresh { out.push(Issue { level: "warning", code: "lightmap_old", object: String::new(), message: "the baked light is old or was never baked: static objects or baked lights changed, or the engine bakes better now".into(), fix: "bake again (editor: Light, Bake light)".into() }); }
     }
     out
 }
