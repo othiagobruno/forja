@@ -296,6 +296,8 @@ impl Rig {
         }
         if low[0] > high[0] { (low, high) = ([-0.5, 0.0, -0.5], [0.5, 1.0, 0.5]); }
         let skinned = !joints.is_empty();
+        // Bones stop at the ankle; the sole is on the ground, at 0.
+        if skinned && low[1] > 0.0 && low[1] < 0.15 * high[1] { low[1] = 0.0; }
         let mut rig = Rig { bones, roles: BTreeMap::new(), skinned, facing: I, leg: None, low, high };
         rig.find_roles();
         if let (Some(&l), Some(&r)) = (rig.roles.get("thigh_left").or(rig.roles.get("upper_arm_left")), rig.roles.get("thigh_right").or(rig.roles.get("upper_arm_right"))) {
@@ -355,7 +357,9 @@ impl Rig {
 
     /// What the model has, for whoever writes the animation. Positions in the character's axes, in meters.
     pub fn describe(&self) -> Value {
-        let r = |v: V| v.map(|x| (x * 1000.0).round() / 1000.0);
+        // f64: 1.3 instead of 1.2999999523. Adding 0 turns -0 into 0.
+        let cut = |x: f32, k: f64| (x as f64 * k).round() / k + 0.0;
+        let r = |v: V| v.map(|x| cut(x, 1000.0));
         let seen = |v: V| r(rot(inv(self.facing), v));
         let names = |i: usize| self.role(i).map_or_else(|| self.bones[i].name.clone(), String::from);
         // Fingers and tips are many and rarely animated: only their names.
@@ -366,12 +370,12 @@ impl Rig {
             let mut v = json!({"part": names(i), "at": seen(b.world.t)});
             if self.role(i).is_some() { v["bone"] = json!(b.name); }
             if let Some(p) = b.parent.filter(|p| self.usable(*p)) { v["parent"] = json!(names(p)); }
-            if let Some(d) = self.direction(i).and_then(unit) { v["points"] = json!(seen(d).map(|x| (x * 100.0).round() / 100.0)); }
+            if let Some(d) = self.direction(i).and_then(unit) { v["points"] = json!(rot(inv(self.facing), d).map(|x| cut(x, 100.0))); }
             v
         }).collect();
         let mut out = json!({"skeleton": self.skinned, "size": r(sub(self.high, self.low)), "parts": parts});
         if many { out["other_bones"] = json!(shown.iter().filter(|i| self.role(**i).is_none()).map(|i| &self.bones[*i].name).collect::<Vec<_>>()); }
-        if let Some(l) = self.leg { out["leg"] = json!((l * 1000.0).round() / 1000.0); }
+        if let Some(l) = self.leg { out["leg"] = json!(cut(l, 1000.0)); }
         if self.backwards() { out["warning"] = json!("the character looks to +Z, and forward is -Z: it would walk backwards. Import it again with turn_around true, or turn the object 180 degrees"); }
         if !self.skinned && self.bones.len() < 3 { out["warning"] = json!("the model is a single piece, without bones: it can move, turn and change size as a whole, but not bend. For a character that walks, bring a version with a skeleton (Mixamo adds one for free; see guide('mixamo'))"); }
         out
@@ -379,7 +383,7 @@ impl Rig {
     /// Where a bone points in the rest pose: to the next bone.
     fn direction(&self, i: usize) -> Option<V> {
         let next = self.role(i).and_then(|r| {
-            let (n, s) = r.rsplit_once('_').filter(|x| x.1 == "left" || x.1 == "right").map_or((r, ""), |x| x);
+            let (n, s) = r.rsplit_once('_').filter(|x| x.1 == "left" || x.1 == "right").unwrap_or((r, ""));
             let to = match n { "pelvis" => "spine", "spine" => "chest", "chest" => "neck", "neck" => "head", "shoulder" => "upper_arm", "upper_arm" => "forearm", "forearm" => "hand", "thigh" => "shin", "shin" => "foot", "foot" => "toes", _ => return None };
             self.roles.get(&if s.is_empty() { to.to_string() } else { format!("{to}_{s}") }).copied().filter(|k| self.under(*k, i))
         });
@@ -425,7 +429,7 @@ struct Moving { bone: usize, field: Field, line: Line, late: f32, bend: Option<V
 /// What came out, for whoever wrote it to judge.
 #[derive(Serialize, Debug, Default)]
 pub struct Report {
-    pub seconds: f32,
+    pub seconds: f64,
     /// Parts that move
     pub moves: Vec<String>,
     /// Parts of a library animation this model does not have
@@ -433,7 +437,7 @@ pub struct Report {
     pub skipped: Vec<String>,
     /// Meters per second the planted feet travel: move the object at this speed and they do not slide
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub ground_speed: Option<f32>,
+    pub ground_speed: Option<f64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub warnings: Vec<String>,
 }
@@ -526,7 +530,7 @@ pub fn bake(rig: &Rig, name: &str, a: &Animation, lenient: &dyn Fn(usize) -> boo
         Unit::Leg if !distances => 1.0,
         Unit::Leg => rig.leg.ok_or_else(|| format!("the model has no legs to measure (thigh, shin and foot), so this animation does not fit it. Use \"unit\": \"meters\" and the parts it has: {}", rig.names()))?,
     };
-    let mut rep = Report { seconds: a.seconds, ..Default::default() };
+    let mut rep = Report { seconds: (a.seconds as f64 * 1000.0).round() / 1000.0, ..Default::default() };
     let mut list: Vec<Moving> = vec![];
     for (i, t) in a.tracks.iter().enumerate() {
         let Some(bone) = rig.find(&t.part) else {
@@ -620,7 +624,7 @@ fn judge(job: &Job, times: &[f32], frames: &[(Vec<Trs>, Vec<Trs>)], rep: &mut Re
     speeds.sort_by(f32::total_cmp);
     let mid = speeds[speeds.len() / 2];
     if mid < 0.1 * leg { return; }
-    rep.ground_speed = Some((mid * 100.0).round() / 100.0);
+    rep.ground_speed = Some((mid as f64 * 100.0).round() / 100.0);
     let off = speeds.iter().filter(|s| (**s - mid).abs() > 0.3 * mid).count();
     if off * 3 > speeds.len() { rep.warnings.push("the planted feet change speed, so they will slide; use curve linear on the keys where the foot is on the ground".into()); }
 }
