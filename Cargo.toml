@@ -75,4 +75,5 @@ panic = "abort"
 [patch.crates-io]
 offset-allocator = { path = "third_party/offset-allocator" }
 rhai = { path = "third_party/rhai" }
+wesl = { path = "third_party/wesl" }
 wgpu-hal = { path = "third_party/wgpu-hal" }

@@ -32,6 +32,22 @@ copy and the patch line once a release has the fix.
 - Drop when: rhai > 1.27.0 is out with the change (its CHANGELOG: "A function called inside a module now always
   resolves within that module"). Ask first if the second change still pays: it goes away with the copy.
 
+## wesl 0.6.0 (MIT or Apache-2.0)
+
+- Change: `src/parts.rs` is new, with a few lines marked "(Forja)" in `src/frontend.rs`, `src/lib.rs` and
+  `src/pass/condcomp.rs` that use it. A file of shader code with its options already chosen is kept as a list of
+  declarations in text. A variant of a shader is then the declarations that it uses, joined, always in the same order.
+  Anything out of the ordinary (an error, a clash of names) still goes through the release's own code, so the messages are
+  the same.
+- Why: a scene that opens asks for hundreds of variants of a few shaders, and for each one the release read, checked and
+  renamed the same 10 to 30 files again. The 170 variants of Bevy's and the project's materials in a big open map:
+  1,115 ms with the release, 68 ms with the copy (6 ms when the files were already read), for 1.4 MB of memory.
+- Test: its own, `scripts/queue.sh cargo test --manifest-path third_party/wesl/Cargo.toml parts`. It was also compared with
+  the release on those 170 variants and on 6,000 random ones: the same text, and the same words for each error.
+- Removed from the copy: `tests/` and what only it needs, `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`. The
+  released crate has no license file; `LICENSE-APACHE` is the standard text of the license that the game uses it under.
+- Drop when: a release keeps what it read from one variant to the next.
+
 ## wgpu-hal 30.0.2 (MIT or Apache-2.0)
 
 - Change: only Metal (`src/metal/`). A recording is a list of commands (`tape.rs`), and a submit plays all its lists into
