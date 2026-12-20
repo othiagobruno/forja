@@ -1014,7 +1014,8 @@ stops changing. The small scene is a street with 84 objects. `scripts/queue.sh` 
 | Smaller vertices on the video card | 520 MB | 1,277 MB |
 | The code of the shaders leaves when the scene is ready | 519 MB | 1,272 MB |
 | Compact models, with lighter versions far away | 516 MB | 1,208 MB (1,256 for the row above on the same day) |
-| Objects that point into the scene, Bevy's tables without spare rows, upload buffers used again | **508 MB** | **1,146 MB** |
+| Objects that point into the scene, Bevy's tables without spare rows, upload buffers used again | 508 MB | 1,146 MB |
+| The points of the models stay packed in memory | **508 MB** | **1,142 MB** |
 
 Who asked for the common memory of the big map (debug player, `malloc_history`):
 
@@ -1051,6 +1052,9 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
 - **Upload buffers used again** (our copy of `wgpu-core`) **and few lamps on the processor** (`lamp_grid.rs`): they are about the cost
   of a frame, in the next table. With the two lines above, what the program has in use goes from 474 to 345 MB in the big map and
   from 48 to 33 MB in the street (`heap`).
+- **Packed points** (`crates/forja_core/src/compact.rs`, used by `thrift.rs`): what the engine keeps of a model to read it again
+  (colliders, decals, lightmaps) is packed like in the file, and opens only while somebody reads it. 92 -> 48 MB (debug player,
+  `malloc_history`), and what the program has in use goes from 345 to 299 MB.
 - The driver's blocks for the triangles of a frame change by some 40 MB from one day to the next with the same program: compare
   versions in turns, not with a number of another day.
 - **What is left in the big map** is mostly the video card's: textures about 260 MB, meshes about 130 MB and the two
