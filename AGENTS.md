@@ -45,8 +45,10 @@ User decision (17/12/2026): "I don't want our engine niche; it must be configura
 - One build at a time on the Mac, with 2 cores, never use the whole machine: every build
   (`cargo build/check/test/clippy/run`, `cargo ndk`, gradle), from any folder, copy or worktree, goes through
   `scripts/queue.sh` (e.g. `scripts/queue.sh cargo test -p forja_core`; `scripts/queue.sh --ver` shows the slots).
-  `check.sh`, `dev.sh` and the measuring scripts already use it. The other slot is only for games and measurements. Tests use 2 threads
-  (`.cargo/config.toml`; user, 18/12: "RAM and CPU are maxed out, let's be more careful").
+  `check.sh`, `dev.sh` and the measuring scripts already use it. The other slot is only for games and measurements.
+  Tests use 2 threads (`.cargo/config.toml`; user, 18/12: "RAM and CPU are maxed out, let's be more careful").
+  Through the queue, a debug command with `-p` reuses the pieces of the whole project; the same command typed without
+  it compiles Bevy once more.
 - **Running a game also takes a slot**: `forja run`, `forja_player`, benches, measuring scripts and the emulator go
   through `scripts/queue.sh` too (e.g. `scripts/queue.sh forja -p test_scenes/basic run proof.json`). Never run two
   games or two measurements of your own at the same time. The queue gives games without a window 2 threads

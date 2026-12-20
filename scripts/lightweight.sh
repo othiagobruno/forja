@@ -11,6 +11,7 @@ T="${CARGO_TARGET_DIR:-target}/$PERFIL"
 # Two builds: built together with the editor, Cargo merges features and the player gets editor-only code
 # (bake, ...), +7.7 MB RSS and +1.6 MB footprint in `forja run` (BENCH.md, "Unity parity"). The game is measured as it ships.
 if [ "$PERFIL" = release ]; then REL=--release; else REL=; fi
+export FORJA_QUEUE_EXACT=1
 sh scripts/queue.sh cargo build -q $REL -p forja_editor
 sh scripts/queue.sh cargo build -q $REL -p forja_cli -p forja_player
 

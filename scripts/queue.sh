@@ -43,6 +43,67 @@ vagas() {
 [ $# -gt 0 ] || { echo "uso: scripts/queue.sh comando... | scripts/queue.sh --ver" >&2; exit 2; }
 # Cores of each build, also for a build inside a script. CARGO_BUILD_JOBS=4 before the command asks for more.
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
+
+# Debug commands with `-p` use the same pieces as the whole project. `-p forja_player` alone gives other features to
+# about 20 small crates, and Cargo compiles Bevy once more just for that command (docs/BENCH.md, "Agents' builds and
+# tests"). With forja_editor and forja_cli in the selection the features are the ones of the whole project, so nothing is
+# compiled twice; the target flags keep the command doing only what was asked. Release, phone and other features stay as
+# typed, and so does everything with FORJA_QUEUE_EXACT=1 (to measure the player that ships).
+tests_of() {
+    if grep -q '^autotests = false' "$1/Cargo.toml"; then
+        sed -n '/^\[\[test\]\]/,/^name/s/^name = "\(.*\)"/--test \1/p' "$1/Cargo.toml"
+    else
+        for f in "$1"/tests/*.rs; do [ -f "$f" ] && echo "--test $(basename "$f" .rs)"; done
+    fi
+}
+if [ "$1" = cargo ] && [ -z "$FORJA_QUEUE_EXACT" ] && [ -f crates/forja_editor/Cargo.toml ]; then
+    kind=""; crates=""; pick=""; all=""; next=""
+    case "$2" in build|b) kind=build ;; run|r) kind=run ;; test|t) kind=test ;; check|c|clippy) kind=check ;; esac
+    for a in "$@"; do
+        [ -z "$next" ] || { crates="$crates $a"; next=""; continue; }
+        case "$a" in
+            --) break ;;
+            -p|--package) next=1 ;;
+            --package=*) crates="$crates ${a#*=}" ;;
+            -p?*) crates="$crates ${a#-p}" ;;
+            --lib|--bin|--bin=*|--test|--test=*|--example|--example=*) pick=1 ;;
+            --all-targets|--tests) all=1 ;;
+            --release|-r|--profile*|--target|--target=*|-F*|--features*|--all-features|--no-default-features) kind="" ;;
+            --manifest-path*|--workspace|--all|--exclude*|--doc|--bins|--examples|--bench*) kind="" ;;
+        esac
+    done
+    for c in $crates; do [ -f "crates/$c/Cargo.toml" ] || kind=""; done
+    if [ -n "$kind" ] && [ -n "$crates" ]; then
+        add=""; want=""
+        for c in $crates; do
+            [ $kind = run ] || add="$add -p $c"
+            [ -z "$pick" ] || continue
+            case "$c" in forja_cli) bin=forja ;; *) bin=$c ;; esac
+            [ -f "crates/$c/src/lib.rs" ] && [ $kind != run ] && case "$want" in *--lib*) ;; *) want="$want --lib" ;; esac
+            [ -f "crates/$c/src/main.rs" ] && want="$want --bin $bin"
+            [ $kind = test ] || [ -n "$all" ] && want="$want $(tests_of "crates/$c")"
+        done
+        if [ $kind != run ]; then
+            for c in forja_editor forja_cli; do case "$crates " in *" $c "*) ;; *) add="$add -p $c" ;; esac; done
+            [ $kind = check ] && [ -n "$all" ] && want="$want --profile test"
+        fi
+        n=$#; next=""; put=1
+        while [ $n -gt 0 ]; do
+            a=$1; shift; n=$((n - 1))
+            if [ -n "$put" ]; then
+                [ -z "$next" ] || { next=""; continue; }
+                case "$a" in
+                    -p|--package) next=1; continue ;;
+                    --package=*|-p?*|--all-targets|--tests) continue ;;
+                    --) put=""; set -- "$@" $add $want ;;
+                esac
+            fi
+            set -- "$@" "$a"
+        done
+        [ -z "$put" ] || set -- "$@" $add $want
+        echo "fila: com as pecas do projeto inteiro (nada compila duas vezes): $*" >&2
+    fi
+fi
 [ -n "$FORJA_FILA_VAGA" ] && exec "$@"
 
 # Builds use only the first slot(s); everything else uses the ones after it. With 1 slot left, both share it.
@@ -69,7 +130,9 @@ while :; do
             [ $esperou -gt 0 ] && echo "fila: vaga $i livre depois de $esperou s" >&2
             trap 'rm -rf "$v"' EXIT
             trap 'rm -rf "$v"; exit 130' INT TERM HUP
-            FORJA_FILA_VAGA=$i "$@"
+            # The command writes its own number too: when the queue is killed (an agent's command that took too long),
+            # the slot stays taken until the build itself ends.
+            FORJA_FILA_VAGA=$i sh -c 'echo $$ > "$0/filho"; exec "$@"' "$v" "$@"
             st=$?
             rm -rf "$v"
             trap - EXIT INT TERM HUP
@@ -77,8 +140,9 @@ while :; do
         fi
         # Vaga de quem ja morreu (processo caiu sem soltar) volta a ficar livre.
         p=$(cat "$v/pid" 2>/dev/null)
+        f=$(cat "$v/filho" 2>/dev/null || echo "$p")
         criada=$(stat -f %m "$v" 2>/dev/null || date +%s)
-        if { [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; } || { [ -z "$p" ] && [ $(( $(date +%s) - criada )) -gt 60 ]; }; then
+        if { [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && ! kill -0 "$f" 2>/dev/null; } || { [ -z "$p" ] && [ $(( $(date +%s) - criada )) -gt 60 ]; }; then
             rm -rf "$v"
             continue
         fi
