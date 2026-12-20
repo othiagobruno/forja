@@ -76,10 +76,47 @@ pub struct GlobalRuntimeState {
     pub(crate) grain_faults: Option<crate::Shared<crate::Locked<Vec<crate::grain::Fault>>>>,
     /// Custom state that can be used by the external host.
     pub tag: Dynamic,
+    /// Forja (third_party/README.md): what takes the value of a `return` out of the function.
+    pub(crate) give_back: GiveBack,
     /// Debugging interface.
     #[cfg(feature = "debugging")]
     #[cfg(not(feature = "no_ast"))]
     pub(crate) debugger: Option<Box<super::Debugger>>,
+}
+
+/// Forja (`third_party/README.md`): the value of a `return` goes out of the function as an error, in a box. The box is kept for
+/// the next one.
+#[derive(Debug, Default)]
+pub(crate) struct GiveBack(Option<Box<crate::EvalAltResult>>);
+
+impl Clone for GiveBack {
+    fn clone(&self) -> Self {
+        Self(None)
+    }
+}
+
+impl GiveBack {
+    /// The error that carries a value out of the function.
+    pub fn carry(&mut self, value: Dynamic, pos: crate::Position) -> Box<crate::EvalAltResult> {
+        let error = crate::EvalAltResult::Return(value, pos);
+
+        match self.0.take() {
+            Some(mut kept) => {
+                *kept = error;
+                kept
+            }
+            None => error.into(),
+        }
+    }
+    /// The value of a `return`, or the error when it is another one.
+    pub fn value(&mut self, mut error: Box<crate::EvalAltResult>) -> crate::RhaiResult {
+        if let crate::EvalAltResult::Return(ref mut value, ..) = *error {
+            let value = std::mem::take(value);
+            self.0 = Some(error);
+            return Ok(value);
+        }
+        Err(error)
+    }
 }
 
 impl Engine {
@@ -113,6 +150,7 @@ impl Engine {
             grain_faults: None,
 
             tag: self.default_tag().clone(),
+            give_back: GiveBack::default(),
 
             #[cfg(feature = "debugging")]
             #[cfg(not(feature = "no_ast"))]
@@ -153,6 +191,7 @@ impl Clone for GlobalRuntimeState {
             grain_faults: self.grain_faults.clone(),
 
             tag: self.tag.clone(),
+            give_back: GiveBack::default(),
 
             #[cfg(feature = "debugging")]
             #[cfg(not(feature = "no_ast"))]

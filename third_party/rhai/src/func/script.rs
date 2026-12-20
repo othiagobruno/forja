@@ -343,7 +343,11 @@ impl Engine {
 
         // Put collect function call arguments.
         // Actually consume the arguments instead of cloning them.
+        #[cfg(any(feature = "debugging", feature = "grain"))]
         let arg_values = args.iter_mut().map(|v| v.take()).collect::<FnArgsVec<_>>();
+        // Forja (third_party/README.md): they go straight to the scope
+        #[cfg(not(any(feature = "debugging", feature = "grain")))]
+        let arg_values = args.iter_mut().map(|v| v.take());
 
         // Push a new call stack frame
         #[cfg(feature = "debugging")]
@@ -415,9 +419,9 @@ impl Engine {
                     body.statements(),
                     rewind_scope,
                 )
+                // Convert return statement to return value
+                .or_else(|err| global.give_back.value(err))
                 .or_else(|err| match *err {
-                    // Convert return statement to return value
-                    ERR::Return(x, ..) => Ok(x),
                     // Exit value is passed straight-through
                     mut err @ ERR::Exit(..) => {
                         err.set_position(pos);

@@ -141,6 +141,27 @@ impl Engine {
         self.check_data_size(value, Position::NONE).map(|_| ())
     }
 
+    /// Forja (third_party/README.md): [`track_operation`][Self::track_operation] that only looks up the position for an error.
+    #[inline(always)]
+    pub(crate) fn track(
+        &self,
+        global: &mut GlobalRuntimeState,
+        pos: impl FnOnce() -> Position,
+    ) -> RhaiResultOf<()> {
+        #[cfg(not(atomic_ops_count))]
+        #[cfg(not(feature = "unchecked"))]
+        if self.progress.is_none() {
+            let most = self.max_operations();
+            if most > 0 {
+                global.num_operations += 1;
+                if global.num_operations > most {
+                    return Err(ERR::ErrorTooManyOperations(pos()).into());
+                }
+            }
+            return Ok(());
+        }
+        self.track_operation(global, pos())
+    }
     /// Check if the number of operations stay within limit.
     #[inline(always)]
     pub(crate) fn track_operation(

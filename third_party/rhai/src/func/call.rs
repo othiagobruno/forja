@@ -1,7 +1,7 @@
 //! Implement function-calling mechanism for [`Engine`].
 #![cfg(not(feature = "no_ast"))]
 
-use super::{get_builtin_binary_op_fn, FnCallHashes};
+use super::{get_builtin_binary_op_fn, quick_binary_op, FnCallHashes};
 use crate::ast::{Expr, FnCallExpr};
 use crate::engine::{
     KEYWORD_EVAL, KEYWORD_FN_PTR, KEYWORD_FN_PTR_CALL, KEYWORD_FN_PTR_CURRY, KEYWORD_IS_DEF_VAR,
@@ -32,9 +32,28 @@ impl Engine {
         this_ptr: Option<&mut Dynamic>,
         arg_expr: &Expr,
     ) -> RhaiResultOf<(Dynamic, Position)> {
+        // Forja (third_party/README.md): most of them are not literal values
+        let literal = match arg_expr {
+            Expr::Variable(..) | Expr::ThisPtr(..) => None,
+            #[cfg(not(feature = "no_index"))]
+            Expr::Index(..) => None,
+            #[cfg(not(feature = "no_object"))]
+            Expr::Dot(..) => None,
+            // Only the ranges
+            Expr::FnCall(x, ..)
+                if !matches!(
+                    x.op_token,
+                    None | Some(Token::ExclusiveRange | Token::InclusiveRange)
+                ) =>
+            {
+                None
+            }
+            _ => arg_expr.get_literal_value(Some(global)),
+        };
+
         // Literal values
-        if let Some(value) = arg_expr.get_literal_value(Some(global)) {
-            self.track_operation(global, arg_expr.start_position())?;
+        if let Some(value) = literal {
+            self.track(global, || arg_expr.start_position())?;
 
             #[cfg(feature = "debugging")]
             self.dbg(global, caches, scope, this_ptr, arg_expr)?;
@@ -987,6 +1006,11 @@ impl Engine {
                 .get_arg_value(global, caches, scope, this_ptr.as_deref_mut(), &args[1])?
                 .0
                 .flatten();
+
+            // Forja (third_party/README.md): the most used ones
+            if let Some(value) = quick_binary_op(op_token.unwrap(), &lhs, &rhs) {
+                return Ok(value);
+            }
 
             if lhs.is_variant() || rhs.is_variant() {
                 // For custom types, give registered functions a chance to run first before considering the built-in fallback

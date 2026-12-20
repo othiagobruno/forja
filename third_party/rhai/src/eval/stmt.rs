@@ -4,7 +4,9 @@ use super::{Caches, EvalContext, GlobalRuntimeState, Target};
 use crate::ast::{
     ASTFlags, BinaryExpr, Expr, FlowControl, OpAssignment, Stmt, SwitchCasesCollection,
 };
-use crate::func::{calc_switch_value_hash, get_builtin_op_assignment_fn};
+use crate::func::{
+    calc_switch_value_hash, get_builtin_op_assignment_fn, quick_op_assignment,
+};
 use crate::types::dynamic::{AccessMode, Union};
 use crate::{Dynamic, Engine, RhaiResult, RhaiResultOf, Scope, VarDefInfo, ERR, INT};
 #[cfg(feature = "no_std")]
@@ -134,7 +136,10 @@ impl Engine {
 
             // Short-circuit built-in op-assignments if under Fast Operators mode
             if self.fast_operators() {
-                if let Some((func, need_context)) =
+                // Forja (third_party/README.md): the most used ones
+                if quick_op_assignment(op_x, lock_guard, &new_val) {
+                    done = true;
+                } else if let Some((func, need_context)) =
                     get_builtin_op_assignment_fn(op_x, lock_guard, &new_val)
                 {
                     // We may not need to bump the level because built-in's do not need it.
@@ -199,7 +204,7 @@ impl Engine {
         stmt: &Stmt,
         rewind_scope: bool,
     ) -> RhaiResult {
-        self.track_operation(global, stmt.position())?;
+        self.track(global, || stmt.position())?;
 
         #[cfg(feature = "debugging")]
         let reset = self.dbg_reset(global, caches, scope, this_ptr.as_deref_mut(), stmt)?;
@@ -827,10 +832,10 @@ impl Engine {
             // Return value
             Stmt::Return(Some(expr), .., pos) => self
                 .eval_expr(global, caches, scope, this_ptr, expr)
-                .and_then(|v| Err(ERR::Return(v.flatten(), *pos).into())),
+                .and_then(|v| Err(global.give_back.carry(v.flatten(), *pos))),
 
             // Empty return
-            Stmt::Return(None, .., pos) => Err(ERR::Return(Dynamic::UNIT, *pos).into()),
+            Stmt::Return(None, .., pos) => Err(global.give_back.carry(Dynamic::UNIT, *pos)),
 
             // Import statement
             #[cfg(not(feature = "no_module"))]

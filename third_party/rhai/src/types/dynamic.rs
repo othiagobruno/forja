@@ -1801,10 +1801,20 @@ impl Dynamic {
     /// value will also be _shared_.
     ///
     /// These normally shouldn't occur since most operations in Rhai are single-threaded.
-    #[inline]
+    #[inline(always)]
     pub fn flatten(self) -> Self {
+        // Forja (third_party/README.md): almost nothing is shared
+        #[cfg(not(feature = "no_closure"))]
+        if matches!(self.0, Union::Shared(..)) {
+            return self.flatten_shared();
+        }
+        self
+    }
+    #[cfg(not(feature = "no_closure"))]
+    #[cold]
+    #[inline(never)]
+    fn flatten_shared(self) -> Self {
         match self.0 {
-            #[cfg(not(feature = "no_closure"))]
             Union::Shared(cell, tag, access) => match crate::func::native::shared_try_take(cell) {
                 // If there are no outstanding references, consume the shared value and return it
                 #[cfg(not(feature = "sync"))]

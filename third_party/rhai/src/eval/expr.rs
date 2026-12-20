@@ -213,33 +213,24 @@ impl Engine {
         mut this_ptr: Option<&mut Dynamic>,
         expr: &Expr,
     ) -> RhaiResult {
-        self.track_operation(global, expr.position())?;
+        self.track(global, || expr.position())?;
 
         #[cfg(feature = "debugging")]
         let reset = self.dbg_reset(global, caches, scope, this_ptr.as_deref_mut(), expr)?;
         #[cfg(feature = "debugging")]
         defer! { global if Some(reset) => move |g| g.debugger_mut().reset_status(reset) }
 
-        // Constants
-        let is_simple_constant = match expr {
-            Expr::DynamicConstant(..)
-            | Expr::IntegerConstant(..)
-            | Expr::CharConstant(..)
-            | Expr::StringConstant(..)
-            | Expr::BoolConstant(..)
-            | Expr::Unit(..) => true,
-            #[cfg(not(feature = "no_float"))]
-            Expr::FloatConstant(..) => true,
-            _ => false,
-        };
-        if is_simple_constant {
-            if let Some(value) = expr.get_literal_value(Some(global)) {
-                return Ok(value);
-            }
-        }
-
-        // Other expressions
         match expr {
+            // Constants
+            Expr::DynamicConstant(x, ..) => Ok(x.as_ref().clone()),
+            Expr::IntegerConstant(x, ..) => Ok((*x).into()),
+            #[cfg(not(feature = "no_float"))]
+            Expr::FloatConstant(x, ..) => Ok((*x).into()),
+            Expr::CharConstant(x, ..) => Ok((*x).into()),
+            Expr::StringConstant(x, ..) => Ok(x.clone().into()),
+            Expr::BoolConstant(x, ..) => Ok((*x).into()),
+            Expr::Unit(..) => Ok(Dynamic::UNIT),
+
             Expr::FnCall(x, pos) => {
                 self.eval_fn_call_expr(global, caches, scope, this_ptr, x, *pos)
             }
@@ -248,9 +239,21 @@ impl Engine {
                 .ok_or_else(|| ERR::ErrorUnboundThis(*var_pos).into())
                 .cloned(),
 
-            Expr::Variable(..) => self
-                .search_namespace(global, caches, scope, this_ptr, expr)
-                .map(Target::take_or_clone),
+            Expr::Variable(_, index, _) => {
+                // Forja (third_party/README.md): a variable of this function that nobody else holds
+                if let (Some(index), None, false) =
+                    (index, &self.resolve_var, global.always_search_scope)
+                {
+                    let value = scope.get_mut_by_index(scope.len() - index.get() as usize);
+
+                    if !value.is_shared() {
+                        return Ok(value.clone());
+                    }
+                }
+
+                self.search_namespace(global, caches, scope, this_ptr, expr)
+                    .map(Target::take_or_clone)
+            }
 
             Expr::InterpolatedString(x, _) => {
                 let mut concat = crate::new_smart_string();

@@ -80,6 +80,139 @@ fn is_numeric(typ: TypeId) -> bool {
     false
 }
 
+/// Forja (`third_party/README.md`): the operators that a script uses the most, done on the spot.
+///
+/// The same answers as the functions of [`get_builtin_binary_op_fn`], which go on being the ones for everything that gives
+/// [`None`] here: other types, other operators, and the numbers that do not fit.
+#[inline]
+#[must_use]
+pub fn quick_binary_op(op: &Token, x: &Dynamic, y: &Dynamic) -> Option<Dynamic> {
+    #[cfg(not(feature = "unchecked"))]
+    #[cfg(not(feature = "no_float"))]
+    {
+        let (x, y) = match (&x.0, &y.0) {
+            (Union::Float(x, ..), Union::Float(y, ..)) => (**x, **y),
+            (Union::Int(x, ..), Union::Int(y, ..)) => {
+                let (x, y) = (*x, *y);
+
+                return Some(match op {
+                    Plus => x.checked_add(y)?.into(),
+                    Minus => x.checked_sub(y)?.into(),
+                    Multiply => x.checked_mul(y)?.into(),
+                    EqualsTo => (x == y).into(),
+                    NotEqualsTo => (x != y).into(),
+                    GreaterThan => (x > y).into(),
+                    GreaterThanEqualsTo => (x >= y).into(),
+                    LessThan => (x < y).into(),
+                    LessThanEqualsTo => (x <= y).into(),
+                    _ => return None,
+                });
+            }
+            (Union::Float(x, ..), Union::Int(y, ..)) => (**x, *y as FLOAT),
+            (Union::Int(x, ..), Union::Float(y, ..)) => (*x as FLOAT, **y),
+            // Nothing is the same as `()`, and other types have their own rules
+            (Union::Variant(..), _) | (_, Union::Variant(..)) => return None,
+            #[cfg(not(feature = "no_closure"))]
+            (Union::Shared(..), _) | (_, Union::Shared(..)) => return None,
+            (Union::Str(x, ..), Union::Str(y, ..)) => {
+                return match op {
+                    EqualsTo => Some((x == y).into()),
+                    NotEqualsTo => Some((x != y).into()),
+                    _ => None,
+                }
+            }
+            (Union::Bool(x, ..), Union::Bool(y, ..)) => {
+                return match op {
+                    EqualsTo => Some((x == y).into()),
+                    NotEqualsTo => Some((x != y).into()),
+                    _ => None,
+                }
+            }
+            (a, b) if matches!(a, Union::Unit(..)) || matches!(b, Union::Unit(..)) => {
+                let same = matches!((a, b), (Union::Unit(..), Union::Unit(..)));
+
+                return match op {
+                    EqualsTo => Some(same.into()),
+                    NotEqualsTo => Some((!same).into()),
+                    _ => None,
+                };
+            }
+            _ => return None,
+        };
+        // How far apart two numbers are, next to their size
+        let apart = |x: FLOAT, y: FLOAT| {
+            let max = if x * y == 0.0 {
+                1.0
+            } else {
+                x.abs().max(y.abs())
+            };
+            (max != 0.0).then(|| (x - y) / max)
+        };
+
+        return Some(match op {
+            Plus => (x + y).into(),
+            Minus => (x - y).into(),
+            Multiply => (x * y).into(),
+            Divide => (x / y).into(),
+            Modulo => (x % y).into(),
+            EqualsTo => apart(x, y)
+                .map_or(true, |d| d.abs() <= FLOAT::EPSILON)
+                .into(),
+            NotEqualsTo => apart(x, y)
+                .map_or(false, |d| d.abs() > FLOAT::EPSILON)
+                .into(),
+            GreaterThan => apart(x, y).map_or(false, |d| d > FLOAT::EPSILON).into(),
+            GreaterThanEqualsTo => apart(x, y).map_or(true, |d| d > -FLOAT::EPSILON).into(),
+            LessThan => apart(y, x).map_or(false, |d| d > FLOAT::EPSILON).into(),
+            LessThanEqualsTo => apart(y, x).map_or(true, |d| d > -FLOAT::EPSILON).into(),
+            _ => return None,
+        });
+    }
+
+    #[allow(unreachable_code)]
+    {
+        let _ = (op, x, y);
+        None
+    }
+}
+
+/// Forja: `x += y` and the others like it, for numbers: see [`quick_binary_op`]. Gives whether it was done.
+#[inline]
+#[must_use]
+pub fn quick_op_assignment(op: &Token, x: &mut Dynamic, y: &Dynamic) -> bool {
+    match (&mut x.0, &y.0) {
+        #[cfg(not(feature = "unchecked"))]
+        (Union::Int(x, ..), Union::Int(y, ..)) => {
+            let value = match op {
+                PlusAssign => x.checked_add(*y),
+                MinusAssign => x.checked_sub(*y),
+                MultiplyAssign => x.checked_mul(*y),
+                _ => None,
+            };
+            let Some(value) = value else { return false };
+            *x = value;
+            true
+        }
+        #[cfg(not(feature = "no_float"))]
+        (Union::Float(x, ..), Union::Float(..) | Union::Int(..)) => {
+            let y = match y.0 {
+                Union::Float(ref y, ..) => **y,
+                Union::Int(ref y, ..) => *y as FLOAT,
+                _ => return false,
+            };
+            match op {
+                PlusAssign => **x += y,
+                MinusAssign => **x -= y,
+                MultiplyAssign => **x *= y,
+                DivideAssign => **x /= y,
+                _ => return false,
+            }
+            true
+        }
+        _ => false,
+    }
+}
+
 /// Build in common binary operator implementations to avoid the cost of calling a registered function.
 ///
 /// The return function will be registered as a _method_, so the first parameter cannot be consumed.
