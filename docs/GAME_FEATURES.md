@@ -702,6 +702,9 @@ root motion; blend shapes from the model.
       jump between poses.
 - [ ] **Layers with a mask by bones:** the upper body waves while the legs run; layer weight from 0 to 1.
       The first layer moves the whole body.
+- [x] **Layers that add** (20/12): `"additive": true` in a layer puts the movement of its animations, counted from their
+      first frame, on top of the layers below (a nod or a breath while walking), by the weight of the layer
+      (`docs/EFFECTS.md`, "Layers of the animator that add").
 - [ ] **Animation events:** a mark at a time of an animation calls the script function with that name, or
       `on_animation_event(name)` (footstep sound); it fires only once per loop, also inside a blend tree, counting on
       the strongest animation of the state.
@@ -718,9 +721,9 @@ root motion; blend shapes from the model.
 - [ ] The AI builds a 3-state machine (stopped, run, jump) through MCP and connects it to the joystick by script.
 - [ ] LEVE: 30 characters with an Animator (2 layers, 1 blend tree) at 60 fps in `run`; the extra cost compared with F31
       goes into `BENCH.md`. The closed tab costs nothing; open with the game stopped, it does not request frames.
-- [ ] Not in this round: animation retargeting beyond what T12 already does, state machines inside states, layers
-      that add instead of replace, "can be interrupted" on a transition, pose preview with the game stopped (v2 in
-      Heitor's format and Yasmin's design, b81d618).
+- [ ] Not in this round: animation retargeting beyond what T12 already does, state machines inside states,
+      "can be interrupted" on a transition, pose preview with the game stopped (v2 in Heitor's format and Yasmin's
+      design, b81d618).
 - [ ] Proof (`test_scenes/animator`): a character blends stopped, walk and run by the joystick, jumps by a trigger, waves
       on the upper layer, the footstep event shows in the Console; a face model with a smile blend shape at 0, 50 and
       100 (photos). The model with morph targets has its origin in `ASSETS.md`.

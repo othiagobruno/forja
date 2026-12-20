@@ -4,6 +4,11 @@
 //!   raiz = [camada N-1: clipes com mascara] + [embaixo: camada N-2 ...] ... + [camada 0: clipes]
 //! O Bevy faz a media pelos pesos em cada no; a camada de cima entra com `core::animator::over`, e os ossos fora
 //! da mascara dela ficam so com o que esta embaixo.
+//! An additive layer is a node that adds (Bevy's `Add`): first the layers below, then each of its animations twice,
+//! stopped at the first frame with the weight turned negative, and playing. What is added is the movement from the
+//! first frame: a turn is put before the one below, a place and a size are summed. The first frame also goes below,
+//! with a weight so small that it only counts where nothing below moves that bone: without it, that bone would be
+//! left with the movement alone, away from its place.
 //! LEVE: objeto sem animator nao entra aqui, e sem nenhum animator na cena o sistema nem roda.
 use crate::{anim::{Anim, Load, Src}, core::animator::{Animator, Out, Run}, *};
 use bevy::animation::{AnimationTargetId, graph::AnimationMask};
@@ -29,7 +34,11 @@ struct Root { bone: Entity, rest: Vec3, last: Option<Vec3> }
 /// Grafo pronto para um objeto.
 struct Built { key: String, shared: Arc<Shared>, players: Vec<Entity> }
 /// Grafo dividido: no de cada (camada, estado, clipe) e a duracao de cada animacao pelo nome.
-struct Shared { graph: Handle<AnimationGraph>, nodes: Vec<Vec<Vec<Option<AnimationNodeIndex>>>>, all: Vec<AnimationNodeIndex>, lens: HashMap<String, f32> }
+struct Shared { graph: Handle<AnimationGraph>, nodes: Vec<Vec<Vec<Option<AnimationNodeIndex>>>>, all: Vec<AnimationNodeIndex>, lens: HashMap<String, f32>,
+    /// Additive layers: the nodes of the first frame of each animation that plays (taken away, and kept below).
+    firsts: HashMap<AnimationNodeIndex, [AnimationNodeIndex; 2]> }
+/// Weight of the first frame of an additive animation among the layers below: it only counts where they move nothing.
+const BELOW: f32 = 1e-4;
 #[derive(Resource, Default)]
 struct Graphs(HashMap<String, Arc<Shared>>);
 /// Tempo do animator (conta e pesos) por quadro, para o relatorio do `run`.
@@ -185,10 +194,13 @@ fn drive(mut cmd: Commands, mut q: Query<(Entity, &Obj, &mut Anim, &mut Machine)
         for pe in &built.players {
             let Ok(mut player) = players.get_mut(*pe) else { continue };
             for n in &lit { if let Some(x) = player.animation_mut(*n) { x.set_weight(0.0); } }
-            for (n, w, t) in &now { if let Some(x) = player.animation_mut(*n) { x.set_weight(*w).set_seek_time(*t); } }
+            for (n, w, t) in &now {
+                if let Some(x) = player.animation_mut(*n) { x.set_weight(*w).set_seek_time(*t); }
+                for f in built.shared.firsts.get(n).into_iter().flatten() { if let Some(x) = player.animation_mut(*f) { x.set_weight(*w).set_seek_time(0.0); } }
+            }
         }
         lit.clear();
-        lit.extend(now.iter().map(|x| x.0));
+        lit.extend(now.iter().flat_map(|x| std::iter::once(x.0).chain(built.shared.firsts.get(&x.0).into_iter().flatten().copied())));
         m.lit = lit;
         // Estado da primeira camada (o de partida e cada troca): o script ve em state(id) e animation(id).
         if let Some(s) = m.run.state(&m.def, 0) && s != a.name {
@@ -269,16 +281,29 @@ fn build(load: &mut Load, key: &str, set: &str, def: &Animator, id: &str, path: 
         }
     }
     let mut nodes: Vec<Vec<Vec<Option<AnimationNodeIndex>>>> = def.layers.iter().map(|l| l.states.iter().map(|s| vec![None; s.clips().len()]).collect()).collect();
-    let mut all = vec![];
+    let (mut all, mut firsts) = (vec![], HashMap::default());
     let mut parent = g.root;
     for li in (0..def.layers.len()).rev() {
         let l = &def.layers[li];
         let mask: AnimationMask = if li > 0 && li < 64 && !l.mask.is_empty() { 1 << li } else { 0 };
+        // An additive layer adds to the ones below: they come first in its node (Bevy adds in the order of the nodes).
+        let add = (li > 0 && l.additive).then(|| g.add_additive_blend(1.0, parent));
+        let at = add.unwrap_or(parent);
         // Camadas de baixo: um no de mistura com peso 1 ao lado dos clipes desta.
-        let below = if li > 0 { Some(g.add_blend(1.0, parent)) } else { None };
+        let below = if li > 0 { Some(g.add_blend(1.0, at)) } else { None };
         for (si, s) in l.states.iter().enumerate() {
             for (ci, c) in s.clips().into_iter().enumerate() {
                 let Some(h) = handles.get(c) else { continue };
+                if let (Some(_), Some(b)) = (add, below) {
+                    // The first frame: taken away from the movement, and kept below for the bones that nothing there moves.
+                    let pair = [g.add_clip_with_mask(h.clone(), mask, -1.0, at), g.add_clip_with_mask(h.clone(), mask, BELOW, b)];
+                    let n = g.add_clip_with_mask(h.clone(), mask, 1.0, at);
+                    firsts.insert(n, pair);
+                    all.extend(pair);
+                    nodes[li][si][ci] = Some(n);
+                    all.push(n);
+                    continue;
+                }
                 let n = g.add_clip_with_mask(h.clone(), mask, 1.0, parent);
                 nodes[li][si][ci] = Some(n);
                 all.push(n);
@@ -286,7 +311,7 @@ fn build(load: &mut Load, key: &str, set: &str, def: &Animator, id: &str, path: 
         }
         if let Some(b) = below { parent = b; }
     }
-    Some(Shared { graph: load.graphs.add(g), nodes, all, lens })
+    Some(Shared { graph: load.graphs.add(g), nodes, all, lens, firsts })
 }
 /// O alvo `e` esta embaixo de um osso da mascara (ou e um deles)?
 fn inside(mut e: Entity, top: Entity, keys: &[String], targets: &Query<(&AnimationTargetId, Option<&Name>)>, up: &Query<(&ChildOf, Option<&Name>)>) -> bool {

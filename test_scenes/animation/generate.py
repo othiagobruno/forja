@@ -33,6 +33,13 @@ Bones that sway by themselves (`spring_bones`):
 Things held by bones (`bone_attachment`):
 - held: a figure that waves, with a hat on the head and a stick in the hand (the stick inside an object that follows the
   hand), and a figure that walks, with a cap whose bone is written with the prefix of Mixamo.
+Layers that add (`additive` in a layer of the animator):
+- animations/layers.glb: "look" (the head turns from side to side), "nod" (the head nods and the left arm swings, counted
+  from a first frame that is not the rest pose, and the hips move), "both" (what the two make together, worked out
+  here) and "neck" (the same, with the nod only from the neck up);
+- additive: "plain" plays "both", "layered" plays "look" with "nod" in a layer that adds, "alone" plays "look", "neck"
+  plays "neck" and "masked" plays "look" with "nod" in a layer that adds with the mask ["Neck"]; small boxes on the heads
+  and on the left hands show where the bones are.
 Rodar: python3 test_scenes/animation/generate.py"""
 import json, math, os, struct
 
@@ -231,6 +238,24 @@ def jump(t):
         "LeftArm": euler(z=-20 - 120 * up), "RightArm": euler(z=20 + 120 * up), "LeftForeArm": euler(x=20), "RightForeArm": euler(x=20),
         "_hips": (0, 0.95 - 0.18 * crouch + 0.45 * up, 0),
     }
+
+def look(t):
+    """The head turns from side to side in 2 s; the hips stay where they are."""
+    return {"Head": euler(y=35 * math.sin(math.pi * t)), "_hips": (0, 0.95, 0)}
+def nod(t):
+    """For a layer that adds: the head nods and the left arm swings from a first frame that is not the rest pose, and
+    the hips go a little to the side and up."""
+    a = math.sin(2 * math.pi * t)
+    return {"Head": euler(x=12 + 18 * a), "LeftArm": euler(z=-50 - 20 * a), "_hips": (0.08 * a, 0.95 + 0.03 * a, 0)}
+def both(t):
+    """What "nod" added to "look" gives: the turn of the nod since its first frame, put before the turn of the look; the
+    arm of the nod (the look does not move it); the hips of the look plus how far the nod moved them."""
+    n, n0, l = nod(t % 1.0), nod(0.0), look(t)
+    return {"Head": qmul(qmul(n["Head"], qinv(n0["Head"])), l["Head"]), "LeftArm": n["LeftArm"],
+            "_hips": tuple(l["_hips"][i] + n["_hips"][i] - n0["_hips"][i] for i in range(3))}
+def neck(t):
+    """"both" with the nod only from the neck up (a layer with the mask ["Neck"]): the arm and the hips of the look."""
+    return {"Head": both(t)["Head"], "_hips": look(t)["_hips"]}
 
 def face(path):
     """Cabeca de caixa (sem esqueleto) com os blend shapes smile (a metade de baixo abre) e blink (o topo desce), e a
@@ -499,6 +524,24 @@ def main():
         obj("walks", {"model": dict(loco, animation="walk")}, (0.6, 0, 0), (0, 150, 0)),
         obj("cap", dict(box("#b23a2e", (0.22, 0.08, 0.22), shape="cylinder"), bone_attachment={"bone": "mixamorig:Head", "offset": [0, 0.27, 0], "rotation": [-10, 0, 0]}), parent="walks"),
         obj("camera", {"camera": {"fov": 40}}, (0.0, 1.3, -3.6), (-6, 180, 0)),
+    ])
+
+    # Layers that add.
+    clips_file(os.path.join(HERE, "animations/layers.glb"), {"look": (look, 2.0), "nod": (nod, 1.0), "both": (both, 2.0), "neck": (neck, 2.0)})
+    lay = {"path": "models/figure.glb", "animations_from": ["animations/layers.glb"]}
+    base = lambda clip: {"name": "base", "states": [{"name": clip, "clip": clip}]}
+    def probes(fig, color):
+        return [obj(fig + "_head", dict(box(color, (0.05, 0.05, 0.05)), bone_attachment={"bone": "Head", "offset": [0, 0.2, 0.15]}), parent=fig),
+                obj(fig + "_hand", dict(box(color, (0.05, 0.05, 0.05)), bone_attachment={"bone": "LeftHand", "offset": [0, -0.08, 0]}), parent=fig)]
+    adds = lambda **kw: dict({"name": "nod", "additive": True, "states": [{"name": "nod", "clip": "nod"}]}, **kw)
+    scene("additive", LIGHTS + [
+        obj("plain", {"model": lay, "animator": {"layers": [base("both")]}}, (2.4, 0, 0), (0, 180, 0)),
+        obj("layered", {"model": lay, "animator": {"layers": [base("look"), adds()]}}, (1.2, 0, 0), (0, 180, 0)),
+        obj("alone", {"model": lay, "animator": {"layers": [base("look")]}}, (0, 0, 0), (0, 180, 0)),
+        obj("masked", {"model": lay, "animator": {"layers": [base("look"), adds(mask=["Neck"])]}}, (-1.2, 0, 0), (0, 180, 0)),
+        obj("neck", {"model": lay, "animator": {"layers": [base("neck")]}}, (-2.4, 0, 0), (0, 180, 0)),
+        *probes("plain", "#d9a441"), *probes("layered", "#3a8fd9"), *probes("alone", "#b23a2e"), *probes("masked", "#3a8fd9"), *probes("neck", "#d9a441"),
+        obj("camera", {"camera": {"fov": 45}}, (0.0, 1.1, -5.6), (-3, 180, 0)),
     ])
 
 if __name__ == "__main__":

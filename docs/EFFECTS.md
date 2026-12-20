@@ -1283,6 +1283,31 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   model; a wrong name; bones of other objects inside the model) and the scene `held` (a hat and a stick on a figure that
   waves, a cap on one that walks, the model swapped for one without hands).
 
+## Layers of the animator that add: a nod, a breath or a hit on top of walking, 20/12
+- **Problem:** a layer of the animator covered the layers below by its weight. To nod while walking, the nod had to be made
+  with the walk inside it, once for each animation below (walk, run, stand), or it stopped the legs where its mask did not
+  reach. Unity calls the missing piece a layer with "Blending: Additive".
+- **Use:** `"additive": true` in a layer that is not the first: `{"name": "head", "additive": true, "mask": ["Neck"],
+  "states": [{"name": "none"}, {"name": "nod", "clip": "nod"}], ...}`. Its animations add their movement to what the layers
+  below do. The weight of the layer (`set_layer_weight`) and the fades between its states say how much of the movement goes
+  in. In the Inspector it is the box "Add on top" of the layer.
+- **How (`crates/forja_runtime/src/animator.rs`):** what is added is how far each bone went from the first frame of the
+  animation: a turn is put before the turn that comes from below, a place and a size are summed. So the first frame of an
+  animation made for this is the pose it starts from (standing, looking ahead), and only the difference counts. In the graph
+  of Bevy the layer is a node that adds, with the layers below first and then each animation twice: stopped at its first
+  frame with the weight turned negative (taken away), and playing. The first frame also goes into the layers below with a
+  very small weight, so a bone that nothing below moves starts from it and does not jump to the place of the movement alone.
+- **Good to know:** where the pose below is far from the first frame, the turn added is put before it, so a big nod on a
+  head that already looks to the side turns a little differently from the same nod made with the head turned. Bones that
+  only the layer moves stay at its first frame when the layer stops. Events and the mask work as in the other layers.
+- **Time:** an animation of a layer that adds is read three times (playing, and at its first frame twice). Without
+  `additive` the graph is the same as before.
+- **Tests:** `animator::tests::an_additive_layer_adds_by_its_own_weight` (weights, the file, the first layer) and
+  `additive_layers::` with the scene `additive`: a figure that plays "look" with "nod" in a layer that adds stands like one
+  that plays "both", what the two make together worked out in `generate.py` (the head, an arm that only the nod moves and the
+  hips that the nod moves); with the mask ["Neck"] only the head nods; with the layer at weight 0 it stands like the one that
+  only looks.
+
 ## Project shader that moves the surface: wind and waves, 20/12
 - **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on
   top. The way out was a skeleton per plant, or a script moving each object.

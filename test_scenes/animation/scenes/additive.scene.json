@@ -1,0 +1,491 @@
+{
+ "settings": {
+  "sky_color": "#c9d3de",
+  "ambient_color": "#d8dde6",
+  "ambient_brightness": 400
+ },
+ "objects": [
+  {
+   "id": "sol",
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 4000,
+     "shadows": true
+    }
+   },
+   "rotation": [
+    -45,
+    140,
+    0
+   ]
+  },
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#4a4d52",
+     "roughness": 0.6
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "plain",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/layers.glb"
+     ]
+    },
+    "animator": {
+     "layers": [
+      {
+       "name": "base",
+       "states": [
+        {
+         "name": "both",
+         "clip": "both"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "position": [
+    2.4,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "layered",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/layers.glb"
+     ]
+    },
+    "animator": {
+     "layers": [
+      {
+       "name": "base",
+       "states": [
+        {
+         "name": "look",
+         "clip": "look"
+        }
+       ]
+      },
+      {
+       "name": "nod",
+       "additive": true,
+       "states": [
+        {
+         "name": "nod",
+         "clip": "nod"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "position": [
+    1.2,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "alone",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/layers.glb"
+     ]
+    },
+    "animator": {
+     "layers": [
+      {
+       "name": "base",
+       "states": [
+        {
+         "name": "look",
+         "clip": "look"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "masked",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/layers.glb"
+     ]
+    },
+    "animator": {
+     "layers": [
+      {
+       "name": "base",
+       "states": [
+        {
+         "name": "look",
+         "clip": "look"
+        }
+       ]
+      },
+      {
+       "name": "nod",
+       "additive": true,
+       "states": [
+        {
+         "name": "nod",
+         "clip": "nod"
+        }
+       ],
+       "mask": [
+        "Neck"
+       ]
+      }
+     ]
+    }
+   },
+   "position": [
+    -1.2,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "neck",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/layers.glb"
+     ]
+    },
+    "animator": {
+     "layers": [
+      {
+       "name": "base",
+       "states": [
+        {
+         "name": "neck",
+         "clip": "neck"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "position": [
+    -2.4,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "plain_head",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#d9a441",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "Head",
+     "offset": [
+      0,
+      0.2,
+      0.15
+     ]
+    }
+   },
+   "parent": "plain"
+  },
+  {
+   "id": "plain_hand",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#d9a441",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "LeftHand",
+     "offset": [
+      0,
+      -0.08,
+      0
+     ]
+    }
+   },
+   "parent": "plain"
+  },
+  {
+   "id": "layered_head",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#3a8fd9",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "Head",
+     "offset": [
+      0,
+      0.2,
+      0.15
+     ]
+    }
+   },
+   "parent": "layered"
+  },
+  {
+   "id": "layered_hand",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#3a8fd9",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "LeftHand",
+     "offset": [
+      0,
+      -0.08,
+      0
+     ]
+    }
+   },
+   "parent": "layered"
+  },
+  {
+   "id": "alone_head",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#b23a2e",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "Head",
+     "offset": [
+      0,
+      0.2,
+      0.15
+     ]
+    }
+   },
+   "parent": "alone"
+  },
+  {
+   "id": "alone_hand",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#b23a2e",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "LeftHand",
+     "offset": [
+      0,
+      -0.08,
+      0
+     ]
+    }
+   },
+   "parent": "alone"
+  },
+  {
+   "id": "masked_head",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#3a8fd9",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "Head",
+     "offset": [
+      0,
+      0.2,
+      0.15
+     ]
+    }
+   },
+   "parent": "masked"
+  },
+  {
+   "id": "masked_hand",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#3a8fd9",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "LeftHand",
+     "offset": [
+      0,
+      -0.08,
+      0
+     ]
+    }
+   },
+   "parent": "masked"
+  },
+  {
+   "id": "neck_head",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#d9a441",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "Head",
+     "offset": [
+      0,
+      0.2,
+      0.15
+     ]
+    }
+   },
+   "parent": "neck"
+  },
+  {
+   "id": "neck_hand",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.05,
+      0.05
+     ],
+     "color": "#d9a441",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "LeftHand",
+     "offset": [
+      0,
+      -0.08,
+      0
+     ]
+    }
+   },
+   "parent": "neck"
+  },
+  {
+   "id": "camera",
+   "components": {
+    "camera": {
+     "fov": 45
+    }
+   },
+   "position": [
+    0.0,
+    1.1,
+    -5.6
+   ],
+   "rotation": [
+    -3,
+    180,
+    0
+   ]
+  }
+ ]
+}

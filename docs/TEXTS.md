@@ -1549,6 +1549,7 @@ Fields reused with the same meaning: kind, value, weight, blend (Mistura, the bl
 | `campo.animator.layers` | Camadas | Animator, field `layers`. The Inspector looks for `campo.animator.<campo>` before `campo.<campo>` (`campo.layers` is Texturas, terrain) |
 | `campo.animator.from` | De | Animator transition: state it leaves; "*" = any state (`campo.from` is Primeiro) |
 | `campo.animator.to` | Para | Animator transition: state it goes to (`campo.to` is Preso em) |
+| `campo.additive` | Somar | Animator layer: adds its movement to the layers below instead of covering them (Unity layer Blending: Additive) |
 | `item.item` | Item | list item with no name of its own: "Item 1" |
 | `item.wheels` | Roda | vehicle: "Roda 1" |
 | `item.animations` | Animação | model animations list |

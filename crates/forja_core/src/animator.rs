@@ -70,6 +70,10 @@ pub struct Layer {
     /// Bones this layer moves, each with everything under it ("Spine" = torso, arms and head). Empty = whole body
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mask: Vec<String>,
+    /// true = its animations add their movement to the layers below (breathing, a nod, leaning, a hit), counted from
+    /// the first frame of each one; false = they cover the layers below by the weight. Not on the first layer
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub additive: bool,
     /// State at the start. Empty = the first one
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start: Option<String>,
@@ -249,6 +253,7 @@ impl Animator {
         if self.layers.is_empty() { out.push("the animator has no layers; add one with its states".into()); }
         if self.layers.len() > 63 { out.push("the animator has more than 63 layers".into()); }
         if let Some(l) = self.layers.first() && !l.mask.is_empty() { out.push(format!("layer '{}': the first layer moves the whole body; remove its mask", l.name)); }
+        if let Some(l) = self.layers.first() && l.additive { out.push(format!("layer '{}': the first layer cannot be additive, there is nothing below it; put the additive one above", l.name)); }
         let number = |p: &str, what: &str, out: &mut Vec<String>| match self.param(p) {
             None => out.push(format!("{what}: the parameter '{p}' does not exist; {}", self.names_of(Some(ParamKind::Number)))),
             Some(i) if !matches!(self.parameters[i].kind, ParamKind::Number | ParamKind::Int) => out.push(format!("{what}: the parameter '{p}' must be a number")),
@@ -488,12 +493,13 @@ impl Run {
     }
 
     /// Peso final e segundo de cada animacao que toca agora. Camadas de cima ja vem com o peso contra as de
-    /// baixo (`over`); um estado vazio nao toca nada e deixa ver o que esta embaixo.
+    /// baixo (`over`); um estado vazio nao toca nada e deixa ver o que esta embaixo. An additive layer adds its
+    /// movement by its own weight: nothing below is covered.
     pub fn pose(&self, def: &Animator, len: impl Fn(&str) -> f32, mut f: impl FnMut(Pose)) {
         for (li, (ld, lr)) in def.layers.iter().zip(&self.layers).enumerate() {
             let full: f32 = lr.playing.iter().filter(|p| !ld.states[p.state].clips().is_empty()).map(|p| p.weight).sum();
             if full <= 0.0 { continue; }
-            let scale = if li == 0 { 1.0 } else { over(lr.weight * full.min(1.0)) / full };
+            let scale = if li == 0 { 1.0 } else if ld.additive { lr.weight } else { over(lr.weight * full.min(1.0)) / full };
             for p in &lr.playing {
                 let s = &ld.states[p.state];
                 for (ci, (c, w)) in s.clips().into_iter().zip(self.motions(def, s)).enumerate() {
@@ -714,6 +720,28 @@ mod tests {
         assert!((w / (1.0 + w) - 0.25).abs() < 1e-4, "{w}");
         assert_eq!(Run::layer(&d, "arms"), Ok(1));
         assert!(Run::layer(&d, "legs").unwrap_err().contains("base, arms"));
+    }
+    #[test]
+    fn an_additive_layer_adds_by_its_own_weight() {
+        let d = def(json!({"parameters": [{"name": "nod", "kind": "bool"}], "layers": [
+            {"name": "base", "states": [{"name": "walk", "clip": "walk"}]},
+            {"name": "head", "mask": ["Neck"], "additive": true, "states": [{"name": "none"}, {"name": "nod", "clip": "nod"}],
+             "transitions": [{"from": "none", "to": "nod", "conditions": [{"param": "nod"}], "fade": 0.5}]}]}));
+        assert!(d.problems().is_empty(), "{:?}", d.problems());
+        assert_eq!(serde_json::to_value(&d).unwrap()["layers"][1]["additive"], true);
+        assert!(serde_json::to_value(&d).unwrap()["layers"][0].get("additive").is_none(), "false does not go to the file");
+        let mut r = Run::new(&d);
+        let weights = |r: &Run| { let mut v = vec![]; r.pose(&d, len, |p| v.push((p.layer, p.weight))); v };
+        r.set_param(&d, "nod", 1.0).unwrap();
+        steps(&mut r, &d, 1, 0.25);
+        // Half way through the fade, half of the movement; the base stays whole.
+        assert_eq!(weights(&r), [(0, 1.0), (1, 0.5)]);
+        steps(&mut r, &d, 2, 0.25);
+        assert_eq!(weights(&r), [(0, 1.0), (1, 1.0)]);
+        r.set_layer_weight(1, 0.25);
+        assert_eq!(weights(&r), [(0, 1.0), (1, 0.25)]);
+        let first = def(json!({"layers": [{"name": "base", "additive": true, "states": [{"name": "a", "clip": "walk"}]}]}));
+        assert!(first.problems().iter().any(|p| p.contains("first layer cannot be additive")), "{:?}", first.problems());
     }
     #[test]
     fn controller_file_is_shared_and_keeps_root_motion() {

@@ -61,6 +61,7 @@ mod sleep;
 mod sound;
 mod spring_bones;
 mod bone_attachment;
+mod additive_layers;
 mod styles;
 mod temporal;
 mod terrain;

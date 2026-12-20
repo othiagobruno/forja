@@ -624,6 +624,7 @@
 "ids of the templates, picked at random (scene objects with active false)": "ids dos moldes, sorteados (objetos da cena com active false)",
 "rope and spring: length in meters. Without this, the distance they have in the scene": "rope e spring: comprimento em metros. Sem isto, a distância que eles têm na cena",
 "true = detects contact without blocking (coin, finish line)": "true = detecta o contato sem bloquear (moeda, linha de chegada)",
+"true = its animations add their movement to the layers below (breathing, a nod, leaning, a hit), counted from\nthe first frame of each one; false = they cover the layers below by the weight. Not on the first layer": "Ligado = as animações dela somam o movimento às camadas de baixo (respirar, acenar com a cabeça, inclinar, levar um golpe),\ncontado a partir do primeiro quadro de cada uma; desligado = cobrem as de baixo pelo peso. Não vale na primeira camada",
 "true = lying on the ground, like a tire mark. false = facing the camera": "true = deitado no chão, como marca de pneu. false = virado para a câmera",
 "true = no light or shadow (color only)": "true = sem luz nem sombra (só a cor)",
 "true or false, like grounded": "Sim ou não, como no chão",

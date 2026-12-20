@@ -339,6 +339,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.animator.layers` | Layers | |
 | `campo.animator.from` | From | |
 | `campo.animator.to` | To | |
+| `campo.additive` | Add on top | |
 | `item.item` | Item |  |
 | `item.wheels` | Wheel |  |
 | `item.animations` | Animation |  |

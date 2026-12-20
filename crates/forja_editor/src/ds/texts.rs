@@ -919,6 +919,8 @@ pub mod campo {
     pub const ANIMATOR_FROM: Txt = Txt(["De", "From"]);
     /// `campo.animator.to`
     pub const ANIMATOR_TO: Txt = Txt(["Para", "To"]);
+    /// `campo.additive`
+    pub const ADDITIVE: Txt = Txt(["Somar", "Add on top"]);
     /// `campo.mask`
     pub const MASK: Txt = Txt(["Ossos", "Bones"]);
     /// `campo.start`
@@ -6471,6 +6473,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.animator.layers", campo::ANIMATOR_LAYERS),
     ("campo.animator.from", campo::ANIMATOR_FROM),
     ("campo.animator.to", campo::ANIMATOR_TO),
+    ("campo.additive", campo::ADDITIVE),
     ("item.item", item::ITEM),
     ("item.wheels", item::WHEELS),
     ("item.animations", item::ANIMATIONS),
