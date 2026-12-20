@@ -2789,6 +2789,9 @@ Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `r
 | `conserto.spring_without_model` | Mova Ossos que balançam para o objeto do modelo. | |
 | `problema.spring_value` | {objeto} tem um valor fora da faixa em Ossos que balançam. | |
 | `conserto.spring_value` | Use Firmeza e Amortecimento de 0 a 1, Ângulo máximo até 180 e raio maior que 0. | |
+| `comp.bone_attachment` | Preso a um osso | sword in the hand, hat on the head; Godot "BoneAttachment3D", Unreal "socket" |
+| `problema.bone_attachment_without_model` | {objeto} segue um osso, mas o objeto pai não tem Modelo 3D. | |
+| `conserto.bone_attachment_without_model` | Coloque este objeto dentro do objeto que tem o modelo. | |
 
 ## U8 Copies spread over an area (`scatter`)
 

@@ -1264,6 +1264,25 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   ways that never come apart, go past their angle or spin out of control, a rope, a fork, a ball, the frame rate, the wind, the pause)
   and `spring_bones::` (heads and an antenna in a scene, and wrong names that say what to use).
 
+## Things held by bones: a sword in the hand, a hat on the head, 20/12
+- **Problem:** the bones of a model are not objects of the scene, so nothing could be put in a hand or on a head. A sword
+  stayed where it was while the arm moved, unless a script moved it each frame, one frame late.
+- **Use:** an object inside the character with `bone_attachment`: `{"bone": "RightHand", "offset": [0, 0.05, 0], "rotation":
+  [0, 90, 0]}`. The model of the sword can be in the same object or inside it. To take it from the back to the hand, a script
+  calls `set_parent` into another object with `bone_attachment`, then `set_position` and `set_rotation` to 0.
+- **How (`crates/forja_runtime/src/bone_attachment.rs`):** each frame, after the animation, the ik, the ragdoll and the spring
+  bones, and before the positions of the frame are worked out, the object goes where the bone is, seen from the object with
+  the model. So what is inside it moves in the same frame, without lag. The size of the bone does not count: a model made in
+  centimeters would shrink what it holds to a hundredth. The scale of the object stays its own.
+- **Good to know:** the name can have the prefix of Mixamo or not. When the model is swapped (`set_model`), the object looks
+  for the bone with the same name in the new one; if it is not there, the errors of the game say so. In the editor, the object
+  is drawn on the bone of the pose that the model has there.
+- **Time:** a few multiplications per object and frame; a model that stands still changes nothing in the frame.
+- **Without the component, nothing of this runs.**
+- **Tests:** `bone_attachment::` (the place and the turn of the bone without its size, in the same frame as the arm; a new
+  model; a wrong name; bones of other objects inside the model) and the scene `held` (a hat and a stick on a figure that
+  waves, a cap on one that walks, the model swapped for one without hands).
+
 ## Project shader that moves the surface: wind and waves, 20/12
 - **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on
   top. The way out was a skeleton per plant, or a script moving each object.

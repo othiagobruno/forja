@@ -138,6 +138,14 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             }
             if k.colliders.iter().any(|c| c.radius <= 0.0) { add("error", "spring_value", id, "spring_bones: a collider needs a radius greater than 0".into(), "use the size of that part of the body, like 0.1"); }
         }
+        if let Some(b) = &c.bone_attachment {
+            match o.parent.as_deref().and_then(|p| by_id.get(p)).and_then(|p| Some((p, p.components.model.as_ref()?))) {
+                None => add("error", "bone_attachment_without_model", id, "bone_attachment follows a bone of the model of the parent object, and there is none".into(), "put this object inside the object that has the model"),
+                Some((p, m)) => if let Some(all) = ops::inside(root, &m.path).ok().and_then(|f| crate::glb::nodes(&f)) && !all.iter().any(|n| crate::glb::bone_key(n) == crate::glb::bone_key(&b.bone)) {
+                    add("error", "unknown_bone", id, format!("bone_attachment: the bone '{}' does not exist in the model of '{}'", b.bone, p.id), "use the name of a bone in the .glb, like RightHand or Head");
+                },
+            }
+        }
         // Arquivo de animator do projeto: le, confere o formato e segue com o que ele traz.
         let resolved = c.animator.as_ref().map(|a| a.resolve(|p| std::fs::read_to_string(ops::inside(root, p).ok()?).ok()));
         if let Some(Err(e)) = &resolved { add("error", "animator_controller", id, format!("animator: {e}"), "fix the controller file or the path"); }

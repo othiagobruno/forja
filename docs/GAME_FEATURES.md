@@ -374,6 +374,8 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
       its hand attached to a turning lever.
 - [x] Spring bones (20/12): hair, a tail, ears or a strap sway after the animation, as one chain, the same at any frame rate
       (`spring_bones`, `set_spring`; docs/EFFECTS.md).
+- [x] Things held by bones (20/12): a sword in the hand, a hat on the head, a camera on the eyes follow a bone of the model
+      in the same frame (`bone_attachment`; docs/EFFECTS.md).
 
 ## T13. Network (Caio)
 - [ ] HTTP (GET/POST with JSON) and WebSocket (text and small binary) from the script; the answer arrives as an

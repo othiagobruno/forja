@@ -361,6 +361,9 @@ components! {
     /// This object is a part of another object's model (a .glb node: door, lid, turret, propeller). It leaves its place in the
     /// model and becomes a normal object: moves, turns, takes a script, body, collision and joint. In scripts: split_part
     model_part: ModelPart,
+    /// Follows a bone of the model of the parent object (hand, head, back): a sword, a hat or a camera, in this object or
+    /// inside it. The bone gives the place and the turn; the scale stays the object's own
+    bone_attachment: BoneAttachment,
     /// 2D image in the world, without light
     sprite: Sprite,
     /// 2D map made of tiles from an image. Already has collision, no collider needed
@@ -561,6 +564,20 @@ pub struct ModelPart {
     /// Node name in the .glb file
     #[serde(default)]
     pub part: String,
+}
+/// Where the object sits on the bone. Its own position and rotation do not count while it follows the bone.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct BoneAttachment {
+    /// Name of the bone in the model of the parent object, like RightHand or Head
+    #[serde(default)]
+    pub bone: String,
+    /// Distance from the bone, in meters, along the bone's own axes
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub offset: V3,
+    /// Turn from the bone, in degrees (x, y, z)
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rotation: V3,
 }
 /// Cenas antigas guardavam o numero da animacao.
 fn name_or_number<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {

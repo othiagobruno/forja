@@ -30,6 +30,9 @@ Bones that sway by themselves (`spring_bones`):
 - models/antenna.glb: three rods one on top of the other, pieces without a skeleton;
 - springs: one head that shakes, one that goes from side to side, one that stands still, and the antenna on a cart that
   brakes; scripts/springs.rhai moves them and turns the wind on.
+Things held by bones (`bone_attachment`):
+- held: a figure that waves, with a hat on the head and a stick in the hand (the stick inside an object that follows the
+  hand), and a figure that walks, with a cap whose bone is written with the prefix of Mixamo.
 Rodar: python3 test_scenes/animation/generate.py"""
 import json, math, os, struct
 
@@ -484,6 +487,18 @@ def main():
         obj("still", {"model": head("still"), "spring_bones": sway}, (1.5, 0, 0), (0, -60, 0)),
         obj("cart", {"model": {"path": "models/antenna.glb"}, "spring_bones": {"chains": [{"bone": "Rod1", "stiffness": 0.7, "damping": 0.08}]}}, (0, 0.2, -1.4)),
         obj("camera", {"camera": {"fov": 45}}, (0.0, 1.3, -4.6), (-7, 180, 0)),
+    ])
+
+    # Things held by bones.
+    loco = {"path": "models/figure.glb", "animations_from": ["animations/locomotion.glb"]}
+    scene("held", LIGHTS + [
+        obj("waves", {"model": dict(loco, animation="wave")}, (-0.6, 0, 0), (0, 180, 0)),
+        obj("hat", dict(box("#2a2e36", (0.24, 0.1, 0.24), shape="cylinder"), bone_attachment={"bone": "Head", "offset": [0, 0.28, 0]}), parent="waves"),
+        obj("hand", {"bone_attachment": {"bone": "RightHand", "offset": [0, -0.06, 0]}}, parent="waves"),
+        obj("stick", box("#d9a441", (0.03, 0.03, 0.45)), (0, 0, 0.18), parent="hand"),
+        obj("walks", {"model": dict(loco, animation="walk")}, (0.6, 0, 0), (0, 150, 0)),
+        obj("cap", dict(box("#b23a2e", (0.22, 0.08, 0.22), shape="cylinder"), bone_attachment={"bone": "mixamorig:Head", "offset": [0, 0.27, 0], "rotation": [-10, 0, 0]}), parent="walks"),
+        obj("camera", {"camera": {"fov": 40}}, (0.0, 1.3, -3.6), (-6, 180, 0)),
     ])
 
 if __name__ == "__main__":

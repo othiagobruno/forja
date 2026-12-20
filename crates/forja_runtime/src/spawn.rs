@@ -301,6 +301,7 @@ pub fn object_with(world: &mut World, o: Def, script: bool) -> Entity {
     if let Some(t) = &c.timeline { crate::timeline::attach(world, e, t); }
     if let Some(k) = &c.ik { crate::ik::attach(world, e, k); }
     if let Some(k) = &c.spring_bones { crate::springs::attach(world, e, k); }
+    if let Some(b) = &c.bone_attachment { crate::bone_attachment::attach(world, e, b); }
     if let Some(a) = &c.animator && c.model.is_some() { crate::animator::attach(world, e, a); }
     if let Some(a) = &c.audio { sound::start(world, e, a); }
     fx::ui(world, e, c);

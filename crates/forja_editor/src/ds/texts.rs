@@ -2615,6 +2615,8 @@ pub mod comp {
     pub const CLOTH: Txt = Txt(["Tecido", "Cloth"]);
     /// `comp.spring_bones`
     pub const SPRING_BONES: Txt = Txt(["Ossos que balançam", "Spring bones"]);
+    /// `comp.bone_attachment`
+    pub const BONE_ATTACHMENT: Txt = Txt(["Preso a um osso", "Bone attachment"]);
     /// `comp.scatter`
     pub const SCATTER: Txt = Txt(["Espalhar cópias", "Scatter copies"]);
 }
@@ -2899,6 +2901,8 @@ pub mod conserto {
     pub const SPRING_WITHOUT_MODEL: Txt = Txt(["Mova Ossos que balançam para o objeto do modelo.", "Move the spring bones to the object of the model."]);
     /// `conserto.spring_value`
     pub const SPRING_VALUE: Txt = Txt(["Use Firmeza e Amortecimento de 0 a 1, Ângulo máximo até 180 e raio maior que 0.", "Use Stiffness and Damping from 0 to 1, Max angle up to 180 and a radius above 0."]);
+    /// `conserto.bone_attachment_without_model`
+    pub const BONE_ATTACHMENT_WITHOUT_MODEL: Txt = Txt(["Coloque este objeto dentro do objeto que tem o modelo.", "Put this object inside the object that has the model."]);
     /// `conserto.scatter_value`
     pub const SCATTER_VALUE: Txt = Txt(["Corrija o valor mostrado.", "Fix the value shown."]);
     /// `conserto.scatter_source`
@@ -4559,6 +4563,8 @@ pub mod problema {
     pub const SPRING_WITHOUT_MODEL: Txt = Txt(["{objeto} tem ossos que balançam, mas não tem Modelo 3D.", "{objeto} has spring bones but no 3D Model."]);
     /// `problema.spring_value`
     pub const SPRING_VALUE: Txt = Txt(["{objeto} tem um valor fora da faixa em Ossos que balançam.", "{objeto} has a value out of range in Spring bones."]);
+    /// `problema.bone_attachment_without_model`
+    pub const BONE_ATTACHMENT_WITHOUT_MODEL: Txt = Txt(["{objeto} segue um osso, mas o objeto pai não tem Modelo 3D.", "{objeto} follows a bone, but its parent object has no 3D Model."]);
     /// `problema.scatter_value`
     pub const SCATTER_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Espalhar cópias.", "{objeto} has an invalid value in Scatter copies."]);
     /// `problema.scatter_source`
@@ -7599,6 +7605,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.spring_without_model", conserto::SPRING_WITHOUT_MODEL),
     ("problema.spring_value", problema::SPRING_VALUE),
     ("conserto.spring_value", conserto::SPRING_VALUE),
+    ("comp.bone_attachment", comp::BONE_ATTACHMENT),
+    ("problema.bone_attachment_without_model", problema::BONE_ATTACHMENT_WITHOUT_MODEL),
+    ("conserto.bone_attachment_without_model", conserto::BONE_ATTACHMENT_WITHOUT_MODEL),
     ("comp.scatter", comp::SCATTER),
     ("campo.random_turn", campo::RANDOM_TURN),
     ("campo.tilt", campo::TILT),

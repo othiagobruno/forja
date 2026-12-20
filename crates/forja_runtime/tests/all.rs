@@ -60,6 +60,7 @@ mod simple_card;
 mod sleep;
 mod sound;
 mod spring_bones;
+mod bone_attachment;
 mod styles;
 mod temporal;
 mod terrain;

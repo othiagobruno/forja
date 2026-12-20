@@ -22,7 +22,7 @@ pub struct Applied {
 }
 
 /// Componentes que mudam no lugar. Qualquer outro pede remontar o objeto.
-const IN_PLACE: [&str; 15] = ["tilemap", "terrain", "lod", "scatter", "nav_agent", "mesh", "materials", "shader", "light", "text", "button", "joystick", "bar", "timeline", "spring_bones"];
+const IN_PLACE: [&str; 16] = ["tilemap", "terrain", "lod", "scatter", "nav_agent", "mesh", "materials", "shader", "light", "text", "button", "joystick", "bar", "timeline", "spring_bones", "bone_attachment"];
 
 /// O que esta montado e a cena parada do editor, sem nada que o jogo tenha mexido.
 #[derive(Resource, Default)]
@@ -94,7 +94,7 @@ pub fn change(world: &mut World, new: core::Scene, still: bool) -> Applied {
         let Some(&prev) = before.get(o.id.as_str()) else { continue };
         let Some(e) = world.resource::<Index>().0.get(&o.id).copied() else { continue };
         // Arrastar na tela mexe direto no objeto: parado, quem manda e sempre a cena.
-        if still && o.components.model_part.is_none() && let Some(mut t) = world.get_mut::<Transform>(e) { let want = saved(o); if *t != want { *t = want; } }
+        if still && o.components.model_part.is_none() && o.components.bone_attachment.is_none() && let Some(mut t) = world.get_mut::<Transform>(e) { let want = saved(o); if *t != want { *t = want; } }
         // Quase todos: comparar direto e muito mais barato que abrir cada componente.
         let same = prev == o;
         if same {
@@ -207,6 +207,7 @@ fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
     if changed.iter().any(|c| *c == "lod") { match &c.lod { Some(l) => crate::lod::attach(world, e, l), None => crate::lod::detach(world, e) } }
     if changed.iter().any(|c| *c == "scatter") { match &c.scatter { Some(s) => crate::scatter::attach(world, e, s), None => crate::scatter::detach(world, e) } }
     if changed.iter().any(|c| *c == "spring_bones") { match &c.spring_bones { Some(s) => crate::springs::attach(world, e, s), None => crate::springs::detach(world, e) } }
+    if changed.iter().any(|c| *c == "bone_attachment") { match &c.bone_attachment { Some(b) => crate::bone_attachment::attach(world, e, b), None => crate::bone_attachment::detach(world, e) } }
     if changed.iter().any(|c| *c == "timeline") {
         match &c.timeline { Some(t) => timeline::refit(world, e, t), None => timeline::detach(world, e) }
     }

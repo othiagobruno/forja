@@ -1780,6 +1780,9 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.spring_without_model` | Move the spring bones to the object of the model. | |
 | `problema.spring_value` | {objeto} has a value out of range in Spring bones. | |
 | `conserto.spring_value` | Use Stiffness and Damping from 0 to 1, Max angle up to 180 and a radius above 0. | |
+| `comp.bone_attachment` | Bone attachment | |
+| `problema.bone_attachment_without_model` | {objeto} follows a bone, but its parent object has no 3D Model. | |
+| `conserto.bone_attachment_without_model` | Put this object inside the object that has the model. | |
 
 ## U8 Copies spread over an area (`scatter`)
 

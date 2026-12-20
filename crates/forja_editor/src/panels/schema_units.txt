@@ -4,6 +4,8 @@ Audio.far m
 Audio.far_muffle 0-1
 Audio.near m
 Bar.value 0-1
+BoneAttachment.offset m
+BoneAttachment.rotation °
 Button.rotation °
 Camera.fov °
 Camera.orthographic m
