@@ -228,9 +228,9 @@ the input, the parameters, the fog and the camera tonemapping.
   with scripts.
 - **Live:** saving the `.wgsl` (editor, the AI through `script_write`, or another program) swaps the shader right away,
   idle or running. Each file has a fixed shader slot, and all objects using it share the pipeline.
-- **Neutral examples (none built into the game):** `pulse` (pulsing color), `water` (waves, sky reflection and
-  foam at the edge), `sky` (gradient, clouds and stars, on a sphere around the camera), `reflection` (puddle or wet
-  floor), `sparkle_paint` (paint with sparkling dots), `see_through` (opens up around a point the
+- **Neutral examples (none built into the game):** `pulse` (pulsing color), `water` (waves and foam at the
+  edge), `sky` (gradient, clouds and stars, on a sphere around the camera), `reflection` (puddle or wet floor),
+  `sparkle_paint` (paint with sparkling dots; these three reflect what is around, section of 20/12), `see_through` (opens up around a point the
   script sends, for foliage or a wall between the camera and the character), `toon` (cartoon light) and `triplanar` (an
   image from three sides, with no stretching). They live in
   `crates/forja_core/library/shaders`; the component's Examples menu copies them to the project's `shaders/`.
@@ -1168,3 +1168,32 @@ Not measured on a phone. A game that does not use them pays nothing: the example
 
 The manual for project shaders (`guide` topic `shader`) now lists `forja_lit`, `forja_lamps` and `forja_reflect`, which existed
 without a description.
+
+## Water, wet floor and sparkle paint reflect the place they are in, 20/12
+- **Problem:** the examples `water` and `reflection` had the colors of a blue sky written in the file, and `sparkle_paint` had no
+  reflection. At sunset the lake stayed blue-gray under an orange sky. The sun also glinted on the water and on the wet floor
+  in the shade.
+- **Now** the three ask the engine what is around them (`forja_reflect`): the reflection probe of the place, or else the sky of
+  the scene. They follow the hour of the day and the room they are in, and the sun glints only where it shines. On low there is
+  no picture of the sky, so they reflect the ambient color.
+- **Values:** `water` has 3 colors (`deep`, `shallow`, `foam`), `shore` (width of the foam), `ripples`, `height`, `speed` and `shine`.
+  `reflection` has the color of the `ground`, `wet` (how much of it has water), `size` of the puddles, `mirror` and `ripples`.
+  `sparkle_paint` has `color`, `flakes`, their `size` and `amount`, and `varnish`. Flakes smaller than a pixel fade out, so paint
+  far away does not flicker.
+- **A project that already copied them keeps its own copy**, with the old names of the values. To get the new one, delete the
+  file from `shaders/` and pick the example again.
+- **Time (Mac, release, one plane over a picture of 4096x4096, sun with shadows, 5 rounds in turns, median of the frame, before ->
+  now):**
+
+  | Frame time | Low | Medium | High |
+  |---|---|---|---|
+  | `water` | 4.33 -> 4.61 ms | 4.17 -> 4.32 ms | 4.03 -> 4.34 ms |
+  | `reflection` | 4.56 -> 4.53 ms | 4.69 -> 4.23 ms | 3.92 -> 4.46 ms |
+  | `sparkle_paint` | 4.55 -> 4.63 ms | 4.64 -> 4.28 ms | 4.24 -> 4.31 ms |
+
+  The water costs up to 0.3 ms more, over 6.5 times the pixels of a 1080x2400 screen. In the other two the difference goes both ways,
+  and the rounds of the same file are up to 1.9 ms apart: nothing to see. Not measured on a phone.
+- **Tests:** `shine::` (the three under an orange and a blue sky, in the sun and in the shade) and
+  `shader::tests::exemplos_compilam`. Scene: `dusk` in `test_scenes/shader`.
+
+![Late afternoon on medium, before and now: the lake, the wet floor and the big ball](img/effects/shine.jpg)

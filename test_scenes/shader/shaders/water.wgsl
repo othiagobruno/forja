@@ -1,38 +1,36 @@
-// Agua: ondas que andam com o tempo, cor funda e rasa, reflexo do ceu, brilho do sol e espuma na margem.
-// Para lago, piscina ou mar num plano. A margem e a borda da malha (perto do comeco ou do fim do uv).
-// @param fundo color = #0b3a5c Cor da agua funda, vista de cima
-// @param raso color = #2f8fa8 Cor da agua rasa, vista de lado
-// @param ceu color = #9ccbe8 Cor do ceu que a agua reflete
-// @param espuma color = #f2f7fa Cor da espuma
-// @param margem float = 0.06 0..0.3 Largura da espuma na borda (parte do tamanho da agua)
-// @param ondas float = 6 0..30 Quantas ondas cabem na agua
-// @param velocidade float = 0.6 0..4 Velocidade das ondas
-// @param brilho float = 0.8 0..1 Brilho do sol na agua
+// Water: a lake, a pool or a river on a flat plane. Small waves that run, the surroundings reflected, the glint of the sun and foam
+// on the shore, which is the edge of the plane. For a sea that really rises, use waves.
+// @param deep color = #0b3a5c Color of the water far from the shore
+// @param shallow color = #2f8fa8 Color of the water near the shore and on the waves
+// @param foam color = #f2f7fa Color of the foam
+// @param shore float = 0.06 0..0.3 Width of the foam (part of the size of the water)
+// @param ripples float = 6 0..30 How many waves fit in the water
+// @param height float = 0.5 0..1 How much the waves bend the light
+// @param speed float = 0.6 0..4 Speed of the waves
+// @param shine float = 0.8 0..1 Glint of the sun on the water
 
-fn altura(uv: vec2<f32>, t: f32, p: Params) -> f32 {
-    let a = sin(uv.x * p.ondas * 6.2832 + t * p.velocidade * 2.0);
-    let b = sin((uv.x * 0.6 + uv.y) * p.ondas * 4.0 - t * p.velocidade * 1.7);
-    let n = forja_noise(uv * p.ondas * 2.0 + vec2(t * p.velocidade * 0.3, 0.0));
+fn rise(uv: vec2<f32>, t: f32, p: Params) -> f32 {
+    let a = sin(uv.x * p.ripples * 6.2832 + t * 2.0);
+    let b = sin((uv.x * 0.6 + uv.y) * p.ripples * 4.0 - t * 1.7);
+    let n = forja_noise(uv * p.ripples * 2.0 + vec2(t * 0.3, 0.0));
     return (a + b) * 0.25 + n * 0.5;
 }
 
 fn surface(s: Surface, p: Params) -> vec4<f32> {
+    let t = s.time * p.speed;
     let e = 0.002;
-    let h0 = altura(s.uv, s.time, p);
-    let hx = altura(s.uv + vec2(e, 0.0), s.time, p);
-    let hy = altura(s.uv + vec2(0.0, e), s.time, p);
-    // Normal das ondas por cima da normal da malha (plano deitado).
-    let n = normalize(s.normal + vec3(h0 - hx, 0.0, h0 - hy) * 6.0);
-    let fres = pow(1.0 - max(dot(n, s.view), 0.0), 4.0);
-    var cor = mix(p.fundo.rgb, p.raso.rgb, clamp(fres * 0.6 + h0 * 0.15, 0.0, 1.0));
-    cor = mix(cor, p.ceu.rgb, fres * 0.7);
-    var luz = cor * (s.ambient + s.sun_color * max(dot(n, s.sun_dir), 0.0) / 3.14159);
-    let r = reflect(-s.sun_dir, n);
-    luz += s.sun_color * pow(max(dot(r, s.view), 0.0), 120.0) * p.brilho * 0.2;
-    // Espuma: perto da borda da malha, quebrada pelo ruido.
-    let borda = min(min(s.uv.x, 1.0 - s.uv.x), min(s.uv.y, 1.0 - s.uv.y));
-    let quebra = forja_noise(s.uv * 60.0 + vec2(s.time * 0.4, 0.0));
-    let f = 1.0 - smoothstep(p.margem * 0.3, max(p.margem, 0.001), borda + quebra * p.margem * 0.5);
-    let espuma = p.espuma.rgb * (s.ambient + s.sun_color / 3.14159);
-    return vec4(mix(luz, espuma, f), 1.0);
+    let up = rise(s.uv, t, p);
+    let slope = vec2(up - rise(s.uv + vec2(e, 0.0), t, p), up - rise(s.uv + vec2(0.0, e), t, p));
+    // The waves of the light go on top of the mesh, and end far away, where they would only shimmer.
+    var w = s;
+    w.normal = normalize(s.normal + vec3(slope.x, 0.0, slope.y) * p.height * 12.0 / (1.0 + distance(s.camera, s.position) * 0.04));
+    let edge = min(min(s.uv.x, 1.0 - s.uv.x), min(s.uv.y, 1.0 - s.uv.y));
+    let near = 1.0 - smoothstep(0.0, p.shore * 3.0 + 0.001, edge);
+    let water = mix(p.deep.rgb, p.shallow.rgb, clamp(near * 0.8 + up * 0.15, 0.0, 1.0));
+    // Foam: on the shore, broken by the noise. It is matte, and the water is a mirror.
+    let broken = forja_noise(s.uv * 60.0 + vec2(s.time * 0.4, 0.0));
+    let white = 1.0 - smoothstep(p.shore * 0.3, max(p.shore, 0.001), edge + broken * p.shore * 0.5);
+    let c = forja_lit(w, mix(water, p.foam.rgb, white), 0.0, 0.95 * (1.0 - white));
+    let glint = pow(max(dot(reflect(-s.view, w.normal), s.sun_dir), 0.0), 300.0);
+    return vec4(c + s.sun_color * s.shadow * glint * p.shine * 0.2 * (1.0 - white), 1.0);
 }

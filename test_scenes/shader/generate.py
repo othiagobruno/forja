@@ -25,7 +25,7 @@ def save(name, objs, settings=None):
 # Vitrine: os seis exemplos juntos, mais uma esfera comum para comparar.
 save("main", [
     obj("ceu", mesh=mesh("sphere", [300, 300, 300]), shader=sh("sky", nuvens=0.55)),
-    obj("piso", mesh=mesh("plane", [16, 1, 16]), shader=sh("reflection", chao="#77706a", tamanho=0.2)),
+    obj("piso", mesh=mesh("plane", [16, 1, 16]), shader=sh("reflection", ground="#77706a", size=0.2)),
     obj("agua", pos=[-4.2, 0.02, -2.5], mesh=mesh("plane", [5, 1, 4]), shader=sh("water")),
     obj("pintura", pos=[-0.6, 0.75, -0.5], mesh=mesh("sphere", [1.4, 1.4, 1.4]), shader=sh("sparkle_paint")),
     obj("pulsa", pos=[1.4, 0.5, -1.2], mesh=mesh("box", [1, 1, 1]), shader=sh("pulse")),
@@ -34,6 +34,19 @@ save("main", [
     obj("parede", pos=[3.6, 1.4, 2.6], mesh=mesh("box", [3.4, 2.8, 0.25]), shader=sh("see_through", raio=0.9, borda=0.35)),
     sol, cam([0.4, 3.4, 10], [-14, 0, 0]),
 ])
+
+# Late afternoon: the lake, the wet floor and the paint reflect the orange sky, and the sun only where it shines. The plain ball
+# has the common material, to compare.
+save("dusk", [
+    cam([0, 1.7, 9], [-9, 0, 0]),
+    obj("sun", rot=[-14, 150, 0], light={"kind": "directional", "intensity": 5000, "color": "#ffb070", "shadows": True}),
+    obj("ground", mesh=mesh("plane", [40, 1, 40], "#5a544c")),
+    obj("lake", pos=[-4.5, 0.02, -4], mesh=mesh("plane", [8, 1, 12]), shader=sh("water")),
+    obj("wet", pos=[4.5, 0.02, -2], mesh=mesh("plane", [8, 1, 10]), shader=sh("reflection", ground="#4a4642", size=0.5)),
+    obj("paint", pos=[0.2, 1.1, 1.5], mesh=mesh("sphere", [2, 2, 2]), shader=sh("sparkle_paint")),
+    obj("plain", pos=[3.4, 0.8, 1], mesh=mesh("sphere", [1.4, 1.4, 1.4], "#8a1020", metallic=0, roughness=0.1)),
+    obj("post", pos=[6, 1.5, -3], mesh=mesh("box", [0.5, 3, 0.5], "#d0c8b8")),
+], {"sky": "gradient", "sky_color": "#3a2a5c", "horizon_color": "#ff9a50", "ambient_color": "#ffd0b0", "ambient_brightness": 250, "sky_light": 1})
 
 # Erro: o jogo comeca certo (o Jogar recusa cena com erro); o plano proof_error.json troca o shader para o quebrado
 # com o jogo rodando, como quem salva o arquivo errado. Ele fica xadrez e o Console mostra a linha; o vizinho segue.

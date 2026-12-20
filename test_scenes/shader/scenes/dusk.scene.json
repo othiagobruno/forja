@@ -1,0 +1,170 @@
+{
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    1.7,
+    9
+   ],
+   "rotation": [
+    -9,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 50
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -14,
+    150,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 5000,
+     "color": "#ffb070",
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "ground",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#5a544c"
+    }
+   }
+  },
+  {
+   "id": "lake",
+   "position": [
+    -4.5,
+    0.02,
+    -4
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      8,
+      1,
+      12
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/water.wgsl"
+    }
+   }
+  },
+  {
+   "id": "wet",
+   "position": [
+    4.5,
+    0.02,
+    -2
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      8,
+      1,
+      10
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/reflection.wgsl",
+     "params": {
+      "ground": "#4a4642",
+      "size": 0.5
+     }
+    }
+   }
+  },
+  {
+   "id": "paint",
+   "position": [
+    0.2,
+    1.1,
+    1.5
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "color": "#ffffff"
+    },
+    "shader": {
+     "path": "shaders/sparkle_paint.wgsl"
+    }
+   }
+  },
+  {
+   "id": "plain",
+   "position": [
+    3.4,
+    0.8,
+    1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      1.4,
+      1.4,
+      1.4
+     ],
+     "color": "#8a1020",
+     "metallic": 0,
+     "roughness": 0.1
+    }
+   }
+  },
+  {
+   "id": "post",
+   "position": [
+    6,
+    1.5,
+    -3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.5,
+      3,
+      0.5
+     ],
+     "color": "#d0c8b8"
+    }
+   }
+  }
+ ],
+ "settings": {
+  "sky": "gradient",
+  "sky_color": "#3a2a5c",
+  "horizon_color": "#ff9a50",
+  "ambient_color": "#ffd0b0",
+  "ambient_brightness": 250,
+  "sky_light": 1
+ }
+}

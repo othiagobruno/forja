@@ -1405,7 +1405,7 @@ mod tests {
         assert_eq!(sh::install(&root, "water").unwrap(), "shaders/water.wgsl");
         assert!(sh::install(&root, "nao_existe").is_err());
         let mut s = ops::load_scene(&root, "main").unwrap();
-        ops::upsert(&mut s, &[json!({"id": "lago", "components": {"mesh": {"shape": "plane"}, "shader": {"path": "shaders/water.wgsl", "params": {"ondas": 10}}}})]).unwrap();
+        ops::upsert(&mut s, &[json!({"id": "lago", "components": {"mesh": {"shape": "plane"}, "shader": {"path": "shaders/water.wgsl", "params": {"ripples": 10}}}})]).unwrap();
         ops::save_scene(&root, "main", &s).unwrap();
         let mut ed = Ed { recent: vec![], ..Default::default() };
         ed.doc = Some(Doc::open(&root, None).unwrap());

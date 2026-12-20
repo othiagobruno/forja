@@ -35,8 +35,8 @@
     "shader": {
      "path": "shaders/reflection.wgsl",
      "params": {
-      "chao": "#77706a",
-      "tamanho": 0.2
+      "ground": "#77706a",
+      "size": 0.2
      }
     }
    }
