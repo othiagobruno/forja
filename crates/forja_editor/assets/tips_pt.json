@@ -185,6 +185,7 @@
 "How many come out at once when the object appears": "Quantas saem de uma vez quando o objeto aparece",
 "How many copies, up to 200000": "Quantas copias, ate 200000",
 "How many meters it can leave the line to go around an obstacle. 0 = only waits": "Ate quantos metros pode sair da linha para desviar de um obstaculo. 0 = so espera",
+"Each copy gets a color of its own, between the object's and the object's times this one: dry tufts in green grass,\ndarker stones. Empty = all alike": "Cada copia ganha uma cor propria, entre a do objeto e a do objeto vezes esta: moitas secas na grama verde,\npedras mais escuras. Vazio = todas iguais",
 "How much a copy can lean, in degrees": "Quanto uma copia pode se inclinar, em graus",
 "How much it shows, from 0 to 1": "Quanto aparece, de 0 a 1",
 "How much of the object's speed the particle takes at birth (0 to 1)": "Quanto da velocidade do objeto a particula leva ao nascer (0 a 1)",

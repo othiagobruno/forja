@@ -11,6 +11,10 @@ const SCREEN: [u32; 2] = [480, 270];
 const LEAN: &str = "// @reach 1\n\
     fn displace(v: Point, p: Params) -> vec3<f32> {\n    return vec3(sin(v.origin.x * 3.0), 0.0, cos(v.origin.z * 2.0)) * (v.local.y + 0.5) * 0.4;\n}\n\
     fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(forja_light(s, vec3(0.8, 0.1, 0.1), 0.2), 1.0); }\n";
+/// Its own color times the one of each copy; the second also moves the points.
+const DYE: &str = "// @param color color = #ffffff\n\
+    fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(forja_light(s, p.color.rgb * s.color.rgb, 0.2), 1.0); }\n";
+const DYE_LEAN: &str = "fn displace(v: Point, p: Params) -> vec3<f32> { return vec3(sin(v.origin.x * 3.0) * (v.local.y + 0.5) * 0.4, 0.0, 0.0); }\n";
 const PAINT: &str = "fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(forja_light(s, vec3(0.8, 0.1, 0.1), 0.2), 1.0); }\n";
 
 struct Shot<'a> { quality: &'a str, camera: Value, edits: Value, script: &'a str, frames: u32 }
@@ -27,6 +31,8 @@ fn photo(name: &str, shot: Shot, objects: Vec<Value>) -> Image {
     ops::create_project(&root, "Scatter", "com.test.scatter").unwrap();
     ops::write(&root.join("shaders/lean.wgsl"), LEAN).unwrap();
     ops::write(&root.join("shaders/paint.wgsl"), PAINT).unwrap();
+    ops::write(&root.join("shaders/dye.wgsl"), DYE).unwrap();
+    ops::write(&root.join("shaders/dye_lean.wgsl"), &format!("{DYE}{DYE_LEAN}")).unwrap();
     ops::write(&root.join("scripts/play.rhai"), shot.script).unwrap();
     for d in ["models", "images"] { std::fs::create_dir_all(root.join(d)).unwrap(); }
     for m in ["tests/data/robot.glb", "../../test_scenes/terrain/models/tree.glb"] {
@@ -136,6 +142,39 @@ fn a_shader_that_moves_the_points_moves_each_copy() {
         assert!(apart(&photo(&format!("{quality}_lean_still"), Shot { quality, ..default() }, still), &moved).0 > 30.0, "the shader does move them");
         let (diff, square) = apart(&moved, &photo(&format!("{quality}_lean_copies"), Shot { quality, ..default() }, vec![object]));
         assert!(diff < 3.0, "{quality}: the square at {square} changed {diff}");
+    }
+}
+
+/// With `vary_color` each copy has its own color, with the material and with a shader that reads `s.color`. The same as objects
+/// put by hand, each one with the color that its copy should have.
+#[test]
+fn each_copy_has_its_own_color() {
+    let hex = |c: LinearRgba| Srgba::from(c).to_hex();
+    let linear = |c: &str| LinearRgba::from(Srgba::hex(c).unwrap());
+    let (own, vary) = (linear("#f0d890"), linear("#4060c0"));
+    // A small shape has a color for each copy; a big one, 4 of them.
+    let tint = |t: f32, big: bool| {
+        let t = if big { (t * 4.0).floor() / 3.0 } else { t };
+        let by = Vec3::ONE.lerp(vary.to_vec3(), t);
+        hex(LinearRgba::from_vec3(own.to_vec3() * by))
+    };
+    for quality in ["high", "medium"] {
+        for (kind, shape, shader, big) in [("box", "box", "", false), ("sphere", "sphere", "", true), ("dye", "box", "dye", false), ("dye_lean", "box", "dye_lean", false), ("dye_sphere", "sphere", "dye", true)] {
+            let mut object = json!({"id": "thing", "position": [0.3, 0, 0], "components": {"mesh": {"shape": shape, "size": [0.5, 0.5, 0.5]},
+                "scatter": {"count": 40, "area": [5, 4], "size": [0.6, 1.4], "tilt": 25, "distance": 0, "seed": 3}}});
+            let color = |o: &mut Value, c: String| if shader.is_empty() { o["components"]["mesh"]["color"] = json!(c) } else { o["components"]["shader"] = json!({"path": format!("shaders/{shader}.wgsl"), "params": {"color": c}}) };
+            color(&mut object, hex(own));
+            let s: Scatter = serde_json::from_value(object["components"]["scatter"].clone()).unwrap();
+            let name = |s: &str| format!("color_{quality}_{kind}_{s}");
+            let mut hand = by_hand(&object, 0.25);
+            let alike = photo(&name("alike"), Shot { quality, ..default() }, hand.clone());
+            for (o, p) in hand.iter_mut().zip(s.spots(|_, _| 1.0)) { color(o, tint(p.tint, big)); }
+            let hand = photo(&name("hand"), Shot { quality, ..default() }, hand);
+            assert!(apart(&alike, &hand).0 > 30.0, "{}: the colors show", name("hand"));
+            object["components"]["scatter"]["vary_color"] = json!(hex(vary));
+            let (diff, square) = apart(&hand, &photo(&name("copies"), Shot { quality, ..default() }, vec![object]));
+            assert!(diff < 3.0, "{}: the square at {square} changed {diff}", name("copies"));
+        }
     }
 }
 

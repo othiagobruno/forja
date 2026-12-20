@@ -24,6 +24,10 @@ pub struct Scatter {
     pub random_turn: bool,
     /// How much a copy can lean, in degrees
     pub tilt: f32,
+    /// Each copy gets a color of its own, between the object's and the object's times this one: dry tufts in green grass,
+    /// darker stones. Empty = all alike
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vary_color: Option<String>,
     /// The copies come down on the terrain, and what stands on it stays clear of them. Without a terrain, they come down on
     /// any fixed collider. A mesh rests on its lowest point, a model on its origin. Off = all at the object's height
     pub on_ground: bool,
@@ -49,7 +53,7 @@ pub struct Scatter {
 impl Default for Scatter {
     fn default() -> Self {
         Scatter {
-            count: 500, area: [20.0, 20.0], size: [0.8, 1.2], random_turn: true, tilt: 5.0, on_ground: true, ground_tag: None, reach: 50.0, max_slope: 40.0,
+            count: 500, area: [20.0, 20.0], size: [0.8, 1.2], random_turn: true, tilt: 5.0, vary_color: None, on_ground: true, ground_tag: None, reach: 50.0, max_slope: 40.0,
             follow_slope: false, sink: 0.0, mask_image: None, distance: 60.0, seed: 1,
         }
     }
@@ -66,6 +70,8 @@ pub struct Spot {
     /// Radians it leans, and to which side (radians around Y).
     pub lean: f32,
     pub lean_to: f32,
+    /// How much of `vary_color` it takes, 0 to 1.
+    pub tint: f32,
     /// Which of the `GROUPS` it is in.
     pub group: usize,
 }
@@ -101,6 +107,7 @@ impl Scatter {
                 turn: if self.random_turn { r(4) * std::f32::consts::TAU } else { 0.0 },
                 lean: self.tilt.clamp(0.0, 90.0).to_radians() * r(5),
                 lean_to: r(6) * std::f32::consts::TAU,
+                tint: r(8),
                 group: (r(7) * GROUPS as f32) as usize,
             })
         }).collect()
@@ -125,6 +132,7 @@ impl Scatter {
         for (name, d) in [("tilt", self.tilt), ("max_slope", self.max_slope)] {
             if !(0.0..=90.0).contains(&d) { v.push((name, format!("{d} degrees; use 0 to 90"))); }
         }
+        if let Some(c) = self.vary_color.as_ref().filter(|c| crate::parse_color(c).is_none()) { v.push(("vary_color", format!("'{c}' is not a color; use #rrggbb"))); }
         if self.reach <= 0.0 { v.push(("reach", "has to be above 0: the copies come down from this height".into())); }
         if self.distance < 0.0 { v.push(("distance", "cannot be negative; 0 = the copies never end".into())); }
         v
@@ -190,8 +198,8 @@ mod tests {
 
     #[test]
     fn wrong_values_say_what_to_do() {
-        let bad = Scatter { count: MAX_COUNT + 1, area: [0.0, 5.0], size: [0.0, 1.0], tilt: -1.0, max_slope: 120.0, reach: 0.0, distance: -1.0, ..Default::default() };
-        assert_eq!(bad.problems().iter().map(|p| p.0).collect::<Vec<_>>(), ["count", "area", "size", "tilt", "max_slope", "reach", "distance"]);
+        let bad = Scatter { count: MAX_COUNT + 1, area: [0.0, 5.0], size: [0.0, 1.0], tilt: -1.0, max_slope: 120.0, vary_color: Some("dry".into()), reach: 0.0, distance: -1.0, ..Default::default() };
+        assert_eq!(bad.problems().iter().map(|p| p.0).collect::<Vec<_>>(), ["count", "area", "size", "tilt", "max_slope", "vary_color", "reach", "distance"]);
         assert!(Scatter::default().problems().is_empty());
     }
 }

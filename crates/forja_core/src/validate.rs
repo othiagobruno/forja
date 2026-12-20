@@ -308,6 +308,9 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                     },
                 },
             }
+            if let Ok(h) = got && !h.colors && c.scatter.as_ref().is_some_and(|s| s.vary_color.is_some()) {
+                add("warning", "scatter_color", id, format!("scatter.vary_color does nothing: {} does not read the color of each copy", sd.path), "multiply the color by s.color.rgb in surface");
+            }
             if c.model.is_none() && c.mesh.is_none() { add("warning", "shader_no_mesh", id, "shader only draws on an object with mesh or model".into(), "put the shader on the mesh object"); }
         }
         if c.materials.is_some() && c.model.is_none() && c.mesh.is_none() { add("warning", "materials_no_model", id, "materials only works on an object with model or mesh".into(), "put materials on the model object"); }
@@ -812,6 +815,22 @@ mod tests {
         solid["components"]["collider"] = json!({});
         solid["components"]["lod"] = json!({"levels": []});
         assert_eq!(codes(&[solid, floor]), ["scatter_collider", "scatter_lod"]);
+    }
+    /// A project shader that does not read the color of the points would draw all the copies alike.
+    #[test]
+    fn a_color_for_each_copy_needs_a_shader_that_reads_it() {
+        let root = std::env::temp_dir().join(format!("forja-vary-color-{}", std::process::id()));
+        for (file, color) in [("own", "p.color.rgb"), ("each", "p.color.rgb * s.color.rgb")] {
+            ops::write(&root.join(format!("shaders/{file}.wgsl")), &format!("// @param color color = #ffffff\nfn surface(s: Surface, p: Params) -> vec4<f32> {{ return vec4({color}, 1.0); }}\n")).unwrap();
+        }
+        let warned = |file: &str, scatter: serde_json::Value| {
+            let mut s = Scene { settings: Default::default(), objects: vec![] };
+            ops::upsert(&mut s, &[json!({"id": "grass", "components": {"mesh": {"shape": "box"}, "shader": {"path": format!("shaders/{file}.wgsl")}, "scatter": scatter}})]).unwrap();
+            validate(&root, &s).iter().any(|i| i.code == "scatter_color")
+        };
+        assert!(warned("own", json!({"on_ground": false, "vary_color": "#808080"})));
+        assert!(!warned("each", json!({"on_ground": false, "vary_color": "#808080"})) && !warned("own", json!({"on_ground": false})));
+        let _ = std::fs::remove_dir_all(&root);
     }
     #[test]
     fn probe_faces_must_exist() {

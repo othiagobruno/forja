@@ -115,18 +115,18 @@ def tree():
 
 
 def scene():
-    grass = {"path": "shaders/wind.wgsl", "params": {"color": "#8fae52", "sway": .35, "size": .55, "flutter": .006, "breeze": 4, "shine": .05, "through": .9, "dark_base": .75}}
+    grass = {"path": "shaders/wind.wgsl", "params": {"color": "#a4d65a", "sway": .35, "size": .55, "flutter": .006, "breeze": 4, "shine": .05, "through": .6, "dark_base": .6}}
     objects = [
         {"id": "camera", "position": [-40, 14.2, 75], "rotation": [-7, 35, 0], "components": {"camera": {"fov": 55}}},
         {"id": "sun", "rotation": [-38, 80, 0], "components": {"light": {"kind": "directional", "intensity": 9000, "shadows": True}}},
         {"id": "ground", "components": {"terrain": {"heightmap": "images/heightmap.png", "size": [400, 45, 400], "splatmap": "images/paint.png", "texture_scale": 4, "lod_distance": 60,
                                                     "layers": [{"texture": f"images/{n}.png"} for n in ("grass", "dirt", "stone", "sand")]}}},
         {"id": "grass", "cast_shadows": False, "position": [-54, 12, 54], "components": {"model": {"path": "models/tuft.glb"}, "shader": grass,
-                                                                                         "scatter": {"count": 16000, "area": [64, 64], "size": [.7, 1.3], "distance": 45, "max_slope": 35}}},
+                                                                                         "scatter": {"count": 16000, "area": [64, 64], "size": [.7, 1.3], "vary_color": "#78a850", "distance": 45, "max_slope": 35}}},
         {"id": "stones", "position": [-60, 10, 45], "components": {"model": {"path": "models/boulder.glb"},
-                                                                   "scatter": {"count": 260, "area": [110, 110], "size": [.3, 1.6], "tilt": 15, "follow_slope": True, "sink": .08, "max_slope": 50, "distance": 120, "seed": 2}}},
+                                                                   "scatter": {"count": 260, "area": [110, 110], "size": [.3, 1.6], "tilt": 15, "vary_color": "#8f8578", "follow_slope": True, "sink": .08, "max_slope": 50, "distance": 120, "seed": 2}}},
         {"id": "trees", "position": [-95, 10, -20], "components": {"model": {"path": "models/tree.glb"},
-                                                                   "scatter": {"count": 220, "area": [200, 170], "size": [.8, 1.7], "tilt": 3, "max_slope": 30, "distance": 0, "seed": 3}}},
+                                                                   "scatter": {"count": 220, "area": [200, 170], "size": [.8, 1.7], "tilt": 3, "vary_color": "#a89a6a", "max_slope": 30, "distance": 0, "seed": 3}}},
     ]
     save("scenes/scatter.scene.json", {"settings": {"sky_color": "#9fc4e8", "ambient_brightness": 180.0, "horizon_color": "#d8e6f0", "fog_end": 900.0}, "objects": objects})
     save("proof_scatter.json", {"scene": "scatter", "frames": 90, "screenshots": [30, 90], "quality": "high", "screen": [1280, 720]})

@@ -153,6 +153,8 @@ pub struct Header {
     pub moves: bool,
     /// How far `displace` can take a point, in meters (`// @reach 2`); 0 in a file that moves nothing.
     pub reach: f32,
+    /// The file reads the color of the points (`s.color`).
+    pub colors: bool,
 }
 impl Header {
     /// Parametros que vao no uniform (sem as texturas), na ordem: o indice e a posicao no uniform.
@@ -183,7 +185,7 @@ fn ident(s: &str) -> bool {
 
 /// Le as linhas `// @param` e `// @blend` do arquivo.
 pub fn header(src: &str) -> Result<Header, Error> {
-    let mut h = Header { moves: moves(src), ..Header::default() };
+    let mut h = Header { moves: moves(src), colors: reads_color(src), ..Header::default() };
     if h.moves { h.reach = REACH; }
     for (i, line) in src.lines().enumerate() {
         let Some(rest) = line.trim().strip_prefix("//").map(str::trim) else { continue };
@@ -307,6 +309,7 @@ struct Surface {
     screen: vec2<f32>,
     quality: f32,
     shadow: f32,
+    color: vec4<f32>,
 }
 fn forja_hash(p: vec2<f32>) -> f32 {
     let q = fract(p * vec2<f32>(123.34, 456.21));
@@ -656,6 +659,8 @@ fn forja_hole(in: ForjaMoved) -> bool {{
     s.screen = in.position.xy;
     s.quality = forja_values[{EXTRA}].x;
     s.shadow = 1.0;
+    s.color = vec4<f32>(1.0);
+    @if(VERTEX_COLORS) {{ s.color = in.color; }}
     s.sun_dir = vec3<f32>(0.0, 1.0, 0.0);
     return surface(s, {params}).a < {CUT:?};
 }}
@@ -738,6 +743,8 @@ fn forja_pixel(in: VertexOutput, front: bool) -> vec4<f32> {{
     s.screen = in.position.xy;
     s.quality = forja_values[16].x;
     s.shadow = 1.0;
+    s.color = vec4<f32>(1.0);
+    @if(VERTEX_COLORS) {{ s.color = in.color; }}
     if lights.n_directional_lights > 0u {{
         s.sun_dir = lights.directional_lights[0].direction_to_light;
         s.sun_color = lights.directional_lights[0].color.rgb * view.exposure;{shadow}
@@ -775,6 +782,15 @@ fn displace_line(src: &str) -> Option<usize> {
         let args = args.trim_start().strip_prefix('(')?.split(')').next()?;
         args.split([':', ',', ' ']).any(|w| w == "Point").then_some(i)
     })
+}
+
+/// Does the file read the color of the points (`s.color`)? `p.color` is one of its own parameters.
+fn reads_color(src: &str) -> bool {
+    let name = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    src.lines().map(|l| l.split("//").next().unwrap_or("")).any(|l| l.match_indices(".color").any(|(i, w)| {
+        let from = l[..i].rsplit(|c| !name(c)).next().unwrap_or("");
+        !from.is_empty() && from != "p" && !l[i + w.len()..].starts_with(name)
+    }))
 }
 
 /// O arquivo le a sombra do sol (direto em `s.shadow` ou pela `forja_light`)?
@@ -903,6 +919,19 @@ mod tests {
         assert!(depth.contains("return surface(s, Params(forja_values[0].x)).a < 0.5;") && depth.contains("fn tex_pedra("));
         assert!(!depth.contains("fetch_directional_shadow(0u"), "no light there");
         assert!(depth.contains("uv, forja_view.mip_bias)") && color.contains("uv, view.mip_bias)"), "the same image, or the holes would not match");
+    }
+
+    /// `s.color` is the color painted on the points of the mesh. A parameter called `color` is something else.
+    #[test]
+    fn a_file_can_read_the_color_of_the_points() {
+        let file = |c: &str| format!("// @param color color = #ffffff\nfn surface(s: Surface, p: Params) -> vec4<f32> {{ return vec4({c}, 1.0); }}\n");
+        let each = file("p.color.rgb * s.color.rgb");
+        let h = header(&each).unwrap();
+        assert!(h.colors && !header(&file("p.color.rgb")).unwrap().colors && !header(&file("p.color.rgb /* */ ); // s.color")).unwrap().colors);
+        assert!(!header(&file("vec3(s.colorful)")).unwrap().colors, "another name");
+        #[cfg(feature = "shader_check")]
+        check(&each).unwrap();
+        for t in [Target::Gpu, Target::Depth] { assert!(compose(&each, &h, t).0.contains("@if(VERTEX_COLORS) { s.color = in.color; }"), "{t:?}"); }
     }
 
     const MOVES: &str = "// @param height float = 0.5 0..3 Height of the waves\n// @param relief texture linear = white\n// @reach 3\n\

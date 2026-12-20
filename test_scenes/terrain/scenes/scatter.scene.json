@@ -84,14 +84,14 @@
     "shader": {
      "path": "shaders/wind.wgsl",
      "params": {
-      "color": "#8fae52",
+      "color": "#a4d65a",
       "sway": 0.35,
       "size": 0.55,
       "flutter": 0.006,
       "breeze": 4,
       "shine": 0.05,
-      "through": 0.9,
-      "dark_base": 0.75
+      "through": 0.6,
+      "dark_base": 0.6
      }
     },
     "scatter": {
@@ -104,6 +104,7 @@
       0.7,
       1.3
      ],
+     "vary_color": "#78a850",
      "distance": 45,
      "max_slope": 35
     }
@@ -131,6 +132,7 @@
       1.6
      ],
      "tilt": 15,
+     "vary_color": "#8f8578",
      "follow_slope": true,
      "sink": 0.08,
      "max_slope": 50,
@@ -161,6 +163,7 @@
       1.7
      ],
      "tilt": 3,
+     "vary_color": "#a89a6a",
      "max_slope": 30,
      "distance": 0,
      "seed": 3

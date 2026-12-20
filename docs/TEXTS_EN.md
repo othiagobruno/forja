@@ -614,6 +614,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `grafo.bloco.screen` | Screen position | |
 | `grafo.bloco.sun` | Sun | |
 | `grafo.bloco.ambient` | Ambient | |
+| `grafo.bloco.vertex_color` | Vertex color | |
 | `grafo.bloco.param_float` | Number | |
 | `grafo.bloco.param_color` | Color | |
 | `grafo.bloco.param_vec2` | Vector 2 | |
@@ -1750,6 +1751,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `comp.scatter` | Scatter copies | |
 | `campo.random_turn` | Random turn | |
 | `campo.tilt` | Lean | |
+| `campo.vary_color` | Vary color | |
 | `campo.on_ground` | Onto ground | |
 | `campo.ground_tag` | Ground tag | |
 | `campo.reach` | Reach | |
@@ -1765,5 +1767,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.scatter_lod` | Remove Lighter versions; the Distance of Scatter copies says where they end. | |
 | `problema.scatter_collider` | The copies of {objeto} have no collision: only an empty place in the middle of the area would block. | |
 | `conserto.scatter_collider` | Remove Collision, or put what blocks in an object of its own. | |
+| `problema.scatter_color` | The copies of {objeto} all have the same color: the shader does not read the color of each one. | |
+| `conserto.scatter_color` | In the shader, multiply the color by s.color.rgb, or clear Vary color. | |
 | `problema.scatter_no_ground` | The copies of {objeto} find no ground, so none shows. | |
 | `conserto.scatter_no_ground` | Add Collision to the ground, check the Ground tag, or turn off Onto ground. | |

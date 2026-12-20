@@ -1058,6 +1058,10 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Follows the object:** its material, its shader (`wind` sways each copy on its own), its shadow and its render layer. In the
   editor the copies go along with the object and come down again when it stops, when the ground changes and when the mask is
   saved.
+- **A color for each copy:** `vary_color` gives each one a color between the object's and the object's times this one: dry tufts
+  in green grass, darker stones. The color goes in the points of the mesh (4 more bytes for each point), so the copies still
+  share one material and one draw. Above 256 points, the mesh gets 3 more versions, each one with a color. A project shader
+  reads it in `s.color`, which is also the color painted on the points of any model (block *Vertex color* in the shader graph).
 - **Cost:** each point of a small shape takes 20 bytes for each copy, and 36 with a shader that moves the points (it has to
   know the copy it is in). 10 thousand tufts of 50 points are 10 MB, or 18 MB with wind. The copies are made out of the mesh,
   so a model that is copied keeps the pieces it needs whole in common memory (the other models keep only their points). Short

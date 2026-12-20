@@ -21,6 +21,8 @@ fn surface(s: Surface, p: Params) -> vec4<f32>
 - `position`, `normal`, `uv`, `view` (toward the camera), `camera`, `time`, `screen`;
 - `sun_dir`, `sun_color`, `ambient` (the ambient light plus the light of the sky, `sky_light`), `shadow` (sun shadow: 1 in sun,
   0 in shadow);
+- `color`: the color painted on the points of the mesh, white without one. Multiply yours by `s.color.rgb`: it is also how
+  `vary_color` of `scatter` gives each copy its own color;
 - `quality`: 0 low, 1 medium, 2 high. Skip the expensive parts on the phone.
 
 Helpers:

@@ -36,7 +36,7 @@ fn displace(v: Point, p: Params) -> vec3<f32> {
 fn surface(s: Surface, p: Params) -> vec4<f32> {
     let c = tex_image(s.uv) * p.color;
     let low = clamp(s.uv.y, 0.0, 1.0);
-    let color = c.rgb * (1.0 - p.dark_base * low * low);
+    let color = c.rgb * s.color.rgb * (1.0 - p.dark_base * low * low);
     let behind = max(-dot(s.normal, s.sun_dir), 0.0) * p.through * s.shadow / 3.14159;
     return vec4(forja_light(s, color, p.shine) + color * s.sun_color * behind, c.a);
 }

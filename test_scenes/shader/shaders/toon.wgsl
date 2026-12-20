@@ -17,7 +17,7 @@ fn flat_steps(x: f32, steps: f32, soft: f32) -> f32 {
 
 fn surface(s: Surface, p: Params) -> vec4<f32> {
     let n = normalize(s.normal);
-    let base = tex_image(s.uv).rgb * p.color.rgb;
+    let base = tex_image(s.uv).rgb * p.color.rgb * s.color.rgb;
     let sun = s.sun_color / 3.14159;
     let lit = flat_steps(max(dot(n, s.sun_dir), 0.0) * s.shadow, p.steps, p.soft);
     // The dark side is the lit color with a tint, as in a drawing: it does not go black when the ambient light is weak.

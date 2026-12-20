@@ -1849,6 +1849,7 @@ Block names come from `forja_core::shader_graph::KINDS` (`grafo.bloco.<kind>`), 
 | `grafo.bloco.screen` | Posição na tela |  |
 | `grafo.bloco.sun` | Sol |  |
 | `grafo.bloco.ambient` | Ambiente |  |
+| `grafo.bloco.vertex_color` | Cor dos pontos | color painted on the points of the mesh; white without one |
 | `grafo.bloco.param_float` | Número | parameter |
 | `grafo.bloco.param_color` | Cor | parameter |
 | `grafo.bloco.param_vec2` | Vetor 2 | parameter |
@@ -2759,6 +2760,7 @@ Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `r
 | `comp.scatter` | Espalhar cópias | Unity "Terrain Detail / Trees": grass, stones, trees over an area, all drawn together |
 | `campo.random_turn` | Giro ao acaso | Scatter: each copy faces a different side |
 | `campo.tilt` | Inclinação | Scatter: how much a copy can lean |
+| `campo.vary_color` | Varia a cor | Scatter: each copy gets a color between the object's and the object's times this one |
 | `campo.on_ground` | Desce ao chão | Scatter: the copies come down on the terrain or on a fixed collider |
 | `campo.ground_tag` | Etiqueta chão | Scatter: only objects with this tag get copies |
 | `campo.reach` | Alcance | Scatter: how far above or below the object the ground can be |
@@ -2774,5 +2776,7 @@ Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `r
 | `conserto.scatter_lod` | Remova Versões leves; a Distância de Espalhar cópias diz onde elas acabam. | |
 | `problema.scatter_collider` | As cópias de {objeto} não têm colisão: só um lugar vazio no meio da área barraria. | |
 | `conserto.scatter_collider` | Remova a Colisão, ou ponha o que barra em um objeto separado. | |
+| `problema.scatter_color` | As cópias de {objeto} ficam todas da mesma cor: o shader não lê a cor de cada uma. | |
+| `conserto.scatter_color` | No shader, multiplique a cor por s.color.rgb, ou apague Varia a cor. | |
 | `problema.scatter_no_ground` | As cópias de {objeto} não acham chão, e nenhuma aparece. | |
 | `conserto.scatter_no_ground` | Ponha Colisão no chão, confira a Etiqueta chão ou desligue Desce ao chão. | |

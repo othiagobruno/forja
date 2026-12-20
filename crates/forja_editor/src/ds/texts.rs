@@ -1023,6 +1023,8 @@ pub mod campo {
     pub const RANDOM_TURN: Txt = Txt(["Giro ao acaso", "Random turn"]);
     /// `campo.tilt`
     pub const TILT: Txt = Txt(["Inclinação", "Lean"]);
+    /// `campo.vary_color`
+    pub const VARY_COLOR: Txt = Txt(["Varia a cor", "Vary color"]);
     /// `campo.on_ground`
     pub const ON_GROUND: Txt = Txt(["Desce ao chão", "Onto ground"]);
     /// `campo.ground_tag`
@@ -2863,6 +2865,8 @@ pub mod conserto {
     pub const SCATTER_LOD: Txt = Txt(["Remova Versões leves; a Distância de Espalhar cópias diz onde elas acabam.", "Remove Lighter versions; the Distance of Scatter copies says where they end."]);
     /// `conserto.scatter_collider`
     pub const SCATTER_COLLIDER: Txt = Txt(["Remova a Colisão, ou ponha o que barra em um objeto separado.", "Remove Collision, or put what blocks in an object of its own."]);
+    /// `conserto.scatter_color`
+    pub const SCATTER_COLOR: Txt = Txt(["No shader, multiplique a cor por s.color.rgb, ou apague Varia a cor.", "In the shader, multiply the color by s.color.rgb, or clear Vary color."]);
     /// `conserto.scatter_no_ground`
     pub const SCATTER_NO_GROUND: Txt = Txt(["Ponha Colisão no chão, confira a Etiqueta chão ou desligue Desce ao chão.", "Add Collision to the ground, check the Ground tag, or turn off Onto ground."]);
 }
@@ -3069,6 +3073,8 @@ pub mod grafo {
     pub const BLOCO_SUN: Txt = Txt(["Sol", "Sun"]);
     /// `grafo.bloco.ambient`
     pub const BLOCO_AMBIENT: Txt = Txt(["Ambiente", "Ambient"]);
+    /// `grafo.bloco.vertex_color`
+    pub const BLOCO_VERTEX_COLOR: Txt = Txt(["Cor dos pontos", "Vertex color"]);
     /// `grafo.bloco.param_float`
     pub const BLOCO_PARAM_FLOAT: Txt = Txt(["Número", "Number"]);
     /// `grafo.bloco.param_color`
@@ -4445,6 +4451,8 @@ pub mod problema {
     pub const SCATTER_LOD: Txt = Txt(["As cópias de {objeto} não trocam com as Versões leves.", "The copies of {objeto} do not change with Lighter versions."]);
     /// `problema.scatter_collider`
     pub const SCATTER_COLLIDER: Txt = Txt(["As cópias de {objeto} não têm colisão: só um lugar vazio no meio da área barraria.", "The copies of {objeto} have no collision: only an empty place in the middle of the area would block."]);
+    /// `problema.scatter_color`
+    pub const SCATTER_COLOR: Txt = Txt(["As cópias de {objeto} ficam todas da mesma cor: o shader não lê a cor de cada uma.", "The copies of {objeto} all have the same color: the shader does not read the color of each one."]);
     /// `problema.scatter_no_ground`
     pub const SCATTER_NO_GROUND: Txt = Txt(["As cópias de {objeto} não acham chão, e nenhuma aparece.", "The copies of {objeto} find no ground, so none shows."]);
 }
@@ -6573,6 +6581,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("grafo.bloco.screen", grafo::BLOCO_SCREEN),
     ("grafo.bloco.sun", grafo::BLOCO_SUN),
     ("grafo.bloco.ambient", grafo::BLOCO_AMBIENT),
+    ("grafo.bloco.vertex_color", grafo::BLOCO_VERTEX_COLOR),
     ("grafo.bloco.param_float", grafo::BLOCO_PARAM_FLOAT),
     ("grafo.bloco.param_color", grafo::BLOCO_PARAM_COLOR),
     ("grafo.bloco.param_vec2", grafo::BLOCO_PARAM_VEC2),
@@ -7440,6 +7449,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("comp.scatter", comp::SCATTER),
     ("campo.random_turn", campo::RANDOM_TURN),
     ("campo.tilt", campo::TILT),
+    ("campo.vary_color", campo::VARY_COLOR),
     ("campo.on_ground", campo::ON_GROUND),
     ("campo.ground_tag", campo::GROUND_TAG),
     ("campo.reach", campo::REACH),
@@ -7455,6 +7465,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.scatter_lod", conserto::SCATTER_LOD),
     ("problema.scatter_collider", problema::SCATTER_COLLIDER),
     ("conserto.scatter_collider", conserto::SCATTER_COLLIDER),
+    ("problema.scatter_color", problema::SCATTER_COLOR),
+    ("conserto.scatter_color", conserto::SCATTER_COLOR),
     ("problema.scatter_no_ground", problema::SCATTER_NO_GROUND),
     ("conserto.scatter_no_ground", conserto::SCATTER_NO_GROUND),
 ];

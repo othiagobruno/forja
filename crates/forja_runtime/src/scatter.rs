@@ -26,6 +26,8 @@ use std::collections::{BTreeMap, HashSet};
 /// Up to this many points, the copies of a piece become one mesh. Above it, repeating the points costs more memory than one
 /// object for each copy.
 const SMALL: usize = 256;
+/// With `vary_color`, a big shape has this many versions of its mesh, each one with a color, and the first is the mesh itself.
+const TINTS: usize = 4;
 /// The last stretch of each group's distance, where it fades out: this part of the whole `distance`.
 const FADE: f32 = 0.1;
 /// Points on the screen at once from which the Console warns: a phone does not draw this in time.
@@ -86,9 +88,10 @@ pub fn preload(world: &mut World, all: &[core::Components]) -> Vec<(String, Unty
     masks.into_iter().filter(|m| !m.is_empty()).map(|m| { let h = crate::terrain::cpu(server, &m).untyped(); (m, h) }).collect()
 }
 
-/// The copies of a small mesh are new meshes, made out of the whole one, and a model only keeps its points in common memory.
+/// The copies of a small mesh, and the versions of a big one, are new meshes, made out of the whole one. A model only keeps its
+/// points in common memory.
 fn keep(world: &mut World, c: &core::Components) {
-    if let (Some(_), Some(m)) = (&c.scatter, &c.model) { crate::thrift::keep_whole(world, &m.path, SMALL); }
+    if let (Some(s), Some(m)) = (&c.scatter, &c.model) { crate::thrift::keep_whole(world, &m.path, if s.vary_color.is_some() { usize::MAX } else { SMALL }); }
 }
 
 pub fn attach(world: &mut World, e: Entity, s: &sc::Scatter) {
@@ -212,9 +215,9 @@ fn mark(world: &World, e: Entity, at: Affine3A, edit: bool) -> u64 {
 
 /// One mesh of the object, as the copies use it.
 struct Part { from: Entity, mesh: Handle<Mesh>, /** From the mesh to the object, before its size. */ to: Affine3A, moves: bool }
-/// Where a copy is, from the object's place and turn.
+/// Where a copy is, from the object's place and turn, and how much of `vary_color` it takes (0 to 1).
 #[derive(Clone, Copy)]
-struct Spot { at: Vec3, turn: Quat, size: f32 }
+struct Spot { at: Vec3, turn: Quat, size: f32, tint: f32 }
 
 fn make(world: &mut World, e: Entity) {
     let Some(f) = world.get::<Field>(e) else { return };
@@ -248,6 +251,8 @@ fn make(world: &mut World, e: Entity) {
     let blind = world.get_resource::<crate::thrift::Blind>().is_some_and(|b| b.0);
     let holder = world.spawn((Made, Copies, Name::new("copies"), Transform::from_scale(if shown { size.recip() } else { Vec3::ONE }), GlobalTransform::from(rigid), Visibility::Inherited, ChildOf(e))).id();
     let ends = def.ends();
+    // What multiplies the color of the copy that takes all of it.
+    let vary = def.vary_color.as_deref().and_then(core::parse_color).map(|c| Color::srgb(c[0], c[1], c[2]).to_linear().to_vec3());
     let mut points = 0;
     for p in &parts {
         let mut new: Vec<Entity> = vec![];
@@ -259,6 +264,7 @@ fn make(world: &mut World, e: Entity) {
         }) else { continue };
         points += count * cells.values().map(Vec::len).sum::<usize>();
         if blind { continue; }
+        let versions = if body.is_none() { versions(world, &p.mesh, vary.filter(|_| !slim)) } else { vec![] };
         for (&(cell, group), list) in &cells {
             // A piece is measured from one point, so all its parts end together.
             let center = middle(&cells, cell);
@@ -270,14 +276,14 @@ fn make(world: &mut World, e: Entity) {
                 new.push(w.id());
             };
             if let Some(b) = &body {
-                let (mesh, bounds) = b.many(list, center, size, p.to, p.moves);
+                let (mesh, bounds) = b.many(list, center, size, p.to, p.moves, vary);
                 let h = world.resource_mut::<Assets<Mesh>>().add(mesh);
                 draw(world, h, Transform::from_translation(center), Some(bounds));
             } else {
                 for s in list {
                     let m = Affine3A::from_scale_rotation_translation(size * s.size, s.turn, s.at) * p.to;
                     let (scale, rotation, translation) = m.to_scale_rotation_translation();
-                    draw(world, p.mesh.clone(), Transform { translation, rotation, scale }, bounds);
+                    draw(world, versions[(s.tint * versions.len() as f32) as usize].clone(), Transform { translation, rotation, scale }, bounds);
                 }
             }
         }
@@ -331,7 +337,7 @@ fn put(world: &World, e: Entity, def: &sc::Scatter, (turn, place): (Quat, Vec3),
             let leans = Quat::from_axis_angle(Vec3::new(s.lean_to.cos(), 0.0, s.lean_to.sin()), s.lean);
             // It leans around its foot, which stays in its place on the ground.
             let p = p + stands * (leans * Vec3::Y * (lift * s.size) - Vec3::Y * def.sink);
-            out.entry((cell, s.group)).or_default().push(Spot { at: back * (p - place), turn: back * stands * leans * Quat::from_rotation_y(s.turn) * turn, size: s.size });
+            out.entry((cell, s.group)).or_default().push(Spot { at: back * (p - place), turn: back * stands * leans * Quat::from_rotation_y(s.turn) * turn, size: s.size, tint: s.tint });
         }
     }
     out
@@ -350,6 +356,41 @@ fn lowest(world: &World, parts: &[Part], turn: Quat, size: Vec3) -> f32 {
         v.iter().map(|v| m.transform_point3(Vec3::from(*v)).y).min_by(f32::total_cmp)
     }).min_by(f32::total_cmp);
     low.unwrap_or(0.0)
+}
+
+/// The colors of the points, with no more than 1 in each channel. None = a format that the engine does not read.
+fn colors(v: &Values) -> Option<Vec<Vec4>> {
+    Some(match v {
+        Values::Float32x4(v) => v.iter().map(|c| Vec4::from(*c)).collect(),
+        Values::Unorm8x4(v) => v.iter().map(|c| Vec4::from(c.map(|x| x as f32 / 255.0))).collect(),
+        Values::Unorm16x4(v) => v.iter().map(|c| Vec4::from(c.map(|x| x as f32 / 65535.0))).collect(),
+        _ => return None,
+    })
+}
+/// These colors times `vary`, as much of it as `tint` says.
+fn dyed(own: &[Vec4], vary: Vec3, tint: f32) -> impl Iterator<Item = [f32; 4]> {
+    let by = Vec3::ONE.lerp(vary, tint).extend(1.0);
+    own.iter().map(move |c| (*c * by).to_array())
+}
+/// The versions of a big mesh for `vary_color`: the points of each one are in memory, so they are few. Only the mesh itself without
+/// `vary`.
+fn versions(world: &mut World, mesh: &Handle<Mesh>, vary: Option<Vec3>) -> Vec<Handle<Mesh>> {
+    let mut out = vec![mesh.clone()];
+    let Some(vary) = vary else { return out };
+    let mut all = world.resource_mut::<Assets<Mesh>>();
+    let Some((m, own)) = all.get(mesh).and_then(|m| {
+        let own = match m.try_attribute_option(Mesh::ATTRIBUTE_COLOR).ok()? { Some(v) => colors(v)?, None => vec![Vec4::ONE; m.try_attribute(Mesh::ATTRIBUTE_POSITION).ok()?.len()] };
+        Some((m.clone(), own))
+    }) else { return out };
+    for k in 1..TINTS {
+        let mut m = m.clone();
+        m.insert_attribute(Mesh::ATTRIBUTE_COLOR, dyed(&own, vary, k as f32 / (TINTS - 1) as f32).collect::<Vec<_>>());
+        let _ = m.quantize_colors(AttributeQuantization::Unorm8);
+        // Only the graphics card needs it.
+        m.asset_usage = RenderAssetUsages::RENDER_WORLD;
+        out.push(all.add(m));
+    }
+    out
 }
 
 /// The numbers of a small mesh, to repeat for each copy.
@@ -377,8 +418,9 @@ impl Body {
     }
 
     /// One mesh with a copy at each place, around `center`, and the box it takes. With `moves`, the points stay in the space of
-    /// the object and each one knows its copy: the shader puts it in place, so that each copy moves on its own.
-    fn many(&self, list: &[Spot], center: Vec3, size: Vec3, to: Affine3A, moves: bool) -> (Mesh, Aabb) {
+    /// the object and each one knows its copy: the shader puts it in place, so that each copy moves on its own. With `vary`, each
+    /// copy has a color, which multiplies the one of the material.
+    fn many(&self, list: &[Spot], center: Vec3, size: Vec3, to: Affine3A, moves: bool, vary: Option<Vec3>) -> (Mesh, Aabb) {
         let n = self.points.len();
         let mut points: Vec<[f32; 3]> = Vec::with_capacity(n * list.len());
         let mut normals: Vec<[f32; 3]> = Vec::with_capacity(if self.normals.is_some() { n * list.len() } else { 0 });
@@ -414,6 +456,8 @@ impl Body {
         if self.normals.is_some() { m.insert_attribute(Mesh::ATTRIBUTE_NORMAL, normals); }
         if self.tangents.is_some() { m.insert_attribute(Mesh::ATTRIBUTE_TANGENT, tangents); }
         for (a, v) in &self.rest { if let Some(v) = repeat(v, list.len()) { m.insert_attribute(*a, v); } }
+        let own = match self.rest.iter().find(|(a, _)| a.id == Mesh::ATTRIBUTE_COLOR.id) { Some((_, v)) => colors(v), None => Some(vec![Vec4::ONE; n]) };
+        if let (Some(c), Some(own)) = (vary, own) { m.insert_attribute(Mesh::ATTRIBUTE_COLOR, list.iter().flat_map(|s| dyed(&own, c, s.tint)).collect::<Vec<_>>()); }
         // Packed, a point takes 20 bytes instead of 32. What cannot be packed stays as it is. The positions go whole: Bevy 0.20
         // forgets the box that unpacks them when a mesh goes only to the graphics card (`Mesh::take_gpu_data`), and it would
         // draw all the points in one place.
@@ -505,23 +549,41 @@ mod tests {
     #[test]
     fn many_copies_in_one_mesh() {
         let b = tuft();
-        let list = [Spot { at: Vec3::new(4.0, 0.0, 0.0), turn: Quat::IDENTITY, size: 1.0 }, Spot { at: Vec3::new(-4.0, 1.0, 0.0), turn: Quat::from_rotation_y(std::f32::consts::FRAC_PI_2), size: 2.0 }];
-        let (m, bounds) = b.many(&list, Vec3::ZERO, Vec3::ONE, Affine3A::IDENTITY, false);
+        let list = [Spot { at: Vec3::new(4.0, 0.0, 0.0), turn: Quat::IDENTITY, size: 1.0, tint: 0.0 }, Spot { at: Vec3::new(-4.0, 1.0, 0.0), turn: Quat::from_rotation_y(std::f32::consts::FRAC_PI_2), size: 2.0, tint: 1.0 }];
+        let (m, bounds) = b.many(&list, Vec3::ZERO, Vec3::ONE, Affine3A::IDENTITY, false, None);
         assert_eq!(m.count_vertices(), 8);
         // 1 x 2 m at 4 m, and 2 x 4 m turned (4 x 2) at -4 m.
         assert!(Vec3::from(bounds.min()).abs_diff_eq(Vec3::new(-6.0, 0.0, -1.0), 1e-4) && Vec3::from(bounds.max()).abs_diff_eq(Vec3::new(4.5, 1.0, 1.0), 1e-4), "{bounds:?}");
         assert!(matches!(m.indices(), Some(Indices::U16(i)) if i.len() == 12));
-        assert!(m.attribute(PLACE).is_none());
+        assert!(m.attribute(PLACE).is_none() && m.attribute(Mesh::ATTRIBUTE_COLOR).is_none());
+        // With a color to vary to: the first copy keeps its own, and the second takes all of it.
+        let (m, _) = b.many(&list, Vec3::ZERO, Vec3::ONE, Affine3A::IDENTITY, false, Some(Vec3::new(1.0, 0.5, 0.0)));
+        let Some(Values::Unorm8x4(c)) = m.attribute(Mesh::ATTRIBUTE_COLOR) else { panic!("no color") };
+        assert_eq!((c.len(), c[0], c[7]), (8, [255; 4], [255, 128, 0, 255]));
+    }
+
+    /// A big shape is not repeated: it has some versions, from its own color to the whole of `vary_color`.
+    #[test]
+    fn a_big_shape_has_versions() {
+        let mut w = World::new();
+        w.init_resource::<Assets<Mesh>>();
+        let painted = Cuboid::from_length(1.0).mesh().build().with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, vec![[0.5, 1.0, 1.0, 1.0]; 24]);
+        let h = w.resource_mut::<Assets<Mesh>>().add(painted);
+        assert_eq!(versions(&mut w, &h, None), std::slice::from_ref(&h));
+        let all = versions(&mut w, &h, Some(Vec3::new(1.0, 0.0, 1.0)));
+        assert!(all.len() == TINTS && all[0] == h);
+        let first = |h: &Handle<Mesh>| { let Some(Values::Unorm8x4(c)) = w.resource::<Assets<Mesh>>().get(h).unwrap().attribute(Mesh::ATTRIBUTE_COLOR) else { panic!("no color") }; c[0] };
+        assert_eq!((first(&all[1]), first(&all[3])), ([128, 170, 255, 255], [128, 0, 255, 255]));
     }
 
     /// With a shader that moves the points, they stay as in the object and each one carries its copy; the box is the same.
     #[test]
     fn copies_that_move_know_their_place() {
         let b = tuft();
-        let list = [Spot { at: Vec3::new(3.0, 1.0, 2.0), turn: Quat::from_rotation_y(1.0), size: 0.5 }];
+        let list = [Spot { at: Vec3::new(3.0, 1.0, 2.0), turn: Quat::from_rotation_y(1.0), size: 0.5, tint: 0.0 }];
         let center = Vec3::new(1.0, 1.0, 1.0);
-        let (still, a) = b.many(&list, center, Vec3::splat(2.0), Affine3A::IDENTITY, false);
-        let (moves, c) = b.many(&list, center, Vec3::splat(2.0), Affine3A::IDENTITY, true);
+        let (still, a) = b.many(&list, center, Vec3::splat(2.0), Affine3A::IDENTITY, false, None);
+        let (moves, c) = b.many(&list, center, Vec3::splat(2.0), Affine3A::IDENTITY, true, None);
         assert_eq!((a.center, a.half_extents), (c.center, c.half_extents));
         let Some(Values::Float16x4(p)) = moves.attribute(PLACE) else { panic!("no place") };
         let p: Vec<[f32; 4]> = p.iter().map(|p| p.map(|v| v.to_f32())).collect();
@@ -541,8 +603,8 @@ mod tests {
     #[test]
     fn the_card_gets_what_unpacks_them() {
         for moves in [false, true] {
-            let one = [Spot { at: Vec3::X, turn: Quat::IDENTITY, size: 1.0 }];
-            let sent = tuft().many(&one, Vec3::ZERO, Vec3::ONE, Affine3A::IDENTITY, moves).0.take_gpu_data().unwrap();
+            let one = [Spot { at: Vec3::X, turn: Quat::IDENTITY, size: 1.0, tint: 0.0 }];
+            let sent = tuft().many(&one, Vec3::ZERO, Vec3::ONE, Affine3A::IDENTITY, moves, None).0.take_gpu_data().unwrap();
             assert!(sent.final_aabb.is_some() && sent.final_uv_ranges[0].is_some());
             assert!(matches!(sent.attribute(Mesh::ATTRIBUTE_NORMAL), Some(Values::Snorm16x2(_))), "packed");
         }
@@ -552,11 +614,11 @@ mod tests {
     #[test]
     fn a_mirrored_part_faces_the_same_side() {
         let b = tuft();
-        let one = [Spot { at: Vec3::ZERO, turn: Quat::IDENTITY, size: 1.0 }];
+        let one = [Spot { at: Vec3::ZERO, turn: Quat::IDENTITY, size: 1.0, tint: 0.0 }];
         let mirror = Affine3A::from_scale(Vec3::new(-1.0, 1.0, 1.0));
         let face = |m: &Mesh| { let Some(Indices::U16(i)) = m.indices() else { panic!() }; [i[0], i[1], i[2]] };
-        let (a, _) = b.many(&one, Vec3::ZERO, Vec3::ONE, Affine3A::IDENTITY, false);
-        let (c, _) = b.many(&one, Vec3::ZERO, Vec3::ONE, mirror, false);
+        let (a, _) = b.many(&one, Vec3::ZERO, Vec3::ONE, Affine3A::IDENTITY, false, None);
+        let (c, _) = b.many(&one, Vec3::ZERO, Vec3::ONE, mirror, false, None);
         let ([a0, a1, a2], [c0, c1, c2]) = (face(&a), face(&c));
         assert_eq!((a0, a1, a2), (c0, c2, c1), "the triangle goes round the other way");
         assert!((cofactor(mirror.matrix3) * Vec3::Y).abs_diff_eq(Vec3::Y, 1e-5), "up stays up");

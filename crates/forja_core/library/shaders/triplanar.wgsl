@@ -20,5 +20,5 @@ fn surface(s: Surface, p: Params) -> vec4<f32> {
     c *= p.color.rgb;
     let up = smoothstep(1.0 - p.top_amount, 1.15 - p.top_amount, n.y) * step(0.001, p.top_amount);
     c = mix(c, tex_top(at.xz).rgb * p.top_color.rgb, up);
-    return vec4(forja_lit(s, c, 0.0, p.shine), 1.0);
+    return vec4(forja_lit(s, c * s.color.rgb, 0.0, p.shine), 1.0);
 }

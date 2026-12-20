@@ -225,7 +225,7 @@ fn group_name(g: Group) -> &'static str {
 pub fn kind_txt(id: &str) -> crate::ds::texts::Txt {
     match id {
         "uv" => tg::BLOCO_UV, "position" => tg::BLOCO_POSITION, "normal" => tg::BLOCO_NORMAL, "view" => tg::BLOCO_VIEW, "camera" => tg::BLOCO_CAMERA,
-        "time" => tg::BLOCO_TIME, "screen" => tg::BLOCO_SCREEN, "sun" => tg::BLOCO_SUN, "ambient" => tg::BLOCO_AMBIENT,
+        "time" => tg::BLOCO_TIME, "screen" => tg::BLOCO_SCREEN, "sun" => tg::BLOCO_SUN, "ambient" => tg::BLOCO_AMBIENT, "vertex_color" => tg::BLOCO_VERTEX_COLOR,
         "param_float" => tg::BLOCO_PARAM_FLOAT, "param_color" => tg::BLOCO_PARAM_COLOR, "param_vec2" => tg::BLOCO_PARAM_VEC2, "param_vec3" => tg::BLOCO_PARAM_VEC3,
         "param_vec4" => tg::BLOCO_PARAM_VEC4, "texture" => tg::BLOCO_TEXTURE, "float" => tg::BLOCO_FLOAT, "vec2" => tg::BLOCO_VEC2, "vec3" => tg::BLOCO_VEC3,
         "color" => tg::BLOCO_COLOR, "add" => tg::BLOCO_ADD, "subtract" => tg::BLOCO_SUBTRACT, "multiply" => tg::BLOCO_MULTIPLY, "divide" => tg::BLOCO_DIVIDE,
