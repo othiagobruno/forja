@@ -684,7 +684,9 @@ pub mod campo {
     /// `campo.fog_color`
     pub const FOG_COLOR: Txt = Txt(["Cor da névoa", "Cor da névoa"]);
     /// `campo.ambient_from_sky`
-    pub const AMBIENT_FROM_SKY: Txt = Txt(["Luz do céu", "Luz do céu"]);
+    pub const AMBIENT_FROM_SKY: Txt = Txt(["Ambiente do céu", "Ambient from sky"]);
+    /// `campo.sky_light`
+    pub const SKY_LIGHT: Txt = Txt(["Luz do céu", "Sky light"]);
     /// `campo.shadow_distance`
     pub const SHADOW_DISTANCE: Txt = Txt(["Alcance sombra", "Shadow distance"]);
     /// `campo.flicker`
@@ -1937,6 +1939,8 @@ pub mod cli {
     pub const JOGO_INPUTS_KEY_DOESN_T_EXIST: Txt = Txt(["inputs: tecla '{key}' não existe (use KeyW, ArrowUp, Space...)", "inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...)"]);
     /// `cli.jogo.time_is_up_the_run`
     pub const JOGO_TIME_IS_UP_THE_RUN: Txt = Txt(["tempo esgotado: a execução passou de {a} segundos (aumente timeout_s no plano, até 3600)", "time is up: the run went over {a} seconds (raise timeout_s in the plan, up to 3600)"]);
+    /// `cli.jogo.the_scene_did_not_start`
+    pub const JOGO_THE_SCENE_DID_NOT_START: Txt = Txt(["a cena não começou: ainda carregando {a}", "the scene did not start: still loading {a}"]);
     /// `cli.jogo.isn_t_on_the_screen`
     pub const JOGO_ISN_T_ON_THE_SCREEN: Txt = Txt(["'{a}' não aparece na tela neste quadro", "'{a}' isn't on the screen in this frame"]);
     /// `cli.jogo.capture_wasn_t_saved`
@@ -4927,6 +4931,14 @@ pub mod tempo {
     pub const DIAS_VARIOS: Txt = Txt(["há {n} dias", "{n} days ago"]);
 }
 
+pub mod texturas {
+    use super::Txt;
+    /// `texturas.prontas`
+    pub const PRONTAS: Txt = Txt(["Texturas prontas para a placa de vídeo: {n} imagens, de {antes} MB para {depois} MB.", "Textures ready for the video card: {n} images, from {antes} MB to {depois} MB."]);
+    /// `texturas.falhou`
+    pub const FALHOU: Txt = Txt(["Não consegui preparar as texturas em segundo plano. O jogo usa as imagens como estão. {erro}", "Couldn't prepare the textures in the background. The game uses the images as they are. {erro}"]);
+}
+
 pub mod timeline {
     use super::Txt;
     /// `timeline.titulo`
@@ -6012,6 +6024,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.fog_start", campo::FOG_START),
     ("campo.fog_color", campo::FOG_COLOR),
     ("campo.ambient_from_sky", campo::AMBIENT_FROM_SKY),
+    ("campo.sky_light", campo::SKY_LIGHT),
     ("campo.shadow_distance", campo::SHADOW_DISTANCE),
     ("campo.flicker", campo::FLICKER),
     ("opcao.none", opcao::NONE),
@@ -6448,6 +6461,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("luz_fixa.pronta", luz_fixa::PRONTA),
     ("luz_fixa.apagar", luz_fixa::APAGAR),
     ("luz_fixa.celular", luz_fixa::CELULAR),
+    ("texturas.prontas", texturas::PRONTAS),
+    ("texturas.falhou", texturas::FALHOU),
     ("problema.lightmap_old", problema::LIGHTMAP_OLD),
     ("conserto.lightmap_old", conserto::LIGHTMAP_OLD),
     ("grafo.aba", grafo::ABA),
@@ -7011,6 +7026,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.language_the_game_has_no", cli::JOGO_LANGUAGE_THE_GAME_HAS_NO),
     ("cli.jogo.inputs_key_doesn_t_exist", cli::JOGO_INPUTS_KEY_DOESN_T_EXIST),
     ("cli.jogo.time_is_up_the_run", cli::JOGO_TIME_IS_UP_THE_RUN),
+    ("cli.jogo.the_scene_did_not_start", cli::JOGO_THE_SCENE_DID_NOT_START),
     ("cli.jogo.isn_t_on_the_screen", cli::JOGO_ISN_T_ON_THE_SCREEN),
     ("cli.jogo.capture_wasn_t_saved", cli::JOGO_CAPTURE_WASN_T_SAVED),
     ("cli.jogo.no_scene_is_loaded", cli::JOGO_NO_SCENE_IS_LOADED),

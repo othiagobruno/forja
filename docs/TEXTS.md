@@ -1236,7 +1236,8 @@ engine names (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `el
 | `opcao.atmosphere` | Atmosfera | real sky that changes with the Time of day; high quality |
 | `campo.fog_start` | Névoa desde | meters; together with Fog up to |
 | `campo.fog_color` | Cor da névoa | |
-| `campo.ambient_from_sky` | Luz do céu | the ambient light follows the sky color |
+| `campo.ambient_from_sky` | Ambiente do céu | the ambient light follows the sky color; was "Luz do céu", now the name of `sky_light` |
+| `campo.sky_light` | Luz do céu | Scene settings: strength of the light that comes from the sky (0 = off, 1 = like a real sky) |
 | `campo.shadow_distance` | Alcance sombra | Scene settings: meters from the camera the sun's shadow goes; empty = by quality |
 | `campo.flicker` | Piscar | Light |
 | `opcao.none` | Desligado | Flicker and Tones |
@@ -1779,6 +1780,8 @@ Already existed and still apply: brush (`pincel.*`), screen building (`jogo.mont
 | `luz_fixa.pronta` | Luz calculada: {mb} MB | |
 | `luz_fixa.apagar` | Apagar luz calculada | |
 | `luz_fixa.celular` | Luz calculada no celular: {mb} MB de {limite} MB | Build app panel |
+| `texturas.prontas` | Texturas prontas para a placa de vídeo: {n} imagens, de {antes} MB para {depois} MB. | Console, when the background work ends (20/12); says nothing when nothing changed |
+| `texturas.falhou` | Não consegui preparar as texturas em segundo plano. O jogo usa as imagens como estão. {erro} | Console, yellow |
 | `problema.lightmap_old` | A luz calculada ficou velha: o cenário mudou depois do cálculo. | proposal (André); does not block Play or Build app |
 | `conserto.lightmap_old` | Clique em Calcular luz de novo. | |
 
@@ -2370,6 +2373,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.language_the_game_has_no` | language: o jogo não tem idiomas/{l}.json |
 | `cli.jogo.inputs_key_doesn_t_exist` | inputs: tecla '{key}' não existe (use KeyW, ArrowUp, Space...) |
 | `cli.jogo.time_is_up_the_run` | tempo esgotado: a execução passou de {a} segundos (aumente timeout_s no plano, até 3600) |
+| `cli.jogo.the_scene_did_not_start` | a cena não começou: ainda carregando {a} |
 | `cli.jogo.isn_t_on_the_screen` | '{a}' não aparece na tela neste quadro |
 | `cli.jogo.capture_wasn_t_saved` | captura não foi gravada: {motivo} |
 | `cli.jogo.no_scene_is_loaded` | nenhuma cena carregada |

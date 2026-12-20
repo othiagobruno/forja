@@ -1,4 +1,5 @@
 //! Operacoes da Forja. A CLI e o MCP chamam exatamente estas funcoes.
+use crate::textures::Card;
 use forja_core::{history, live, ops, validate::{script_error, syntax_error, validate}, *};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -127,7 +128,8 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
     ops::load_project(root)?;
     let exists = ops::scene_path(root, &e.scene)?.exists();
     let before = if exists { Some(ops::load_scene(root, &e.scene)?) } else { None };
-    let mut s = before.clone().unwrap_or(Scene { settings: Default::default(), objects: vec![] });
+    // A new scene: one flat color behind (it can be 2D, or a night), and the light of that color on the 3D objects.
+    let mut s = before.clone().unwrap_or(Scene { settings: SceneSettings { sky_light: 1.0, ..Default::default() }, objects: vec![] });
     let removed = if e.remove.is_empty() { vec![] } else { ops::remove(&mut s, &e.remove)? };
     // Nome de material ("mesh": {"material": "brick"}, "materials": {"*": "gold"}) vira valores; copia o preset
     // e a textura da biblioteca para o projeto so quando falta.
@@ -452,6 +454,19 @@ fn player() -> Result<PathBuf, String> {
 
 pub fn run(root: &Path, plan: RunPlan) -> Res { run_with(root, plan, false) }
 
+/// Makes the ready textures that the editor, `play` and `run` read in the place of the project's images
+/// (forja_core::ready).
+pub fn textures(root: &Path) -> Res {
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    if !ops::load_project(&root)?.build.compress_textures {
+        return Ok(json!({"ok": true, "textures": 0, "summary": "off: build.compress_textures is false in forja.json, so the game reads the images as they are"}));
+    }
+    let (_, r) = crate::textures::prepare(&root, Card::Computer, &mut crate::textures::progress(|l| eprintln!("{l}")))?;
+    let mut v = r.json();
+    (v["ok"], v["summary"], v["warnings"]) = (true.into(), r.line().into(), r.warnings.into());
+    Ok(v)
+}
+
 /// Calculates the reflection probes of a scene: runs it with drawing on and the player saves each probe in
 /// probes/<scene>/<id>.probe. Returns what it saved.
 pub fn probes(root: &Path, scene: &str) -> Res {
@@ -675,8 +690,9 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
             img.resize_exact(side, side, image::imageops::FilterType::Triangle).save_with_format(&file, image::ImageFormat::Png).map_err(|e| e.to_string())?;
             made.insert((src, side), file);
         }
-        // FORJA_TEXTURAS=astc: as texturas de material ficam como no app do celular (peca 17), para medir a memoria.
-        let astc = if std::env::var("FORJA_TEXTURAS").as_deref() == Ok("astc") { Some(crate::textures::in_place(dir)?.json()) } else { None };
+        // FORJA_TEXTURAS=astc or bc7: the textures as they are in the app for a phone or for a computer, to measure the memory.
+        let card = match std::env::var("FORJA_TEXTURAS").as_deref() { Ok("astc") => Some(Card::Phone), Ok("bc7") => Some(Card::Computer), _ => None };
+        let packed = match card { Some(c) => Some(crate::textures::in_place(dir, c)?.json()), None => None };
         let make_ms = ms(t);
         let disk: u64 = ["models", "textures", "sounds"].iter().flat_map(|d| std::fs::read_dir(dir.join(d)).into_iter().flatten().flatten()).filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum();
         let t = Instant::now();
@@ -711,7 +727,7 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
             "drawn": t["drawn"], "regions": t["regions"], "worst_second": worst, "per_second": t["per_second"], "errors": p["errors"]});
         Ok(json!({"ok": c["ok"] == true && scenes.values().all(|s| s["ok"] == true) && p["ok"] == true, "path": path, "models": m.models, "textures": m.textures, "sounds": m.sounds,
             "media_mb": (disk as f64 / 1e5).round() / 10.0, "make_ms": make_ms, "check_ms": check_ms, "check_errors": c["errors"], "read_scenes_ms": read_ms, "first_load_ms": cold["timing"]["load_ms"],
-            "frames": frames, "render": true, "scenes": scenes, "project": keep.map(|p| p.display().to_string()), "textures_astc": astc}))
+            "frames": frames, "render": true, "scenes": scenes, "project": keep.map(|p| p.display().to_string()), "textures_packed": packed}))
     };
     let r = work();
     if keep.is_none() { let _ = std::fs::remove_dir_all(&tmp); }

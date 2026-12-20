@@ -19,7 +19,8 @@ fn surface(s: Surface, p: Params) -> vec4<f32>
 
 `s` has:
 - `position`, `normal`, `uv`, `view` (toward the camera), `camera`, `time`, `screen`;
-- `sun_dir`, `sun_color`, `ambient`, `shadow` (sun shadow: 1 in sun, 0 in shadow);
+- `sun_dir`, `sun_color`, `ambient` (the ambient light plus the light of the sky, `sky_light`), `shadow` (sun shadow: 1 in sun,
+  0 in shadow);
 - `quality`: 0 low, 1 medium, 2 high. Skip the expensive parts on the phone.
 
 Helpers: `forja_light(s, color, brightness)` (it already darkens in the sun's shadow), `forja_noise(v2)`,

@@ -1,6 +1,7 @@
 //! A texture that did not load (an image next to a model that is not in the project): the materials that use it
 //! drop it and draw with their color. Before, the model stayed invisible, because its material waited for the image.
 //! Nothing runs while no image has failed.
+use crate::thrift::Pictures;
 use bevy::{asset::AssetLoadFailedEvent, prelude::*};
 use std::collections::HashSet;
 
@@ -25,8 +26,7 @@ fn drop_failed(mut f: ResMut<Failed>, mut mats: ResMut<Assets<StandardMaterial>>
     let all = f.images.len() != f.seen;
     f.seen = f.images.len();
     let added: Vec<AssetId<StandardMaterial>> = ev.read().filter_map(|e| match e { AssetEvent::Added { id } | AssetEvent::Modified { id } => Some(*id), _ => None }).collect();
-    let uses = |m: &StandardMaterial| [&m.base_color_texture, &m.emissive_texture, &m.metallic_roughness_texture, &m.normal_map_texture, &m.occlusion_texture, &m.depth_map]
-        .iter().any(|s| s.as_ref().is_some_and(|h| f.images.contains(&h.id())));
+    let uses = |m: &StandardMaterial| m.pictures().any(|h| f.images.contains(&h.id()));
     let bad: Vec<AssetId<StandardMaterial>> = if all { mats.iter().filter(|(_, m)| uses(m)).map(|(id, _)| id).collect() }
         else { added.into_iter().filter(|id| mats.get(*id).is_some_and(uses)).collect() };
     for id in bad {

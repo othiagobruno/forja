@@ -25,6 +25,8 @@ pub fn app(project: Option<String>) -> App {
         // SAFETY: antes do App::new, quando o programa ainda nao abriu nenhuma outra thread.
         unsafe { std::env::set_var("FORJA_SAVE_DIR", dir) };
     }
+    // `forja play`: the files of the project, in the version of `forja textures` when there is one.
+    let from_project = (!mobile && !exported && !cfg!(target_arch = "wasm32")).then(|| project.clone()).flatten();
     if let Some(p) = project { assets.file_path = p; }
     #[cfg(all(feature = "dev", any(target_os = "android", target_os = "ios")))]
     trace_panics();
@@ -32,6 +34,12 @@ pub fn app(project: Option<String>) -> App {
     // Jogo publicado (celular, Web e jogo exportado, sem o modo de teste): um erro de comando nao fecha o jogo.
     // `forja run`, o APK de teste e os testes continuam fechando, para o erro aparecer.
     if shipped { app.set_error_handler(keep_playing); }
+    if let Some(p) = from_project {
+        let files = forja_runtime::ready::ProjectFiles::default();
+        files.open(p.as_ref());
+        files.look();
+        forja_runtime::ready::register(&mut app, &files);
+    }
     // Modo de teste: baixa o projeto do editor antes de abrir e le os arquivos dessa copia.
     #[cfg(feature = "dev")]
     let dev = dev::start();
@@ -47,7 +55,7 @@ pub fn app(project: Option<String>) -> App {
     let log = bevy::log::LogPlugin { custom_layer: dev::log_layer, ..default() };
     #[cfg(not(feature = "dev"))]
     let log = bevy::log::LogPlugin::default();
-    app.add_plugins(DefaultPlugins.set(assets).set(log).set(WindowPlugin {
+    app.add_plugins(DefaultPlugins.set(assets).set(log).set(forja_runtime::thrift::graphics()).set(WindowPlugin {
         primary_window: Some(Window {
             title,
             resolution: if landscape { (844, 390).into() } else { (390, 844).into() },

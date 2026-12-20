@@ -1,4 +1,5 @@
 //! Monta o app de iOS (simulador) e o APK de Android, com o projeto dentro. Computador e Web: crate::desktop.
+use crate::textures::Card;
 use forja_core::{Project, ops, project};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -128,8 +129,8 @@ pub(crate) struct Synced { pub copied: usize, pub kept: usize, pub removed: usiz
 /// original, entao o proximo build reconhece o arquivo igual sem ler o conteudo. Com `prune`, apaga
 /// em `to` o que nao existe mais em `from`. Projeto grande: o 2o build nao copia de novo o jogo todo.
 pub(crate) fn sync(from: &Path, to: &Path, prune: bool) -> Result<Synced, String> { sync_with(from, to, prune, &Default::default()) }
-/// Como `sync`, trocando cada arquivo de `swap` pela versao pronta (textura comprimida, crate::textures), com o
-/// `.meta` do Bevy ao lado. A copia leva a data do original: o proximo build reconhece igual sem comprimir de novo.
+/// Like `sync`, but with what crate::textures made: each file in `swap.files` goes in its ready version (a compressed
+/// image takes Bevy's `.meta` with it), and each folder gets its `swap.extra`.
 pub(crate) fn sync_with(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap) -> Result<Synced, String> {
     let mut n = Synced::default();
     sync_in(from, to, prune, swap, &mut n, None)?;
@@ -144,7 +145,7 @@ fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n:
         if name.to_string_lossy().starts_with('.') { continue; }
         let (src, dst) = (e.path(), to.join(&name));
         // Caminho vazio na troca = fica de fora (pasta de um pacote extra): nao copia e o `prune` tira o que sobrou.
-        if swap.get(&src).is_some_and(|c| c.as_os_str().is_empty()) { continue; }
+        if swap.files.get(&src).is_some_and(|c| c.as_os_str().is_empty()) { continue; }
         let Ok(meta) = fs::metadata(&src) else { continue };
         let rel = pick.map(|(_, r)| format!("{r}/{}", name.to_string_lossy()));
         if let (Some((p, _)), Some(r)) = (pick, &rel) && !p.keep(r, meta.is_dir()) { continue; }
@@ -154,25 +155,27 @@ fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n:
             sync_in(&src, &dst, prune, swap, n, pick.zip(rel.as_deref()).map(|((p, _), r)| (p, r)))?;
             continue;
         }
-        // Textura comprimida: o arquivo pronto vai no lugar do original, com o .meta que manda ler como KTX2.
-        let (from_file, len) = match swap.get(&src) {
+        // The ready file goes in the place of the original, with its own date: made again = copied again, even when the
+        // original did not change (a model whose .bin did). An image also takes the .meta that says "read as KTX2".
+        let (from_file, meta) = match swap.files.get(&src) {
             Some(c) => {
-                let mut m = name.clone();
-                m.push(".meta");
-                let meta_file = to.join(&m);
-                seen.insert(m);
-                let want = forja_core::texture::meta(true);
-                if fs::read_to_string(&meta_file).ok().as_deref() != Some(want.as_str()) { fs::write(&meta_file, want).map_err(|e| e.to_string())?; }
-                (c.clone(), fs::metadata(c).map(|m| m.len()).unwrap_or(0))
+                if crate::textures::is_image(&name.to_string_lossy()) {
+                    let mut m = name.clone();
+                    m.push(".meta");
+                    let meta_file = to.join(&m);
+                    seen.insert(m);
+                    let want = forja_core::texture::meta(true);
+                    if fs::read_to_string(&meta_file).ok().as_deref() != Some(want.as_str()) { fs::write(&meta_file, want).map_err(|e| e.to_string())?; }
+                }
+                (c.clone(), fs::metadata(c).map_err(|e| format!("{}: {e}", c.display()))?)
             }
-            None => (src.clone(), meta.len()),
+            None => (src.clone(), meta),
         };
-        let same = dst.symlink_metadata().ok().is_some_and(|d| d.is_file() && d.len() == len && d.modified().ok() == meta.modified().ok());
-        if same { n.kept += 1; continue; }
-        if dst.is_dir() { let _ = fs::remove_dir_all(&dst); }
-        fs::copy(&from_file, &dst).map_err(|e| format!("{}: {e}", from_file.display()))?;
-        if let Ok(t) = meta.modified() && let Ok(f) = fs::File::options().write(true).open(&dst) { let _ = f.set_modified(t); }
-        n.copied += 1;
+        copy_new(&from_file, &meta, &dst, n)?;
+    }
+    for (name, c) in swap.extra.get(from).into_iter().flatten() {
+        seen.insert(name.into());
+        copy_new(c, &fs::metadata(c).map_err(|e| format!("{}: {e}", c.display()))?, &to.join(name), n)?;
     }
     if prune {
         for e in fs::read_dir(to).map_err(|e| e.to_string())?.flatten() {
@@ -184,11 +187,22 @@ fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n:
     }
     Ok(())
 }
+/// Copies a file when the copy there has another size or date, and gives the copy the date of the file.
+fn copy_new(from: &Path, meta: &fs::Metadata, to: &Path, n: &mut Synced) -> Result<(), String> {
+    let same = to.symlink_metadata().ok().is_some_and(|d| d.is_file() && d.len() == meta.len() && d.modified().ok() == meta.modified().ok());
+    if same { n.kept += 1; return Ok(()); }
+    if to.is_dir() { let _ = fs::remove_dir_all(to); }
+    fs::copy(from, to).map_err(|e| format!("{}: {e}", from.display()))?;
+    if let Ok(t) = meta.modified() && let Ok(f) = fs::File::options().write(true).open(to) { let _ = f.set_modified(t); }
+    n.copied += 1;
+    Ok(())
+}
 /// Pastas do projeto que nunca vao para o app, alem das ocultas (.forja, .git): saidas de build e as do Forja que o
 /// jogo nao le (pagina da loja; codigo nativo, que entra pelo Gradle).
 const NOT_GAME: [&str; 6] = ["target", "dist", "build", "node_modules", forja_core::store::DIR, "native"];
-/// Arquivos de origem que o jogo nao le: desenho, pintura de textura e modelagem.
-const SOURCE_FILES: [&str; 22] = ["psd", "psb", "kra", "xcf", "ai", "sketch", "fig", "aseprite", "ase", "spp", "sbs", "sbsar",
+/// Arquivos de origem que o jogo nao le: desenho, pintura de textura e modelagem. E os `.meta` que outro motor deixou ao
+/// lado das imagens: o Bevy leria como dele, e a imagem nao abriria no app.
+const SOURCE_FILES: [&str; 23] = ["meta", "psd", "psb", "kra", "xcf", "ai", "sketch", "fig", "aseprite", "ase", "spp", "sbs", "sbsar",
     "blend", "blend1", "max", "ma", "mb", "fbx", "ztl", "zpr", "c4d", "3ds"];
 
 /// O que vai para o app (celular e computador), como no Unity: toda pasta do projeto, menos as ocultas, as de
@@ -231,9 +245,11 @@ pub(crate) fn assets(root: &Path, to: &Path, swap: &crate::textures::Swap) -> Re
     }
     let mut total = Synced::default();
     for d in &dirs { sync_in(&root.join(d), &to.join(d), true, swap, &mut total, Some((&pick, d)))?; }
-    fs::copy(root.join("forja.json"), to.join("forja.json")).map_err(|e| e.to_string())?;
+    // Same content, same file and date: the quick build replaces in the APK only what changed (crate::quick).
+    let put = |from: &Path, name: &str| { let (b, to) = (fs::read(from)?, to.join(name)); if fs::read(&to).is_ok_and(|x| x == b) { Ok(()) } else { fs::write(to, b) } };
+    put(&root.join("forja.json"), "forja.json").map_err(|e| e.to_string())?;
     let from = notices();
-    fs::copy(&from, to.join(NOTICES)).map_err(|e| format!("The license notices that go inside the game were not copied from {} ({e}). Install Forja again, or run python3 scripts/notices.py in its source folder.", from.display()))?;
+    put(&from, NOTICES).map_err(|e| format!("The license notices that go inside the game were not copied from {} ({e}). Install Forja again, or run python3 scripts/notices.py in its source folder.", from.display()))?;
     Ok(total)
 }
 
@@ -269,16 +285,18 @@ fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::S
     }
     if !packs.is_empty() { f.line(&format!("Extra packs: {}, {:.1} MB in total", packs.len(), total as f64 / 1048576.0)); }
     for w in forja_core::native::pack_warnings(root, packs) { f.line(&format!("warning: {w}")); }
-    for pk in packs { for d in &pk.folders { swap.insert(root.join(d.trim_end_matches('/')), PathBuf::new()); } }
+    for pk in packs { for d in &pk.folders { swap.files.insert(root.join(d.trim_end_matches('/')), PathBuf::new()); } }
     fs::write(g.join("settings.gradle"), settings).map_err(|e| e.to_string())
 }
 
-/// Texturas de material em ASTC (crate::textures), se o forja.json nao desligou (android.compress_textures).
-fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::Swap, String> { textures_if(root, p.android.compress_textures, f) }
-/// O mesmo para o iPhone (ios.compress_textures): a GPU de todo iPhone (Apple A8 em diante) le ASTC direto.
-fn textures_if(root: &Path, on: bool, f: &mut Feed) -> Result<crate::textures::Swap, String> {
+/// Textures in ASTC (crate::textures), unless forja.json turns it off (android.compress_textures).
+fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::Swap, String> { textures_if(root, Card::Phone, p.android.compress_textures, f) }
+/// O mesmo para o iPhone (ios.compress_textures): a GPU de todo iPhone (Apple A8 em diante) le ASTC direto. E para o
+/// computador (build.compress_textures), em BC7.
+pub(crate) fn textures_if(root: &Path, card: Card, on: bool, f: &mut Feed) -> Result<crate::textures::Swap, String> {
     if !on { return Ok(Default::default()); }
-    let (swap, r) = crate::textures::prepare(root)?;
+    let (swap, r) = crate::textures::prepare(root, card, &mut crate::textures::progress(|l| f.line(l)))?;
+    for w in &r.warnings { f.line(&format!("warning: {w}")); }
     if r.textures > 0 { f.line(&r.line()); }
     Ok(swap)
 }
@@ -353,7 +371,7 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let app = root.join(".forja/ios/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
-    let swap = textures_if(root, p.ios.compress_textures, f)?;
+    let swap = textures_if(root, Card::Phone, p.ios.compress_textures, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
     f.line(&folders_line(&app.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
@@ -394,7 +412,7 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let app = stage.join("Payload/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
-    let swap = textures_if(root, p.ios.compress_textures, f)?;
+    let swap = textures_if(root, Card::Phone, p.ios.compress_textures, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
     f.line(&folders_line(&app.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
@@ -708,7 +726,7 @@ mod tests {
         let to = root.join(".forja/app");
         let ready = root.join("ready.ktx2");
         fs::write(&ready, "ktx").unwrap();
-        let swap: crate::textures::Swap = [(root.join("textures/cidade/rua.png"), ready)].into();
+        let swap = crate::textures::Swap { files: [(root.join("textures/cidade/rua.png"), ready)].into(), ..Default::default() };
         super::assets(&root, &to, &swap).unwrap();
         let has = |f: &str| to.join(f).exists();
         for f in ["shaders/agua.wgsl", "probes/main/sala.probe", "textures/cidade/rua.png", "textures/cidade/rua.png.meta", "fonts/titulo.ttf", "art/ok.png", "scripts/a.rhai", "forja.json", super::NOTICES] { assert!(has(f), "{f} should be in the app"); }
@@ -787,19 +805,20 @@ mod tests {
         fs::write(root.join("images/a.png"), vec![1u8; 4000]).unwrap();
         fs::write(root.join("images/b.png"), vec![2u8; 100]).unwrap();
         fs::write(root.join("ready.ktx2"), vec![3u8; 500]).unwrap();
-        let swap: crate::textures::Swap = [(root.join("images/a.png"), root.join("ready.ktx2"))].into();
+        let swap = crate::textures::Swap { files: [(root.join("images/a.png"), root.join("ready.ktx2"))].into(), extra: [(root.join("images"), [("only-in-the-app.ktx2".to_string(), root.join("ready.ktx2"))].into())].into(), lock: None };
         let n = sync_with(&root.join("images"), &out, true, &swap).unwrap();
-        assert_eq!(n.copied, 2);
+        assert_eq!(n.copied, 3);
+        assert_eq!(fs::read(out.join("only-in-the-app.ktx2")).unwrap(), vec![3u8; 500], "an image taken out of a model");
         assert_eq!(fs::read(out.join("a.png")).unwrap(), vec![3u8; 500], "a comprimida no lugar do PNG");
         assert!(fs::read_to_string(out.join("a.png.meta")).unwrap().contains("Ktx2"));
         assert!(!out.join("b.png.meta").exists());
         // De novo: nada copia e o .meta nao e apagado como sobra.
-        assert_eq!(sync_with(&root.join("images"), &out, true, &swap).unwrap(), Synced { copied: 0, kept: 2, removed: 0 });
+        assert_eq!(sync_with(&root.join("images"), &out, true, &swap).unwrap(), Synced { copied: 0, kept: 3, removed: 0 });
         assert!(out.join("a.png.meta").is_file());
         // Sem a troca (compressao desligada), o PNG volta e o .meta sai.
         sync(&root.join("images"), &out, true).unwrap();
         assert_eq!(fs::read(out.join("a.png")).unwrap().len(), 4000);
-        assert!(!out.join("a.png.meta").exists());
+        assert!(!out.join("a.png.meta").exists() && !out.join("only-in-the-app.ktx2").exists());
         let _ = fs::remove_dir_all(&root);
     }
     #[test]

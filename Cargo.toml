@@ -70,7 +70,9 @@ opt-level = "s"
 lto = "fat"
 panic = "abort"
 
-# Rhai 1.27.0 plus upstream commit 325bce42: a function called inside a module resolves in that module
-# (third_party/README.md). Remove when a Rhai release has it.
+# Copies with a fix that no release has yet: what each one changes, why, and when to remove it are in
+# third_party/README.md.
 [patch.crates-io]
+offset-allocator = { path = "third_party/offset-allocator" }
 rhai = { path = "third_party/rhai" }
+wgpu-hal = { path = "third_party/wgpu-hal" }

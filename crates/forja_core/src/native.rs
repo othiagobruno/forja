@@ -105,7 +105,7 @@ pub struct Android {
     /// go past the base app size limit. In the test APK and on the computer everything stays together
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub asset_packs: Vec<AssetPack>,
-    /// Material textures compressed to ASTC in the build (about 9 times less video memory). false = PNG as it is
+    /// The textures of 3D objects go into the app compressed (ASTC), with 4 to 16 times less video memory. false = as they are
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub compress_textures: bool,
 }
@@ -267,7 +267,7 @@ pub struct Ios {
     /// Other Info.plist keys (the ones Forja sets are not allowed)
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub info_plist: BTreeMap<String, Value>,
-    /// Material textures compressed to ASTC in the build, as on Android (4 times less video memory). false = PNG as it is
+    /// The textures of 3D objects go into the app compressed (ASTC), with 4 to 16 times less video memory. false = as they are
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub compress_textures: bool,
 }

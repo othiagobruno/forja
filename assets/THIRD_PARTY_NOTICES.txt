@@ -575,7 +575,7 @@ Used by:
   the Rust standard library
   AndroidX, with Games Activity (Android only)
 
-rhai is a modified copy. The change is in third_party/README.md of the Forja source.
+offset-allocator, rhai and wgpu-hal are modified copies. The changes are in third_party/README.md of the Forja source.
 
                                  Apache License
                            Version 2.0, January 2004

@@ -1,30 +1,10 @@
 //! O app aberto: le os arquivos do projeto, executa o que a interface pede e monta os paineis na janela.
 use crate::{doc::*, panels::{ai::ai_window, code::{code, save_all, save_code}, console::console, hierarchy::{delete, duplicate}, inspector::inspect, toolbar::{tabs, toolbar}, viewport, welcome::welcome}, theme::{self, *}};
-use bevy::{asset::io::{AssetReader, AssetReaderError, PathStream, Reader, VecReader}, prelude::*, winit::WinitSettings};
+use bevy::{prelude::*, winit::WinitSettings};
 use bevy_egui::{EguiContext, PrimaryEguiContext, egui};
 use forja_core::ops;
-use forja_runtime::{Current, DiskRoot, EditMode, Flow, Index, Obj, live, script};
-use std::{path::{Path, PathBuf}, sync::RwLock};
-
-/// Pasta do projeto aberto. Os arquivos do jogo sao lidos daqui, e ela pode mudar com o app aberto.
-static ROOT: RwLock<Option<PathBuf>> = RwLock::new(None);
-pub struct ProjectReader;
-impl ProjectReader {
-    fn file(p: &Path) -> Result<VecReader, AssetReaderError> {
-        let Some(r) = ROOT.read().unwrap().clone() else { return Err(AssetReaderError::NotFound(p.into())) };
-        match std::fs::read(r.join(p)) {
-            Ok(b) => Ok(VecReader::new(b)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(AssetReaderError::NotFound(p.into())),
-            Err(e) => Err(e.into()),
-        }
-    }
-}
-impl AssetReader for ProjectReader {
-    async fn read<'a>(&'a self, p: &'a Path) -> Result<impl Reader + 'a, AssetReaderError> { Self::file(p) }
-    async fn read_meta<'a>(&'a self, p: &'a Path) -> Result<impl Reader + 'a, AssetReaderError> { Err::<VecReader, _>(AssetReaderError::NotFound(p.into())) }
-    async fn read_directory<'a>(&'a self, p: &'a Path) -> Result<Box<PathStream>, AssetReaderError> { Err(AssetReaderError::NotFound(p.into())) }
-    async fn is_directory<'a>(&'a self, _: &'a Path) -> Result<bool, AssetReaderError> { Ok(false) }
-}
+use forja_runtime::{Current, DiskRoot, EditMode, Flow, Index, Obj, live, ready::ProjectFiles, script};
+use std::path::PathBuf;
 
 /// Executa o que a interface pediu e acompanha o disco, o jogo e os trabalhos em segundo plano.
 pub fn work(world: &mut World) {
@@ -45,6 +25,7 @@ pub fn work(world: &mut World) {
     crate::panels::light::poll(&mut ed);
     ed.commit(false);
     ed.poll();
+    crate::textures::poll(&mut ed, world.resource::<ProjectFiles>());
     let mut show = false;
     let opening = !ed.acts.is_empty();
     for a in std::mem::take(&mut ed.acts) {
@@ -54,7 +35,11 @@ pub fn work(world: &mut World) {
                     // Salva os scripts do projeto antigo antes de trocar a raiz.
                     save_all(&mut ed);
                     stop(world, &mut ed);
-                    *ROOT.write().unwrap() = Some(d.root.clone());
+                    let files = world.resource::<ProjectFiles>();
+                    files.open(&d.root);
+                    files.look();
+                    // As suites de teste medem o editor sozinho.
+                    if std::env::var_os("FORJA_EDITOR_TEST").is_none() { ed.textures.soon(3); }
                     world.insert_resource(DiskRoot(d.root.clone()));
                     // Idiomas do projeto ja parado: o seletor da aba Jogo e os textos @chave da previa usam.
                     script::set_langs(world, forja_core::lang::Langs::load(&d.root, &d.project.main_language), None);

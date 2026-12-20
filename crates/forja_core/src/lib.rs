@@ -1,6 +1,7 @@
 //! Formato de projeto e de cena da Forja. Nao depende do motor grafico: a CLI e o MCP usam so isto.
 pub mod glb;
 pub mod animator;
+pub mod bc7;
 pub mod bench;
 pub mod capture;
 pub mod curve;
@@ -20,6 +21,7 @@ pub mod particles;
 pub mod physics;
 pub mod prefab;
 pub mod project;
+pub mod ready;
 pub mod rename;
 #[cfg(feature = "room")]
 pub mod room;
@@ -109,13 +111,19 @@ pub struct Project {
 }
 /// `build` in forja.json. The app takes every project folder except hidden ones, build outputs and source files
 /// (.psd, .blend...); `exclude` leaves out more.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct BuildSettings {
     /// Project folders or files that do not go into the app, like "docs" or "art/raw", or "*.ext" for a kind of file
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude: Vec<String>,
+    /// Games for Mac, Windows and Linux: the textures of 3D objects go compressed (BC7), with 4 times less video memory
+    /// and faster loading, in a bigger download. false = as they are. Phones have their own (android.compress_textures,
+    /// ios.compress_textures)
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub compress_textures: bool,
 }
+impl Default for BuildSettings { fn default() -> Self { Self { exclude: vec![], compress_textures: true } } }
 impl BuildSettings {
     /// The project file (path from the project folder, with /) is left out by `exclude`.
     pub fn excludes(&self, rel: &str) -> bool {
@@ -177,6 +185,11 @@ pub struct SceneSettings {
     /// Ambient light follows the sky: darker at night and warmer at sunset
     #[serde(skip_serializing_if = "is_default")]
     pub ambient_from_sky: bool,
+    /// Light that comes from the sky, on top of the ambient light: the sky's color from above, the horizon's from the
+    /// sides and a little off the ground from below. Shadows stay soft instead of black. 0 = off, 1 = like a real sky,
+    /// 2 = twice as strong
+    #[serde(skip_serializing_if = "is_zero_f")]
+    pub sky_light: f32,
     /// How far from the camera the sun's shadow goes, in meters (1 to 1000); it fades out near the end. Raise it for a
     /// camera high above the ground or an open place (softer shadow, costs more); lower it for a sharper shadow in a
     /// small place. null = by quality: 30 on low, 45 on medium, 60 on high
@@ -237,11 +250,16 @@ impl Default for Regions { fn default() -> Self { Self { size: 64.0, load: 160.0
 /// Etiqueta de quem nunca sai nem dorme com as regioes (jogador, gerentes do jogo).
 pub const ALWAYS_TAG: &str = "always";
 fn is_default<T: Default + PartialEq>(v: &T) -> bool { *v == T::default() }
+impl SceneSettings {
+    /// Settings of a 3D scene that is born now (new project, new scene in the editor): a sky with a horizon that also
+    /// lights the scene. A file without these fields keeps the look it always had (`Default`).
+    pub fn fresh() -> Self { Self { sky: Sky::Gradient, sky_light: 1.0, ambient_brightness: 80.0, ..Default::default() } }
+}
 impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false, shadow_distance: None, wind: [0.0; 3], regions: None, occlusion: false, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth, ignore_collision: vec![] }
+            ambient_from_sky: false, sky_light: 0.0, shadow_distance: None, wind: [0.0; 3], regions: None, occlusion: false, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth, ignore_collision: vec![] }
     }
 }
 

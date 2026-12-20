@@ -51,6 +51,10 @@ pub struct ProjectMaterial {
 pub struct Key { slot: u32, double_sided: bool, additive: bool }
 impl From<&ProjectMaterial> for Key { fn from(m: &ProjectMaterial) -> Key { Key { slot: m.slot, double_sided: m.double_sided, additive: m.additive } } }
 
+impl crate::thrift::Pictures for ProjectMaterial {
+    fn pictures(&self) -> impl Iterator<Item = &Handle<Image>> { [&self.t0, &self.t1, &self.t2, &self.t3].into_iter().flatten() }
+}
+
 impl Material for ProjectMaterial {
     fn alpha_mode(&self) -> AlphaMode { if self.additive { AlphaMode::Add } else if self.blend { AlphaMode::Blend } else { AlphaMode::Opaque } }
     fn specialize(_: &MaterialPipeline, d: &mut RenderPipelineDescriptor, _: &MeshVertexBufferLayoutRef, key: MaterialPipelineKey<Self>) -> Result<(), SpecializedMeshPipelineError> {
@@ -125,7 +129,10 @@ pub(crate) struct NoShadow;
 
 pub fn plugin(app: &mut App) {
     // Sem placa de video (testes sem janela) nao ha onde desenhar: o componente fica so como dado.
-    if app.world().contains_resource::<Assets<Shader>>() { app.add_plugins(MaterialPlugin::<ProjectMaterial>::default()); }
+    if app.world().contains_resource::<Assets<Shader>>() {
+        app.add_plugins(MaterialPlugin::<ProjectMaterial>::default())
+            .add_systems(PostUpdate, crate::thrift::changed::<ProjectMaterial>.after(bevy::asset::AssetEventSystems));
+    }
     app.init_resource::<Files>().init_resource::<Waiting>().init_resource::<Formats>()
         .add_systems(PostUpdate, formats.after(bevy::asset::AssetEventSystems))
         .init_asset::<WgslText>()

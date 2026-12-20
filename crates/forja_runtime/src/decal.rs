@@ -13,7 +13,7 @@
 //! - Every quality: it is a mesh like any other (on phones the cost is the triangles of the decals only).
 use crate::*;
 use std::collections::HashSet;
-use bevy::{asset::RenderAssetUsages, camera::primitives::Aabb, math::Affine3A, light::{NotShadowCaster, NotShadowReceiver}, mesh::{Indices, PrimitiveTopology, VertexAttributeValues}};
+use bevy::{asset::RenderAssetUsages, camera::primitives::Aabb, math::Affine3A, light::{NotShadowCaster, NotShadowReceiver}, mesh::{Indices, PrimitiveTopology, VertexAttributeValues, skinning::SkinnedMesh}};
 
 /// One decal: where it is, its image, color and the cut geometry (triangles, in the world).
 struct One { image: String, owner: Option<Entity>, color: [f32; 4], geo: Geo, fade: Option<f32>, scripted: bool, age: u64, place: (Vec3, Quat, Vec3) }
@@ -193,8 +193,9 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
     let mut geo = Geo::default();
     // Meshes with their data on the CPU (shapes and models; the terrain pieces have none: see below).
     // Terrain pieces are left out even before they reach the GPU: their heights below give the same surface (cut twice,
-    // the decal was drawn twice on the first frames).
-    let found: Vec<(Handle<Mesh>, Affine3A)> = world.query_filtered::<(Entity, &Mesh3d, &GlobalTransform, Option<&Aabb>), (Without<Batch>, Without<NotShadowReceiver>, Without<crate::terrain::Made>)>().iter(world)
+    // the decal was drawn twice on the first frames). So are models with a skeleton: their triangles here are the ones of the
+    // pose the file was saved in, not of the one on the screen.
+    let found: Vec<(Handle<Mesh>, Affine3A)> = world.query_filtered::<(Entity, &Mesh3d, &GlobalTransform, Option<&Aabb>), (Without<Batch>, Without<NotShadowReceiver>, Without<crate::terrain::Made>, Without<SkinnedMesh>)>().iter(world)
         .filter(|(e, ..)| Some(*e) != skip)
         .filter(|(_, _, g, aabb)| aabb.is_none_or(|b| {
             let a = g.affine();
@@ -345,6 +346,21 @@ mod tests {
         // The wall at x = 3 is out of the box; one inside the box but standing up does not receive (faces sideways)...
         let g2 = project(&mut w, Vec3::new(3.0, 1.0, 0.0), Quat::IDENTITY, Vec3::new(1.0, 1.0, 1.0), None);
         assert!(g2.nor.iter().all(|n| n[1] > 0.99), "only the wall's top, which faces up");
+    }
+
+    /// Somebody stands on the stain: the floor receives it, the person does not.
+    #[test]
+    fn a_model_with_a_skeleton_does_not_receive() {
+        let mut w = World::new();
+        w.init_resource::<Assets<Mesh>>();
+        let floor = w.resource_mut::<Assets<Mesh>>().add(Plane3d::default().mesh().size(10.0, 10.0).build());
+        w.spawn((Mesh3d(floor), GlobalTransform::default()));
+        let on_floor = project(&mut w, Vec3::ZERO, Quat::IDENTITY, Vec3::splat(2.0), None);
+        let person = w.resource_mut::<Assets<Mesh>>().add(Cuboid::new(0.5, 1.0, 0.5).mesh().build());
+        let e = w.spawn((Mesh3d(person), GlobalTransform::default())).id();
+        assert!(project(&mut w, Vec3::ZERO, Quat::IDENTITY, Vec3::splat(2.0), None).pos.len() > on_floor.pos.len(), "a crate receives on its top");
+        w.entity_mut(e).insert(SkinnedMesh::default());
+        assert_eq!(project(&mut w, Vec3::ZERO, Quat::IDENTITY, Vec3::splat(2.0), None).pos, on_floor.pos);
     }
 
     /// A mesh that already went to the GPU (as the game does after the first draw) is skipped, not read: before, this

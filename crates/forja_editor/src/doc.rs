@@ -142,6 +142,8 @@ pub struct Ed {
     pub idiomas: Idiomas,
     /// Luz calculada em andamento (botao das configuracoes da cena)
     pub assar: Option<crate::panels::light::Assando>,
+    /// Texturas prontas para a placa de video, feitas em segundo plano
+    pub textures: crate::textures::Textures,
     pub problems: bool,
     pub seen: (usize, usize),
     pub tx: std::sync::Mutex<std::sync::mpsc::Sender<Back>>,
@@ -174,7 +176,7 @@ impl Default for Ed {
         let (tx, rx) = std::sync::mpsc::channel();
         let recent: Vec<PathBuf> = std::fs::read(recent_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Self { doc: None, selected: None, mode: Mode::Edit, live: default(), tab: Tab::Scene, tool: Tool::Move, device: 0, landscape: false, code: vec![], code_at: 0, images: vec![], image_at: 0, log: vec![], acts: vec![], search: String::new(), tree: default(), build: default(), project: default(),
-            new_name: "Meu Jogo".into(), new_bundle: None, recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, preview: false, previewing: false, preview_one: false, muted: false, montar: false, idiomas: Idiomas { geracao: u64::MAX, ..default() }, assar: None, import: default(), problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
+            new_name: "Meu Jogo".into(), new_bundle: None, recent: unique(recent.into_iter().filter(|p| p.join("forja.json").is_file())), show_ai: false, preview: false, previewing: false, preview_one: false, muted: false, montar: false, idiomas: Idiomas { geracao: u64::MAX, ..default() }, assar: None, textures: default(), import: default(), problems: false, seen: (0, 0), tx: tx.into(), rx: rx.into() }
     }
 }
 /// Recentes sem repetir o mesmo projeto aberto por caminhos diferentes.
@@ -379,6 +381,7 @@ impl Ed {
         // Mensagens do jogo no celular (modo de teste) vao para o Console marcadas [phone] (o mesmo nome do app de teste no hub).
         for p in l.rx.lock().unwrap().try_iter() {
             news += 1;
+            if let live::Change::Asset { path } = &p.change && crate::textures::matters(path) { self.textures.soon(5); }
             if let live::Change::Log { level, text } = &p.change {
                 let lv = match level.as_str() { "error" => Level::Error, "warn" => Level::Warn, _ => Level::Info };
                 notes.push((lv, format!("[phone] {text}")));

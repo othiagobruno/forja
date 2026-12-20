@@ -27,7 +27,7 @@ pub fn missing_files(p: &Path) -> Option<Vec<String>> {
     Some(out)
 }
 /// "%20" and the like in a glTF uri.
-fn percent_decode(s: &str) -> String {
+pub fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;

@@ -415,6 +415,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.fog_height` | Fog height | |
 | `campo.fog_thickness` | Fog layer | |
 | `campo.shadow_distance` | Shadow distance | Scene settings |
+| `campo.ambient_from_sky` | Ambient from sky | Scene settings |
+| `campo.sky_light` | Sky light | Scene settings |
 | `campo.material` | Material | |
 | `comp.model_part` | Model part | |
 | `campo.block` | Blocks touch | |
@@ -897,6 +899,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `luz_fixa.pronta` | Lighting calculated: {mb} MB | |
 | `luz_fixa.apagar` | Delete calculated lighting | |
 | `luz_fixa.celular` | Calculated lighting on phones: {mb} MB of {limite} MB | |
+| `texturas.prontas` | Textures ready for the video card: {n} images, from {antes} MB to {depois} MB. | |
+| `texturas.falhou` | Couldn't prepare the textures in the background. The game uses the images as they are. {erro} | |
 | `problema.lightmap_old` | The calculated lighting is out of date: the scene changed after it was calculated. | |
 | `conserto.lightmap_old` | Click Calculate lighting again. | |
 | `problema.audio_distance` | In "{objeto}", the sound fades out before it starts to get quieter. | |
@@ -1364,6 +1368,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.language_the_game_has_no` | language: the game has no idiomas/{l}.json | |
 | `cli.jogo.inputs_key_doesn_t_exist` | inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...) | |
 | `cli.jogo.time_is_up_the_run` | time is up: the run went over {a} seconds (raise timeout_s in the plan, up to 3600) | |
+| `cli.jogo.the_scene_did_not_start` | the scene did not start: still loading {a} | |
 | `cli.jogo.isn_t_on_the_screen` | '{a}' isn't on the screen in this frame | |
 | `cli.jogo.capture_wasn_t_saved` | capture wasn't saved: {motivo} | |
 | `cli.jogo.no_scene_is_loaded` | no scene is loaded | |

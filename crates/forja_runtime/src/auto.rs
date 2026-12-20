@@ -117,11 +117,14 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     for c in &plan.closeups { if !plan.screenshots.contains(&c.frame) { plan.screenshots.push(c.frame); } }
     let film = plan.video.as_ref().map(|v| v.frames(plan.frames).collect()).unwrap_or_default();
     if plan.video.is_some() { let _ = std::fs::create_dir_all(out.join("video")); }
-    let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..default() };
+    let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..crate::thrift::graphics() };
     // Sem fotos nao precisa de placa de video: funciona em qualquer servidor.
     if !draw { render.render_creation = WgpuSettings { backends: None, ..default() }.into(); }
+    let files = crate::ready::ProjectFiles::default();
+    files.open(project);
+    files.look();
+    crate::ready::register(&mut app, &files);
     app.add_plugins(DefaultPlugins
-            .set(AssetPlugin { file_path: project.to_string_lossy().into(), ..default() })
             .set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() })
             .set(LogPlugin { filter: "error".into(), ..default() })
             .set(threads()).set(render).disable::<WinitPlugin>().disable::<AudioPlugin>())
@@ -228,7 +231,14 @@ fn step(world: &mut World) {
     let limit = world.resource::<Auto>().plan.timeout();
     let late = world.resource::<Auto>().born.elapsed() > Duration::from_secs(limit as u64);
     if failed || late {
-        if late { script::error(world, format!("time is up: the run went over {limit} seconds (raise timeout_s in the plan, up to 3600)")); }
+        if late {
+            script::error(world, format!("time is up: the run went over {limit} seconds (raise timeout_s in the plan, up to 3600)"));
+            let left = waiting(world);
+            if !left.is_empty() {
+                let more = if left.len() > 5 { format!(" (+{})", left.len() - 5) } else { String::new() };
+                script::error(world, format!("the scene did not start: still loading {}{more}", left[..left.len().min(5)].join(", ")));
+            }
+        }
         return finish(world);
     }
     // The frame where a script calls load_scene still played (scripts, time): it counts, or the next frame's

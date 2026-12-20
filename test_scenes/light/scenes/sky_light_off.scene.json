@@ -1,0 +1,246 @@
+{
+ "settings": {
+  "sky": "gradient",
+  "sky_color": "#87b9e8",
+  "ambient_brightness": 300.0
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    3.4,
+    11
+   ],
+   "rotation": [
+    -12,
+    0,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 50
+    }
+   }
+  },
+  {
+   "id": "sun",
+   "rotation": [
+    -48,
+    40,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 9000,
+     "shadows": true
+    }
+   }
+  },
+  {
+   "id": "ground",
+   "position": [
+    0,
+    -0.1,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      60,
+      0.2,
+      60
+     ],
+     "color": "#b9b2a3",
+     "roughness": 0.8,
+     "metallic": 0.0
+    }
+   }
+  },
+  {
+   "id": "white",
+   "position": [
+    -5,
+    1,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "color": "#f2f2f2",
+     "roughness": 0.8,
+     "metallic": 0.0
+    }
+   },
+   "rotation": [
+    0,
+    25,
+    0
+   ]
+  },
+  {
+   "id": "gray",
+   "position": [
+    -1.8,
+    1,
+    -1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "color": "#808080",
+     "roughness": 0.8,
+     "metallic": 0.0
+    }
+   },
+   "rotation": [
+    0,
+    25,
+    0
+   ]
+  },
+  {
+   "id": "red",
+   "position": [
+    1.6,
+    1,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "color": "#c0392b",
+     "roughness": 0.8,
+     "metallic": 0.0
+    }
+   },
+   "rotation": [
+    0,
+    25,
+    0
+   ]
+  },
+  {
+   "id": "ball",
+   "position": [
+    4.8,
+    1,
+    1
+   ],
+   "components": {
+    "mesh": {
+     "shape": "sphere",
+     "size": [
+      2,
+      2,
+      2
+     ],
+     "color": "#e8e4dc",
+     "roughness": 0.8,
+     "metallic": 0.0
+    }
+   }
+  },
+  {
+   "id": "post_a",
+   "position": [
+    -4.5,
+    1.6,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.3,
+      3.2,
+      0.3
+     ],
+     "color": "#d8d2c4",
+     "roughness": 0.8,
+     "metallic": 0.0
+    }
+   }
+  },
+  {
+   "id": "post_b",
+   "position": [
+    4.5,
+    1.6,
+    -6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.3,
+      3.2,
+      0.3
+     ],
+     "color": "#d8d2c4",
+     "roughness": 0.8,
+     "metallic": 0.0
+    }
+   }
+  },
+  {
+   "id": "roof",
+   "position": [
+    0,
+    3.35,
+    -7
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      10,
+      0.3,
+      5
+     ],
+     "color": "#c9c2b2",
+     "roughness": 0.8,
+     "metallic": 0.0
+    }
+   }
+  },
+  {
+   "id": "wall",
+   "position": [
+    0,
+    1.6,
+    -9.3
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      10,
+      3.2,
+      0.3
+     ],
+     "color": "#e3ddcf",
+     "roughness": 0.8,
+     "metallic": 0.0
+    }
+   }
+  }
+ ]
+}

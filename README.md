@@ -191,6 +191,7 @@ forja -p mygame guide script              # script manual
 forja -p mygame check                     # checks scenes and scripts
 forja -p mygame run '{"frames": 300}'     # plays 5 s without a window and returns errors and screenshots
 forja -p mygame play                      # opens the game in a window
+forja -p mygame textures                  # compresses the textures: less video memory in play and run
 forja -p mygame build android             # builds the APK for testing (or ios_simulator)
 forja -p mygame signing --keystore ~/AndroidKeys/mygame.jks --alias upload  # Google Play key
 forja -p mygame build android_release     # builds the signed AAB for Google Play (does not send it)

@@ -131,7 +131,7 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` and `CFBundleLocalizations`.
 | `allow_backup` | false | data backup to Google Drive | |
 | `large_heap` | false | more memory for big games | |
 | `asset_packs` | none | extra packs of files in the Play AAB: `[{"name": "fase2", "folders": ["models/fase2", "sounds/fase2"], "mode": "on_demand"}]` | Play asset packs, with 3 delivery modes (`mode`): `install_time` (default, together with the app), `fast_follow` (right after install, on its own) and `on_demand` (only when the script asks, `pack_load`). The folders leave the base app and go into their own module. The game reads them by the same paths; `pack_load(name)`, `pack_unload(name)`, `pack_state(name)` and `on_pack(name, state)` download, release and show progress (item 22). In the test APK and on the computer everything stays together. Scenes and scripts stay in the base app. Limits, library and license: §7.6 |
-| `compress_textures` | true | material textures (`texture` field in scenes and in `materials/`) go into the app as ASTC 4x4 (KTX2): 4 times less video memory | the official astcenc is downloaded the first time to `tools/astcenc/` (fixed version, SHA-256 checked, `scripts/tools/astcenc.sh`); each texture is compressed once and kept in `.forja/textures/`. Sides that aren't a multiple of 4, sprites, tile maps, screens and terrain stay PNG. Each KTX2 carries the full mipmap chain down to 1 x 1 (each level half the side, 2x2 average in linear light, the same rule the engine uses for PNG and JPG when loading), so far textures don't look grainy; the engine does not make mips for compressed textures. The build log shows the memory before and after, both with mips |
+| `compress_textures` | true | the textures of 3D objects (materials, shapes, project shaders and models) go into the app as ASTC (KTX2): 4 to 16 times less video memory. Section 17 | the official astcenc is downloaded the first time to `tools/astcenc/` (fixed version, SHA-256 checked, `scripts/tools/astcenc.sh`); each image is compressed once and kept in `.forja/textures/` |
 
 ### 7.3 `ios` block
 ```json
@@ -152,7 +152,7 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` and `CFBundleLocalizations`.
 | `background_modes` | none | audio, fetch, remote-notification, processing, location | |
 | `encryption_exempt` | true | only system encryption (HTTPS): skips the export question | |
 | `info_plist` | none | any other key (SDKs, `SKAdNetworkItems`...) in JSON | doesn't replace a key that another field controls (id, version, icon, `usage`...) |
-| `compress_textures` | true | material textures go into the app as ASTC 4x4 (KTX2), the same step as Android `compress_textures`: 4 times less video memory. Every iPhone GPU reads ASTC (Apple A8 and later), also the simulator on Apple Silicon | `ios_simulator` and `ios_release` |
+| `compress_textures` | true | the same step as Android `compress_textures` (section 17). Every iPhone GPU reads ASTC (Apple A8 and later), also the simulator on Apple Silicon | `ios_simulator` and `ios_release` |
 
 Universal links (`associated_domains`) and other special Apple permissions are signing "entitlements" and
 come with the phase 2 Xcode project.
@@ -655,7 +655,9 @@ Always left out:
 - build outputs and Forja folders the game does not read: `target`, `dist`, `build`, `node_modules`, `store` (store
   page), `native` (goes in through Gradle);
 - source files the game does not read: `.psd`, `.psb`, `.kra`, `.xcf`, `.ai`, `.sketch`, `.fig`, `.aseprite`, `.ase`,
-  `.spp`, `.sbs`, `.sbsar`, `.blend`, `.blend1`, `.max`, `.ma`, `.mb`, `.fbx`, `.ztl`, `.zpr`, `.c4d`, `.3ds`.
+  `.spp`, `.sbs`, `.sbsar`, `.blend`, `.blend1`, `.max`, `.ma`, `.mb`, `.fbx`, `.ztl`, `.zpr`, `.c4d`, `.3ds`;
+- `.meta` files (20/12): the engine reads a `.meta` next to a file as instructions for opening it, so one left there by
+  another tool (a project that came from Unity is full of them) stopped the image from opening in the app.
 
 The project can leave out more in `forja.json`:
 
@@ -671,6 +673,70 @@ Each entry is a project folder or file (path with `/`, no `..`) or `*.ext` for a
 is deleted from the app on the next build. The build log shows how many MB each folder adds, biggest first
 (`folders in the app: models 640.2 MB, textures 20.1 MB...`), so nothing big goes in unnoticed. Measured on a large
 game project: `models 793.5 MB, sounds 103.3 MB, docs 43.3 MB, images 40.5 MB, textures 21.6 MB...`, where `docs`
-and `tools` are the ones to put in `build.exclude`. ASTC textures (`compress_textures`) work in any folder: in the same
-project, 8 of the 12 compressed textures are in its own `textures/` folder. Tests: `app_takes_project_folders_but_not_excluded_ones` (forja_cli) and
-`build_exclude_matches_and_is_checked` (forja_core).
+and `tools` are the ones to put in `build.exclude`. Compressed textures (section 17) work in any folder. Tests:
+`app_takes_project_folders_but_not_excluded_ones` (forja_cli) and `build_exclude_matches_and_is_checked` (forja_core).
+
+## 17. Compressed textures (20/12)
+A PNG or JPG takes 4 bytes per point on the video card, plus a third for the smaller versions (mipmaps). Like Unity,
+every build now turns the textures of 3D objects into a format the video card reads without unpacking:
+
+| Build | Format | Bytes per point | Who makes it | Turns it off in `forja.json` |
+|---|---|---|---|---|
+| Android and iPhone | ASTC 8x8 where nobody can tell, else 4x4 | 0.25 or 1 | official astcenc 5.7.1 (`tools/astcenc/`) | `android.compress_textures`, `ios.compress_textures` |
+| Mac, Windows and Linux | BC7 | 1 | the engine's own encoder (`forja_core::bc7`) | `build.compress_textures` |
+| Web | PNG and JPG as they are | 4 | | |
+
+- **Which images:** the `texture` of materials and shapes (scenes, prefabs, `materials/`), the images of project shaders
+  (values in the scene and defaults of the `.wgsl`) and the ones inside or next to models (`.glb`, `.gltf`). In a big game
+  most of the video memory is in the models.
+- **What stays as it is:** sprites, tile maps and screens (hard pixels); the relief of a terrain and the faces of a
+  reflection probe (the processor reads their values); images up to 64 x 64; a side that is not a multiple of the block
+  (4 points); anything that loses too much (next point). An image that is also used in one of these places stays too.
+- **Quality check, image by image:** the result is compared with the original, in the whole image and in its worst pieces
+  (a small logo on a plain texture counts). 4x4 and BC7 need 36 dB. 8x8 needs 40 dB (45 for a normal map, which loses thin
+  lines first) and at most 1% of the pieces below 28 dB. Surveyed with 205 images of models from a real game: 30% pass
+  for 8x8, and the video memory goes from 444 MB (PNG) to 111 MB (all 4x4) or 77.5 MB (this rule). BC7 on 64 of them:
+  50.8 dB on average, the worst 39.7 dB (colors), 48.9 (normal maps) and 42.9 (data).
+- **Same image, one copy:** an image inside a model leaves it and becomes a file next to it, named after its content.
+  Models in the same folder that repeat an image load it once and the download has it once. Sharing stops at the folder
+  because an extra pack (`asset_packs`) takes whole folders.
+- **An image that no material uses stays out.** The engine loads every texture of a model, so it took memory for nothing (in
+  the game measured here, 234 of 379 models had one). The log says how many. Only images inside a model: the ones next to
+  it are files of the project.
+- **Mipmaps:** each file carries the whole chain down to 1 x 1, made by the rule the engine uses for PNG and JPG (2x2
+  average in linear light), so far textures do not look grainy.
+- **Once per image:** the result stays in `.forja/textures/` (phones) and `.forja/textures/pc/` (computers); a build only
+  compresses what changed. The log says how many, the video memory before and after and the size of the files.
+- **The download can grow.** A compressed texture is bigger on disk than a JPG. In a large game (769 models, 990 MB of files):
+
+  | | Video memory with everything loaded | App files | Zipped, like the download |
+  |---|---|---|---|
+  | As they are | 4,860 MB | 990 MB | 700 MB |
+  | Phone (ASTC) | **651 MB** | 1,495 MB | 941 MB |
+  | Computer (BC7) | **800 MB** | 1,645 MB | 943 MB |
+
+  When the download matters more than the memory, turn it off in `forja.json` (last column of the first table).
+
+### 17.1 The same textures while the game is made (`forja textures`)
+`forja textures` makes the files for computers and keeps them in `.forja/textures/pc/`. From then on `forja play`,
+`forja run` and the editor open those instead of the PNG and JPG: the same 4 times less video memory, and there is
+nothing to unpack. The project's own files do not change. The editor runs it by itself, in the
+background and with low priority, 3 seconds after a project opens and 5 seconds after an image, a model or a material
+changes; never while the game plays or a build runs.
+
+- **A file that changed is read from the original** (its size and date are checked when it opens), so nobody ever sees an
+  old texture, even before the next `forja textures`.
+- `FORJA_READY_TEXTURES=0` opens the originals, to compare. A video card without BC7 does the same by itself.
+- Only one program prepares the textures of a project at a time; the others wait and then reuse the work.
+- **Memory:** a big open map (757 models in the scene) takes 2,033 MB with the originals and 1,304 MB with these. The photo
+  changes 0.7 levels of 255 on average (45 dB): nobody can tell.
+- **Time:** the first time, 1,345 images take 33 s with 2 cores (412 MB of memory); when nothing changed, 0.06 s. The files
+  take 1.3 GB of disk in that game: `.forja/textures/pc/` can be deleted at any time.
+- **Speed:** that map opens in 0.98 s instead of 1.03, and a frame takes the same: 14.8 against 14.7 ms (the slowest 5%: 20.9
+  against 21.7).
+
+Code: `crates/forja_core/src/texture.rs` (levels, KTX2), `bc7.rs` (encoder), `ready.rs` (list of ready files);
+`crates/forja_cli/src/textures.rs` (which images, quality, cache); `crates/forja_runtime/src/ready.rs` (opens the ready
+file); `crates/forja_editor/src/textures.rs` (background work). Tests: `textures::tests::*`, `bc7::tests::*`,
+`ready::tests::*` and `texture::*` in the engine tests. To measure a real game:
+`FORJA_PACK=<a copy of it> scripts/queue.sh cargo test -p forja_cli a_real_project -- --ignored --nocapture`.

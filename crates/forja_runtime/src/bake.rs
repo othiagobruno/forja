@@ -13,7 +13,9 @@ pub struct Part { pub id: String, pub cell: Option<region::Cell>, pub pos: Vec<V
 #[derive(Clone)]
 pub struct Lamp { pub kind: core::LightKind, pub color: Vec3, pub pos: Vec3, pub dir: Vec3, pub range: f32, pub cos_out: f32, pub cos_in: f32 }
 /// Tudo o que o assado precisa, tirado do mundo; o calculo roda fora dele.
-pub struct Input { pub scene: String, pub hash: String, pub settings: core::lightmap::Settings, pub parts: Vec<Part>, pub lamps: Vec<Lamp>, pub sky: Vec3, pub skipped: BTreeMap<String, String> }
+pub struct Input { pub scene: String, pub hash: String, pub settings: core::lightmap::Settings, pub parts: Vec<Part>, pub lamps: Vec<Lamp>, pub sky: Dome, pub skipped: BTreeMap<String, String> }
+/// Sky for the rays that hit nothing: the ambient light, equal in every direction, plus the sky's light (`sky_light`).
+pub struct Dome { pub flat: Vec3, pub light: crate::envmap::SkyLight }
 
 /// Resultado do assado, para o editor e o relatorio.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -82,7 +84,7 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
         if let Some(s) = s { lamps.push(Lamp { kind: core::LightKind::Spot, color: lin(s.color) * s.intensity / (4.0 * std::f32::consts::PI), pos, dir, range: s.range, cos_out: s.outer_angle.cos(), cos_in: s.inner_angle.cos() }); }
     }
     let a = world.resource::<GlobalAmbientLight>();
-    let sky = lin(a.color) * a.brightness;
+    let sky = Dome { flat: lin(a.color) * a.brightness, light: world.get_resource().copied().unwrap_or_default() };
     parts.sort_by(|a, b| a.id.cmp(&b.id));
     lamps.sort_by(|a, b| a.pos.to_array().partial_cmp(&b.pos.to_array()).unwrap_or(std::cmp::Ordering::Equal));
     Ok(Input { hash: core::lightmap::hash(&scene, &settings), scene: name, settings, parts, lamps, sky, skipped })
@@ -231,12 +233,12 @@ fn shade(w: &World3, inp: &Input, s: &Sample, samples: u32, texel: f32) -> (Vec3
         let (rad, phi) = (u1.sqrt(), std::f32::consts::TAU * u2);
         let dir = t * (rad * phi.cos()) + b * (rad * phi.sin()) + n * (1.0 - u1).max(0.0).sqrt();
         match w.hit(o, dir, 1e4) {
-            None => ind += inp.sky,
+            None => ind += inp.sky.flat + inp.sky.light.toward(dir.y),
             Some((toi, f)) => {
                 let mut fnor = w.normal[f];
                 if fnor.dot(dir) > 0.0 { fnor = -fnor; }
                 let q = o + dir * toi;
-                ind += w.albedo[f] * (direct(w, &inp.lamps, q, fnor) + inp.sky * 0.5);
+                ind += w.albedo[f] * (direct(w, &inp.lamps, q, fnor) + (inp.sky.flat + inp.sky.light.at(fnor.y)) * 0.5);
             }
         }
     }
@@ -358,6 +360,7 @@ pub fn headless(root: &Path, scene: &str, cancel: &AtomicBool, progress: &Atomic
     let out = std::env::temp_dir().join(format!("forja-assar-{}-{}-{scene}", std::process::id(), RUNS.fetch_add(1, Ordering::SeqCst)));
     auto::run_with(root, plan, &out, move |app| {
         app.insert_resource(region::Everything);
+        app.insert_resource(thrift::WholeMeshes);
         app.insert_resource(auto::Hook(Box::new(move |w| { *g.lock().unwrap() = Some(collect(w, &r)); })));
     });
     let _ = std::fs::remove_dir_all(&out);

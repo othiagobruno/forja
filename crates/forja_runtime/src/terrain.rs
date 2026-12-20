@@ -1,7 +1,7 @@
 //! Terreno: relevo de uma imagem em tons de cinza, ate 4 texturas misturadas por uma imagem de pintura (ou pelo
 //! proprio relevo) e pedacos com versoes mais simples de longe. A troca de versao e suave (a Bevy mistura as duas
 //! por um instante) e cada pedaco tem uma saia para baixo que tapa a fresta entre versoes diferentes.
-use crate::{core::terrain::{Relief, MAX_LAYERS}, *};
+use crate::{core::terrain::{Relief, MAX_LAYERS}, thrift::Pictures, *};
 use bevy::{
     asset::{uuid_handle, RenderAssetUsages},
     camera::visibility::VisibilityRange,
@@ -79,7 +79,14 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Mips>().add_systems(Update, pending).add_systems(PostUpdate, mips.after(bevy::asset::AssetEventSystems));
     if app.get_sub_app(RenderApp).is_none() { return; }
     if let Some(mut s) = app.world_mut().get_resource_mut::<Assets<Shader>>() { let _ = s.insert(SHADER.id(), Shader::from_wesl(include_str!("terrain.wesl"), "forja/terrain.wesl")); }
-    app.add_plugins(MaterialPlugin::<GroundMaterial>::default());
+    app.add_plugins(MaterialPlugin::<GroundMaterial>::default())
+        .add_systems(PostUpdate, crate::thrift::changed::<GroundMaterial>.after(bevy::asset::AssetEventSystems));
+}
+impl Pictures for GroundMaterial {
+    fn pictures(&self) -> impl Iterator<Item = &Handle<Image>> {
+        let g = &self.extension;
+        self.base.pictures().chain([&g.layer0, &g.layer1, &g.layer2, &g.layer3, &g.splat].into_iter().flatten())
+    }
 }
 
 /// Imagem que so o processador le (relevo): fica fora da placa de video.
@@ -106,6 +113,7 @@ pub fn preload(world: &mut World, grounds: &[core::Terrain]) -> Vec<(String, Unt
     let server = world.resource::<AssetServer>().clone();
     let mut out = vec![];
     for t in grounds {
+        ready::original(world, &t.heightmap);
         if !t.heightmap.is_empty() { out.push((t.heightmap.clone(), cpu(&server, &t.heightmap).untyped())); }
         if let Some(s) = &t.splatmap { out.push((s.clone(), mask(&server, s).untyped())); }
         for l in t.layers.iter().take(MAX_LAYERS) {
@@ -120,6 +128,7 @@ pub fn preload(world: &mut World, grounds: &[core::Terrain]) -> Vec<(String, Unt
 pub fn attach(world: &mut World, e: Entity, id: &str, t: &core::Terrain) {
     clear(world, e);
     if t.heightmap.trim().is_empty() { return; }
+    ready::original(world, &t.heightmap);
     let image = cpu(world.resource::<AssetServer>(), &t.heightmap);
     world.entity_mut(e).insert(Pending { image, id: id.into(), def: t.clone() });
     // Ja carregada (cena aberta pelo jogo): monta agora, para o script ja achar o chao no primeiro passo.
