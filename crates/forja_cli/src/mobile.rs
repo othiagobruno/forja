@@ -1,6 +1,6 @@
 //! Monta o app de iOS (simulador) e o APK de Android, com o projeto dentro. Computador e Web: crate::desktop.
 use crate::textures::Card;
-use forja_core::{Project, ops, project};
+use forja_core::{BuildSettings, Project, ops, project};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -289,15 +289,17 @@ fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::S
     fs::write(g.join("settings.gradle"), settings).map_err(|e| e.to_string())
 }
 
-/// Textures in ASTC (crate::textures), unless forja.json turns it off (android.compress_textures).
-fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::Swap, String> { textures_if(root, Card::Phone, p.android.compress_textures, f) }
+/// Textures in ASTC (crate::textures), unless forja.json turns it off (android.compress_textures), and compact models
+/// (build.compress_models, build.auto_lod).
+fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::Swap, String> { textures_if(root, Card::Phone, p, p.android.compress_textures, f) }
 /// O mesmo para o iPhone (ios.compress_textures): a GPU de todo iPhone (Apple A8 em diante) le ASTC direto. E para o
 /// computador (build.compress_textures), em BC7.
-pub(crate) fn textures_if(root: &Path, card: Card, on: bool, f: &mut Feed) -> Result<crate::textures::Swap, String> {
-    if !on { return Ok(Default::default()); }
-    let (swap, r) = crate::textures::prepare(root, card, &mut crate::textures::progress(|l| f.line(l)))?;
+pub(crate) fn textures_if(root: &Path, card: Card, p: &Project, compress_textures: bool, f: &mut Feed) -> Result<crate::textures::Swap, String> {
+    let want = BuildSettings { compress_textures, ..p.build.clone() };
+    if !want.ready() { return Ok(Default::default()); }
+    let (swap, r) = crate::textures::prepare(root, card, &want, &mut crate::textures::progress(|l| f.line(l)))?;
     for w in &r.warnings { f.line(&format!("warning: {w}")); }
-    if r.textures > 0 { f.line(&r.line()); }
+    if r.textures + r.light > 0 { f.line(&r.line()); }
     Ok(swap)
 }
 
@@ -371,7 +373,7 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let app = root.join(".forja/ios/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
-    let swap = textures_if(root, Card::Phone, p.ios.compress_textures, f)?;
+    let swap = textures_if(root, Card::Phone, p, p.ios.compress_textures, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
     f.line(&folders_line(&app.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
@@ -412,7 +414,7 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let app = stage.join("Payload/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
-    let swap = textures_if(root, Card::Phone, p.ios.compress_textures, f)?;
+    let swap = textures_if(root, Card::Phone, p, p.ios.compress_textures, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
     f.line(&folders_line(&app.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));

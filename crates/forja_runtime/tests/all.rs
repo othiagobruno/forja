@@ -6,6 +6,7 @@
 mod ambient_occlusion;
 mod animation;
 mod animation_scene;
+mod auto_lod;
 #[cfg(feature = "bake")]
 mod baked_light;
 mod basic;

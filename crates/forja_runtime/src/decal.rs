@@ -198,17 +198,19 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
     // Terrain pieces are left out even before they reach the GPU: their heights below give the same surface (cut twice,
     // the decal was drawn twice on the first frames). So are models with a skeleton: their triangles here are the ones of the
     // pose the file was saved in, not of the one on the screen.
-    let found: Vec<(Handle<Mesh>, Affine3A)> = world.query_filtered::<(Entity, &Mesh3d, &GlobalTransform, Option<&Aabb>), (Without<Batch>, Without<NotShadowReceiver>, Without<crate::terrain::Made>, Without<SkinnedMesh>)>().iter(world)
+    let found: Vec<(Entity, Handle<Mesh>, Affine3A)> = world.query_filtered::<(Entity, &Mesh3d, &GlobalTransform, Option<&Aabb>, Option<&crate::auto_lod::Lods>), (Without<Batch>, Without<NotShadowReceiver>, Without<crate::terrain::Made>, Without<SkinnedMesh>)>().iter(world)
         .filter(|(e, ..)| Some(*e) != skip)
-        .filter(|(_, _, g, aabb)| aabb.is_none_or(|b| {
+        .filter(|(_, _, g, aabb, _)| aabb.is_none_or(|b| {
             let a = g.affine();
             let (lo, hi) = corners(Affine3A::from_scale_rotation_translation(Vec3::from(b.half_extents), Quat::IDENTITY, Vec3::from(b.center)))
                 .map(|p| a.transform_point3(p)).fold((Vec3::MAX, Vec3::MIN), |(x, y), p| (x.min(p), y.max(p)));
             lo.cmple(box_world.1).all() && hi.cmpge(box_world.0).all()
         }))
-        .map(|(_, m, g, _)| (m.0.clone(), g.affine())).collect();
+        .map(|(e, m, g, _, l)| (e, crate::auto_lod::whole(m, l).clone(), g.affine())).collect();
     let meshes = world.resource::<Assets<Mesh>>();
-    for (h, a) in found {
+    let mut under = vec![];
+    for (e, h, a) in found {
+        let before = geo.pos.len();
         let Some(m) = meshes.get(&h) else { continue };
         if m.primitive_topology() != PrimitiveTopology::TriangleList { continue; }
         // Data already on the GPU only (RENDER_WORLD): nothing to read here, and `attribute` would panic.
@@ -221,7 +223,10 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
             Some(Indices::U16(ix)) => for t in ix.as_chunks::<3>().0 { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
             None => for t in (0..w.len() / 3).map(|i| [i * 3, i * 3 + 1, i * 3 + 2]) { tri(t[0], t[1], t[2], &mut geo) },
         }
+        if geo.pos.len() > before { under.push(e); }
     }
+    // The mark lies 3 mm above these triangles: a light version of the object would cover pieces of it.
+    for e in under { if let Ok(mut e) = world.get_entity_mut(e) { e.insert(crate::auto_lod::Exact); } }
     terrain(world, &to_local, up, half, rot, at, &mut geo);
     geo
 }

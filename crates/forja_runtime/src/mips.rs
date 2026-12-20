@@ -21,7 +21,7 @@
 //! - `FORJA_X_SEM_MIPS=1` leaves the textures as before and `FORJA_X_SEM_ANISO=1` turns the angled filter off, only to
 //!   measure and photograph the difference;
 //!   `FORJA_X_MIPS_TEMPO=1` writes the time spent on stderr.
-use crate::{core::texture::{How, fill_levels, grow_levels, half, shrink}, thrift::Pictures, *};
+use crate::{core::texture::{How, fill_levels, grow_levels, half, shrink}, thrift::{Pictures, share}, *};
 use bevy::{
     asset::{AssetEventSystems, LoadContext},
     gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler}, gltf},
@@ -172,20 +172,6 @@ fn fill_on(cores: usize, mut all: Vec<&mut Pixels>) {
         small[..half(w) * half(h) * 4].chunks_mut(BAND * half(w) * 4).enumerate().map(move |(n, out)| move || shrink(full, (w, h), out, n * BAND, how))
     }));
     share(cores, all.iter_mut().map(|p| || fill_levels(&mut p.data, p.w, p.h, p.how, 1)));
-}
-
-/// Runs everything on so many cores, this one among them, and waits. The threads start and end here: those of the game are
-/// few (`thrift::threads`), and this is the one moment when all the cores help.
-fn share(cores: usize, work: impl Iterator<Item = impl FnOnce()> + Send) {
-    let work = Mutex::new(work);
-    let turn = || loop {
-        let next = work.lock().unwrap().next(); // the others wait only for this line
-        match next { Some(f) => f(), None => break }
-    };
-    std::thread::scope(|s| {
-        for _ in 1..cores { s.spawn(turn); }
-        turn();
-    });
 }
 
 /// 2 x 2 average in linear light, level by level, down to 1 pixel (RGBA 8 bits, sRGB or linear). Other formats and

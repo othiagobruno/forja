@@ -109,7 +109,7 @@ pub fn attach(world: &mut World, e: Entity, s: &sc::Scatter) {
 pub fn detach(world: &mut World, e: Entity) {
     let Some(f) = world.entity_mut(e).take::<Field>() else { return };
     for k in [f.now, f.old].into_iter().flatten() { drop_copies(world, k); }
-    for (x, ..) in f.from { if let Ok(mut w) = world.get_entity_mut(x) { w.remove::<(Source, VisibilityRange)>(); } }
+    for (x, ..) in f.from { if let Ok(mut w) = world.get_entity_mut(x) { w.remove::<(Source, VisibilityRange, crate::auto_lod::Exact)>(); } }
 }
 fn drop_copies(world: &mut World, holder: Entity) { if let Ok(w) = world.get_entity_mut(holder) { w.despawn(); } }
 
@@ -123,7 +123,9 @@ fn sources(world: &World, e: Entity) -> Vec<Entity> {
     out.sort();
     out
 }
-fn mesh_of(world: &World, x: Entity) -> Option<(Entity, AssetId<Mesh>, bool)> { Some((x, world.get::<Mesh3d>(x)?.0.id(), crate::wgsl::moves(world, x))) }
+fn mesh_of(world: &World, x: Entity) -> Option<(Entity, AssetId<Mesh>, bool)> { Some((x, whole(world, x)?.id(), crate::wgsl::moves(world, x))) }
+/// The mesh of an object, not the light version that it may show from far away (auto_lod.rs).
+fn whole(world: &World, x: Entity) -> Option<&Handle<Mesh>> { world.get::<Mesh3d>(x).map(|m| crate::auto_lod::whole(m, world.get(x))) }
 
 /// The image of the mask was saved again: the copies follow it.
 fn painted(mut ev: MessageReader<AssetEvent<Image>>, mut all: Query<&mut Field>) {
@@ -187,7 +189,7 @@ fn ready(world: &mut World, e: Entity) -> bool {
     if on_ground && crate::terrain::waiting(world) { return false; }
     if let Some(h) = &mask && let Some(server) = world.get_resource::<AssetServer>() && !crate::settled(server, h.id()) { return false; }
     let s = sources(world, e);
-    !s.is_empty() && s.iter().all(|x| crate::wgsl::dressed(world, e, *x) && !world.get::<Mesh3d>(*x).is_some_and(|m| crate::thrift::coming_whole(world, m.0.id())))
+    !s.is_empty() && s.iter().all(|x| crate::wgsl::dressed(world, e, *x) && !whole(world, *x).is_some_and(|m| crate::thrift::coming_whole(world, m.id())))
 }
 
 /// The box the area takes in the world, with how far up and down the ground can be.
@@ -238,7 +240,7 @@ fn make(world: &mut World, e: Entity) {
     let parts: Vec<Part> = found.iter().filter(|x| shown && !bends(**x)).filter_map(|x| {
         let (_, _, moves) = mesh_of(world, *x)?;
         let to = if *x == e { Affine3A::IDENTITY } else { object.inverse() * world.get::<GlobalTransform>(*x)?.affine() };
-        Some(Part { from: *x, mesh: world.get::<Mesh3d>(*x)?.0.clone(), to, moves })
+        Some(Part { from: *x, mesh: whole(world, *x)?.clone(), to, moves })
     }).collect();
     if shown && parts.len() < found.len() { crate::wgsl::say(world, format!("'{name}': scatter can't copy the parts of a model that have bones or blend shapes. Use a model without them")); }
 
@@ -297,8 +299,8 @@ fn make(world: &mut World, e: Entity) {
     }
     // A range that no camera is in: the model of the copies leaves the drawing and the shadow, whatever its visibility.
     let from: Vec<_> = found.iter().filter_map(|x| mesh_of(world, *x)).collect();
-    for (x, ..) in sources_before.iter().filter(|s| !found.contains(&s.0)) { if let Ok(mut w) = world.get_entity_mut(*x) { w.remove::<(Source, VisibilityRange)>(); } }
-    for x in found { world.entity_mut(x).insert((Source(e), VisibilityRange { start_margin: 0.0..0.0, end_margin: 0.0..0.0, use_aabb: false })); }
+    for (x, ..) in sources_before.iter().filter(|s| !found.contains(&s.0)) { if let Ok(mut w) = world.get_entity_mut(*x) { w.remove::<(Source, VisibilityRange, crate::auto_lod::Exact)>(); } }
+    for x in found { world.entity_mut(x).insert((Source(e), crate::auto_lod::Exact, VisibilityRange { start_margin: 0.0..0.0, end_margin: 0.0..0.0, use_aabb: false })); }
     let mut f = world.get_mut::<Field>(e).unwrap();
     (f.from, f.old, f.now) = (from, before, Some(holder));
 }

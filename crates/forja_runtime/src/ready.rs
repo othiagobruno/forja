@@ -28,11 +28,11 @@ impl ProjectFiles {
         (o.root, o.ready, o.originals) = (Some(root.into()), None, default());
     }
     /// Reads the list of ready files: after `open`, and again when `forja textures` ends. Says which files have a new ready
-    /// version. `build.compress_textures: false` in forja.json turns them off, as it does in the app, and so does
-    /// FORJA_READY_TEXTURES=0.
+    /// version. They are only used while `build` in forja.json still asks for what they have, as in the app.
+    /// FORJA_READY_TEXTURES=0 turns them off.
     pub fn look(&self) -> Vec<String> {
         let root = self.0.read().unwrap().root.clone();
-        let list = root.filter(|_| self.on()).filter(|r| core::ops::load_project(r).is_ok_and(|p| p.build.compress_textures)).and_then(|r| Ready::open(&r));
+        let list = root.filter(|_| self.on()).and_then(|r| { let build = core::ops::load_project(&r).ok()?.build; Ready::open(&r).filter(|l| l.suits(&build)) });
         let mut o = self.0.write().unwrap();
         let old: HashSet<(String, String)> = std::mem::take(&mut o.ready).into_iter().flat_map(|r| r.groups).flatten().map(|f| (f.path, f.ready)).collect();
         let new = list.iter().flat_map(|r| &r.groups).flatten().filter(|f| !old.contains(&(f.path.clone(), f.ready.clone()))).map(|f| f.path.clone()).collect();
@@ -135,7 +135,7 @@ mod tests {
         for f in ["wall.ktx2", "12ab-c.ktx2"] { std::fs::write(d.join(FOLDER).join(f), &k).unwrap(); }
         std::fs::write(d.join(FOLDER).join("lamp.glb"), "the model").unwrap();
         let of = |p: &str, r: &str| vec![Made { path: p.into(), stamp: stamp(&d.join(p)).unwrap(), ready: r.into() }];
-        Ready::new(vec![of("wall.png", "wall.ktx2"), of("models/lamp.glb", "lamp.glb")], [("12ab-c".to_string(), "models/lamp.glb".to_string())].into()).save(&d).unwrap();
+        Ready::new(vec![of("wall.png", "wall.ktx2"), of("models/lamp.glb", "lamp.glb")], [("12ab-c".to_string(), "models/lamp.glb".to_string())].into(), &core::ops::load_project(&d).unwrap().build).save(&d).unwrap();
         d
     }
     fn text(f: &ProjectFiles, p: &str) -> Option<Vec<u8>> {

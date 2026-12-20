@@ -975,7 +975,8 @@ to 8 (emulator and builds of other agents), so the absolute times are high and o
 
 - Under 2%, inside the noise: the cost is the city near the camera (half the models within 220 m of the map's middle),
   and copies of a model already go in one draw. A cut changes the horizon (needs fog) for almost nothing: no option now.
-- LOD: the engine has it (`lod`), but it needs lighter models made by the game. The most repeated models first.
+- LOD: the engine has it (`lod`), but it needs lighter models made by the game. The most repeated models first. (Since 20/12
+  the engine makes them by itself: `docs/BUILD_PIPELINE.md`, 17.3.)
 - The sun's shadow is already short: 1 cascade up to 30 m on low, 2 up to 45 m on medium and high
   (since 19/12: 60 m on high, and `shadow_distance` in the scene changes it, docs/EFFECTS.md).
 
@@ -1011,7 +1012,8 @@ stops changing. The small scene is a street with 84 objects. `scripts/queue.sh` 
 | Images that no material uses leave the memory | 524 MB | 2,033 MB |
 | Compressed textures (`forja textures`, and every build) | | 1,304 MB (1,360 on the day of the next rows) |
 | Smaller vertices on the video card | 520 MB | 1,277 MB |
-| The code of the shaders leaves when the scene is ready | **519 MB** | **1,272 MB** |
+| The code of the shaders leaves when the scene is ready | 519 MB | 1,272 MB |
+| Compact models, with lighter versions far away | **516 MB** | **1,208 MB** (1,256 for the row above on the same day) |
 
 Who asked for the common memory of the big map (debug player, `malloc_history`):
 
@@ -1036,6 +1038,11 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
   to 440 (`vmmap`); in the small scene, 54 -> 49 MB. The total of the table hardly moves: the Mac counts as "reclaimable", and
   leaves out of it, 314 of the 560 MB where those pieces live, also while they are in use. So compare versions by what is in
   use too. Frame cost in turns: the big map 14.9 -> 14.4 ms (slowest 5% 23.3 -> 22.6), the small scene 4.04 -> 4.03 ms.
+- **Lighter versions of the models** (`docs/BUILD_PIPELINE.md`, 17.3): the big map draws 2.47 -> 0.92 million
+  triangles per frame, and the photo is the same (38.8 dB; two runs of the same version give 40.8). Frame cost in
+  turns: 14.7 -> 14.2 ms (the slowest 5% 20.6 -> 20.4), where the frame waits for the processor that gives the card its
+  orders; with the draws ordered by the processor (`FORJA_X_SEM_INDIRETO=1`) 8.3 -> 7.0 ms (11.2 -> 10.1). Opening:
+  607 -> 614 ms.
 - The driver's blocks for the triangles of a frame change by some 40 MB from one day to the next with the same program: compare
   versions in turns, not with a number of another day.
 - **What is left in the big map** is mostly the video card's: textures about 260 MB, meshes about 130 MB and the two
@@ -1154,7 +1161,8 @@ Memory is the same (`light/street` 523 MB, `regions/city` 665 MB). Opening a sce
 
 - **Loading still uses every core.** The smaller versions of the textures were made by those same threads: with only 2 of them, 120
   textures would take 84 ms instead of 30. Now `mips.rs` starts its own threads while images arrive, one for each 512 x 512 pixels
-  of work up to the number of cores, they end there, and it stays at 30 ms.
+  of work up to the number of cores, they end there, and it stays at 30 ms. The models do the same, one for each 10,000 vertices
+  (`vertices.rs`).
 - The threads that read files and prepare shaders are others. They stay as Bevy splits them and only work while something loads.
 - A phone with 6 cores already got 2 from Bevy. What changes is a phone with 8 (4 before) and every computer. Not measured on a
   phone, and the window of the editor was not measured either: its Play runs the same systems.

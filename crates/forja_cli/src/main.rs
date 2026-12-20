@@ -7,6 +7,7 @@ mod desktop;
 mod device;
 mod doctor;
 mod files;
+mod geometry;
 mod mcp;
 mod mobile;
 mod native;

@@ -21,7 +21,7 @@ or store; emulator only in Test mode. Acceptance criteria: `GAME_FEATURES.md`, s
 | 7 | Configurable vehicle: wheels (radius, width, camber, suspension, grip, drive, steering), engine and gears by curve, forces and grip from script, joints to hitch objects, 2-wheel balance | Dev Senior | done |
 | 8 | Path graph with path following, avoidance and priority; reuse objects (pool); compute only near the camera | Dev Senior | done |
 | 9 | Sound: pitch and volume per playing sound, mix loops, music read from the file a little at a time with smooth switching, volume channels | Dev Senior | done |
-| 10 | Terrain from a height image with blended textures; LOD by distance | Sabrina | done (LOD: 20 thousand triangles versus 524 thousand without LOD) |
+| 10 | Terrain from a height image with blended textures; LOD by distance | Sabrina | done (LOD: 20 thousand triangles versus 524 thousand without LOD; since 20/12 the engine makes the lighter versions by itself) |
 | 11 | Camera attached to an object with an offset, orbit by touch, free camera, camera drawing into a screen image, screen picture (`screenshot`) | Renan | done |
 | 12 | Animation: retarget between models, swappable animation sets, 2-bone IK | Heitor | done (proof in `test_scenes/animation`) |
 | 13 | Network: HTTP and WebSocket from script, without blocking the frame | Caio | done |

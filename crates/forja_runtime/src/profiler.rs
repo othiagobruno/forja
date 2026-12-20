@@ -257,7 +257,7 @@ fn sorted<P: SortedPhaseItem>(world: &World) -> usize {
 
 /// Visible meshes of this frame: objects, triangles and lights that cast shadows.
 #[allow(clippy::type_complexity)]
-fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, mut ev: MessageReader<AssetEvent<Mesh>>, shown: Query<(&Mesh3d, &ViewVisibility)>,
+fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, mut ev: MessageReader<AssetEvent<Mesh>>, slim: Option<Res<crate::thrift::Slim>>, shown: Query<(&Mesh3d, &ViewVisibility)>,
     lights: Query<(Option<&PointLight>, Option<&SpotLight>, Option<&DirectionalLight>, &ViewVisibility), Or<(With<PointLight>, With<SpotLight>, With<DirectionalLight>)>>) {
     let mut d = Drawing::default();
     let answers = std::mem::take(&mut p.render.lock().unwrap().answers);
@@ -274,7 +274,8 @@ fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, mut ev: MessageRe
         d.objects += 1;
         let id = m.id();
         let t = match p.triangles.get(&id) { Some(t) => *t, None => {
-            let Some(t) = meshes.get(id).and_then(triangles) else { ask.insert(id); continue };
+            // The triangles of a model are on the video card: `slim` remembers how many. Of the other meshes there, the card says.
+            let Some(t) = slim.as_ref().and_then(|s| s.triangles(id)).or_else(|| meshes.get(id).and_then(triangles)) else { ask.insert(id); continue };
             p.triangles.insert(id, t);
             t
         } };
@@ -289,7 +290,7 @@ fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, mut ev: MessageRe
 }
 
 /// Triangles of a mesh. None = its data is no longer in common memory (the render side knows, `on_card`).
-fn triangles(m: &Mesh) -> Option<u64> {
+pub(crate) fn triangles(m: &Mesh) -> Option<u64> {
     if m.primitive_topology() != bevy::mesh::PrimitiveTopology::TriangleList { return Some(0); }
     match m.try_indices_option() {
         Ok(Some(i)) => Some(i.len() as u64 / 3),

@@ -9,14 +9,14 @@
 //! keep the point and the UVs as they came, and only the normal and the tangent get smaller.
 //!
 //! In common memory nothing changes: colliders, decals and the editor read the points as the file has them.
-use bevy::{mesh::{AttributeQuantization, VertexAttributeValues}, prelude::*, render::{mesh::allocator::MeshAllocatorSettings, slab_allocator::SlabAllocatorSettings}, tasks::ComputeTaskPool};
+use bevy::{mesh::{AttributeQuantization, VertexAttributeValues}, prelude::*, render::{mesh::allocator::MeshAllocatorSettings, slab_allocator::SlabAllocatorSettings}};
 
 /// Half the size, in meters, of the biggest mesh with short points: at most a quarter of a millimeter off.
 const REACH: f32 = 16.0;
 /// How many times short UVs may repeat the image: at most an eighth of a pixel off, in one of 2048.
 const SPREAD: f32 = 8.0;
-/// With more vertices than this in the same frame, every processor helps.
-const MANY: usize = 10_000;
+/// Vertices that are worth one more core: with less, the work ends before the new thread starts.
+const WORTH: usize = 10_000;
 
 /// Bevy keeps the meshes of the same kind together in one buffer, and when it is full makes another, 1.5 times bigger,
 /// and copies everything: a third of it can be empty, and while it copies both exist. Many buffers of 32 MB leave less
@@ -25,17 +25,15 @@ pub(crate) fn buffers() -> MeshAllocatorSettings {
     MeshAllocatorSettings { slab_allocator_settings: SlabAllocatorSettings { min_slab_size: 256 << 10, max_slab_size: 32 << 20, ..default() }, ..default() }
 }
 
-/// Makes the vertices of these meshes smaller. They still have all their data. With each one, how many times bigger it is
-/// in the world than in its file.
-pub(crate) fn shrink(meshes: &mut [(&mut Mesh, f32)]) {
-    let pool = ComputeTaskPool::try_get().filter(|_| meshes.len() > 1 && meshes.iter().map(|(m, _)| m.count_vertices()).sum::<usize>() > MANY);
-    match pool {
-        Some(pool) => { pool.scope(|s| meshes.iter_mut().for_each(|(m, size)| s.spawn(async move { one(m, *size) }))); }
-        None => meshes.iter_mut().for_each(|(m, size)| one(m, *size)),
-    }
+/// Does something to each one. With many vertices in the same frame, every core helps.
+pub(crate) fn each<T: Send>(list: &mut [T], vertices: impl Fn(&T) -> usize, f: impl Fn(&mut T) + Sync) {
+    let cores = (list.iter().map(vertices).sum::<usize>() / WORTH).min(list.len()).min(crate::thrift::cores());
+    crate::thrift::share(cores, list.iter_mut().map(|x| { let f = &f; move || f(x) }));
 }
 
-fn one(m: &mut Mesh, size: f32) {
+/// Makes the vertices of a mesh smaller. It still has all its data. `size`: how many times bigger it is in the world than
+/// in its file.
+pub(crate) fn shrink(m: &mut Mesh, size: f32) {
     if m.count_vertices() == 0 { return; }
     // Each one says no by itself when the mesh does not have that part, or has it in another format.
     let _ = m.compress_normals();
@@ -101,7 +99,7 @@ mod tests {
     fn a_small_model_weighs_half_and_looks_the_same() {
         let whole = model(1.5, 2.0);
         let mut m = whole.clone();
-        shrink(&mut [(&mut m, 1.0)]);
+        shrink(&mut m, 1.0);
         let size = |m: &Mesh| m.attributes().map(|(a, _)| a.format.size()).sum::<u64>();
         assert_eq!((size(&whole), size(&m)), (12 + 12 + 16 + 8 + 16 + 8 + 16, 8 + 4 + 4 + 4 + 8 + 8 + 8));
         let (Some(VertexAttributeValues::Float32x3(p)), Some(VertexAttributeValues::Float32x3(n)), Some(VertexAttributeValues::Float32x4(t)), Some(VertexAttributeValues::Float32x2(uv))) =
@@ -124,18 +122,18 @@ mod tests {
         for (half, tiles, size) in [(40.0, 1.0, 1.0), (1.0, 1.0, 50.0), (1.0, 30.0, 1.0)] {
             let whole = model(half, tiles);
             let mut m = whole.clone();
-            one(&mut m, size);
+            shrink(&mut m, size);
             assert_eq!(m.attribute(Mesh::ATTRIBUTE_POSITION), whole.attribute(Mesh::ATTRIBUTE_POSITION));
             assert_eq!(m.attribute(Mesh::ATTRIBUTE_UV_0), whole.attribute(Mesh::ATTRIBUTE_UV_0));
             assert!(matches!(m.attribute(Mesh::ATTRIBUTE_NORMAL), Some(VertexAttributeValues::Snorm16x2(_))), "the normal does not depend on the size");
         }
         // A file in centimeters.
         let mut m = model(150.0, 1.0);
-        one(&mut m, 0.01);
+        shrink(&mut m, 0.01);
         assert!(matches!(m.attribute(Mesh::ATTRIBUTE_POSITION), Some(VertexAttributeValues::Snorm16x4(_))));
         // Colors brighter than white stay.
         let mut m = model(1.0, 1.0).with_inserted_attribute(Mesh::ATTRIBUTE_COLOR, vec![[4.0f32, 1.0, 1.0, 1.0]; 500]);
-        one(&mut m, 1.0);
+        shrink(&mut m, 1.0);
         assert!(matches!(m.attribute(Mesh::ATTRIBUTE_COLOR), Some(VertexAttributeValues::Float32x4(_))));
     }
 
@@ -144,7 +142,7 @@ mod tests {
         let empty = || Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default());
         let mut odd = [empty(), empty().with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, Vec::<[f32; 3]>::new()), empty().with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, vec![[f32::NAN, 0.0, 1.0]; 3]),
             empty().with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, vec![[2.0f32, 2.0, 2.0]; 3]).with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![[0.0f32; 3]; 3])];
-        shrink(&mut odd.iter_mut().map(|m| (m, 1.0)).collect::<Vec<_>>());
+        each(&mut odd, Mesh::count_vertices, |m| shrink(m, 1.0));
         assert!(matches!(odd[2].attribute(Mesh::ATTRIBUTE_POSITION), Some(VertexAttributeValues::Float32x3(_))), "not a number: left alone");
         assert_eq!(point(&odd[3], 0), Vec3::splat(2.0), "a mesh without size stays in its place");
     }
