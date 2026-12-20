@@ -61,9 +61,15 @@ User decision (17/12/2026): "I don't want our engine niche; it must be configura
   the test and closed right after (it holds ~6 GB). Before opening it, check `scripts/queue.sh --ver` and `pgrep qemu`.
 - Run the full `check.sh` only when code changed, and once per delivery. Docs, texts and images only:
   `sh scripts/guard-generic.sh` is enough. While working, test only your crate (`scripts/queue.sh cargo test -p ...`).
+- **Check your commit with `scripts/warm.sh`**: it runs `check.sh` on your last commit, without the edits that others have
+  in the folder, in a folder that stays compiled. `scripts/warm.sh cargo test -p ...` runs only that on it. Never clone
+  the project just to check: a new clone compiles everything from zero, 17 minutes of CPU.
 - Close what you open (games, emulator, watchers, servers) and delete your clean copies and their `target/` when done.
+- **A folder of your own to work in**: `scripts/warm.sh --copy <new folder>` gives the newest `main` already compiled, in
+  seconds and sharing the disk. Not `git clone`, and not a `cp -c` by hand: the tests would still read the old folder.
+  Keep it for your next task (`git pull --no-rebase`) instead of making another one.
 - Each worktree or copy uses its own `target/` (its own `CARGO_TARGET_DIR`). Sharing one `target/` between folders
-  mixes the project's crates and breaks the build. To avoid rebuilding everything, copy with `cp -c` (fast on APFS).
+  mixes the project's crates and breaks the build.
 - Licenses (user, 19/12; map in `LICENSING.md`): what goes inside the game (`forja_core`, `forja_runtime`,
   `forja_player`, `templates/`) is MIT OR Apache-2.0, the library copied into projects is CC0, the tools are GPL-3.
   Never move or copy code from the GPL tools into the game parts without the OK of its authors.

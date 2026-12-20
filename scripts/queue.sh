@@ -115,7 +115,13 @@ fi
 
 # Builds use only the first slot(s); everything else uses the ones after it. With 1 slot left, both share it.
 B=${FORJA_FILA_BUILDS:-1}
-case "$*" in *cargo*|*gradle*|*check.sh*|*make-app.sh*) tipo=build ;; *) tipo=game ;; esac
+case "$*" in *cargo*|*gradle*|*check.sh*|*warm.sh*|*make-app.sh*) tipo=build ;; *) tipo=game ;; esac
+# A script that compiles is a build too, even when the command does not say so. Not with --no-build.
+case " $* " in *" --no-build "*|*" --sem-build "*) ;; *)
+    for a in "$@"; do
+        case "$a" in *queue.sh) ;; *.sh|*.py) grep -qE "(cargo|gradlew?)['\" ]|check\.sh|warm\.sh|make-app\.sh" "$a" 2>/dev/null && tipo=build ;; esac
+    done ;;
+esac
 
 # Games without a window (`forja run` and the engine tests) use 2 threads: same report, less CPU and not slower
 # (docs/BENCH.md, "Agents' builds and tests"). Measurements keep every core. FORJA_THREADS=0 turns the limit off.

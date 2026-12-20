@@ -905,6 +905,9 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 | The same for `cargo test -p forja_runtime` | 156 (50 of Bevy) | **0** |
 | The same for `cargo build -p forja_editor` | 169 (53 of Bevy) | **1 (the program)** |
 | The same for `cargo build -p forja_cli -p forja_player` (`dev.sh`) | 83 (48 of Bevy) | **1 (the program)** |
+| A folder of your own, ready to build and test | clone and compile from zero: 504 s, 1,020 s of CPU | **`warm.sh --copy`: 5 s** |
+| `check.sh` on a commit that changed `forja_core` (everything of ours compiled again, 803 tests) | a clone first: the 504 s above, and then the check | **`warm.sh`: 409 s, 728 s of CPU, 2.6 GB** |
+| The tests of that commit again, nothing changed | | **0.6 s** |
 
 - 41 test programs became 3 (`tests/all.rs`, `packs`, `multiplayer`). Dependencies have no debug info in dev.
 - 2 threads: same report as with 18 in the 6 scenes, and no scene slower.
@@ -913,6 +916,11 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
   one script that mentioned `screenshot(` turned the card on for every run of that game. Now the run starts over with the
   card only when a script really takes a picture. Those 18 tests, debug player, 1 round, card off and on one after the
   other: same checks, errors, positions, sounds and variables (only what follows the computer clock changed).
+- `scripts/warm.sh` keeps one folder compiled, in `~/Library/Caches/forja-warm` (18 GB, safe to delete), and checks your
+  commit there without the edits of others. `--copy` gives a folder of your own that shares the disk with it until a file
+  changes, and takes no turn in the queue. Our programs that keep the path of their folder are compiled again in the copy:
+  the rest of the 16 GB stays as it came. A script that compiles now counts as a build in `queue.sh`, also when its name
+  does not say so: before, two builds could run side by side like that.
 - A whole debug build from zero (`cargo test --workspace --no-run`, 2 cores): 504 s, 1,020 s of CPU, 3.5 GB at the
   peak (all its processes, sampled every second). After a change in `forja_runtime`: 1.3 to 1.5 GB.
 - Each form of `-p` had its own Bevy: the crates chosen decide the features of about 20 small crates (serde,
