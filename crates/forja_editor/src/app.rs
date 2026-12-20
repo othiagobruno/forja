@@ -98,7 +98,7 @@ pub fn work(world: &mut World) {
                 Some(e) => if let Err(err) = forja_runtime::probe::calculate(world, e) { ed.say(Level::Error, format!("{id}: {}", crate::engine::cli(&err))); },
                 None => ed.say(Level::Error, format!("{id}: {}", crate::engine::cli("the object has no reflection probe (or the quality is low)"))),
             },
-            Act::Files(f) => { let s = world.resource::<AssetServer>().clone(); for p in f.iter().filter(|p| !p.ends_with(".rhai")) { s.reload(p.clone()); } }
+            Act::Files(f) => crate::reload::files(world, &f),
         }
     }
     if opening { crate::session::mark("projeto"); }
@@ -380,7 +380,7 @@ fn keys(ctx: &egui::Context, ed: &mut Ed) {
     if hit(Modifiers::NONE, Key::Delete) || hit(Modifiers::NONE, Key::Backspace) { delete(ed); }
     if ed.mode != Mode::Edit { return; }
     // W, E e R tambem desligam o pincel do mapa de blocos.
-    for (k, t) in [(Key::W, Tool::Move), (Key::E, Tool::Rotate), (Key::R, Tool::Scale)] { if hit(Modifiers::NONE, k) { ed.tool = t; crate::panels::brush::desligar(ctx); } }
+    for (k, t) in [(Key::W, Tool::Move), (Key::E, Tool::Rotate), (Key::R, Tool::Scale)] { if hit(Modifiers::NONE, k) { ed.tool = t; crate::panels::brush::desligar(ctx); ed.sculpt.off(); } }
 }
 
 #[cfg(test)]

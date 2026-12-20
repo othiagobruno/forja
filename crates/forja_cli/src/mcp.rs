@@ -1,5 +1,5 @@
 //! MCP server over standard input and output.
-use crate::{animation, api, doctor, files, mobile, project, session, signing};
+use crate::{animation, api, doctor, files, mobile, project, sculpt, session, signing};
 use base64::Engine;
 use forja_core::{RunPlan, history};
 use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, model::*, tool, tool_handler, tool_router};
@@ -35,7 +35,7 @@ struct Rooms {
 }
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, prefab (prefab file format), store (store page files), store_capture (raw store screens made by playing), shader (project shaders: the .wgsl file, parameters, textures and the shader graph blocks), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), animation (create animations for characters and objects), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
+    /// overview, script, components, object, settings, run, prefab (prefab file format), store (store page files), store_capture (raw store screens made by playing), shader (project shaders: the .wgsl file, parameters, textures and the shader graph blocks), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), animation (create animations for characters and objects), sculpt (3D models written as text), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
     #[serde(default)]
     topic: String,
 }
@@ -415,6 +415,13 @@ impl Forja {
         history::touch_mcp(&root, "model_import");
         let m = a.args;
         out(slow(move || files::import_from(&root, "mcp", &m.files, m.to.as_deref(), forja_import::Options { in_place: m.in_place, scale: m.scale, turn_around: m.turn_around, ..Default::default() })).await)
+    }
+
+    #[tool(description = "Makes 3D models from a short text: props, tools, furniture, machines, buildings, low poly scenery (characters: model_import). models/<name>.sculta builds models/<name>.glb, and the open game changes at once. Actions: list, get, write, set (change named numbers), build. preview returns a picture from four sides. An error saves nothing. Read guide('sculpt') before the first one.")]
+    async fn model_sculpt(&self, Parameters(a): Parameters<At<sculpt::SculptCall>>) -> CallToolResult {
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "model_sculpt");
+        with_images(slow(move || sculpt::sculpt(&root, "mcp", a.args)).await)
     }
 
     #[tool(description = "App signing for the stores. With no fields, shows what is registered and what is missing; with keystore and alias, registers the Android upload key (it stays outside the project); with apple_team, apple_key (.p8 outside the project), apple_issuer and apple_key_id, registers the Apple API key. The password NEVER goes through here: android_password only says whether it is already stored in the macOS Keychain, and each problem's fix says how to store it (editor or Terminal).")]

@@ -3337,6 +3337,8 @@ version = "0.1.0"
 dependencies = [
  "forja_core",
  "schemars",
+ "sculta-core",
+ "sculta-lang",
  "serde",
  "serde_json",
  "stl_io",
@@ -6269,6 +6271,25 @@ dependencies = [
  "memmap2",
  "smithay-client-toolkit 0.19.2",
  "tiny-skia",
+]
+
+[[package]]
+name = "sculta-core"
+version = "0.4.7"
+source = "git+https://github.com/wrong-nebula/sculta?rev=72f85d57e766fcaab7cf7d23e638c77cd653566a#72f85d57e766fcaab7cf7d23e638c77cd653566a"
+dependencies = [
+ "serde",
+ "serde_json",
+ "smallvec",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "sculta-lang"
+version = "0.4.7"
+source = "git+https://github.com/wrong-nebula/sculta?rev=72f85d57e766fcaab7cf7d23e638c77cd653566a#72f85d57e766fcaab7cf7d23e638c77cd653566a"
+dependencies = [
+ "sculta-core",
 ]
 
 [[package]]

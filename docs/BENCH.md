@@ -1014,7 +1014,8 @@ stops changing. The small scene is a street with 84 objects. `scripts/queue.sh` 
 | Smaller vertices on the video card | 520 MB | 1,277 MB |
 | The code of the shaders leaves when the scene is ready | 519 MB | 1,272 MB |
 | Compact models, with lighter versions far away | 516 MB | 1,208 MB (1,256 for the row above on the same day) |
-| Objects that point into the scene, Bevy's tables without spare rows, upload buffers used again | **508 MB** | **1,146 MB** |
+| Objects that point into the scene, Bevy's tables without spare rows, upload buffers used again | 508 MB | 1,146 MB |
+| The points of the models stay packed in memory | **508 MB** | **1,142 MB** |
 
 Who asked for the common memory of the big map (debug player, `malloc_history`):
 
@@ -1051,6 +1052,9 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
 - **Upload buffers used again** (our copy of `wgpu-core`) **and few lamps on the processor** (`lamp_grid.rs`): they are about the cost
   of a frame, in the next table. With the two lines above, what the program has in use goes from 474 to 345 MB in the big map and
   from 48 to 33 MB in the street (`heap`).
+- **Packed points** (`crates/forja_core/src/compact.rs`, used by `thrift.rs`): what the engine keeps of a model to read it again
+  (colliders, decals, lightmaps) is packed like in the file, and opens only while somebody reads it. 92 -> 48 MB (debug player,
+  `malloc_history`), and what the program has in use goes from 345 to 299 MB.
 - The driver's blocks for the triangles of a frame change by some 40 MB from one day to the next with the same program: compare
   versions in turns, not with a number of another day.
 - **What is left in the big map** is mostly the video card's: textures about 260 MB, meshes about 130 MB and the two
@@ -1216,3 +1220,36 @@ Without a picture, where there is the most to gain from a second thread, and it 
 - Two systems that nobody put in an order could run in a different one on each device. Now it is always the same.
 - The 2 threads stay for what is big and cuts its own list (physics, visibility) and for the groups of the drawing, which need them.
 - `FORJA_X_PARALLEL=1` goes back to several threads, only to measure.
+
+## 3D models made from text: panel, mouse and the change on the screen (20/12/2026)
+Editor self-test, suite `sculpt` (`test_scenes/sculpt`: a stand of 2 pieces and 60 triangles, with a ball on it), debug
+build, Mac M5 Max, window of 1440 x 900 points.
+
+| What | Measured |
+|---|---|
+| AI tool answered -> new model on the screen, game stopped | 7.6 / 7.2 ms |
+| The same with the game running (model, collision and the ball that stands on it) | 8.1 ms |
+| The same after the game stops | 6.6 ms |
+| Open panel, per frame | 34 us (worst 43 us) |
+| Pulling a face: find, build the model, save the `.glb` and draw the panel, per frame | 561 us (worst 939 us) |
+| CPU of the idle editor: nothing selected / panel open | 0.3% / 0.3% |
+
+What it costs to who does not use it, before (main, 1703bb5) and after, debug, 2 rounds one after the other:
+
+| | Before | After |
+|---|---|---|
+| Idle editor on `test_scenes/basic`: CPU | 0.1% / 0.1% | 0.1% / 0.1% |
+| Idle editor: footprint / RSS | 176 / 177 MB, RSS 314 / 313 MB | 179 / 178 MB, RSS 315 / 313 MB |
+| Game without a window, `basic`, 600 frames: peak footprint of `forja_player` | 29.3 / 29.6 MB | 29.4 / 29.3 MB |
+| The same with 1 thread, median of 6 rounds: instructions, peak footprint | 4.56 G, 28.6 MB | 4.55 G, 28.8 MB |
+| Game without a window, `materials`, 600 frames: peak footprint | 29.3 / 29.5 MB | 29.3 / 29.6 MB |
+| The same with 1 thread, median of 6 rounds: instructions, peak footprint | 3.87 G, 28.6 MB | 3.86 G, 28.6 MB |
+| Size of the programs: `forja_player` (goes into games) | 245.3 MB | 245.3 MB |
+| `forja_editor` and `forja` (tools) | 280.2 MB and 44.3 MB | 284.4 MB and 48.2 MB |
+
+- Before this, with the game stopped, a `.glb` that changed on disk stayed old on the screen: Bevy only reads again a file
+  that somebody holds, and the stopped scene holds only the model's scene. `reload.rs` holds the file while it is read.
+- Changes in a row (one per frame while the mouse pulls) could leave the last one out. `reload.rs` keeps one load per
+  model at a time, the newest content goes next, and a change that Bevy may have skipped is told once more.
+- The game gets only the `.glb`: no package of the modeling engine goes into it (`cargo tree -p forja_player`).
+- The box of the selected object has the size of its model (`viewport.rs`). Before, every 3D model had the same 0.8 m cube.

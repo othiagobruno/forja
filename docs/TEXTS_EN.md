@@ -1772,3 +1772,27 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.scatter_color` | In the shader, multiply the color by s.color.rgb, or clear Vary color. | |
 | `problema.scatter_no_ground` | The copies of {objeto} find no ground, so none shows. | |
 | `conserto.scatter_no_ground` | Add Collision to the ground, check the Ground tag, or turn off Onto ground. | |
+
+## Modeling panel (models made from text)
+
+| Key | Text | Notes |
+|---|---|---|
+| `add.modelo_texto` | Model to shape | |
+| `escultura.titulo` | Modeling | |
+| `escultura.recolher` | Collapse | |
+| `escultura.puxar` | Pull | |
+| `escultura.borda` | Inner border | |
+| `escultura.arredondar` | Round | |
+| `escultura.dica` | Pick a tool and drag a face of the model. | |
+| `escultura.dica_puxar` | Drag a face out or in. Shift moves in larger steps. | |
+| `escultura.dica_borda` | Drag to the right to make a smaller face inside. | |
+| `escultura.dica_arredondar` | Drag to the right to round the edges of the face. Close to an edge, it rounds only that one. | |
+| `escultura.dica_copia` | This piece is a copy. To change it, open the text and change the original piece. | |
+| `escultura.quanto_puxa` | {n} m | |
+| `escultura.quanto_borda` | border of {n} m | |
+| `escultura.quanto_arredonda` | rounds {n} m | |
+| `escultura.sem_medidas` | This model has no measures to change. Open the text and name a number, like width = 1. | |
+| `escultura.erro` | The model could not be built: {erro} | |
+| `escultura.abrir_texto` | Open the text | |
+| `escultura.peso_um` | 1 part · {t} triangles | |
+| `escultura.peso_varios` | {p} parts · {t} triangles | |

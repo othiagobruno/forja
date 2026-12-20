@@ -106,6 +106,9 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Res<Renamed> {
     let dst = ops::inside(root, &rel)?;
     if dst.exists() { return Err(format!("{rel} already exists")); }
     std::fs::rename(&src, &dst).map_err(|e| e.to_string())?;
+    // A model made from text (<name>.sculta builds <name>.glb) keeps its text beside it, with the same name.
+    let pair = |p: &Path| p.extension().is_some_and(|e| e == "glb").then(|| p.with_extension("sculta"));
+    if let (Some(a), Some(b)) = (pair(&src), pair(&dst)) && a.is_file() && !b.exists() { std::fs::rename(&a, &b).map_err(|e| e.to_string())?; }
 
     let mut scenes = vec![];
     if let (Some(a), Some(b)) = (from.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json")), rel.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json"))) {

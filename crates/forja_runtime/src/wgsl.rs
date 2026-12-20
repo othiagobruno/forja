@@ -25,7 +25,6 @@ use bevy::{
     pbr::{Material, MaterialPipeline, MaterialPipelineKey, MaterialPlugin, MeshPipelineKey},
     render::render_resource::{AsBindGroup, FragmentState, RenderPipelineDescriptor, SpecializedMeshPipelineError},
     shader::Shader,
-    world_serialization::WorldInstanceReady,
 };
 use forja_core::shader::{self as sh, Header};
 
@@ -227,7 +226,6 @@ pub fn plugin(app: &mut App) {
         .add_systems(PostUpdate, formats.after(bevy::asset::AssetEventSystems))
         .init_asset::<WgslText>()
         .register_asset_loader(Loader)
-        .add_observer(|ev: On<WorldInstanceReady>, mut q: Query<&mut Active>| { if let Ok(mut a) = q.get_mut(ev.entity) { a.set_changed(); } })
         .add_systems(Update, (refresh, requality.run_if(resource_exists_and_changed::<crate::visual::QualityLevel>), blow.run_if(resource_exists_and_changed::<crate::particles::Wind>)))
         .add_systems(PostUpdate, grow.run_if(any_with_component::<Reach>).after(VisibilitySystems::CalculateBounds).before(VisibilitySystems::CheckVisibility));
 }
@@ -484,7 +482,7 @@ pub(crate) fn same_reach(world: &mut World, from: Entity, to: Entity) {
     reach(world, to, meters);
 }
 
-fn apply(world: &mut World, e: Entity) {
+pub(crate) fn apply(world: &mut World, e: Entity) {
     let Some(s) = world.get::<Active>(e).map(|a| a.0.clone()) else { return };
     let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
     if !ready(world, &s.path) { if let Some(mut w) = world.get_resource_mut::<Waiting>() { w.0.push(e); } return; }

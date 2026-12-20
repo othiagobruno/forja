@@ -42,3 +42,4 @@ Simple box models for the neutral test scenes, written by a Python script with n
 | `test_scenes/animation/animations/locomotion.glb` | animator clips (U2): idle, walk, run, walk_left, walk_right, walk_back, wave (right arm only), jump (once) and walk_forward (the hips walk 1.4 m: root motion) |
 | `test_scenes/animation/models/face.glb` | box head with no skeleton and two blend shapes (morph targets): `smile` (the lower half opens) and `blink` (the top comes down), and the animation `blink` that moves them |
 | `test_scenes/terrain/models/tuft.glb`, `boulder.glb`, `tree.glb` | what `scatter` spreads: a tuft of 10 flat blades (50 points), an uneven stone (240 points) and a tree of a trunk and 4 cones |
+| `test_scenes/sculpt/models/stand.glb` | a stand with four legs, built from the text beside it (`stand.sculta`). To remake it: `forja -p test_scenes/sculpt sculpt '{"action": "build", "name": "stand"}'` |

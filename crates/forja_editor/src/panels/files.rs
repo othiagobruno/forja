@@ -194,7 +194,7 @@ fn node(ui: &mut egui::Ui, ed: &mut Ed, v: &mut View, root: &std::path::Path, n:
         }
         return;
     }
-    let glyph = if n.name.ends_with(".rhai") { ph::FILE_CODE } else if n.name.ends_with(".shadergraph.json") { ph::GRAPH } else if n.name.ends_with(".scene.json") { ph::FILM_SLATE } else if n.name.ends_with(forja_core::prefab::EXT) { ph::CUBE } else if n.path.starts_with("sounds/") { ph::SPEAKER_HIGH } else if n.path.starts_with("images/") { ph::IMAGE } else if n.path.starts_with("models/") { ph::CUBE } else { ph::FILE };
+    let glyph = if n.name.ends_with(".rhai") || n.name.ends_with(".sculta") { ph::FILE_CODE } else if n.name.ends_with(".shadergraph.json") { ph::GRAPH } else if n.name.ends_with(".scene.json") { ph::FILM_SLATE } else if n.name.ends_with(forja_core::prefab::EXT) { ph::CUBE } else if n.path.starts_with("sounds/") { ph::SPEAKER_HIGH } else if n.path.starts_with("images/") { ph::IMAGE } else if n.path.starts_with("models/") { ph::CUBE } else { ph::FILE };
     let scene = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json"));
     let selected = match ed.tab {
         Tab::Code => ed.code.get(ed.code_at).is_some_and(|c| c.path == n.path),
@@ -235,7 +235,7 @@ fn open(ctx: &egui::Context, ed: &mut Ed, n: &Node) {
     // Molde (U1): abre o modo molde na aba Cena.
     if let Some(m) = n.path.strip_prefix("prefabs/").and_then(|p| p.strip_suffix(forja_core::prefab::EXT)) { ed.open_mold(m); return; }
         // Scripts e dados do jogo (data/*.json) abrem na aba de codigo.
-    if n.name.ends_with(".rhai") || (n.path.starts_with("data/") && n.name.ends_with(".json")) { open_code(ed, &n.path); }
+    if n.name.ends_with(".rhai") || n.name.ends_with(".sculta") || (n.path.starts_with("data/") && n.name.ends_with(".json")) { open_code(ed, &n.path); }
     else if super::image_view::is_image(&n.path) { super::image_view::open(ed, &n.path); }
     else if let Some(s) = n.path.strip_prefix("scenes/").and_then(|s| s.strip_suffix(".scene.json")) { ed.acts.push(Act::Scene(s.into())); ed.tab = Tab::Scene; }
 }

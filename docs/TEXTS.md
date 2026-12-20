@@ -2781,3 +2781,27 @@ Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `r
 | `conserto.scatter_color` | No shader, multiplique a cor por s.color.rgb, ou apague Varia a cor. | |
 | `problema.scatter_no_ground` | As cópias de {objeto} não acham chão, e nenhuma aparece. | |
 | `conserto.scatter_no_ground` | Ponha Colisão no chão, confira a Etiqueta chão ou desligue Desce ao chão. | |
+
+## Modeling panel (models made from text)
+
+| Key | Text | Notes |
+|---|---|---|
+| `add.modelo_texto` | Modelo para moldar | Add menu: a box with its measures, ready for the Modeling panel |
+| `escultura.titulo` | Modelagem | panel of a model made from text (`models/x.sculta`), in the Scene tab |
+| `escultura.recolher` | Recolher | closes the panel |
+| `escultura.puxar` | Puxar | tool; key P |
+| `escultura.borda` | Borda por dentro | tool; key I |
+| `escultura.arredondar` | Arredondar | tool; key B |
+| `escultura.dica` | Escolha uma ferramenta e arraste uma face do modelo. | no tool chosen |
+| `escultura.dica_puxar` | Arraste uma face para fora ou para dentro. Shift anda mais rápido. |  |
+| `escultura.dica_borda` | Arraste para a direita para criar uma face menor por dentro. |  |
+| `escultura.dica_arredondar` | Arraste para a direita para arredondar as bordas da face. Perto de uma borda, arredonda só ela. |  |
+| `escultura.dica_copia` | Esta peça é uma cópia. Para mudar, abra o texto e mude a peça original. | a tool is on and the mouse is over a piece made with inst() |
+| `escultura.quanto_puxa` | {n} m | beside the mouse while pulling |
+| `escultura.quanto_borda` | borda de {n} m | beside the mouse |
+| `escultura.quanto_arredonda` | arredonda {n} m | beside the mouse |
+| `escultura.sem_medidas` | Este modelo não tem medidas para mudar. Abra o texto e dê um nome a um número, como width = 1. |  |
+| `escultura.erro` | Não deu para montar o modelo: {erro} | {erro} comes from the engine |
+| `escultura.abrir_texto` | Abrir o texto | opens the code tab |
+| `escultura.peso_um` | 1 peça · {t} triângulos |  |
+| `escultura.peso_varios` | {p} peças · {t} triângulos |  |

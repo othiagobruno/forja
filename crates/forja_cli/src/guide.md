@@ -8,6 +8,7 @@ Mobile game engine in Rust. Everything is text: scenes in JSON, logic in Rhai. T
    `file_read` reads any file: script, scene and language as text; an image comes back as an image for you to see.
    `file_add` brings in an image, sound or 3D model (https address, path on the computer or base64). `file_rename` fixes the scenes that use the file; `file_delete` moves it to the trash and `file_restore` brings it back. `object_rename` changes an object's name and fixes children, parameters and scripts.
    3D model: `model_import` brings FBX, OBJ, STL and glTF in as .glb; a Mixamo character with several animations becomes one model. Read `guide` with topic `mixamo`. No animation for it? Make one with the `animation` tool (`"from": "walk"` already walks any character with two legs); topic `animation`.
+   No model at hand? Make it: `model_sculpt` builds props, furniture, machines and buildings from a short text. Read `guide` with topic `sculpt`.
 2. `guide` with topic `components` or `script` before using something for the first time.
 3. `scene_edit` to create and change objects. `script_write` for logic. Both return the problems found.
 4. `run` with a plan: it simulates, taps the screen, takes pictures and checks expressions in `expect`.

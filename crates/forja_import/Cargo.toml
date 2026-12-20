@@ -15,3 +15,6 @@ forja_core.workspace = true
 # Aprovadas pelo CTO (MIT): ufbx le FBX (esqueleto, animacao) e tambem OBJ com .mtl; stl_io le STL.
 ufbx = "0.11"
 stl_io = "0.11"
+# Models written as text (src/sculpt.rs). GPL-3.0-or-later: only in the tools, never inside the game. Exact commit of v0.4.7.
+sculta-core = { git = "https://github.com/wrong-nebula/sculta", rev = "72f85d57e766fcaab7cf7d23e638c77cd653566a" }
+sculta-lang = { git = "https://github.com/wrong-nebula/sculta", rev = "72f85d57e766fcaab7cf7d23e638c77cd653566a" }

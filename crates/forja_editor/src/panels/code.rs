@@ -28,6 +28,7 @@ pub fn open_code(ed: &mut Ed, f: &str) {
 /// Erro do texto aberto: script pelo Rhai, `.json` pelo leitor de JSON (com a linha), o resto sem conferencia.
 pub fn text_error(path: &str, text: &str) -> Option<String> {
     if path.ends_with(".json") { return serde_json::from_str::<serde_json::Value>(text).err().map(|e| format!("JSON com erro: {e} (line {}, position {})", e.line(), e.column())); }
+    if path.ends_with(".sculta") { return forja_import::sculpt::build(text).err(); }
     path.ends_with(".rhai").then(|| forja_core::validate::syntax_error(text)).flatten()
 }
 pub fn open_at(ed: &mut Ed, f: &str, line: usize) {
@@ -55,6 +56,8 @@ fn save_tab(ed: &mut Ed, i: usize) {
     match ops::inside(&d.root, &c.path).and_then(|p| ops::write(&p, &c.text)) { Ok(()) => {
         c.saved = c.text.clone();
         c.conflict = None;
+        // A model made from text: its .glb is what the game sees. The error, if any, is already under the text.
+        if c.path.ends_with(".sculta") { let (p, t) = (c.path.clone(), c.text.clone()); let _ = ed.show_sculpt(&p, &t); return; }
         // Tempo real: o jogo rodando troca o script na hora, mantendo o estado.
         forja_core::live::Hub::global().publish("editor", forja_core::live::Change::Script { path: c.path.clone(), source: c.text.clone() });
     } Err(e) => ed.say(Level::Error, e) }

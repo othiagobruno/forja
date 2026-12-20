@@ -4,6 +4,7 @@ pub mod build;
 pub mod paths;
 pub mod brush;
 pub mod screens;
+pub mod sculpt;
 pub mod code;
 pub mod console;
 pub mod effects;
