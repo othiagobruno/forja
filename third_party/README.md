@@ -80,10 +80,21 @@ copy and the patch line once a release has the fix.
   `set`, `split`, `truncate` and `text[a..b]` jump to the place in blocks of 32 letters and copy only the piece. The release made a
   list with all the letters of the text in each call: a table of 5,000 numbers written in one text took 40 ms to read.
 - Change 5, two faults of the release in a text: `text[-1] = 'x'` wrote in another place, and `text[2..=2]` was empty.
+- Change 6, the functions of a script in a shorter form (`src/machine/`, the feature `machine`). The release walks the tree of the
+  script: each small step is a call of several functions, and each value is looked for again and copied. A function that is
+  called for the second time, or that has a loop, becomes a list of short steps, with its variables and the values between
+  them in numbered places of one list. A function in this form calls another one, or one of the engine, straight.
+  - The rules do not change: what is common and simple happens in the step, everything else goes through the same functions
+    that the tree uses. A function with something that the form does not know (one without a name that uses a variable from
+    outside it) stays in the tree, whole.
+  - It takes memory only for the functions that ran, about 3 KB each.
+  - `Engine::set_compiled_functions(false)` runs everything in the tree, to compare.
+  - One difference that was accepted: the limit of steps of a script that never ends counts fewer steps for the same work.
 - One thing is now allowed that was an error in some places: a copy of a constant that goes into a list can be changed there.
-- Test: `forja_runtime` `script_rules` (programs with the answers that the release gives) and `script::tests::runaway_scripts_stop`.
-  It was also compared with the release on 215,000 programs made at random: what they print, give back and leave in `this`,
-  with the words and the places of the errors. Change 4: on 60,000 random texts, with letters of 1 to 4 bytes.
+- Test: `forja_runtime` `script_rules` (programs with the answers that the release gives, in both forms) and
+  `script::tests::runaway_scripts_stop`. It was also compared with the release on 215,000 programs made at random: what they
+  print, give back and leave in `this`, with the words and the places of the errors. Change 4: on 60,000 random texts, with
+  letters of 1 to 4 bytes. Change 6: on 500,000 programs, some of several files, each one in both forms.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
 - Drop when: never just for a new release. It has change 1 (its CHANGELOG: "A function called inside a module now always
   resolves within that module"); take the release only if a large game's scripts are as fast with it.

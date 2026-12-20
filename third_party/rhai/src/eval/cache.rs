@@ -69,6 +69,9 @@ pub struct Caches {
     fn_resolution: StaticVec<FnResolutionCache>,
     /// Forja: empty spaces for variables, so that each call of a script function does not ask for memory.
     scopes: Vec<Scope<'static>>,
+    /// Forja: the places of functions in their short form, for the next call.
+    #[cfg(feature = "machine")]
+    places: Vec<Vec<crate::Dynamic>>,
     /// Forja: the script that the caches are for. See [`Caches::keep_for`].
     #[cfg(not(feature = "no_function"))]
     script: Option<crate::SharedModule>,
@@ -82,6 +85,8 @@ impl Caches {
         Self {
             fn_resolution: StaticVec::new_const(),
             scopes: Vec::new(),
+            #[cfg(feature = "machine")]
+            places: Vec::new(),
             #[cfg(not(feature = "no_function"))]
             script: None,
         }
@@ -141,6 +146,24 @@ impl Caches {
     #[inline(always)]
     pub(crate) fn give_scope(&mut self, scope: Scope) {
         self.scopes.push(scope.into_empty());
+    }
+    /// Forja: at least this many places, for a function in its short form. They hold nothing that matters.
+    #[cfg(feature = "machine")]
+    #[inline(always)]
+    #[must_use]
+    pub(crate) fn take_places(&mut self, count: usize) -> Vec<crate::Dynamic> {
+        let mut places = self.places.pop().unwrap_or_default();
+        if places.len() < count {
+            // With space for the functions that this one calls
+            places.resize(count + 96, crate::Dynamic::UNIT);
+        }
+        places
+    }
+    /// Forja: the function ended, the next one uses its places. They are empty again.
+    #[cfg(feature = "machine")]
+    #[inline(always)]
+    pub(crate) fn give_places(&mut self, places: Vec<crate::Dynamic>) {
+        self.places.push(places);
     }
     /// Get the number of function resolution cache(s) in the stack.
     #[inline(always)]

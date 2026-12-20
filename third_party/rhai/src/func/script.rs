@@ -74,6 +74,9 @@ pub struct ScriptFuncDef {
     pub this_type: Option<ImmutableString>,
     /// Names of function parameters.
     pub params: FnArgsVec<ImmutableString>,
+    /// Forja (`third_party/README.md`): its short form, when it has one.
+    #[cfg(feature = "machine")]
+    pub code: crate::machine::Slot,
     /// _(metadata)_ Function doc-comments (if any). Exported under the `metadata` feature only.
     ///
     /// Doc-comments are comment lines beginning with `///` or comment blocks beginning with `/**`,
@@ -105,6 +108,8 @@ impl ScriptFuncDef {
             #[cfg(not(feature = "no_object"))]
             this_type: self.this_type.clone(),
             params: self.params.clone(),
+            #[cfg(feature = "machine")]
+            code: <_>::default(),
             #[cfg(feature = "metadata")]
             comments: <_>::default(),
         }
@@ -269,7 +274,97 @@ impl From<&crate::eval::GlobalRuntimeState> for EncapsulatedEnviron {
     }
 }
 
+/// Forja (`third_party/README.md`): what was there before a function went into its environment.
+#[cfg(not(feature = "no_module"))]
+pub(crate) struct Outside {
+    lib: usize,
+    imports: usize,
+    constants: Option<crate::eval::SharedGlobalConstants>,
+    /// The answers about functions are the ones of the environment.
+    entered: bool,
+}
+
+#[cfg(not(feature = "no_module"))]
+impl Outside {
+    /// Goes into the environment of a function.
+    pub fn enter(
+        environ: &crate::Shared<EncapsulatedEnviron>,
+        global: &mut crate::eval::GlobalRuntimeState,
+        caches: &mut Caches,
+    ) -> Self {
+        // A function resolution cache holds answers for one set of functions. Entering an
+        // encapsulated environment changes that set, so the call needs a cache of its own.
+        // (Forja: upstream commit 325bce42, not yet in a release; see third_party/README.md.)
+        // The same environment has the same cache each time.
+        let entered = caches.enter(environ);
+        let (lib, imports) = (global.lib.len(), global.num_imports());
+
+        environ
+            .imports
+            .iter()
+            .cloned()
+            .for_each(|(n, m)| global.push_import(n, m));
+        global.lib.extend(environ.lib.clone());
+
+        Self {
+            lib,
+            imports,
+            constants: std::mem::replace(&mut global.constants, environ.constants.clone()),
+            entered,
+        }
+    }
+    /// Comes out of it.
+    pub fn leave(self, global: &mut crate::eval::GlobalRuntimeState, caches: &mut Caches) {
+        global.lib.truncate(self.lib);
+        global.truncate_imports(self.imports);
+        global.constants = self.constants;
+
+        if self.entered {
+            caches.leave();
+        }
+    }
+}
+
 impl Engine {
+    /// Forja: the error of a function, as who called it sees it.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn error_in_function(
+        &self,
+        global: &crate::eval::GlobalRuntimeState,
+        fn_def: &ScriptFuncDef,
+        _env: Option<&crate::Shared<EncapsulatedEnviron>>,
+        err: crate::RhaiError,
+        pos: Position,
+    ) -> crate::RhaiError {
+        match *err {
+            // Exit value is passed straight-through
+            mut err @ ERR::Exit(..) => {
+                err.set_position(pos);
+                err.into()
+            }
+            // System errors are passed straight-through
+            mut err if err.is_system_exception() => {
+                err.set_position(pos);
+                err.into()
+            }
+            // Other errors are wrapped in `ErrorInFunctionCall`
+            _ => ERR::ErrorInFunctionCall(
+                fn_def.name.to_string(),
+                #[cfg(not(feature = "no_module"))]
+                _env.and_then(|env| env.lib.last())
+                    .and_then(|m| m.id())
+                    .unwrap_or_else(|| global.source().unwrap_or(""))
+                    .to_string(),
+                #[cfg(feature = "no_module")]
+                global.source().unwrap_or("").to_string(),
+                err,
+                pos,
+            )
+            .into(),
+        }
+    }
+
     /// # Main Entry-Point
     ///
     /// Call a script-defined function.
@@ -345,9 +440,7 @@ impl Engine {
         // Actually consume the arguments instead of cloning them.
         #[cfg(any(feature = "debugging", feature = "grain"))]
         let arg_values = args.iter_mut().map(|v| v.take()).collect::<FnArgsVec<_>>();
-        // Forja (third_party/README.md): they go straight to the scope
-        #[cfg(not(any(feature = "debugging", feature = "grain")))]
-        let arg_values = args.iter_mut().map(|v| v.take());
+        // Forja (third_party/README.md): without these two, they go straight to the scope
 
         // Push a new call stack frame
         #[cfg(feature = "debugging")]
@@ -367,30 +460,8 @@ impl Engine {
         // Merge in encapsulated environment, if any
         let orig_fn_resolution_caches_len = caches.fn_resolution_caches_len();
 
-        // A function resolution cache holds answers for one set of functions. Entering an
-        // encapsulated environment changes that set, so the call needs a cache of its own.
-        // (Forja: upstream commit 325bce42, not yet in a release; see third_party/README.md.)
-        // The same environment has the same cache each time.
         #[cfg(not(feature = "no_module"))]
-        let entered = _env.map_or(false, |env| caches.enter(env));
-
-        #[cfg(not(feature = "no_module"))]
-        let orig_constants = _env.map(|env| &**env).map(
-            |EncapsulatedEnviron {
-                 lib,
-                 imports,
-                 constants,
-             }| {
-                imports
-                    .iter()
-                    .cloned()
-                    .for_each(|(n, m)| global.push_import(n, m));
-
-                global.lib.extend(lib.clone());
-
-                std::mem::replace(&mut global.constants, constants.clone())
-            },
-        );
+        let outside = _env.map(|env| Outside::enter(env, global, caches));
 
         let mut _arg_slots = 0;
 
@@ -399,11 +470,28 @@ impl Engine {
             // Normal statements block
             #[cfg(not(feature = "no_ast"))]
             ScriptFuncPayload::Statements(ref body) => {
-                // Put arguments into scope as variables
-                for (name, value) in fn_def.params.iter().zip(arg_values) {
-                    scope.push_entry(name.clone(), AccessMode::ReadWrite, value);
+                // Forja (third_party/README.md): the short form of the function, if it has one
+                #[cfg(feature = "machine")]
+                let code = if rewind_scope {
+                    let this_ptr = this_ptr.as_deref();
+                    fn_def.code.get(global, body, fn_def, this_ptr, args)
+                } else {
+                    None
+                };
+                #[cfg(feature = "machine")]
+                let in_tree = code.is_none();
+                #[cfg(not(feature = "machine"))]
+                let in_tree = true;
+
+                if in_tree {
+                    // Put arguments into scope as variables
+                    #[cfg(not(any(feature = "debugging", feature = "grain")))]
+                    let arg_values = args.iter_mut().map(|v| v.take());
+                    for (name, value) in fn_def.params.iter().zip(arg_values) {
+                        scope.push_entry(name.clone(), AccessMode::ReadWrite, value);
+                    }
+                    _arg_slots = fn_def.params.len();
                 }
-                _arg_slots = fn_def.params.len();
 
                 #[cfg(feature = "debugging")]
                 if self.is_debugger_registered() {
@@ -411,42 +499,25 @@ impl Engine {
                     self.dbg(global, caches, scope, this_ptr.as_deref_mut(), &node)?;
                 }
 
-                self.eval_stmt_block(
-                    global,
-                    caches,
-                    scope,
-                    this_ptr.as_deref_mut(),
-                    body.statements(),
-                    rewind_scope,
-                )
+                let this = this_ptr.as_deref_mut();
+                let statements = body.statements();
+
+                #[cfg(feature = "machine")]
+                let result = match code {
+                    Some(code) => crate::machine::run(
+                        self, global, caches, scope, code, body, this, args,
+                    ),
+                    None => self
+                        .eval_stmt_block(global, caches, scope, this, statements, rewind_scope),
+                };
+                #[cfg(not(feature = "machine"))]
+                let result =
+                    self.eval_stmt_block(global, caches, scope, this, statements, rewind_scope);
+
+                result
                 // Convert return statement to return value
                 .or_else(|err| global.give_back.value(err))
-                .or_else(|err| match *err {
-                    // Exit value is passed straight-through
-                    mut err @ ERR::Exit(..) => {
-                        err.set_position(pos);
-                        Err(err.into())
-                    }
-                    // System errors are passed straight-through
-                    mut err if err.is_system_exception() => {
-                        err.set_position(pos);
-                        Err(err.into())
-                    }
-                    // Other errors are wrapped in `ErrorInFunctionCall`
-                    _ => Err(ERR::ErrorInFunctionCall(
-                        fn_def.name.to_string(),
-                        #[cfg(not(feature = "no_module"))]
-                        _env.and_then(|env| env.lib.last())
-                            .and_then(|m| m.id())
-                            .unwrap_or_else(|| global.source().unwrap_or(""))
-                            .to_string(),
-                        #[cfg(feature = "no_module")]
-                        global.source().unwrap_or("").to_string(),
-                        err,
-                        pos,
-                    )
-                    .into()),
-                })
+                .map_err(|err| self.error_in_function(global, fn_def, _env, err, pos))
             }
             // Rhai Grain VM
             #[cfg(feature = "grain")]
@@ -548,16 +619,10 @@ impl Engine {
         #[cfg(not(feature = "no_module"))]
         global.truncate_imports(orig_imports_len);
 
-        // Restore constants
-        #[cfg(not(feature = "no_module"))]
-        if let Some(constants) = orig_constants {
-            global.constants = constants;
-        }
-
         // Restore state
         #[cfg(not(feature = "no_module"))]
-        if entered {
-            caches.leave();
+        if let Some(outside) = outside {
+            outside.leave(global, caches);
         }
         caches.rewind_fn_resolution_caches(orig_fn_resolution_caches_len);
 

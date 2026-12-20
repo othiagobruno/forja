@@ -1712,18 +1712,21 @@ impl Dynamic {
             return reify! { self => !!! T };
         }
 
+        // Forja (third_party/README.md): the name of the type only when it does not work
         #[cfg(not(feature = "no_closure"))]
-        let self_type_name = if self.is_shared() {
-            // Avoid panics/deadlocks with shared values
-            "<shared>"
-        } else {
-            self.type_name()
-        };
+        let is_shared = self.is_shared();
         #[cfg(feature = "no_closure")]
-        let self_type_name = self.type_name();
+        let is_shared = false;
 
-        self.try_cast::<T>()
-            .unwrap_or_else(|| panic!("cannot cast {} to {}", self_type_name, type_name::<T>()))
+        self.try_cast_result::<T>().unwrap_or_else(|value| {
+            let self_type_name = if is_shared {
+                // Avoid panics/deadlocks with shared values
+                "<shared>"
+            } else {
+                value.type_name()
+            };
+            panic!("cannot cast {} to {}", self_type_name, type_name::<T>())
+        })
     }
     /// Clone the [`Dynamic`] value and convert it into a specific type.
     ///

@@ -32,6 +32,9 @@ bitflags! {
         const FAIL_ON_INVALID_MAP_PROPERTY = 0b_0001_0000_0000;
         /// Fast operators mode?
         const FAST_OPS = 0b_0010_0000_0000;
+        /// Forja (`third_party/README.md`): do the functions of a script run in their short form?
+        #[cfg(feature = "machine")]
+        const COMPILED_FUNCTIONS = 0b_0100_0000_0000;
     }
 }
 
@@ -54,6 +57,16 @@ impl LangOptions {
                         Self::ANON_FN.bits()
                     }
                     #[cfg(feature = "no_function")]
+                    {
+                        Self::empty().bits()
+                    }
+                }
+                | {
+                    #[cfg(feature = "machine")]
+                    {
+                        Self::COMPILED_FUNCTIONS.bits()
+                    }
+                    #[cfg(not(feature = "machine"))]
                     {
                         Self::empty().bits()
                     }
@@ -281,6 +294,25 @@ impl Engine {
     #[inline(always)]
     pub fn set_fast_operators(&mut self, enable: bool) -> &mut Self {
         self.options.set(LangOptions::FAST_OPS, enable);
+        self
+    }
+    /// Forja (`third_party/README.md`): do the functions of a script run in their short form? The answers are the same.
+    /// Default is `true`.
+    ///
+    /// Only under `machine`.
+    #[cfg(feature = "machine")]
+    #[inline(always)]
+    #[must_use]
+    pub const fn compiled_functions(&self) -> bool {
+        self.options.contains(LangOptions::COMPILED_FUNCTIONS)
+    }
+    /// Forja: set whether the functions of a script run in their short form.
+    ///
+    /// Only under `machine`.
+    #[cfg(feature = "machine")]
+    #[inline(always)]
+    pub fn set_compiled_functions(&mut self, enable: bool) -> &mut Self {
+        self.options.set(LangOptions::COMPILED_FUNCTIONS, enable);
         self
     }
 }

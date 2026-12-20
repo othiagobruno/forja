@@ -22,7 +22,7 @@ bevy = { version = "0.20.1", default-features = false, features = [
     "bevy_audio", "vorbis", "wav", "jpeg", "ktx2", "android-game-activity",
 ] }
 avian3d = { version = "0.8", default-features = false, features = ["3d", "parry-f32", "xpbd_joints", "parallel", "collider-from-mesh", "enhanced-determinism"] }
-rhai = { version = "1.27", features = ["sync", "f32_float", "serde"] }
+rhai = { version = "1.27", features = ["sync", "f32_float", "serde", "machine"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 schemars = "1"

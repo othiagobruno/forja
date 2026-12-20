@@ -2,6 +2,7 @@
 //!
 //! `script_rules.txt` has small programs and what they answer. The answers were written by Rhai 1.27 as it is published. Ours is
 //! a copy with changes that make it faster (third_party/README.md): none of them may change what a script does.
+use rhai::module_resolvers::StaticModuleResolver;
 use rhai::{Array, Caches, CallFnOptions, Dynamic, Engine, EvalAltResult, FnPtr, FuncRegistration, INT, ImmutableString, Map, Module, NativeCallContext, Scope};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -41,14 +42,26 @@ fn engine(out: &Arc<Mutex<String>>) -> Engine {
 
 /// What a program prints, gives back and leaves in its variables. One with `start` and `update` runs like the script of an object:
 /// several steps with the same `this`, and the functions found in one step are kept for the next.
-fn answers(src: &str) -> String {
+fn answers(src: &str) -> String { answers_in(src, true, 4) }
+
+/// `short`: with the functions in their short form (third_party/rhai/src/machine), and not in the tree of the script.
+fn answers_in(src: &str, short: bool, steps: usize) -> String {
     let out = Arc::new(Mutex::new(String::new()));
-    let e = engine(&out);
+    let mut e = engine(&out);
+    e.set_compiled_functions(short);
+    // Files that import each other
+    let mut files = StaticModuleResolver::new();
+    for (name, text) in FILES {
+        let mut ast = e.compile(text).unwrap();
+        ast.set_source(name);
+        files.insert(name, Module::eval_ast_as_new(Scope::new(), &ast, &e).unwrap());
+        e.set_module_resolver(files.clone());
+    }
     let say = |s: String| { let mut o = out.lock().unwrap(); o.push_str(&s); o.push('\n'); };
     let ast = e.compile(src).unwrap_or_else(|x| panic!("{src}\ndoes not compile: {x}"));
     if ast.iter_functions().any(|f| f.name == "update") {
         let (mut this, mut caches) = (Dynamic::from_map(Map::new()), Caches::default());
-        for i in 0..4 {
+        for i in 0..steps {
             let (f, args) = if i == 0 { ("start", vec![]) } else { ("update", vec![Dynamic::from(0.25f32 * i as f32)]) };
             if !ast.iter_functions().any(|x| x.name == f) { continue; }
             let options = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut this);
@@ -84,6 +97,59 @@ fn scripts_answer_the_same() {
     assert!(seen > 50, "only {seen} programs");
     assert!(wrong.is_empty(), "{wrong}");
 }
+
+/// A function gets its short form the second time that it is called, and calls others straight from the third. Both ways of running
+/// a script have to give the same answers, also with functions of other files that have the same names, methods, errors that go
+/// through several functions, and calls that go too deep.
+#[test]
+fn the_short_form_answers_like_the_tree() {
+    let text = include_str!("script_rules.txt").replace("\r\n", "\n");
+    let programs = text.split("\n# ").map(|case| case.split_once('\n').unwrap().1.split_once("\n=>\n").unwrap().0);
+    let wrong: Vec<String> = programs.chain([CALLS]).filter_map(|src| {
+        let (tree, short) = (answers_in(src, false, 12), answers_in(src, true, 12));
+        let first = tree.lines().zip(short.lines()).find(|(a, b)| a != b);
+        (tree != short).then(|| format!("{src}\n  tree:  {first:?}"))
+    }).collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+
+    let calls = answers_in(CALLS, true, 12);
+    for right in [
+        r#"["script script 1", "shapes 2 tools", "shapes 3", 13, 10]"#,
+        "[22, 8, 12, 12, 4, 3]",
+        "[3, 2.5, 4, 2, 3, 2, 3]",
+        "20 \nUnknown property 'nothing' - a getter is not registered for type 'i64' @ 'shapes' (line 1, position 92)",
+        "in call to function 'bad' (from 'tools') (line 4, position 32)\nin call to function 'far' (line 4, position 48)",
+        "Function not found: same (i64, i64)",
+        "Function not found: tools::missing (i64)",
+        "Function not found: missing (map)",
+        "update: Stack overflow",
+        "this = #{\"size\": 1, \"turns\": 22}",
+    ] { assert!(calls.contains(right), "{right}\nis not in\n{calls}"); }
+}
+
+const FILES: [(&str, &str); 2] = [
+    ("shapes", "const SIDE = 2; fn same(x) { `shapes ${x}` } fn area(w) { w * global::SIDE } fn bad(x) { x.nothing.at }\
+        fn deep(n) { if n == 0 { 0 } else { 1 + deep(n - 1) } } fn grow(o) { o.size += 1; o }"),
+    ("tools", "import \"shapes\" as shapes; const SIDE = 5; fn same(x) { shapes::same(x) + \" tools\" }\
+        fn area(w) { shapes::area(w) + global::SIDE } fn bad(x) { shapes::bad(x) } fn safe(x) { try { bad(x) } catch (e) { e.message } }"),
+];
+const CALLS: &str = r#"import "shapes" as shapes; import "tools" as tools;
+fn same(x) { `script ${x}` }
+fn turn(by) { this.turns += by; this.turns }
+fn far(n) { if n == 0 { tools::bad(1) } else { far(n - 1) } }
+fn start() { this.turns = 0; this.size = 1; }
+fn update(dt) {
+    let o = #{turns: 5, size: 3};
+    print([same(same(1)), tools::same(2), shapes::same(3), tools::area(4), shapes::area(5)]);
+    print([this.turn(2), o.turn(3), o.turn(4), o.turns, shapes::grow(o).size, o.size]);
+    print([(-3).abs(), (-2.5).abs(), abs(-4), min(3, 2), "abc".len(), [1, 2].len(), max(o.size, 1)]);
+    print(`${shapes::deep(20)} ${tools::safe(1)}`);
+    try { far(3); } catch (e) { print(`${e.message} ${e.line} ${e.source}`); }
+    try { same(1, 2); } catch (e) { print(e.message); }
+    try { tools::missing(1); } catch (e) { print(e.message); }
+    try { o.missing(); } catch (e) { print(e.message); }
+    if dt > 2.5 { shapes::deep(80); }
+}"#;
 
 /// Two faults of the release that are fixed in our copy, so its answers are not in the file: a letter counted from the end was written in
 /// another place, and `n..=n` had nothing.

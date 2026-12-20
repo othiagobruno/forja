@@ -124,6 +124,8 @@ mod eval;
 mod func;
 #[cfg(feature = "grain")]
 pub mod grain;
+#[cfg(feature = "machine")]
+mod machine;
 mod module;
 #[cfg(not(feature = "no_ast"))]
 mod optimizer;

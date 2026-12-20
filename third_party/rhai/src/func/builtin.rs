@@ -80,6 +80,19 @@ fn is_numeric(typ: TypeId) -> bool {
     false
 }
 
+/// Forja (`third_party/README.md`): how far apart two numbers are, next to their size.
+#[cfg(not(feature = "no_float"))]
+#[inline(always)]
+#[must_use]
+pub fn apart(x: FLOAT, y: FLOAT) -> Option<FLOAT> {
+    let max = if x * y == 0.0 {
+        1.0
+    } else {
+        x.abs().max(y.abs())
+    };
+    (max != 0.0).then(|| (x - y) / max)
+}
+
 /// Forja (`third_party/README.md`): the operators that a script uses the most, done on the spot.
 ///
 /// The same answers as the functions of [`get_builtin_binary_op_fn`], which go on being the ones for everything that gives
@@ -139,16 +152,6 @@ pub fn quick_binary_op(op: &Token, x: &Dynamic, y: &Dynamic) -> Option<Dynamic> 
             }
             _ => return None,
         };
-        // How far apart two numbers are, next to their size
-        let apart = |x: FLOAT, y: FLOAT| {
-            let max = if x * y == 0.0 {
-                1.0
-            } else {
-                x.abs().max(y.abs())
-            };
-            (max != 0.0).then(|| (x - y) / max)
-        };
-
         return Some(match op {
             Plus => (x + y).into(),
             Minus => (x - y).into(),

@@ -86,6 +86,7 @@ fuzz = [
 ]
 grain = []
 internals = []
+machine = []
 metadata = [
     "serde",
     "serde_json",

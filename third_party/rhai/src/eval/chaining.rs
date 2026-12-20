@@ -142,7 +142,7 @@ impl Engine {
         }
     }
     /// Forja: what an expression that only reads gives, from the value at the start of the chain.
-    fn eval_read_chain(
+    pub(crate) fn eval_read_chain(
         &self,
         global: &mut GlobalRuntimeState,
         caches: &mut Caches,
@@ -400,7 +400,7 @@ impl Engine {
     }
 
     /// Chain-evaluate a dot/index chain.
-    fn eval_dot_index_chain_raw(
+    pub(crate) fn eval_dot_index_chain_raw(
         &self,
         global: &mut GlobalRuntimeState,
         caches: &mut Caches,

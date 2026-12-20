@@ -78,6 +78,9 @@ pub struct GlobalRuntimeState {
     pub tag: Dynamic,
     /// Forja (third_party/README.md): what takes the value of a `return` out of the function.
     pub(crate) give_back: GiveBack,
+    /// Forja: do the functions run in their short form, with the settings of the [`Engine`]?
+    #[cfg(feature = "machine")]
+    pub(crate) compiled: bool,
     /// Debugging interface.
     #[cfg(feature = "debugging")]
     #[cfg(not(feature = "no_ast"))]
@@ -151,6 +154,8 @@ impl Engine {
 
             tag: self.default_tag().clone(),
             give_back: GiveBack::default(),
+            #[cfg(feature = "machine")]
+            compiled: self.runs_compiled(),
 
             #[cfg(feature = "debugging")]
             #[cfg(not(feature = "no_ast"))]
@@ -192,6 +197,8 @@ impl Clone for GlobalRuntimeState {
 
             tag: self.tag.clone(),
             give_back: GiveBack::default(),
+            #[cfg(feature = "machine")]
+            compiled: self.compiled,
 
             #[cfg(feature = "debugging")]
             #[cfg(not(feature = "no_ast"))]
@@ -226,7 +233,17 @@ impl GlobalRuntimeState {
     #[inline]
     #[must_use]
     pub fn find_import(&self, name: &str) -> Option<usize> {
-        self.imports.iter().rposition(|key| key == name)
+        // Forja (third_party/README.md): the name is almost always the same text in the same place
+        self.imports
+            .iter()
+            .rposition(|key| std::ptr::eq(key.as_str(), name) || key == name)
+    }
+    /// Forja: the [module][crate::Module] imported with this name, that stays where it is.
+    #[cfg(feature = "machine")]
+    #[inline]
+    #[must_use]
+    pub(crate) fn module_named(&self, name: &str) -> Option<&crate::SharedModule> {
+        self.find_import(name).and_then(|i| self.modules.get(i))
     }
     /// Push an imported [module][crate::Module] onto the stack.
     ///

@@ -64,6 +64,21 @@ pub fn by_value<T: Variant + Clone>(data: &mut Dynamic) -> T {
         return reify! { data.take().into_string().unwrap() => !!! T };
     }
 
+    // Forja (third_party/README.md): a number has nothing to take out of its place.
+    match data.0 {
+        Union::Int(n, ..) if TypeId::of::<T>() == TypeId::of::<crate::INT>() => {
+            return reify! { n => !!! T };
+        }
+        #[cfg(not(feature = "no_float"))]
+        Union::Float(v, ..) if TypeId::of::<T>() == TypeId::of::<crate::FLOAT>() => {
+            return reify! { *v => !!! T };
+        }
+        Union::Bool(b, ..) if TypeId::of::<T>() == TypeId::of::<bool>() => {
+            return reify! { b => !!! T };
+        }
+        _ => (),
+    }
+
     // We consume the argument and then replace it with () - the argument is not supposed to be used again.
     // This way, we avoid having to clone the argument again, because it is already a clone when passed here.
     data.take().cast::<T>()

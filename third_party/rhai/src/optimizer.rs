@@ -1537,6 +1537,11 @@ impl Engine {
                             self.optimize_top_level(statements, scope, lib2, optimization_level);
                         // Write back the optimized body
                         fn_def.body = crate::func::ScriptFuncPayload::Statements(body);
+                        #[cfg(feature = "machine")]
+                        {
+                            // It was for the body from before
+                            fn_def.code = <_>::default();
+                        }
                         // Return it as a new `ScriptFuncDef`
                         fn_def.into()
                     }

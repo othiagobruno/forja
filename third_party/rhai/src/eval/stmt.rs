@@ -8,7 +8,7 @@ use crate::func::{
     calc_switch_value_hash, get_builtin_op_assignment_fn, quick_op_assignment,
 };
 use crate::types::dynamic::{AccessMode, Union};
-use crate::{Dynamic, Engine, RhaiResult, RhaiResultOf, Scope, VarDefInfo, ERR, INT};
+use crate::{Dynamic, Engine, Position, RhaiResult, RhaiResultOf, Scope, VarDefInfo, ERR, INT};
 #[cfg(feature = "no_std")]
 use std::prelude::v1::*;
 
@@ -119,7 +119,7 @@ impl Engine {
         op_info: &OpAssignment,
         root: &Expr,
         target: &mut Target,
-        mut new_val: Dynamic,
+        new_val: Dynamic,
     ) -> RhaiResultOf<()> {
         // Assignment to constant variable?
         if target.as_ref().is_read_only() {
@@ -128,6 +128,19 @@ impl Engine {
             return Err(ERR::ErrorAssignmentToConstant(name.to_string(), pos).into());
         }
 
+        self.change_target(global, caches, op_info, || root.position(), target, new_val)
+    }
+
+    /// Forja (`third_party/README.md`): the same for something that can be changed. `root_pos`: where the variable is.
+    pub(crate) fn change_target(
+        &self,
+        global: &mut GlobalRuntimeState,
+        caches: &mut Caches,
+        op_info: &OpAssignment,
+        root_pos: impl FnOnce() -> Position,
+        target: &mut Target,
+        mut new_val: Dynamic,
+    ) -> RhaiResultOf<()> {
         let pos = op_info.position();
 
         if let Some((hash_x, hash, op_x, op_x_str, op, op_str)) = op_info.get_op_assignment_info() {
@@ -175,7 +188,7 @@ impl Engine {
                     Err(err) => return Err(err),
                 }
 
-                self.check_data_size(&*args[0], root.position())?;
+                self.check_data_size(&*args[0], root_pos())?;
             }
         } else {
             // Normal assignment
@@ -192,6 +205,78 @@ impl Engine {
         }
 
         target.propagate_changed_value(pos)
+    }
+
+    /// Forja (`third_party/README.md`): what goes through the items of a value of this type.
+    pub(crate) fn items_of<'a>(
+        &'a self,
+        _global: Option<&'a GlobalRuntimeState>,
+        iter_type: std::any::TypeId,
+    ) -> Option<&'a crate::func::FnIterator> {
+        // lib should only contain scripts, so technically they cannot have iterators
+
+        // Search order:
+        // 1) Global namespace - functions registered via Engine::register_XXX
+        // 2) Global modules - packages
+        // 3) Imported modules - functions marked with global namespace
+        // 4) Global sub-modules - functions marked with global namespace
+        let iter_func = self
+            .global_modules
+            .iter()
+            .find_map(|m| m.get_iter(iter_type));
+
+        #[cfg(not(feature = "no_module"))]
+        let iter_func = iter_func
+            .or_else(|| _global.and_then(|g| g.get_iter(iter_type)))
+            .or_else(|| {
+                self.global_sub_modules
+                    .values()
+                    .find_map(|m| m.get_qualified_iter(iter_type))
+            });
+
+        iter_func
+    }
+
+    /// Forja (`third_party/README.md`): what the variable of a `catch` gets.
+    pub(crate) fn caught_value(
+        &self,
+        global: &GlobalRuntimeState,
+        err: &mut crate::RhaiError,
+    ) -> Dynamic {
+        match err.unwrap_inner() {
+            ERR::ErrorRuntime(x, ..) => x.clone(),
+
+            #[cfg(feature = "no_object")]
+            _ => {
+                let _ = err.take_position();
+                err.to_string().into()
+            }
+            #[cfg(not(feature = "no_object"))]
+            _ => {
+                let mut err_map = crate::Map::new();
+                let err_pos = err.take_position();
+
+                err_map.insert("message".into(), err.to_string().into());
+
+                if let Some(ref source) = global.source {
+                    err_map.insert("source".into(), source.into());
+                }
+
+                if !err_pos.is_none() {
+                    err_map.insert(
+                        "line".into(),
+                        (err_pos.line().unwrap() as INT).into(),
+                    );
+                    err_map.insert(
+                        "position".into(),
+                        (err_pos.position().unwrap_or(0) as INT).into(),
+                    );
+                }
+
+                err.dump_fields(&mut err_map);
+                err_map.into()
+            }
+        }
     }
 
     /// Evaluate a statement.
@@ -618,30 +703,9 @@ impl Engine {
                     .eval_expr(global, caches, scope, this_ptr.as_deref_mut(), expr)?
                     .flatten();
 
-                let iter_type = iter_obj.type_id();
-
-                // lib should only contain scripts, so technically they cannot have iterators
-
-                // Search order:
-                // 1) Global namespace - functions registered via Engine::register_XXX
-                // 2) Global modules - packages
-                // 3) Imported modules - functions marked with global namespace
-                // 4) Global sub-modules - functions marked with global namespace
                 let iter_func = self
-                    .global_modules
-                    .iter()
-                    .find_map(|m| m.get_iter(iter_type));
-
-                #[cfg(not(feature = "no_module"))]
-                let iter_func = iter_func
-                    .or_else(|| global.get_iter(iter_type))
-                    .or_else(|| {
-                        self.global_sub_modules
-                            .values()
-                            .find_map(|m| m.get_qualified_iter(iter_type))
-                    });
-
-                let iter_func = iter_func.ok_or_else(|| ERR::ErrorFor(expr.start_position()))?;
+                    .items_of(Some(global), iter_obj.type_id())
+                    .ok_or_else(|| ERR::ErrorFor(expr.start_position()))?;
 
                 // Restore scope at end of statement
                 defer! { scope => rewind; let orig_scope_len = scope.len(); }
@@ -663,13 +727,15 @@ impl Engine {
                 let mut result = Dynamic::UNIT;
 
                 if body.is_empty() {
-                    for _ in iter_func(iter_obj) {
+                    let items = iter_func(iter_obj);
+                    for _ in items {
                         self.track_operation(global, body.position())?;
                     }
                 } else {
                     let mut index_value: INT = -1;
 
-                    for iter_value in iter_func(iter_obj) {
+                    let items = iter_func(iter_obj);
+                    for iter_value in items {
                         #[cfg(not(feature = "unchecked"))]
                         {
                             index_value = index_value.checked_add(1).ok_or_else(|| {
@@ -752,42 +818,11 @@ impl Engine {
                     Err(err) if err.is_pseudo_error() => Err(err),
                     Err(err) if !err.is_catchable() => Err(err),
                     Err(mut err) => {
-                        let err_value = match err.unwrap_inner() {
+                        let err_value = if catch_var.is_unit() {
                             // No error variable
-                            _ if catch_var.is_unit() => Dynamic::UNIT,
-
-                            ERR::ErrorRuntime(x, ..) => x.clone(),
-
-                            #[cfg(feature = "no_object")]
-                            _ => {
-                                let _ = err.take_position();
-                                err.to_string().into()
-                            }
-                            #[cfg(not(feature = "no_object"))]
-                            _ => {
-                                let mut err_map = crate::Map::new();
-                                let err_pos = err.take_position();
-
-                                err_map.insert("message".into(), err.to_string().into());
-
-                                if let Some(ref source) = global.source {
-                                    err_map.insert("source".into(), source.into());
-                                }
-
-                                if !err_pos.is_none() {
-                                    err_map.insert(
-                                        "line".into(),
-                                        (err_pos.line().unwrap() as INT).into(),
-                                    );
-                                    err_map.insert(
-                                        "position".into(),
-                                        (err_pos.position().unwrap_or(0) as INT).into(),
-                                    );
-                                }
-
-                                err.dump_fields(&mut err_map);
-                                err_map.into()
-                            }
+                            Dynamic::UNIT
+                        } else {
+                            self.caught_value(global, &mut err)
                         };
 
                         // Restore scope at end of block

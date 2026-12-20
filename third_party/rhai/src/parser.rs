@@ -3697,6 +3697,8 @@ impl Engine {
             this_type,
             params,
             body: ScriptFuncPayload::Statements(body),
+            #[cfg(feature = "machine")]
+            code: <_>::default(),
             #[cfg(feature = "metadata")]
             comments: comments.into_iter().collect(),
         })
@@ -3909,6 +3911,8 @@ impl Engine {
             this_type: None,
             params,
             body: ScriptFuncPayload::Statements(body.into()),
+            #[cfg(feature = "machine")]
+            code: <_>::default(),
             #[cfg(not(feature = "no_function"))]
             #[cfg(feature = "metadata")]
             comments: <_>::default(),

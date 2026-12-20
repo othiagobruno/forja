@@ -14,6 +14,8 @@ pub mod register;
 pub mod script;
 
 pub use builtin::{get_builtin_binary_op_fn, get_builtin_op_assignment_fn};
+#[cfg(feature = "machine")]
+pub(crate) use builtin::apart;
 pub(crate) use builtin::{quick_binary_op, quick_op_assignment};
 pub use func_args::FuncArgs;
 #[cfg(not(feature = "no_closure"))]
@@ -48,6 +50,8 @@ pub use register::RhaiNativeFunc;
 
 #[cfg(not(feature = "no_function"))]
 pub use script::{EncapsulatedEnviron, ScriptFnMetadata, ScriptFuncDef, ScriptFuncPayload};
+#[cfg(feature = "machine")]
+pub(crate) use script::Outside;
 
 /// _(internals)_ Empty placeholder for a script-defined function.
 /// Exported under the `internals` feature only.

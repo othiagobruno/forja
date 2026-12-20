@@ -1336,6 +1336,43 @@ place in blocks of 32 letters and copies only the piece. Same map, the first 150
 | Frames of more than 20 ms | 6 | **0** |
 | The slowest frame | 45.8 ms | **17.5 ms** |
 
+**In steps, not in a tree.** The release reads a script as a tree: for `a.x + b * 2` each part is a call of some functions, each name
+is looked for again, and each value is copied on the way. Now a function that is called for the second time, or that has a loop,
+becomes a short list of steps, where each variable has a numbered place (`third_party/rhai/src/machine/`). One step does what is
+common (a sum of two numbers, `this.pool[i].speed`) and everything else goes through the same functions as before. The same
+programs, the three versions in turns, middle of 9 rounds, in millionths of a second for each `on_update`:
+
+| Program | Release 1.27 | The changes above | In steps |
+|---|---|---|---|
+| A car with vectors as lists | 27.2 | 15.2 | **3.9** |
+| A pool of objects in `this` | 534.0 | 127.7 | **37.7** |
+| 12 objects taken out of a list, changed and put back | 42.5 | 17.2 | **9.9** |
+| Tables in constants, and in another file | 49.5 | 28.2 | **11.6** |
+| 20 questions to the engine | 20.5 | 14.5 | **5.1** |
+| 60 sums and comparisons, with calls | 26.8 | 18.1 | **5.3** |
+| Texts put together | 5.2 | 4.6 | **2.7** |
+| 200 pieces of a long text, as numbers | 934.4 | 86.9 | **55.7** |
+| All of them | 1,640.1 | 312.4 | **131.9** |
+
+The same real game and map, in the same build, with the steps and without them. Measured as in a window, where the processor
+prepares the next frame while the card draws this one (high, 1280x576, 600 frames, 5 rounds in turns):
+
+| | In the tree | In steps |
+|---|---|---|
+| Scripts in each frame | 1.40 ms | **0.87 ms** |
+| The heaviest file | 0.24 ms | **0.11 ms** |
+| Frame, p50 | 3.36 ms | **2.83 ms** |
+| Frame, p95 | 4.75 ms | **4.15 ms** |
+| Processor for each frame, all the threads together | 11.51 ms | **10.94 ms** |
+| Common memory in use | 293.7 MB | 297.8 MB |
+
+- **The same answers again:** more than 500,000 programs made at random, some of them of several files that import each other, ran in
+  both forms: what they print, give back and leave in `this` is the same, with the words and the place of each error. The test
+  `the_short_form_answers_like_the_tree` keeps comparing the two.
+- **What it costs:** a function takes about 3 KB when it ran, and 6 millionths of a second to become steps. Of the 2,223 functions of
+  that game, 12 stay in the tree: they make a function without a name that uses a variable from outside it.
+- A street with 84 objects and few scripts takes the same time (p50 0.50 and 0.49 ms).
+
 ## Objects hidden behind walls (20/12/2026)
 In a city the camera has hundreds of objects in front of it, and most of them are behind a building. In 160 places of an open map there
 were 416 objects in view, and 302 of them were completely hidden, on average. All of them were drawn. What Bevy has for this runs on

@@ -922,6 +922,88 @@ impl Engine {
         self.eval_global_statements(global, caches, scope, statements, false)
     }
 
+    /// Forja (`third_party/README.md`): an operator with one value, under Fast Operators mode.
+    pub(crate) fn unary_operator(
+        &self,
+        global: &mut GlobalRuntimeState,
+        caches: &mut Caches,
+        name: &str,
+        op_token: &Token,
+        hashes: FnCallHashes,
+        value: &mut Dynamic,
+        pos: Position,
+    ) -> RhaiResult {
+        if matches!(op_token, &Token::Bang) {
+            if let Union::Bool(b, ..) = &value.0 {
+                return Ok((!b).into());
+            }
+        }
+        if matches!(op_token, &Token::Minus | &Token::UnaryMinus) {
+            if let Union::Int(n, ..) = &value.0 {
+                #[cfg(not(feature = "unchecked"))]
+                let value = n.checked_neg().ok_or_else(|| {
+                    Box::new(ERR::ErrorArithmetic("integer overflow".into(), pos))
+                })?;
+                #[cfg(feature = "unchecked")]
+                let value = -n;
+
+                return Ok(value.into());
+            }
+            #[cfg(not(feature = "no_float"))]
+            if let Union::Float(n, ..) = &value.0 {
+                return Ok((-(**n)).into());
+            }
+            #[cfg(feature = "decimal")]
+            if let Union::Decimal(n, ..) = &value.0 {
+                return Ok((-(**n)).into());
+            }
+        }
+
+        let operand = &mut [value];
+        let op_token = Some(op_token);
+
+        self.exec_fn_call(
+            global, caches, None, name, op_token, hashes, operand, false, false, pos,
+        )
+        .map(|(v, ..)| v)
+    }
+
+    /// Forja (`third_party/README.md`): an operator with two values that is not one of the most used ones, under Fast Operators
+    /// mode.
+    pub(crate) fn binary_operator(
+        &self,
+        global: &mut GlobalRuntimeState,
+        caches: &mut Caches,
+        name: &str,
+        op_token: &Token,
+        hashes: FnCallHashes,
+        lhs: &mut Dynamic,
+        rhs: &mut Dynamic,
+        pos: Position,
+    ) -> RhaiResult {
+        if lhs.is_variant() || rhs.is_variant() {
+            // For custom types, give registered functions a chance to run first before considering the built-in fallback
+        } else {
+            // For other types, try to get a built-in
+            if let Some((func, need_context)) = get_builtin_binary_op_fn(op_token, lhs, rhs) {
+                // We may not need to bump the level because built-in's do not need it.
+                //defer! { let orig_level = global.level; global.level += 1 }
+
+                let context = need_context.then(|| (self, name, None, &*global, pos).into());
+
+                return func(context, &mut [lhs, rhs]).map_err(|err| err.fill_position(pos));
+            }
+        }
+
+        let operands = &mut [lhs, rhs];
+        let op_token = Some(op_token);
+
+        self.exec_fn_call(
+            global, caches, None, name, op_token, hashes, operands, false, false, pos,
+        )
+        .map(|(v, ..)| v)
+    }
+
     /// # Main Entry-Point (`FnCallExpr`)
     ///
     /// Evaluate a function call expression.
@@ -958,40 +1040,8 @@ impl Engine {
                     .0
                     .flatten();
 
-                if matches!(op_token, &Token::Bang) {
-                    if let Union::Bool(b, ..) = &value.0 {
-                        return Ok((!b).into());
-                    }
-                }
-                if matches!(op_token, &Token::Minus | &Token::UnaryMinus) {
-                    if let Union::Int(n, ..) = &value.0 {
-                        #[cfg(not(feature = "unchecked"))]
-                        let value = n.checked_neg().ok_or_else(|| {
-                            Box::new(ERR::ErrorArithmetic("integer overflow".into(), pos))
-                        })?;
-                        #[cfg(feature = "unchecked")]
-                        let value = -n;
-
-                        return Ok(value.into());
-                    }
-                    #[cfg(not(feature = "no_float"))]
-                    if let Union::Float(n, ..) = &value.0 {
-                        return Ok((-(**n)).into());
-                    }
-                    #[cfg(feature = "decimal")]
-                    if let Union::Decimal(n, ..) = &value.0 {
-                        return Ok((-(**n)).into());
-                    }
-                }
-
-                let operand = &mut [&mut value];
-                let op_token = Some(op_token);
-
                 return self
-                    .exec_fn_call(
-                        global, caches, None, name, op_token, *hashes, operand, false, false, pos,
-                    )
-                    .map(|(v, ..)| v);
+                    .unary_operator(global, caches, name, op_token, *hashes, &mut value, pos);
             }
         }
 
@@ -1012,31 +1062,9 @@ impl Engine {
                 return Ok(value);
             }
 
-            if lhs.is_variant() || rhs.is_variant() {
-                // For custom types, give registered functions a chance to run first before considering the built-in fallback
-            } else {
-                // For other types, try to get a built-in
-                if let Some((func, need_context)) =
-                    get_builtin_binary_op_fn(op_token.unwrap(), &lhs, &rhs)
-                {
-                    // We may not need to bump the level because built-in's do not need it.
-                    //defer! { let orig_level = global.level; global.level += 1 }
+            let (op, lhs, rhs) = (op_token.unwrap(), &mut lhs, &mut rhs);
 
-                    let context =
-                        need_context.then(|| (self, name.as_str(), None, &*global, pos).into());
-
-                    return func(context, &mut [&mut lhs, &mut rhs])
-                        .map_err(|err| err.fill_position(pos));
-                }
-            }
-
-            let operands = &mut [&mut lhs, &mut rhs];
-
-            return self
-                .exec_fn_call(
-                    global, caches, None, name, op_token, *hashes, operands, false, false, pos,
-                )
-                .map(|(v, ..)| v);
+            return self.binary_operator(global, caches, name, op, *hashes, lhs, rhs, pos);
         }
 
         #[cfg(not(feature = "no_module"))]
