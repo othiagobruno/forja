@@ -157,10 +157,11 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     app.insert_resource(no.clone());
     // Sem janela nada segura o ritmo: os quadros se acumulam na fila da placa de video e ocupam centenas de MB.
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
-        r.add_systems(Render, (|d: Res<RenderDevice>, w: Option<Res<crate::auto_scale::Wait>>| {
+        // In the thread that draws, like the wait for a window (auto_scale.rs).
+        r.add_systems(Render, (|w: &mut World| {
             let start = Instant::now();
-            let _ = d.poll(PollType::wait_indefinitely());
-            if let Some(w) = w { w.add(start.elapsed()); }
+            let _ = w.resource::<RenderDevice>().poll(PollType::wait_indefinitely());
+            if let Some(w) = w.get_resource::<crate::auto_scale::Wait>() { w.add(start.elapsed()); }
         }).in_set(RenderSystems::PostCleanup)).add_systems(Render, refused.in_set(RenderSystems::Cleanup)).insert_resource(no.clone());
     }
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
