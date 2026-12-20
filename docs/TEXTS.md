@@ -1528,7 +1528,7 @@ and `campo.value` (Valor), which are already in the catalog.
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
 | `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
 | `problema.visual_value` | {objeto} tem um valor inválido em Visual. | `validate` code `visual_value` |
-| `conserto.visual_value` | Em Escala de resolução, use de 0,25 a 1. | 0.75 = 75% of the screen |
+| `conserto.visual_value` | Use de 0,25 a 1 em Escala de resolução, de 0 a 1 em Sombra nos cantos e mais que 0 em Alcance nos cantos. | 0.75 = 75% of the screen |
 
 ### 21.8 Animator and shapes (Heitor, U2; `animator` schema and `Model.blend_shapes`)
 
@@ -1634,6 +1634,8 @@ Fields reused: blend (Mistura).
 | `opcao.msaa` | MSAA 4x (melhor) | Antialias: 4 samples per pixel on object edges; heavy on phones (becomes FXAA on Android) |
 | `campo.sharpen` | Realçar | Camera visual (Advanced): light sharpening (CAS) of the finished image, 0 to 1; 0 = off |
 | `campo.render_scale` | Escala de resolução | Camera visual (Advanced): part of the screen's resolution the 3D is drawn at, 0.25 to 1; empty = 1, full. The game's screens stay sharp |
+| `campo.ambient_occlusion` | Sombra nos cantos | Camera visual (Advanced): soft shade in corners and where things touch (ambient occlusion), 0 to 1; 0 or empty = off |
+| `campo.ambient_occlusion_radius` | Alcance nos cantos | Camera visual (Advanced): how far that shade reaches, in meters; empty = 0.5 |
 
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 

@@ -206,6 +206,13 @@ pub struct Visual {
     /// Empty = 1, full. set_render_scale in a script changes it on one device
     #[serde(skip_serializing_if = "Option::is_none")]
     pub render_scale: Option<f32>,
+    /// Soft shade in corners and where things touch (ambient occlusion), from 0 to 1. 0 or empty = off. Medium and high
+    /// quality only
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ambient_occlusion: Option<f32>,
+    /// How far the shade of ambient_occlusion reaches, in meters. Empty = 0.5
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ambient_occlusion_radius: Option<f32>,
 }
 
 /// Valores finais de um visual, ja com o estilo aplicado.
@@ -247,7 +254,7 @@ impl Visual {
     }
     /// Algum campo mudado por cima do estilo: o editor mostra "Do meu jeito".
     pub fn customized(&self) -> bool {
-        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
+        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, ambient_occlusion: _, ambient_occlusion_radius: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
             chromatic_aberration, depth_of_field, focus_distance } = self;
         tonemapping.is_some() || [exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette, chromatic_aberration,
             depth_of_field, focus_distance].iter().any(|v| v.is_some())

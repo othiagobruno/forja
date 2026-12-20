@@ -45,7 +45,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
   `horizon_color`, `fog_start`, `fog_color` (with no color, the fog follows the horizon) and `ambient_from_sky`.
 - **Camera visual** (`visual` component): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
   neutral) and fields on top (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
-  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale). Without the component,
+  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, ambient_occlusion). Without the component,
   the camera stays as it was.
 - **Script**: `set_visual(name)` (the sun moves to the style's time too), `set_time_of_day(h)`,
   `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`, `set_render_scale(scale)`.
@@ -901,3 +901,38 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Tests:** `render_scale::a_script_picks_the_scale`, `render_scale::a_smaller_image_shows_the_same_picture`.
 
 ![Lamps of materials/many at 3 times their size, on high: full, 0.75 and 0.5](img/effects/render_scale.jpg)
+
+## Ambient occlusion: soft shade where things touch, 20/12
+- **Problem:** without a lamp or a sun with shadow right there, a box on the floor looks like it floats: nothing tells that
+  the light has a hard time getting in the corner.
+- **Use:** `visual.ambient_occlusion` on the camera, 0 to 1 (empty = off), and `ambient_occlusion_radius`, how far the shade
+  reaches in meters (empty = 0.5; 1 to 2 for buildings). Medium and high quality; low and the Web go without it.
+- **How (`crates/forja_runtime/src/ambient_occlusion.rs`):** after the solid objects and before glass, particles and
+  physical fog, three small passes: one reads the depth around each point at half the size (8 readings on medium, 12 on
+  high), one removes the grain without crossing the edge of an object, and the last one multiplies the picture. It works
+  with MSAA, with any material, project shader or terrain, and with `render_scale`. No extra drawing of the scene.
+- **Good to know:** it also darkens the direct light in the corner (the price of not drawing the scene twice), so from 0.5
+  to 0.8 looks more natural than 1. Glass and particles do not get it. It only knows what is on the screen. A camera over part
+  of the screen goes without it. A baked map (`lightmap`) already has the shade of what does not move.
+- **Time** (Mac, release, phone screen of 1080x2400, 240 frames, middle of 7 interleaved rounds, 11 in `city` and `port`, ms per
+  frame, strength 1):
+
+  | Scene | before | off | on | on, radius 1.5 | on, `render_scale` 0.75 |
+  |---|---|---|---|---|---|
+  | `light/street`, high | 5.57 | 5.61 | 8.12 | 8.27 | 6.75 |
+  | `light/street`, medium | 5.25 | 5.29 | 6.50 | 6.63 | 5.62 |
+  | `regions/city`, medium | 4.57 | 4.60 | 5.71 | 5.73 | 4.67 |
+  | `light/port`, medium | 5.12 | 5.06 | 6.27 | 6.18 | 4.97 |
+  | `baked_light/neighborhood`, medium | 2.73 | 2.69 | 2.88 | 2.93 | 2.82 |
+
+  About 1 ms on medium, which `render_scale` 0.75 gives back. High costs more because of MSAA: the picture and the depth
+  have 4 samples in each pixel. Not measured on a phone yet.
+- **Memory** (highest of the game, off and on): `light/street` medium 629 and 645 MB, high 829 and 844 MB; `regions/city` medium
+  596 and 612 MB.
+- **Without the field, nothing of this runs:** 8 scenes are the same as before, pixel by pixel, on medium and high.
+- **Looks** (strength 1): the floor at the foot of a box gets 18% darker, and the shade is gone about 50 cm away. Empty flat
+  ground does not change, near or far.
+- **Tests:** `ambient_occlusion::it_darkens_where_things_touch_and_nothing_else`,
+  `ambient_occlusion::low_quality_and_thick_fog_go_without_it`.
+
+![The same place on high: without it, and with strength 1](img/effects/ambient_occlusion.jpg)

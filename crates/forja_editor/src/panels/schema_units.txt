@@ -114,6 +114,8 @@ VirtualCamera.distance m
 VirtualCamera.fov °
 VirtualCamera.height m
 VirtualCamera.see_through_alpha 0-1
+Visual.ambient_occlusion 0-1
+Visual.ambient_occlusion_radius m
 Visual.bloom_intensity 0-1
 Visual.bloom_threshold 0-1
 Visual.chromatic_aberration 0-1

@@ -488,6 +488,9 @@ fn choices(s: &Value, field: &str) -> Vec<String> {
         .into_iter().flatten().filter_map(|v| v.as_str().map(String::from)).collect()
 }
 
+/// Fields of the camera's visual that are not part of a style: picking a style keeps them.
+const NOT_STYLE: [&str; 6] = ["quality", "antialias", "sharpen", "render_scale", "ambient_occlusion", "ambient_occlusion_radius"];
+
 /// Campo numerico do visual: nome, valor no Look, faixa e se e barra deslizante.
 type Knob = (&'static str, fn(&forja_core::visual::Look) -> f32, f64, f64, bool);
 
@@ -510,7 +513,7 @@ fn visual(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
         Select::new(egui::Id::new(("visual", "preset")), &mut pick, &opts).show(ui).changed()
     });
     if picked && !pick.is_empty() {
-        m.retain(|k, _| matches!(k.as_str(), "quality" | "antialias" | "sharpen" | "render_scale"));
+        m.retain(|k, _| NOT_STYLE.contains(&k.as_str()));
         m.insert("preset".into(), json!(pick));
         return true;
     }
@@ -545,7 +548,7 @@ fn visual(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
             ch = true;
         }
         for n in &nums[5..] { ch |= num(ui, m, *n); }
-        ch |= fields_where(ui, &SCHEMA, s, m, "visual", f, &|k| matches!(k, "quality" | "antialias" | "sharpen" | "render_scale"));
+        ch |= fields_where(ui, &SCHEMA, s, m, "visual", f, &|k| NOT_STYLE.contains(&k));
     });
     ch
 }

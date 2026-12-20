@@ -971,6 +971,10 @@ pub mod campo {
     pub const SHARPEN: Txt = Txt(["Realçar", "Sharpen"]);
     /// `campo.render_scale`
     pub const RENDER_SCALE: Txt = Txt(["Escala de resolução", "Render scale"]);
+    /// `campo.ambient_occlusion`
+    pub const AMBIENT_OCCLUSION: Txt = Txt(["Sombra nos cantos", "Ambient occlusion"]);
+    /// `campo.ambient_occlusion_radius`
+    pub const AMBIENT_OCCLUSION_RADIUS: Txt = Txt(["Alcance nos cantos", "Occlusion radius"]);
     /// `campo.clearcoat`
     pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
     /// `campo.clearcoat_roughness`
@@ -2794,7 +2798,7 @@ pub mod conserto {
     /// `conserto.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
     /// `conserto.visual_value`
-    pub const VISUAL_VALUE: Txt = Txt(["Em Escala de resolução, use de 0,25 a 1.", "In Render scale, use 0.25 to 1."]);
+    pub const VISUAL_VALUE: Txt = Txt(["Use de 0,25 a 1 em Escala de resolução, de 0 a 1 em Sombra nos cantos e mais que 0 em Alcance nos cantos.", "Use 0.25 to 1 in Render scale, 0 to 1 in Ambient occlusion and more than 0 in Occlusion radius."]);
     /// `conserto.animator_without_model`
     pub const ANIMATOR_WITHOUT_MODEL: Txt = Txt(["Ponha o Animador no objeto do personagem, junto do Modelo 3D.", "Put the Animator on the character's object, next to the 3D model."]);
     /// `conserto.animator_value`
@@ -6341,6 +6345,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.msaa", opcao::MSAA),
     ("campo.sharpen", campo::SHARPEN),
     ("campo.render_scale", campo::RENDER_SCALE),
+    ("campo.ambient_occlusion", campo::AMBIENT_OCCLUSION),
+    ("campo.ambient_occlusion_radius", campo::AMBIENT_OCCLUSION_RADIUS),
     ("importar.solte", importar::SOLTE),
     ("importar.trazendo", importar::TRAZENDO),
     ("importar.convertendo", importar::CONVERTENDO),

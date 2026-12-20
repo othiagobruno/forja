@@ -407,8 +407,10 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `opcao.msaa` | MSAA 4x (best) | |
 | `campo.sharpen` | Sharpen | |
 | `campo.render_scale` | Render scale | |
+| `campo.ambient_occlusion` | Ambient occlusion | |
+| `campo.ambient_occlusion_radius` | Occlusion radius | |
 | `problema.visual_value` | {objeto} has an invalid value in Visual. | |
-| `conserto.visual_value` | In Render scale, use 0.25 to 1. | |
+| `conserto.visual_value` | Use 0.25 to 1 in Render scale, 0 to 1 in Ambient occlusion and more than 0 in Occlusion radius. | |
 | `campo.fog_density` | Fog density | |
 | `campo.fog_height` | Fog height | |
 | `campo.fog_thickness` | Fog layer | |
