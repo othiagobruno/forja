@@ -9,6 +9,8 @@ mod eval_context;
 mod expr;
 mod global_state;
 mod indexing;
+#[cfg(not(any(feature = "no_ast", feature = "no_function", feature = "no_module")))]
+mod ready;
 #[cfg(not(feature = "no_ast"))]
 mod stmt;
 mod switch;
@@ -41,6 +43,8 @@ pub(crate) use eval_context::_call_fn_raw;
 pub use eval_context::EvalContext;
 #[cfg(not(feature = "no_ast"))]
 pub use eval_context::EvalContextFrameGuard;
+#[cfg(not(any(feature = "no_ast", feature = "no_function", feature = "no_module")))]
+pub(crate) use ready::{Outer, Ready};
 pub use switch::RangeCase;
 
 #[cfg(not(feature = "no_function"))]

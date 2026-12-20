@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 use forja_core as core;
 use rhai::{Engine, EvalAltResult, Module, ModuleResolver, Position, Scope, Shared};
-use std::{collections::HashMap, path::PathBuf, sync::{Arc, RwLock}};
+use std::{collections::HashMap, path::PathBuf, sync::{Arc, RwLock, atomic::{AtomicU64, Ordering}}};
 
 type SharedModule = Shared<Module>;
 
@@ -19,17 +19,26 @@ struct Inner { read: Option<Read>, from: Option<From>, cache: HashMap<String, Sh
 enum From { Disk(PathBuf), Game }
 
 /// The engine's module resolver. Clones share the same reader and cache.
-#[derive(Clone, Default)]
-pub struct Resolver(Arc<RwLock<Inner>>);
+#[derive(Clone)]
+pub struct Resolver(Arc<RwLock<Inner>>, Arc<AtomicU64>);
+
+impl Default for Resolver { fn default() -> Self { Self(Default::default(), Arc::new(AtomicU64::new(another()))) } }
+/// A number that nobody has.
+fn another() -> u64 { static LAST: AtomicU64 = AtomicU64::new(0); LAST.fetch_add(1, Ordering::Relaxed) + 1 }
 
 impl Resolver {
     /// Sets where modules are read from (tests use their own reader).
-    pub fn set_reader(&self, read: Read) { let mut i = self.0.write().unwrap(); i.read = Some(read); i.cache.clear(); }
+    pub fn set_reader(&self, read: Read) { self.0.write().unwrap().read = Some(read); self.forget(); }
     /// A script changed: modules are compiled again at their next import.
-    pub fn forget(&self) { self.0.write().unwrap().cache.clear(); }
+    pub fn forget(&self) {
+        self.0.write().unwrap().cache.clear();
+        // After that: who sees the new number does not find the old modules.
+        self.1.store(another(), Ordering::Release);
+    }
     fn set_from(&self, from: From, read: Read) {
-        let mut i = self.0.write().unwrap();
-        if i.from.as_ref() != Some(&from) { i.from = Some(from); i.read = Some(read); i.cache.clear(); }
+        if self.0.read().unwrap().from.as_ref() == Some(&from) { return; }
+        self.0.write().unwrap().from = Some(from);
+        self.set_reader(read);
     }
 }
 
@@ -52,6 +61,8 @@ impl ModuleResolver for Resolver {
         self.0.write().unwrap().cache.insert(key, m.clone());
         Ok(m)
     }
+    /// The scripts keep their modules from one call to the next until this changes.
+    fn version(&self) -> Option<u64> { Some(self.1.load(Ordering::Acquire)) }
 }
 
 /// The reader follows the game: the project folder (editor) or the game files (forja run, phone, packs).
@@ -113,6 +124,38 @@ mod tests {
         let bad = e.compile("import \"nope\" as n; fn play() { n::x() }").unwrap();
         let err = e.call_fn::<()>(&mut Scope::new(), &bad, "play", ()).unwrap_err().to_string();
         assert!(err.contains("nope.rhai"), "{err}");
+    }
+
+    /// A script that is called in each frame keeps its modules and constants, until a script changes.
+    #[test]
+    fn a_script_keeps_its_modules_until_one_changes() {
+        let files: Arc<Mutex<HashMap<&str, &str>>> = Arc::new(Mutex::new(HashMap::from([
+            ("scripts/mix.rhai", "const BY = 2; fn twice(x) { x * global::BY }"),
+            ("scripts/audio.rhai", "import \"mix\" as mix; fn start(x) { mix::twice(x) + 1 }"),
+        ])));
+        let r = Resolver::default();
+        let f = files.clone();
+        r.set_reader(Arc::new(move |p| f.lock().unwrap().get(p).map(|t| t.to_string())));
+        let mut e = Engine::new();
+        e.set_module_resolver(r.clone());
+        let mut ast = e.compile("import \"scripts/audio\" as audio; const LIST = [1, 2]; const MORE = LIST + [3];\n\
+            fn play(n) { let l = global::MORE; l.push(n); global::LIST.len() * 1000 + l.len() * 100 + audio::start(n) }").unwrap();
+        ast.set_source("scripts/player.rhai");
+        let mut caches = rhai::Caches::default();
+        let mut play = |n: i64| e.call_fn_with_caches::<i64>(rhai::CallFnOptions::new(), &mut caches, &mut Scope::new(), &ast, "play", (n,)).map_err(|x| x.to_string());
+        for n in 0..5 { assert_eq!(play(n), Ok(2401 + n * 2), "the constant list stays as it was"); }
+        // The module of the module changes
+        files.lock().unwrap().insert("scripts/mix.rhai", "const BY = 10; fn twice(x) { x * global::BY }");
+        assert_eq!(play(3), Ok(2407), "a file is only read again after a script changed");
+        r.forget();
+        for n in 0..5 { assert_eq!(play(n), Ok(2401 + n * 10)); }
+        // One that is gone says it in each call, and comes back
+        let old = files.lock().unwrap().remove("scripts/audio.rhai").unwrap();
+        r.forget();
+        for _ in 0..3 { let x = play(1).unwrap_err(); assert!(x.contains("scripts/audio.rhai"), "{x}"); }
+        files.lock().unwrap().insert("scripts/audio.rhai", old);
+        for n in 0..3 { assert_eq!(play(n), Ok(2401 + n * 10)); }
+        assert_ne!(Resolver::default().version(), Resolver::default().version(), "two resolvers never have the same number");
     }
 
     /// A script and a module with a function of the same name and parameters each run their own.

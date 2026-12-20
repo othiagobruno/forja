@@ -1373,6 +1373,20 @@ prepares the next frame while the card draws this one (high, 1280x576, 600 frame
   that game, 12 stay in the tree: they make a function without a name that uses a variable from outside it.
 - A street with 84 objects and few scripts takes the same time (p50 0.50 and 0.49 ms).
 
+**The top of a file stays.** What is outside the functions of a script, the `import` and the `const` lines, ran again before each
+call of one of its functions. Now it runs once, and stays until a script changes. A list or a map in a constant is given out as it
+was the first time, whatever a function does with its own copy. A file that does something else up there (a call, a `let`) goes on
+as before. The same game and map, 5 rounds in turns:
+
+| | Before | The top stays |
+|---|---|---|
+| Scripts in each frame | 0.88 ms | **0.82 ms** |
+| Frame, p50 | 2.81 ms | **2.77 ms** |
+| Frame, p95 | 4.24 ms | **4.15 ms** |
+| Processor for each frame, all the threads together | 10.95 ms | **10.87 ms** |
+
+48,000 programs made at random, half of them of several files, gave the same answers, errors and number of operations in both forms.
+
 ## Objects hidden behind walls (20/12/2026)
 In a city the camera has hundreds of objects in front of it, and most of them are behind a building. In 160 places of an open map there
 were 416 objects in view, and 302 of them were completely hidden, on average. All of them were drawn. What Bevy has for this runs on

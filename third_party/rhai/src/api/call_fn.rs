@@ -2,6 +2,8 @@
 #![cfg(not(feature = "no_function"))]
 
 use crate::eval::{Caches, GlobalRuntimeState};
+#[cfg(not(any(feature = "no_ast", feature = "no_module")))]
+use crate::eval::{Outer, Ready};
 use crate::types::dynamic::Variant;
 use crate::{
     CallFnOptions, Dynamic, Engine, FnArgsVec, FuncArgs, Position, RhaiResult, RhaiResultOf, Scope,
@@ -139,6 +141,9 @@ impl Engine {
     ///
     /// They can go from one script to another: the caches of the one before are thrown away. Make new ones after a function is
     /// registered in the [`Engine`].
+    ///
+    /// The modules and the constants of the script are kept too, when they are the same each time: a module that has another
+    /// [version][crate::ModuleResolver::version] is imported again.
     pub fn call_fn_with_caches<T: Variant + Clone>(
         &self,
         options: CallFnOptions,
@@ -152,15 +157,32 @@ impl Engine {
         args.parse(&mut arg_values);
         caches.keep_for(ast.shared_lib());
 
-        self._call_fn(
-            options,
-            scope,
-            ast,
-            fn_name.as_ref(),
-            arg_values.as_mut(),
-            &mut self.new_global_runtime_state(),
-            caches,
-        )
+        let (name, args) = (fn_name.as_ref(), arg_values.as_mut());
+
+        #[cfg(not(any(feature = "no_ast", feature = "no_module")))]
+        let version = if options.eval_ast && options.rewind_scope && options.tag.is_none() {
+            self.version_for(caches, scope, ast)
+        } else {
+            None
+        };
+        #[cfg(any(feature = "no_ast", feature = "no_module"))]
+        let version: Option<u64> = None;
+
+        match version {
+            #[cfg(not(any(feature = "no_ast", feature = "no_module")))]
+            Some(version) => {
+                self.call_fn_ready(options, caches, scope, ast, name, args, version)
+            }
+            _ => self._call_fn(
+                options,
+                scope,
+                ast,
+                name,
+                args,
+                &mut self.new_global_runtime_state(),
+                caches,
+            ),
+        }
         .and_then(|result| {
             result.try_cast_result().map_err(|r| {
                 let result_type = self.map_type_name(r.type_name());
@@ -169,6 +191,58 @@ impl Engine {
                     .into()
             })
         })
+    }
+    /// Forja: can what the statements outside the functions of this script leave be kept for the next call? With which modules?
+    #[cfg(not(any(feature = "no_ast", feature = "no_module")))]
+    fn version_for(&self, caches: &mut Caches, scope: &Scope, ast: &AST) -> Option<u64> {
+        // Who looks at each variable wants to see them all
+        if !scope.is_empty() || self.def_var_filter.is_some() || self.resolve_var.is_some() {
+            return None;
+        }
+        #[cfg(feature = "debugging")]
+        if self.is_debugger_registered() {
+            return None;
+        }
+        match *caches
+            .outer
+            .get_or_insert_with(|| Outer::of(ast.statements()))
+        {
+            Outer::Changes => None,
+            Outer::Constants => Some(0),
+            Outer::Modules => self.module_resolver().version(),
+        }
+    }
+    /// Forja: [`_call_fn`][Self::_call_fn] after what the statements outside the functions of the script left the last time.
+    #[cfg(not(any(feature = "no_ast", feature = "no_module")))]
+    fn call_fn_ready(
+        &self,
+        options: CallFnOptions,
+        caches: &mut Caches,
+        scope: &mut Scope,
+        ast: &AST,
+        name: &str,
+        args: &mut [Dynamic],
+        version: u64,
+    ) -> RhaiResult {
+        let mut ready = match caches.ready.take() {
+            Some(ready) if ready.version == version => ready,
+            _ => {
+                // With other modules, other functions
+                caches.rewind_fn_resolution_caches(0);
+
+                let mut global = self.new_global_runtime_state();
+                global.source = ast.source_raw().cloned();
+                global.lib.push(ast.shared_lib().clone());
+                global.embedded_module_resolver.clone_from(&ast.resolver);
+                let (scope, statements) = (&mut Scope::new(), ast.statements());
+                let _ = self.eval_global_statements(&mut global, caches, scope, statements, true)?;
+                Ready::new(global, version).into()
+            }
+        };
+        let options = options.eval_ast(false);
+        let result = self._call_fn(options, scope, ast, name, args, ready.global(self), caches);
+        caches.ready = Some(ready);
+        result
     }
     /// Make a function call with multiple [`Dynamic`] arguments.
     ///

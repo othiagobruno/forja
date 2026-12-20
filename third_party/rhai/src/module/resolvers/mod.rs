@@ -50,6 +50,13 @@ pub trait ModuleResolver: SendSync {
         self.resolve(engine, global.source(), path, pos)
     }
 
+    /// Forja (`third_party/README.md`): a number that stays the same as long as each `import` gives the same module as the last
+    /// time, and that no other resolver gives. [`None`] (default): an `import` is always resolved again.
+    #[must_use]
+    fn version(&self) -> Option<u64> {
+        None
+    }
+
     /// Resolve an `AST` based on a path string.
     ///
     /// Returns [`None`] (default) if such resolution is not supported

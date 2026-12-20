@@ -90,11 +90,16 @@ copy and the patch line once a release has the fix.
   - It takes memory only for the functions that ran, about 3 KB each.
   - `Engine::set_compiled_functions(false)` runs everything in the tree, to compare.
   - One difference that was accepted: the limit of steps of a script that never ends counts fewer steps for the same work.
+- Change 7, the modules and the constants of a script stay from one call to the next (`src/eval/ready.rs`, only for
+  `Engine::call_fn_with_caches`). The release imports every module and makes every constant again before each call of a function.
+  A script that does something else outside its functions, or with a module that changed (`ModuleResolver::version`, new), still
+  goes the old way.
 - One thing is now allowed that was an error in some places: a copy of a constant that goes into a list can be changed there.
 - Test: `forja_runtime` `script_rules` (programs with the answers that the release gives, in both forms) and
   `script::tests::runaway_scripts_stop`. It was also compared with the release on 215,000 programs made at random: what they
   print, give back and leave in `this`, with the words and the places of the errors. Change 4: on 60,000 random texts, with
-  letters of 1 to 4 bytes. Change 6: on 500,000 programs, some of several files, each one in both forms.
+  letters of 1 to 4 bytes. Changes 6 and 7: on 500,000 programs, some of several files, each one in both
+  forms. Change 7 alone: `forja_runtime` `modules::tests::a_script_keeps_its_modules_until_one_changes`.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
 - Drop when: never just for a new release. It has change 1 (its CHANGELOG: "A function called inside a module now always
   resolves within that module"); take the release only if a large game's scripts are as fast with it.

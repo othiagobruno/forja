@@ -75,6 +75,12 @@ pub struct Caches {
     /// Forja: the script that the caches are for. See [`Caches::keep_for`].
     #[cfg(not(feature = "no_function"))]
     script: Option<crate::SharedModule>,
+    /// Forja: what the statements outside the functions of that script do.
+    #[cfg(not(any(feature = "no_ast", feature = "no_function", feature = "no_module")))]
+    pub(crate) outer: Option<super::Outer>,
+    /// Forja: what they left the last time.
+    #[cfg(not(any(feature = "no_ast", feature = "no_function", feature = "no_module")))]
+    pub(crate) ready: Option<Box<super::Ready>>,
 }
 
 impl Caches {
@@ -89,6 +95,10 @@ impl Caches {
             places: Vec::new(),
             #[cfg(not(feature = "no_function"))]
             script: None,
+            #[cfg(not(any(feature = "no_ast", feature = "no_function", feature = "no_module")))]
+            outer: None,
+            #[cfg(not(any(feature = "no_ast", feature = "no_function", feature = "no_module")))]
+            ready: None,
         }
     }
     /// Forja: these caches go through several calls of one script. Its functions, all together, say which script it is: after
@@ -100,6 +110,11 @@ impl Caches {
         } else {
             self.rewind_fn_resolution_caches(0);
             self.script = Some(script.clone());
+            #[cfg(not(any(feature = "no_ast", feature = "no_module")))]
+            {
+                self.outer = None;
+                self.ready = None;
+            }
         }
     }
     /// Forja: enter the environment of a function of a module. The answers of a cache are for one set of functions, so it has
