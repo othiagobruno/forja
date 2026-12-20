@@ -1,7 +1,7 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::*;
 use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap},
-    mesh::{Indices, VertexAttributeValues}, render::{RenderApp, RenderPlugin, settings::{MemoryHints, WgpuSettings}}};
+    mesh::{Indices, VertexAttributeValues}, render::{RenderApp, RenderPlugin, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
 use std::collections::HashSet;
 
 /// Graphics device of every Forja app: game, `forja run` and editor. On Android, Windows and Linux the program reserves
@@ -10,7 +10,13 @@ use std::collections::HashSet;
 /// to 64 MB (4 to 32 MB): nothing changes per frame, and a big game only asks for a few more of them while it loads. On
 /// the Mac and the iPhone the system reserves what each image needs, with or without this.
 pub fn graphics() -> RenderPlugin {
-    RenderPlugin { render_creation: WgpuSettings { memory_hints: MemoryHints::MemoryUsage, ..default() }.into(), ..default() }
+    let mut s = WgpuSettings { memory_hints: MemoryHints::MemoryUsage, ..default() };
+    // Most objects are drawn with numbers that the video card wrote itself (how many, from where). Before each of these
+    // draws, wgpu makes the card read the numbers again and copy them to another buffer, in case they are wrong. Only
+    // Bevy writes them, and only DirectX 12 needs the copy to draw. Bevy means to take this out of a finished game, but
+    // it only does when DirectX 12 is not in the list of what could be used, and by default it is, also on the Mac.
+    if !cfg!(windows) { s.instance_flags.remove(InstanceFlags::VALIDATION_INDIRECT_CALL); }
+    RenderPlugin { render_creation: s.into(), ..default() }
 }
 
 /// What an image needs besides the plain way of reading it.
@@ -282,6 +288,12 @@ mod tests {
             let t = std::fs::read_to_string(here.join(f)).unwrap();
             assert!(t.contains("DefaultPlugins") && t.contains("graphics()"), "{f} starts Bevy without thrift::graphics()");
         }
+    }
+
+    #[test]
+    fn the_video_card_does_not_check_its_own_numbers() {
+        let bevy::render::settings::RenderCreation::Automatic(s) = graphics().render_creation else { panic!("the settings are gone") };
+        assert_eq!(s.instance_flags.contains(InstanceFlags::VALIDATION_INDIRECT_CALL), cfg!(windows), "only DirectX 12 needs it");
     }
 
     #[test]
