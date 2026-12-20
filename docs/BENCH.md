@@ -1442,3 +1442,23 @@ Where nothing hides anything it sleeps and costs nothing: a street with 84 objec
   what differs there also differs between two equal runs: people and cars that move.
 - **To turn it off:** `"occlusion": false` in the settings of the scene. `FORJA_X_HIDDEN=0` does the same for a measurement, and the report
   of `forja run` has how many objects were left out (`timing.drawn.hidden`).
+
+## Open screens that do not change (20/12/2026)
+In every frame Bevy UI went through every item of every open screen: its size and place, who is in front of whom, and which one is under
+the pointer. The open map of before has 977 items in 61 separate panels, and almost all of them stand still.
+
+Now sizes and places are worked out only in a frame where something that tells them changed, and the order too
+(`crates/forja_runtime/src/still.rs`). The search for the item under the pointer runs only when an item asks for its answer: the touches
+of the engine have a way of their own. In 600 frames of that map something changed size in 277, and the order changed in 4. Release,
+M5 Max, high, 1280x576, 600 frames, 5 rounds in turns, both without the cut of what is hidden behind walls:
+
+| | Before | Now |
+|---|---|---|
+| Frame, p50 | 2.51 ms | **2.41 ms** |
+| Frame, p95 | 3.96 ms | 3.97 ms |
+| Processor for each frame, all the threads together | 10.68 ms | **10.61 ms** |
+
+- A frame in which a screen changes does the same work as before: the slowest frames stay as they were.
+- Tests: `screens_at_rest_are_the_same_screens` makes 1,000 changes at random (sizes, texts, parents, order, items that come and go) in two
+  games, one with this and one without, and every item has the same place, size and order in both. `a_screen_at_rest_does_not_run`
+  counts the frames that did the work. The photos of the 120 test scenes are the same.

@@ -2,7 +2,7 @@
 //! com os filhos e animacao de itens no tempo real (anda com o jogo em pausa). Texto, botao, joystick e barra
 //! moram em fx.rs; todos usam o mesmo layout (fx::layout) e o mesmo toque (input.rs pega o que esta por cima).
 //!
-//! Custo: parado, so o layout de sempre. A lista monta so as linhas visiveis e so troca as que entram e saem.
+//! Custo: parado, quase nada (`still.rs`). A lista monta so as linhas visiveis e so troca as que entram e saem.
 use crate::{core::*, fx::{self, OwnedBy, UiBox}, input::{Input, Phase}, *};
 use bevy::color::Alpha as _;
 use bevy::input::{ButtonState, keyboard::{Key, KeyboardInput}};
