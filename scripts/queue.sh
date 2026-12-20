@@ -126,7 +126,26 @@ if [ "$1" = cargo ] && [ -z "$FORJA_QUEUE_EXACT" ] && [ -f crates/forja_runtime/
     fi
 fi
 
-[ -n "$FORJA_FILA_VAGA" ] && exec "$@"
+# The first build of a new clone takes Bevy and the libraries already compiled from the folder of scripts/warm.sh, sharing
+# the disk: seconds instead of 17 minutes of CPU. Only our crates are compiled. Nothing there, or another disk: as always.
+take_compiled() {
+    [ -f crates/forja_runtime/Cargo.toml ] || return 0
+    warm=${FORJA_WARM:-$HOME/Library/Caches/forja-warm}/1
+    to=${CARGO_TARGET_DIR:-target}
+    kinds=debug
+    case " $* " in *" --release "*|*" -r "*) kinds=release ;; esac
+    for a in "$@"; do case "$a" in *.sh|*.py) grep -q -e --release "$a" 2>/dev/null && kinds="debug release" ;; esac; done
+    for k in $kinds; do
+        [ -d "$warm/target/$k/build" ] && [ ! -e "$to/$k/build" ] || continue
+        echo "fila: pasta nova, o Bevy e as bibliotecas ja compilados vem de $warm ($k)" >&2
+        mkdir -p "$to/$k" && tmutil addexclusion "$to" 2>/dev/null
+        # With the lock of that folder, so nothing comes half compiled. Whole or not at all: it gets its name at the end.
+        lockf -k "$warm.lock" sh -c 'mkdir "$1" && cd "$0" && ls | grep -v "^forja_" | tr "\n" "\0" | xargs -0 -J % cp -cRp % "$1/"' \
+            "$warm/target/$k/build" "$(cd "$to/$k" && pwd)/taking.$$" 2>/dev/null && mv "$to/$k/taking.$$" "$to/$k/build"
+    done
+    return 0
+}
+[ -n "$FORJA_FILA_VAGA" ] && { take_compiled "$@"; exec "$@"; }
 
 # Builds use only the first slot(s); everything else uses the ones after it. With 1 slot left, both share it.
 B=${FORJA_FILA_BUILDS:-1}
@@ -190,6 +209,7 @@ while :; do
             [ $esperou -gt 0 ] && echo "fila: vaga $i livre depois de $esperou s" >&2
             trap 'rm -rf "$v"' EXIT
             trap 'rm -rf "$v"; exit 130' INT TERM HUP
+            [ $tipo = game ] || take_compiled "$@"
             # The command writes its own number too: when the queue is killed (an agent's command that took too long),
             # the slot stays taken until the build itself ends.
             FORJA_FILA_VAGA=$i sh -c 'echo $$ > "$0/filho"; exec "$@"' "$v" "$@"
