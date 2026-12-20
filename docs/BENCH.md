@@ -351,7 +351,8 @@ small .glb files to copy), switching scenes from a script with all of this loade
 ## ASTC compressed textures (piece 17, 17/12/2026, Mateus)
 
 The Android build writes material textures as ASTC 4x4 (KTX2, `android.compress_textures`, on by default). To
-measure on the Mac, `FORJA_TEXTURAS=astc scripts/bench-media.sh` makes the scale test project match the app's. It is the
+measure on the Mac, `FORJA_TEXTURAS=astc scripts/bench-media.sh` makes the scale test project match the app's (`bc7` = the one
+for computers, since 20/12). It is the
 same `forja_player` in release, with 3 rounds of 300 frames, and memory is the "peak memory footprint":
 
 | Scene | PNG memory (MB) | ASTC memory (MB) | Above the base, PNG → ASTC | Load PNG → ASTC (ms) |

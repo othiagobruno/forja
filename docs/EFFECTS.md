@@ -293,8 +293,9 @@ The difference is within noise (+0.06 to +0.08 ms on the median; each one's rang
 (512x512) only once, ~2 MB on the GPU; nothing per object besides the 272 bytes of uniform. Phones: the same on every
 quality level (the shadow follows the sun's: on low, one 1024 cascade), like the plain material.
 
-Missing: lamp and spotlight shadows in the shader (sun only); shader parameter images are not included in the build's ASTC
-compression (they stay PNG); fog and metal reflections still use the gradient colors, not the physical sky's (item 29).
+Missing: lamp and spotlight shadows in the shader (sun only); fog and metal reflections still use the gradient colors, not
+the physical sky's (item 29). The images of shader parameters are compressed in the build like the ones of materials (20/12,
+`docs/BUILD_PIPELINE.md`, section 17).
 
 ## Physical sky without over-brightening, phase 2 item 29 (Júlio), 17/12
 The atmosphere (Bevy's physical sky, high quality only) came out grayish white. The cause was not exposure: the
