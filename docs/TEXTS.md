@@ -1237,6 +1237,7 @@ engine names (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `el
 | `campo.fog_start` | Névoa desde | meters; together with Fog up to |
 | `campo.fog_color` | Cor da névoa | |
 | `campo.ambient_from_sky` | Luz do céu | the ambient light follows the sky color |
+| `campo.shadow_distance` | Alcance sombra | Scene settings: meters from the camera the sun's shadow goes; empty = by quality |
 | `campo.flicker` | Piscar | Light |
 | `opcao.none` | Desligado | Flicker and Tones |
 | `opcao.torch` | Tocha | irregular flicker, like fire |

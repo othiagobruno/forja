@@ -34,6 +34,7 @@ mod screens;
 mod script_modules;
 mod script_tools;
 mod services;
+mod shader_fix;
 mod shadow_scene_change;
 mod sleep;
 mod sound;

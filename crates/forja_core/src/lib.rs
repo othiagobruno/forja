@@ -177,6 +177,11 @@ pub struct SceneSettings {
     /// Ambient light follows the sky: darker at night and warmer at sunset
     #[serde(skip_serializing_if = "is_default")]
     pub ambient_from_sky: bool,
+    /// How far from the camera the sun's shadow goes, in meters (1 to 1000); it fades out near the end. Raise it for a
+    /// camera high above the ground or an open place (softer shadow, costs more); lower it for a sharper shadow in a
+    /// small place. null = by quality: 30 on low, 45 on medium, 60 on high
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shadow_distance: Option<f32>,
     /// Wind in meters per second (x, y, z): carries smoke, leaves, snow and rain. Script: set_wind(x, y, z)
     #[serde(skip_serializing_if = "is_default")]
     pub wind: V3,
@@ -236,7 +241,7 @@ impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false, wind: [0.0; 3], regions: None, occlusion: false, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth, ignore_collision: vec![] }
+            ambient_from_sky: false, shadow_distance: None, wind: [0.0; 3], regions: None, occlusion: false, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth, ignore_collision: vec![] }
     }
 }
 

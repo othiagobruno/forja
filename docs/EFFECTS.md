@@ -58,6 +58,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Bloom, vignette, colored edge | — | ✓ (bloom at 256) | ✓ |
 | Blur (depth of field) | — | fast (gaussian) | lens (bokeh) |
 | Sun shadow | 1024, 1 cascade | 1024 | 2048 |
+| Sun shadow distance (`shadow_distance` in the scene changes it) | 30 m | 45 m | 60 m |
 | Spot shadow | — | ✓ | ✓ |
 | Lamp (point) shadow | — | — | ✓ |
 | Atmosphere | gradient | gradient | ✓ |
@@ -813,3 +814,38 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - Tests: `visual::tests::bordas_por_qualidade_e_por_escolha`.
 
 ![Poles at 3 times their size: off, FXAA, SMAA, FXAA + sharpen 0.4, MSAA 4x](img/effects/edges.jpg)
+
+## Sun shadow: it fades out at the end, and the scene picks the distance, 19/12
+- **Problem:** the sun's shadow ended in a hard line 45 m from the camera (30 m on low), and the line walked with the
+  camera: the shadow of each pole popped in already dark. The distance was also fixed: a camera more than 45 m above
+  the ground had **no sun shadow at all**.
+- **Fade (`crates/forja_runtime/src/shader_fix.rs`):** Bevy does not fade after the last cascade. When its shader
+  (`shadows.wesl`) loads, it gets the fade: the last 20% of the distance goes to no shadow. Every material follows
+  (plain, terrain, project shader), on every quality. The same file keeps the older change to the depth shader (`lod`).
+  If a new Bevy changes one of them, the test `shader_fix` fails, and a game only goes back to the hard line.
+- **Distance (`shadow_distance`, scene settings):** 1 to 1000 m, changes live in the editor. Empty = 30 m on low, 45 m
+  on medium and 60 m on high (it was 45: with the fade, 60 keeps the full shadow up to 48 m). Above 60 m, medium and
+  high use 3 cascades instead of 2, so the shadow near the camera stays as sharp. Low always has 1: longer = softer.
+- **Cost**, release, Mac with other builds running, 1280x720, p50 in ms of 240 drawn frames, median of 5 interleaved
+  rounds (min-max):
+
+| | before, 45 m | fade, 45 m | fade, 60 m | fade, 100 m, 3 cascades |
+|---|---|---|---|---|
+| `light/street`, medium | 3.79 (3.25-4.00) | 3.96 (3.81-4.02) | 4.00 (3.83-4.02) | 4.13 (3.88-4.17) |
+| `light/street`, high | 4.42 (4.41-4.51) | 4.41 (4.37-4.49) | 4.43 (4.38-4.45) | 4.56 (4.51-4.62) |
+| `regions/city`, medium | 3.78 (3.75-4.15) | 3.79 (3.74-4.08) | 3.80 (3.75-4.12) | 4.17 (4.13-4.47) |
+| `regions/city`, high | 4.15 (3.89-4.25) | 4.25 (3.96-4.33) | 4.26 (3.96-4.40) | 4.42 (3.40-4.54) |
+| objects drawn in the shadow, `city` | 216 | 216 | 354 | 1017 |
+| peak memory, `city` high | 229 MB | 229 MB | 229 MB | 231 MB |
+
+  On low (30 m, `street`): 2.77 ms before and after. The fade and the 60 m stay inside the noise; 100 m costs 0.15 to
+  0.4 ms and 2 to 3 MB. Phones use medium, where 60 m draws 64% more objects in the shadow of the city: medium keeps
+  45 m until it is **measured on a phone**.
+- **Left out:** Bevy's contact shadows on high. Walls that the sun barely touches get a pattern of dots.
+- **Proof:** `test_scenes/light`, scene `high_camera` (camera at 95 m, `shadow_distance` 220). The first photo is the
+  scene `street` with the camera at 14 m: before, the fade, and `shadow_distance` 100. Tests:
+  `visual::tests::sun_shadow_distance_follows_the_scene`, `shader_fix::tests::*` and `tests/shader_fix.rs`.
+
+![Street from above, medium: hard end, fade, shadow_distance 100](img/effects/shadow_fade.jpg)
+
+![Camera at 95 m, medium: before, and with shadow_distance 220](img/effects/shadow_distance.jpg)

@@ -32,6 +32,7 @@
 "Air drag: how much of the speed is lost per second. 0 = none": "Freio do ar: quanto da velocidade some por segundo. 0 = nenhum",
 "All must hold. None = leaves as soon as it can (with exit_time: at that point)": "Todas precisam valer. Nenhuma = sai assim que puder (com exit_time: nesse ponto)",
 "Ambient light follows the sky: darker at night and warmer at sunset": "A luz ambiente acompanha o ceu: escurece a noite e esquenta no por do sol",
+"How far from the camera the sun's shadow goes, in meters (1 to 1000); it fades out near the end. Raise it for a\ncamera high above the ground or an open place (softer shadow, costs more); lower it for a sharper shadow in a\nsmall place. null = by quality: 30 on low, 45 on medium, 60 on high": "Ate que distancia da camera vai a sombra do sol, em metros (1 a 1000); perto do fim ela some aos poucos. Aumente com a camera alta ou em lugar aberto (sombra mais macia, pesa mais); diminua para uma sombra mais nitida em lugar pequeno. null = pela qualidade: 30 na baixa, 45 na media, 60 na alta",
 "Ambient light. 80 = dark, 400 = bright day": "Luz ambiente. 80 = escuro, 400 = dia claro",
 "Animation from the file that plays in a loop, by name (or number, from 0)": "Animacao do arquivo que toca em repeticao, pelo nome (ou numero, a partir de 0)",
 "Animation it plays, by name (as in play_animation)": "Animacao que ele toca, pelo nome (como em play_animation)",

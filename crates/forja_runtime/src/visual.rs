@@ -7,7 +7,7 @@ use bevy::{
     camera::Hdr,
     core_pipeline::{prepass::DepthPrepass, tonemapping::Tonemapping},
     render::occlusion_culling::OcclusionCulling,
-    light::{Atmosphere, CascadeShadowConfigBuilder, NotShadowCaster, NotShadowReceiver, atmosphere::ScatteringMedium},
+    light::{Atmosphere, CascadeShadowConfig, CascadeShadowConfigBuilder, NotShadowCaster, NotShadowReceiver, atmosphere::ScatteringMedium},
     pbr::AtmosphereSettings,
     post_process::{bloom::{Bloom, BloomPrefilter}, dof::{DepthOfField, DepthOfFieldMode}, effect_stack::{ChromaticAberration, Vignette}},
     render::view::{ColorGrading, ColorGradingGlobal, ColorGradingSection},
@@ -58,7 +58,7 @@ fn aim_rotation(from: Vec3, to: Vec3) -> Option<Quat> {
 
 /// Ceu da cena atual.
 #[derive(Resource, Default)]
-struct SkyState { sky: Sky, day: (look::Rgb, look::Rgb), sky_color: Color, fog: Option<Color>, ambient: (Color, f32), from_sky: bool, dirty: bool, hour: Option<f32>,
+struct SkyState { sky: Sky, day: (look::Rgb, look::Rgb), sky_color: Color, fog: Option<Color>, ambient: (Color, f32), from_sky: bool, shadow: Option<f32>, dirty: bool, hour: Option<f32>,
     dome: Option<(Entity, Handle<bevy::prelude::Mesh>)>, atmosphere: Option<Entity> }
 #[derive(Component)]
 struct SkyDome;
@@ -102,9 +102,13 @@ pub fn settings(world: &mut World, s: &core::SceneSettings) {
         st.fog = s.fog_color.as_deref().map(spawn::color).or((sky == Sky::Color).then(|| spawn::color(&s.sky_color)));
         st.ambient = (spawn::color(&s.ambient_color), s.ambient_brightness);
         st.from_sky = s.ambient_from_sky;
+        st.shadow = s.shadow_distance;
         st.dirty = true;
         (if sky == Sky::Gradient { None } else { st.dome.take() }, if sky == Sky::Atmosphere { None } else { st.atmosphere.take() })
     };
+    // The distance changed with the sun already there (live edit).
+    let new = cascades(world);
+    for mut c in world.query::<&mut CascadeShadowConfig>().iter_mut(world) { if c.bounds != new.bounds { *c = new.clone(); } }
     if let Some((e, _)) = old_dome && let Ok(e) = world.get_entity_mut(e) { e.despawn(); }
     if let Some(e) = old_atmo && let Ok(e) = world.get_entity_mut(e) { e.despawn(); }
     if sky == Sky::Gradient && world.resource::<SkyState>().dome.is_none() && world.contains_resource::<Assets<bevy::prelude::Mesh>>() {
@@ -166,10 +170,14 @@ fn budget(mut points: Query<(&Obj, &GlobalTransform, &mut PointLight), Without<S
     }
     *said = left;
 }
-/// Cascatas da sombra do sol: na baixa, uma so e mais curta.
-pub fn cascades(world: &World) -> bevy::light::CascadeShadowConfig {
-    if device_quality(world) == Quality::Low { CascadeShadowConfigBuilder { num_cascades: 1, maximum_distance: 30.0, ..default() }.build() }
-    else { CascadeShadowConfigBuilder { num_cascades: 2, maximum_distance: 45.0, first_cascade_far_bound: 14.0, ..default() }.build() }
+/// Steps (cascades) of the sun's shadow, for this device and the scene's `shadow_distance`.
+pub fn cascades(world: &World) -> CascadeShadowConfig { steps(device_quality(world), world.get_resource::<SkyState>().and_then(|s| s.shadow)) }
+/// Each step draws the scene once more. The first one is short, so the shadow near the camera stays sharp; a long
+/// distance gets a third one in between. Low: a single step. The end fades out (shader_fix.rs).
+fn steps(q: Quality, asked: Option<f32>) -> CascadeShadowConfig {
+    let far = asked.unwrap_or(match q { Quality::Low => 30.0, Quality::Medium => 45.0, Quality::High => 60.0 }).clamp(1.0, 1000.0);
+    let num_cascades = if q == Quality::Low { 1 } else if far > 60.0 { 3 } else { 2 };
+    CascadeShadowConfigBuilder { num_cascades, maximum_distance: far, first_cascade_far_bound: (far * 14.0 / 45.0).min(14.0), ..default() }.build()
 }
 
 /// Hora do dia e piscar de uma luz recem-montada.
@@ -575,6 +583,24 @@ mod tests {
         assert_eq!(effective_sky(Sky::Atmosphere, Quality::High), Sky::Atmosphere);
         assert_eq!(effective_sky(Sky::Atmosphere, Quality::Medium), Sky::Gradient);
         assert_eq!(effective_sky(Sky::Color, Quality::Low), Sky::Color);
+    }
+
+    /// `shadow_distance` of the scene: without it, the distance of each quality; a long one gets a third step, and a
+    /// change reaches the sun that is already in the scene.
+    #[test]
+    fn sun_shadow_distance_follows_the_scene() {
+        let bounds = |q, d| steps(q, d).bounds.iter().map(|b| b.round()).collect::<Vec<_>>();
+        assert_eq!(bounds(Quality::Low, None), [30.0]);
+        assert_eq!(bounds(Quality::Medium, None), [14.0, 45.0]);
+        assert_eq!(bounds(Quality::High, None), [14.0, 60.0]);
+        assert_eq!(bounds(Quality::High, Some(150.0)), [14.0, 46.0, 150.0]);
+        assert_eq!(bounds(Quality::Low, Some(150.0)), [150.0]);
+        assert_eq!(bounds(Quality::High, Some(0.0)).len(), 2, "a wrong number does not close the game");
+        let mut w = World::new();
+        w.insert_resource(QualityLevel(Quality::High));
+        let sun = w.spawn(steps(Quality::High, None)).id();
+        settings(&mut w, &core::SceneSettings { shadow_distance: Some(90.0), ..default() });
+        assert_eq!(w.get::<CascadeShadowConfig>(sun).unwrap().bounds.last(), Some(&90.0));
     }
 
     #[test]

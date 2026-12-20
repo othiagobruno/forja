@@ -919,7 +919,8 @@ to 8 (emulator and builds of other agents), so the absolute times are high and o
 - Under 2%, inside the noise: the cost is the city near the camera (half the models within 220 m of the map's middle),
   and copies of a model already go in one draw. A cut changes the horizon (needs fog) for almost nothing: no option now.
 - LOD: the engine has it (`lod`), but it needs lighter models made by the game. The most repeated models first.
-- The sun's shadow is already short: 1 cascade up to 30 m on low, 2 up to 45 m on medium and high.
+- The sun's shadow is already short: 1 cascade up to 30 m on low, 2 up to 45 m on medium and high
+  (since 19/12: 60 m on high, and `shadow_distance` in the scene changes it, docs/EFFECTS.md).
 
 **Unseen characters stop posing (`offscreen.rs`, on by default):** a probe of `Changed<Transform>` showed 1,275 bones
 written per frame, all of them really moving (only 18 rewrites with the same value): the 51 people's skeletons, also

@@ -409,6 +409,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.fog_density` | Fog density | |
 | `campo.fog_height` | Fog height | |
 | `campo.fog_thickness` | Fog layer | |
+| `campo.shadow_distance` | Shadow distance | Scene settings |
 | `campo.material` | Material | |
 | `comp.model_part` | Model part | |
 | `campo.block` | Blocks touch | |
