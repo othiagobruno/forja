@@ -127,6 +127,7 @@ Visual.auto_exposure_seconds s
 Visual.bloom_intensity 0-1
 Visual.bloom_threshold 0-1
 Visual.chromatic_aberration 0-1
+Visual.contact_shadows m
 Visual.depth_of_field 0-1
 Visual.focus_distance m
 Visual.motion_blur 0-1

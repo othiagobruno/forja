@@ -369,14 +369,15 @@ pub(crate) fn repeat(world: &mut World, e: Entity, m: &core::Mesh, own: Option<&
 pub fn light(world: &mut World, e: Entity, l: &core::Light) {
     world.entity_mut(e).remove::<(DirectionalLight, PointLight, SpotLight, bevy::light::CascadeShadowConfig)>();
     let col = color(&l.color);
-    // Na qualidade baixa, lampada e spot ficam sem sombra.
+    // Na qualidade baixa, lampada e spot ficam sem sombra. `contact_shadows_enabled` does nothing without
+    // `visual.contact_shadows` on the camera (contact_shadows.rs).
     let shadows = crate::visual::shadows_allowed(world, l);
     let cascades = crate::visual::cascades(world);
     let mut w = world.entity_mut(e);
     match l.kind {
-        LightKind::Directional => { w.insert((DirectionalLight { color: col, illuminance: l.intensity, shadow_maps_enabled: shadows, ..default() }, cascades)); }
-        LightKind::Point => { w.insert(PointLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: shadows, ..default() }); }
-        LightKind::Spot => { w.insert(SpotLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: shadows,
+        LightKind::Directional => { w.insert((DirectionalLight { color: col, illuminance: l.intensity, shadow_maps_enabled: shadows, contact_shadows_enabled: l.shadows, ..default() }, cascades)); }
+        LightKind::Point => { w.insert(PointLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: shadows, contact_shadows_enabled: l.shadows, ..default() }); }
+        LightKind::Spot => { w.insert(SpotLight { color: col, intensity: l.intensity, range: l.range, shadow_maps_enabled: shadows, contact_shadows_enabled: l.shadows,
             outer_angle: (l.angle / 2.0).to_radians(), inner_angle: (l.angle / 2.6).to_radians(), ..default() }); }
     }
     let (id, rot) = w.get::<Obj>().map(|o| (o.def.id.clone(), o.def.rotation)).unwrap_or_default();

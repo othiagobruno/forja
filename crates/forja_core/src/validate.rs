@@ -335,6 +335,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         if let Some(a) = c.visual.as_ref().and_then(|v| v.ambient_occlusion) && !(0.0..=1.0).contains(&a) { add("warning", "visual_value", id, format!("visual.ambient_occlusion {a} is outside 0 to 1"), "use 0 to 1: 0 = off, 1 = the darkest corners"); }
         if let Some(r) = c.visual.as_ref().and_then(|v| v.ambient_occlusion_radius) && !(r > 0.0 && r <= 50.0) { add("warning", "visual_value", id, format!("visual.ambient_occlusion_radius {r} is outside 0 to 50 meters"), "use the distance in meters that the shade reaches: 0.5 works for most scenes"); }
+        if let Some(m) = c.visual.as_ref().and_then(|v| v.contact_shadows) && !(0.0..=10.0).contains(&m) { add("warning", "visual_value", id, format!("visual.contact_shadows {m} is outside 0 to 10 meters"), "use the distance in meters that the thin shadows reach: 0.3 works for most scenes, 0 = off"); }
         if let Some(b) = c.visual.as_ref().and_then(|v| v.motion_blur) && !(0.0..=1.0).contains(&b) { add("warning", "visual_value", id, format!("visual.motion_blur {b} is outside 0 to 1"), "use 0 to 1: 0 = off, 0.5 = like a film"); }
         if let Some(v) = &c.visual {
             for (name, value, most, how) in [("auto_exposure", v.auto_exposure, 1.0, "use 0 to 1: 0 = off, 0.5 = natural, 1 = every place looks equally bright"),
@@ -819,12 +820,13 @@ mod tests {
             json!({"id":"cantos","components":{"camera":{},"visual":{"ambient_occlusion":0.6,"ambient_occlusion_radius":1.5}}}),
             json!({"id":"forte","components":{"camera":{},"visual":{"ambient_occlusion":6}}}), json!({"id":"alcance","components":{"camera":{},"visual":{"ambient_occlusion_radius":0}}}),
             json!({"id":"trail","components":{"camera":{},"visual":{"motion_blur":0.5}}}), json!({"id":"too_long","components":{"camera":{},"visual":{"motion_blur":50}}}),
+            json!({"id":"touch","components":{"camera":{},"visual":{"contact_shadows":0.3}}}), json!({"id":"no_touch","components":{"camera":{},"visual":{"contact_shadows":-1}}}),
             json!({"id":"eyes","components":{"camera":{},"visual":{"auto_exposure":0.5,"auto_exposure_limit":2,"auto_exposure_seconds":0}}}),
             json!({"id":"blind","components":{"camera":{},"visual":{"auto_exposure":2,"auto_exposure_limit":-1,"auto_exposure_seconds":100}}})]).unwrap();
         let issues = validate(Path::new("/"), &s);
         let of = |c: &str| issues.iter().filter(|i| i.code == c).map(|i| i.object.as_str()).collect::<Vec<_>>();
         assert_eq!(of("visual_no_camera"), ["solto"]);
-        assert_eq!(of("visual_value"), ["erro", "baixo", "parado", "forte", "alcance", "too_long", "blind", "blind", "blind"]);
+        assert_eq!(of("visual_value"), ["erro", "baixo", "parado", "forte", "alcance", "too_long", "no_touch", "blind", "blind", "blind"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
     }
     #[test]

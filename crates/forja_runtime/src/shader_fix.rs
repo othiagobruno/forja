@@ -6,7 +6,7 @@ use bevy::{prelude::*, shader::{Shader, Source}};
 /// `parts`: what leaves and what comes in, at each place of the file. `@@` in what comes in = what was there.
 struct Fix { file: &'static str, parts: &'static [(&'static str, &'static str)], lost: &'static str }
 
-const FIXES: [Fix; 6] = [
+const FIXES: [Fix; 7] = [
     // Bevy 0.20: in the depth only pass (DepthPrepass, high quality) the shader of a masked material does not mix the
     // light versions of a model (lod.rs). Both depths stay whole and the switch opens holes to the background. The mix
     // goes in, the same as in the pass with normals.
@@ -223,6 +223,23 @@ const FIXES: [Fix; 6] = [
             ),
         ],
         lost: "metal reflects the sky inside closed places with baked light",
+    },
+    // The walk of the contact shadows (contact_shadows.rs): ours takes the place of the one of Bevy, which stays in the
+    // file without a use. `contact_slope` is taken outside of the loops over the lights, where a pixel can still be
+    // compared with its neighbors.
+    Fix {
+        file: "embedded://bevy_pbr/render/pbr_functions.wesl",
+        parts: &[
+            (
+                "@if(CONTACT_SHADOWS && DEPTH_PREPASS)\nfn calculate_contact_shadow(\n",
+                concat!(include_str!("contact_shadows.wesl"), "\n@if(CONTACT_SHADOWS && DEPTH_PREPASS)\nfn contact_shadow_of_bevy(\n"),
+            ),
+            (
+                "    let contact_shadow_enabled = contact_shadow_steps > 0u;\n",
+                "    let contact_shadow_enabled = contact_shadow_steps > 0u;\n    // How much the depth of this triangle changes from one pixel to the next.\n    @if(CONTACT_SHADOWS && DEPTH_PREPASS)\n    contact_slope = vec2(dpdx(in.frag_coord.z), dpdy(in.frag_coord.z));\n",
+            ),
+        ],
+        lost: "the contact shadows blink without `antialias: \"taa\"` and are wrong in an orthographic camera",
     },
 ];
 

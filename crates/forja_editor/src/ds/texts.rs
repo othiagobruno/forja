@@ -985,6 +985,8 @@ pub mod campo {
     pub const AMBIENT_OCCLUSION: Txt = Txt(["Sombra nos cantos", "Ambient occlusion"]);
     /// `campo.ambient_occlusion_radius`
     pub const AMBIENT_OCCLUSION_RADIUS: Txt = Txt(["Alcance nos cantos", "Occlusion radius"]);
+    /// `campo.contact_shadows`
+    pub const CONTACT_SHADOWS: Txt = Txt(["Sombras de contato", "Contact shadows"]);
     /// `campo.motion_blur`
     pub const MOTION_BLUR: Txt = Txt(["Borrão de movimento", "Motion blur"]);
     /// `campo.auto_exposure`
@@ -2846,7 +2848,7 @@ pub mod conserto {
     /// `conserto.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
     /// `conserto.visual_value`
-    pub const VISUAL_VALUE: Txt = Txt(["Use de 0,25 a 1 em Escala de resolução, menos que ela em Menor escala automática, de 0 a 1 em Sombra nos cantos, em Borrão de movimento e em Exposição automática (com limite de até 8 e tempo de até 60 segundos), e mais que 0 em Alcance nos cantos.", "Use 0.25 to 1 in Render scale, less than that in Lowest automatic scale, 0 to 1 in Ambient occlusion, in Motion blur and in Auto exposure (with a limit up to 8 and a time up to 60 seconds), and more than 0 in Occlusion radius."]);
+    pub const VISUAL_VALUE: Txt = Txt(["Use de 0,25 a 1 em Escala de resolução, menos que ela em Menor escala automática, de 0 a 1 em Sombra nos cantos, em Borrão de movimento e em Exposição automática (com limite de até 8 e tempo de até 60 segundos), de 0 a 10 metros em Sombras de contato, e mais que 0 em Alcance nos cantos.", "Use 0.25 to 1 in Render scale, less than that in Lowest automatic scale, 0 to 1 in Ambient occlusion, in Motion blur and in Auto exposure (with a limit up to 8 and a time up to 60 seconds), 0 to 10 meters in Contact shadows, and more than 0 in Occlusion radius."]);
     /// `conserto.mesh_divisions`
     pub const MESH_DIVISIONS: Txt = Txt(["Use Divisões só no plano, de 1 a 256. Nas outras formas, apague o valor.", "Use Divisions only on the plane, from 1 to 256. On other shapes, clear the value."]);
     /// `conserto.animator_without_model`
@@ -6521,6 +6523,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.render_scale_min", campo::RENDER_SCALE_MIN),
     ("campo.ambient_occlusion", campo::AMBIENT_OCCLUSION),
     ("campo.ambient_occlusion_radius", campo::AMBIENT_OCCLUSION_RADIUS),
+    ("campo.contact_shadows", campo::CONTACT_SHADOWS),
     ("campo.motion_blur", campo::MOTION_BLUR),
     ("campo.auto_exposure", campo::AUTO_EXPOSURE),
     ("campo.auto_exposure_limit", campo::AUTO_EXPOSURE_LIMIT),

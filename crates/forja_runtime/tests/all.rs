@@ -13,6 +13,7 @@ mod baked_light;
 mod basic;
 mod body;
 mod camera;
+mod contact_shadows;
 mod cutout;
 mod data;
 mod decal_script;

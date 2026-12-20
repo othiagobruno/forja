@@ -47,7 +47,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 - **Camera visual** (`visual` component): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
   neutral) and fields on top (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
   temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, render_scale_min, ambient_occlusion, motion_blur,
-  auto_exposure + auto_exposure_limit + auto_exposure_seconds). Without the component,
+  auto_exposure + auto_exposure_limit + auto_exposure_seconds, contact_shadows). Without the component,
   the camera stays as it was.
 - **Script**: `set_visual(name)` (the sun moves to the style's time too), `set_time_of_day(h)`,
   `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`, `set_render_scale(scale)`,
@@ -63,6 +63,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Motion blur | — | 9 readings | 16 readings |
 | Auto exposure | — | ✓ | ✓ |
 | Light shafts | — | 12 steps | 20 steps |
+| Contact shadows | — | — | ✓ |
 | Sun shadow | 1024, 1 cascade | 1024 | 2048 |
 | Sun shadow distance (`shadow_distance` in the scene changes it) | 30 m | 45 m | 60 m |
 | Spot shadow | — | ✓ | ✓ |
@@ -967,7 +968,7 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   On low (30 m, `street`): 2.77 ms before and after. The fade and the 60 m stay inside the noise; 100 m costs 0.15 to
   0.4 ms and 2 to 3 MB. Phones use medium, where 60 m draws 64% more objects in the shadow of the city: medium keeps
   45 m until it is **measured on a phone**.
-- **Left out:** Bevy's contact shadows on high. Walls that the sun barely touches get a pattern of dots.
+- **Small things** that this shadow misses, like a pebble or a cable: section "Contact shadows".
 - **Proof:** `test_scenes/light`, scene `high_camera` (camera at 95 m, `shadow_distance` 220). The first photo is the
   scene `street` with the camera at 14 m: before, the fade, and `shadow_distance` 100. Tests:
   `visual::tests::sun_shadow_distance_follows_the_scene`, `shader_fix::tests::*` and `tests/shader_fix.rs`.
@@ -1218,6 +1219,26 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Tests:** `light_shafts::*` (the light that comes through a gap, and how much of it) and `light_shafts::tests`.
 
 ![Holes in the roof of a hall: without it, and with `light_shafts` 1](img/effects/light_shafts.jpg)
+
+## Contact shadows: small things touch the floor, 20/12
+- **Problem:** the shadow of a light is a picture with points of some centimeters, and it starts a little away from each thing, or the
+  thing would shade itself. So a pebble, a cable or the sole of a shoe had no shadow, or one that did not touch it, and looked like it floated.
+- **Use:** `visual.contact_shadows` on the camera: how far each one reaches, in meters (empty = off; 0.3 works for most scenes; up to
+  10). For the sun and for every lamp with `shadows`. High quality only.
+- **How (`crates/forja_runtime/src/contact_shadows.wesl`):** each pixel with light walks that far to the light, over the depth of the
+  picture, in up to 16 steps, and stops at the first thing in the way. What counts has to be above the plane of its own triangle, so a
+  surface never shades itself: Bevy's version, left out until now, put a pattern of dots on walls that the sun barely touches. How deep the way goes into a
+  thing is measured straight into its surface, so thin things seen from a low angle count too. Floors with baked light also get it.
+- **Good to know:** it only knows what is on the screen. Only the front of things is in the picture, so each one counts as a third
+  of that distance thick. With `antialias: "taa"` the edge gets softer. Also with an orthographic camera.
+- **Time** (Mac, release, high, 4096x2304 so that the card always works at full speed, 300 frames, middle of 4 interleaved rounds, ms per frame): a street where the camera
+  walks and turns, 3.53 → 4.29; a big open map, 9.50 → 9.38.
+- **Memory:** nothing more: high already draws that depth.
+- **Without the field, nothing of this runs.**
+- **Tests:** `contact_shadows::*` (a thin plate over the floor, the wall that the sun barely touches, MSAA, FXAA, half the size, `taa`,
+  orthographic) and `light_grid::a_contact_shadow_falls_on_a_baked_floor`.
+
+![Small things on a floor, made bigger here: without it, and with a reach of 0.1 (both with `taa`)](img/effects/contact_shadows.jpg)
 
 ## Project shader that moves the surface: wind and waves, 20/12
 - **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on

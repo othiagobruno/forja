@@ -47,6 +47,7 @@ mod missing_image;
 mod model_files;
 mod vertices;
 pub mod auto_exposure;
+pub mod contact_shadows;
 pub mod shapes;
 pub mod auto_lod;
 pub mod modules;

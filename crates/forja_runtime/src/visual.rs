@@ -360,6 +360,7 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     let blur = crate::motion_blur::camera(&mut w, visual.and_then(|v| v.motion_blur), q);
     crate::motion::camera(&mut w, blur || temporal);
     crate::auto_exposure::camera(&mut w, visual, q);
+    crate::contact_shadows::camera(&mut w, visual.and_then(|v| v.contact_shadows), temporal, q);
     antialias(&mut w, visual.and_then(|v| v.antialias), sharpen, q);
     // Profundidade da cena para a fase transparente (particulas somem macio onde encostam em qualquer objeto,
     // particles.wesl). So na alta: custa um passe a mais de todos os objetos (docs/EFFECTS.md).
@@ -465,8 +466,8 @@ pub fn set_visual(world: &mut World, v: Visual, with_hour: bool) {
     let Some(settings) = world.resource::<Current>().scene.as_ref().map(|s| s.settings.clone()) else { return };
     let cams: Vec<Entity> = world.query::<(Entity, &Obj)>().iter(world).filter(|(_, o)| o.def.components.camera.is_some()).map(|(e, _)| e).collect();
     for e in cams {
-        // A style picked by a script keeps the camera's edge smoothing, sharpening, resolution, corner shade, motion blur and
-        // auto exposure (not part of the look).
+        // A style picked by a script keeps the camera's edge smoothing, sharpening, resolution, corner shade, contact shadows,
+        // motion blur and auto exposure (not part of the look).
         let mut v = v.clone();
         let old = world.get::<Obj>(e).and_then(|o| o.def.components.visual.as_ref());
         if v.antialias.is_none() { v.antialias = old.and_then(|o| o.antialias); }
@@ -475,6 +476,7 @@ pub fn set_visual(world: &mut World, v: Visual, with_hour: bool) {
         if v.render_scale_min.is_none() { v.render_scale_min = old.and_then(|o| o.render_scale_min); }
         if v.ambient_occlusion.is_none() { v.ambient_occlusion = old.and_then(|o| o.ambient_occlusion); }
         if v.ambient_occlusion_radius.is_none() { v.ambient_occlusion_radius = old.and_then(|o| o.ambient_occlusion_radius); }
+        if v.contact_shadows.is_none() { v.contact_shadows = old.and_then(|o| o.contact_shadows); }
         if v.motion_blur.is_none() { v.motion_blur = old.and_then(|o| o.motion_blur); }
         if v.auto_exposure.is_none() { v.auto_exposure = old.and_then(|o| o.auto_exposure); }
         if v.auto_exposure_limit.is_none() { v.auto_exposure_limit = old.and_then(|o| o.auto_exposure_limit); }

@@ -220,6 +220,11 @@ pub struct Visual {
     /// How far the shade of ambient_occlusion reaches, in meters. Empty = 0.5
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ambient_occlusion_radius: Option<f32>,
+    /// Thin shadows where things touch (contact shadows), too small for the shadow of the lights: a pebble, a cable, a shoe on
+    /// the floor. How far each one reaches, in meters: 0.3 works for most scenes; 0 or empty = off. For every light with
+    /// shadows. High quality only
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contact_shadows: Option<f32>,
     /// What moves fast leaves a trail, as on a real camera (motion blur), from 0 to 1: how long the shutter stays open.
     /// 0 or empty = off; 0.5 = like a film; 1 = twice as long. Medium and high quality only
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -278,7 +283,7 @@ impl Visual {
     }
     /// Algum campo mudado por cima do estilo: o editor mostra "Do meu jeito".
     pub fn customized(&self) -> bool {
-        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, render_scale_min: _, ambient_occlusion: _, ambient_occlusion_radius: _, motion_blur: _,
+        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, render_scale_min: _, ambient_occlusion: _, ambient_occlusion_radius: _, contact_shadows: _, motion_blur: _,
             auto_exposure: _, auto_exposure_limit: _, auto_exposure_seconds: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
             chromatic_aberration, depth_of_field, focus_distance } = self;
         tonemapping.is_some() || [exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette, chromatic_aberration,

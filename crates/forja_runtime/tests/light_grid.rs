@@ -124,6 +124,43 @@ fn what_moves_gets_the_sun_and_the_shade_of_its_place() {
     for r in [root, old] { let _ = std::fs::remove_dir_all(r); }
 }
 
+/// Contact shadows (`visual.contact_shadows`) take the sun out of the baked floor as any other shadow does. The shadow of the sun ends
+/// after 2 m here, so what is left is theirs.
+#[test]
+fn a_contact_shadow_falls_on_a_baked_floor() {
+    let thin = |id: &str, at: [f32; 3], still: bool| json!({"id": id, "static": still, "position": at, "components": {"mesh": {"shape": "box", "size": [0.1, 1, 1.6], "color": "#b0b0b0"}}});
+    let scene = |visual: Value| {
+        let mut objects = yard();
+        objects[0]["components"]["visual"] = visual;
+        objects.extend([
+            json!({"id": "sun", "rotation": [-45, 90, 0], "components": {"light": {"kind": "directional", "intensity": 10000, "shadows": true, "baked": true}}}),
+            thin("moves_in_sun", [3.0, 0.5, -2.0], false), thin("moves_in_shade", [-1.4, 0.5, -2.0], false), thin("baked", [6.0, 0.5, -2.0], true),
+        ]);
+        objects
+    };
+    let root = project("contact", json!({"sky": "color", "shadow_distance": 2}), scene(json!({"contact_shadows": 0.6})));
+    let with = photo(&root, "high", ABOVE, "contact");
+    ops::write(&root.join("scenes/main.scene.json"), &json!({"settings": {"sky": "color", "shadow_distance": 2}, "objects": scene(json!({}))}).to_string()).unwrap();
+    let without = photo(&root, "high", ABOVE, "contact_off");
+    let part = |place: [f32; 3]| with.lum(place) / without.lum(place);
+    let open = part([4.5, 0.0, 2.0]);
+    assert!((open - 1.0).abs() < 0.02, "far from everything the floor has {open} of its light");
+    // As dark as the baked shade, all along the thing: from here its side is at a low angle, which once gave stripes.
+    let shade = without.lum([5.5, 0.0, -2.0]) / without.lum([4.5, 0.0, 2.0]);
+    for z in [-2.5, -2.25, -2.0, -1.75, -1.5] {
+        let under = part([2.78, 0.0, z]);
+        assert!((under - shade).abs() < 0.12, "baked floor next to a thin thing that moves, z = {z}: {under} of its light, in the baked shade {shade}");
+    }
+    for (what, place) in [("in the baked shade of the wall", [-1.65, 0.0, -2.0]), ("in the shade of a baked thing", [5.5, 0.0, -2.0])] {
+        let kept = part(place);
+        assert!((0.85..1.02).contains(&kept), "the floor {what} got darker once more: {kept} of its light");
+    }
+    // At the foot of a baked thing the baked shade lets some light in, and the contact shadow closes that: as dark as the shade, no more.
+    let foot = with.lum([5.8, 0.0, -2.0]) / without.lum([4.5, 0.0, 2.0]);
+    assert!(foot > shade * 0.85 && foot < 0.5, "the floor at the foot of a baked thing has {foot} of the light, in its shade {shade}");
+    let _ = std::fs::remove_dir_all(root);
+}
+
 /// Night: a lamp and a spot, both baked, on one side of the wall.
 #[test]
 fn the_wall_holds_the_light_of_the_lamps() {

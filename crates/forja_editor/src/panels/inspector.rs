@@ -489,7 +489,7 @@ fn choices(s: &Value, field: &str) -> Vec<String> {
 }
 
 /// Fields of the camera's visual that are not part of a style: picking a style keeps them.
-const NOT_STYLE: [&str; 11] = ["quality", "antialias", "sharpen", "render_scale", "render_scale_min", "ambient_occlusion", "ambient_occlusion_radius", "motion_blur",
+const NOT_STYLE: [&str; 12] = ["quality", "antialias", "sharpen", "render_scale", "render_scale_min", "ambient_occlusion", "ambient_occlusion_radius", "contact_shadows", "motion_blur",
     "auto_exposure", "auto_exposure_limit", "auto_exposure_seconds"];
 
 /// Campo numerico do visual: nome, valor no Look, faixa e se e barra deslizante.
