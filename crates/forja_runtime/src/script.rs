@@ -85,6 +85,8 @@ pub struct Shared {
     cmds: Vec<Cmd>,
     /// Hora do sol com time_of_day (visual.rs); None = a cena nao tem.
     pub hour: Option<f32>,
+    /// Scale the game's camera is drawn at (render_scale.rs); None = full.
+    pub render_scale: Option<f32>,
     next_scene: Option<String>,
     pub logs: Vec<String>,
     pub errors: Vec<String>,
@@ -957,6 +959,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.cmds.push(Cmd::RenderScale(v));
         Ok(())
     });
+    f!("render_scale", |s| -> f32 { Ok(s.render_scale.unwrap_or(1.0)) });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
     f!("find_tag", |s, tag: &str| -> Array { Ok(s.tagged.get(tag).into_iter().flatten().map(|k| k.clone().into()).collect()) });

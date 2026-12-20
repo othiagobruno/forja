@@ -139,7 +139,11 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     if std::env::var_os("FORJA_PERF").is_some() { crate::perf::plugin(&mut app, std::env::var_os("FORJA_PERF_GPU").is_some()); }
     // Sem janela nada segura o ritmo: os quadros se acumulam na fila da placa de video e ocupam centenas de MB.
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
-        r.add_systems(Render, (|d: Res<RenderDevice>| { let _ = d.poll(PollType::wait_indefinitely()); }).in_set(RenderSystems::PostCleanup));
+        r.add_systems(Render, (|d: Res<RenderDevice>, w: Option<Res<crate::auto_scale::Wait>>| {
+            let start = Instant::now();
+            let _ = d.poll(PollType::wait_indefinitely());
+            if let Some(w) = w { w.add(start.elapsed()); }
+        }).in_set(RenderSystems::PostCleanup));
     }
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
     // Arquivos de dados do app (read_app_file): os do projeto em .forja/app_files, sem apagar de verdade.
@@ -149,6 +153,8 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     script::set_langs(app.world(), langs, plan.language.as_deref());
     for e in &plan.inputs { if let InputEvent::Key { key, .. } = e && key_code(key).is_none() { script::error(app.world(), format!("inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...)")); } }
     if let Some(q) = plan.quality { app.insert_resource(visual::QualityLevel(q)); }
+    // The same pictures on every computer, fast or slow. FORJA_AUTO_SCALE=1 lets the scale follow the graphics card, to measure.
+    app.world_mut().resource_mut::<crate::auto_scale::Follow>().on = std::env::var("FORJA_AUTO_SCALE").is_ok_and(|v| v == "1");
     if plan.audio || plan.video.is_some() {
         let _ = std::fs::create_dir_all(out);
         if let Err(e) = app.world_mut().resource_mut::<sound::Sounds>().record(&out.join("audio.wav")) { script::error(app.world(), format!("audio.wav: {e}")); }

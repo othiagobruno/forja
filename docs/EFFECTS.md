@@ -46,10 +46,11 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
   `sky_light` (light that comes from the sky; section "Light of the sky").
 - **Camera visual** (`visual` component): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
   neutral) and fields on top (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
-  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, ambient_occlusion). Without the component,
+  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, render_scale_min, ambient_occlusion). Without the component,
   the camera stays as it was.
 - **Script**: `set_visual(name)` (the sun moves to the style's time too), `set_time_of_day(h)`,
-  `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`, `set_render_scale(scale)`.
+  `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`, `set_render_scale(scale)`,
+  `render_scale()`.
 - **Idle editor**: nothing runs per frame. Sky and fog are only recomputed when something changes; the sun only
   recomputes its aim when it is moved.
 
@@ -901,9 +902,35 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Looks:** the UI of `screens/list_and_tabs` is the same, pixel by pixel, at every scale. With the camera walking, the
   ground of `light/street` blinks less than at full size (mean change between two frames: 2.96 of 255 full, 1.73 at 0.75).
   Fine texture, like grass, gets softer: `sharpen` from 0.3 to 0.6 in the same `visual` brings part of it back.
+- **By itself:** with `visual.render_scale_min` the scale follows the graphics card; see the next section.
 - **Tests:** `render_scale::a_script_picks_the_scale`, `render_scale::a_smaller_image_shows_the_same_picture`.
 
 ![Lamps of materials/many at 3 times their size, on high: full, 0.75 and 0.5](img/effects/render_scale.jpg)
+
+## Render scale that follows the graphics card (`render_scale_min`), 20/12
+- **Problem:** one `render_scale` for every phone is wrong for most of them: the fast ones lose sharpness for nothing, and the
+  slow ones are still slow. A phone also gets slower by itself when it heats up.
+- **Use:** `visual.render_scale_min` on the camera, 0.25 to 1: how low the game may go by itself. 0.6 is a good start. Empty =
+  the scale never changes by itself, as before. `render_scale` is the highest. A scale picked by `set_render_scale` stays fixed, and
+  `set_render_scale(0)` lets it follow the card again. `render_scale()` tells the one of now, for a text in an options menu.
+- **How (`crates/forja_runtime/src/auto_scale.rs`):** once per second it looks at how long the frames took, without the longest
+  10% (a hitch is not a slow game), and at how much of that the game spent waiting for the graphics card. It uses no timer
+  inside the card: many phones do not have one, or it is wrong.
+  - Two slow seconds (less than 57 frames) with the card behind: down 0.1, or 0.2 when it is far from 60.
+  - If two steps down did not make the frames shorter, the card was not the reason (a phone that saves battery at 30 frames, a
+    screen of 50 Hz): back to where it was, and the next try comes 20 s later, then 40, up to 5 minutes.
+  - 10 s without a slow second: up 0.1. If that is too much, down again in the next second, and the next try takes twice as long.
+  - A slow processor changes nothing: the game does not wait for the card then.
+- **Few changes on purpose:** each one makes the images of the 3D again. On a card that takes 28 ms at full size it stops at 0.7
+  after 5 seconds and changes 12 times in the first 10 minutes (test with a made-up card). The next scene starts where this one
+  stopped.
+- **Where:** in the game, in the test app and in the editor's Play. Not in `forja run`, where the pictures have to be the same on
+  every computer (`FORJA_AUTO_SCALE=1` turns it on, to measure).
+- **A card that is slow for real (Mac, release, 2048x2048, a wall with a shader made heavy on purpose):** a frame of 28.1 ms comes
+  down to 15.5 with the scale at 0.7, and one of 45.3 ms to 14.8 at 0.5. Both take about 6 seconds, and the scale stays there.
+- **A fast card:** nothing changes. `light/street` on high in 4096x4096 takes 5.87 ms with a fixed scale and 5.67 with this on,
+  always at 1.0, with the same 2,125 MB. Not measured on a phone.
+- **Tests:** `auto_scale::tests` (slow card, slow processor, hot phone, phone that saves battery), `render_scale::the_scale_follows_the_card`.
 
 ## Light of the sky: shadows that are not black (`sky_light`), 20/12
 - **Problem:** in an open place the shadow was almost black. The only light in it was the flat ambient light, the same

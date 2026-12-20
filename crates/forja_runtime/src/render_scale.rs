@@ -1,5 +1,6 @@
 //! The 3D drawn smaller than the screen and enlarged with clean edges (`visual.render_scale` on the camera,
-//! `set_render_scale` in a script). The screens (UI) stay at full resolution.
+//! `set_render_scale` in a script, or by itself with `visual.render_scale_min`, auto_scale.rs). The screens (UI) stay at full
+//! resolution.
 //!
 //! How:
 //! - For the graphics card, the camera's screen is smaller (`shrink`): all its images (color, depth, MSAA) are created at
@@ -10,7 +11,7 @@
 //! - With `ui_blend: "gamma"` that pass writes gamma numbers on an image, and a second one brings them to the screen.
 //!
 //! LEVE: without a scale, or with 1, nothing of this runs.
-use crate::*;
+use crate::{auto_scale::Between, *};
 use bevy::{
     camera::CameraOutputMode,
     core_pipeline::{FullscreenShader, schedule::Core3d, upscaling::upscaling},
@@ -69,11 +70,24 @@ pub fn of(world: &World, camera: Option<f32>) -> f32 {
     world.get_resource::<Picked>().and_then(|p| p.0).or(camera).filter(|s| s.is_finite()).unwrap_or(1.0).clamp(LEAST, 1.0)
 }
 
-/// Puts (or removes) the scale on a camera. Called by `visual::camera`.
-pub fn camera(w: &mut EntityWorldMut, scale: f32) {
+/// The scale of a camera by its `visual`. With `render_scale_min` it follows the graphics card from there up (auto_scale.rs),
+/// and the one picked on the device never changes by itself. Called by `visual::camera`.
+pub fn camera(world: &mut World, e: Entity, visual: Option<&core::Visual>) {
+    let most = of(world, visual.and_then(|v| v.render_scale));
+    let picked = world.get_resource::<Picked>().is_some_and(|p| p.0.is_some());
+    let range = visual.and_then(|v| v.render_scale_min).filter(|l| !picked && *l < most).map(|l| Between { least: l.max(LEAST), most });
+    let mut w = world.entity_mut(e);
+    match range { Some(r) => { w.insert(r); } None => { w.remove::<Between>(); } }
+    let scale = range.map_or(most, |r| auto_scale::now(world, &r));
+    put(world, e, scale);
+}
+/// Puts (or removes) the scale on a camera, as it is drawn from now on.
+pub(crate) fn put(world: &mut World, e: Entity, scale: f32) {
+    let Ok(mut w) = world.get_entity_mut(e) else { return };
     w.remove::<(RenderScale, MipBias)>();
     // The textures are read as if the image had its full size, otherwise they lose detail twice.
     if scale < 1.0 { w.insert((RenderScale(scale), MipBias(scale.log2()))); }
+    if let Some(s) = world.get_resource::<script::Scripts>() { s.shared.lock().unwrap().render_scale = Some(scale); }
 }
 
 /// `set_render_scale`: 0 goes back to the camera's.
@@ -81,12 +95,9 @@ pub fn set(world: &mut World, scale: f32) {
     let new = Picked((scale > 0.0).then_some(scale.clamp(LEAST, 1.0)));
     if world.get_resource::<Picked>() == Some(&new) { return; }
     world.insert_resource(new);
-    let cams: Vec<(Entity, Option<f32>)> = world.query::<(Entity, &Obj)>().iter(world).filter(|(_, o)| o.def.components.camera.is_some())
-        .map(|(e, o)| (e, o.def.components.visual.as_ref().and_then(|v| v.render_scale))).collect();
-    for (e, own) in cams {
-        let scale = of(world, own);
-        camera(&mut world.entity_mut(e), scale);
-    }
+    let cams: Vec<(Entity, Option<core::Visual>)> = world.query::<(Entity, &Obj)>().iter(world).filter(|(_, o)| o.def.components.camera.is_some())
+        .map(|(e, o)| (e, o.def.components.visual.clone())).collect();
+    for (e, own) in cams { camera(world, e, own.as_ref()); }
 }
 
 /// Size of the smaller image, in pixels. None = it is the full one.

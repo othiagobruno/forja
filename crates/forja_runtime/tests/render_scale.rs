@@ -1,9 +1,9 @@
-//! The 3D drawn smaller than the screen (`visual.render_scale`, `set_render_scale`): the picture is the same one, only
-//! softer, and the screens (UI) come out equal pixel by pixel.
+//! The 3D drawn smaller than the screen (`visual.render_scale`, `set_render_scale`, `render_scale_min`): the picture is the same
+//! one, only softer, and the screens (UI) come out equal pixel by pixel.
 //! To look at the photos: FORJA_FOTOS=/some/folder scripts/queue.sh cargo test -p forja_runtime --test all render_scale::
 use bevy::{image::Image, prelude::*, render::camera::MipBias};
 use forja_core::{RunPlan, ops};
-use forja_runtime::{auto, render_scale::RenderScale};
+use forja_runtime::{auto, auto_scale::Follow, render_scale::RenderScale};
 use serde_json::{Value, json};
 use std::{path::{Path, PathBuf}, sync::{Arc, Mutex}};
 
@@ -85,6 +85,41 @@ fn a_script_picks_the_scale() {
     let (s, _, r) = end("out_of_range", "if this.n == 3 { set_render_scale(2); }", "exists(\"first\")");
     assert_eq!(s, own.0, "{r:#}");
     assert!(r["errors"].to_string().contains("0.25 to 1"), "the error says what to use: {r:#}");
+}
+
+/// `render_scale_min` on a card that takes 28 ms at full size: the scale goes down by itself to where it keeps 60 frames, and
+/// not below what the camera allows. The one picked in a script stays.
+#[test]
+fn the_scale_follows_the_card() {
+    for (name, most, least, bot, want) in [
+        ("finds", None, 0.5, "", 0.7), ("lowest", None, 0.8, "", 0.8), ("from_the_camera", Some(0.75), 0.5, "", 0.675),
+        ("picked_stays", None, 0.5, "if this.n == 3 { set_render_scale(0.9); }", 0.9), ("never", None, 1.0, "", 1.0),
+    ] {
+        let root = project(&format!("auto-{name}"), "linear", most);
+        let file = root.join("scenes/main.scene.json");
+        let mut scene: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        scene["objects"][0]["components"]["visual"]["render_scale_min"] = json!(least);
+        ops::write(&file, &scene.to_string()).unwrap();
+        // Each frame counts as 28 ms at full size: 400 of them are more than 7 seconds. With `until` the camera is on in all.
+        let plan: RunPlan = serde_json::from_value(json!({"frames": 400, "until": "false", "screen": SCREEN, "bot": format!("fn on_update(dt) {{ this.n = (this.n ?? 0) + 1; {bot} }}"),
+            "expect": [format!("abs(render_scale() - {want}) < 0.001")]})).unwrap();
+        let got: Arc<Mutex<(f32, f32)>> = Default::default();
+        let g = got.clone();
+        auto::run_with(&root, plan, &root.join("out"), move |app| {
+            let mut follow = app.world_mut().resource_mut::<Follow>();
+            follow.on = true;
+            follow.card = Some(|scale| { let ms = (6.0 + 22.0 * scale * scale).max(1000.0 / 60.0); (ms, ms - 5.0) });
+            app.insert_resource(auto::Hook(Box::new(move |w| {
+                let (s, m) = w.query_filtered::<(Option<&RenderScale>, Option<&MipBias>), With<Camera3d>>().single(w).unwrap();
+                *g.lock().unwrap() = (s.map_or(1.0, |s| s.0), m.map_or(0.0, |m| m.0));
+            })));
+        });
+        let r = report(&root.join("out"));
+        let _ = std::fs::remove_dir_all(&root);
+        let (scale, bias) = *got.lock().unwrap();
+        assert!((scale - want).abs() < 1e-3 && (bias - want.log2()).abs() < 1e-3, "{name}: {scale}, {bias}: {r:#}");
+        assert_eq!(r["ok"], true, "{name}: {r:#}");
+    }
 }
 
 fn photo(name: &str, ui_blend: &str, quality: &str, scale: Option<f32>) -> Image {

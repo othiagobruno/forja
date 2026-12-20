@@ -351,9 +351,8 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass, OcclusionCulling, Fxaa, Smaa, ContrastAdaptiveSharpening)>();
     // Reflexo do ceu nos metais lisos (envmap.rs): media e alta.
     crate::envmap::camera(world, e, q);
-    let scale = crate::render_scale::of(world, visual.and_then(|v| v.render_scale));
+    crate::render_scale::camera(world, e, visual);
     let mut w = world.entity_mut(e);
-    crate::render_scale::camera(&mut w, scale);
     crate::ambient_occlusion::camera(&mut w, visual.and_then(|v| v.ambient_occlusion), visual.and_then(|v| v.ambient_occlusion_radius), q);
     antialias(&mut w, visual.and_then(|v| v.antialias), visual.and_then(|v| v.sharpen).unwrap_or(0.0), q);
     // Profundidade da cena para a fase transparente (particulas somem macio onde encostam em qualquer objeto,
@@ -465,6 +464,7 @@ pub fn set_visual(world: &mut World, v: Visual, with_hour: bool) {
         if v.antialias.is_none() { v.antialias = old.and_then(|o| o.antialias); }
         if v.sharpen.is_none() { v.sharpen = old.and_then(|o| o.sharpen); }
         if v.render_scale.is_none() { v.render_scale = old.and_then(|o| o.render_scale); }
+        if v.render_scale_min.is_none() { v.render_scale_min = old.and_then(|o| o.render_scale_min); }
         if v.ambient_occlusion.is_none() { v.ambient_occlusion = old.and_then(|o| o.ambient_occlusion); }
         if v.ambient_occlusion_radius.is_none() { v.ambient_occlusion_radius = old.and_then(|o| o.ambient_occlusion_radius); }
         if let Some(mut o) = world.get_mut::<Obj>(e) { o.def.components.visual = Some(v.clone()); }

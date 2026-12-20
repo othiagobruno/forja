@@ -206,6 +206,10 @@ pub struct Visual {
     /// Empty = 1, full. set_render_scale in a script changes it on one device
     #[serde(skip_serializing_if = "Option::is_none")]
     pub render_scale: Option<f32>,
+    /// Lowest render_scale the game goes down to by itself when the graphics card can't keep 60 frames per second, from 0.25
+    /// to 1. It comes back up when there is room. Empty = never changes by itself
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub render_scale_min: Option<f32>,
     /// Soft shade in corners and where things touch (ambient occlusion), from 0 to 1. 0 or empty = off. Medium and high
     /// quality only
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -254,7 +258,7 @@ impl Visual {
     }
     /// Algum campo mudado por cima do estilo: o editor mostra "Do meu jeito".
     pub fn customized(&self) -> bool {
-        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, ambient_occlusion: _, ambient_occlusion_radius: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
+        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, render_scale_min: _, ambient_occlusion: _, ambient_occlusion_radius: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
             chromatic_aberration, depth_of_field, focus_distance } = self;
         tonemapping.is_some() || [exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette, chromatic_aberration,
             depth_of_field, focus_distance].iter().any(|v| v.is_some())
