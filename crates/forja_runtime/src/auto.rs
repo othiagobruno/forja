@@ -228,7 +228,14 @@ fn step(world: &mut World) {
     let limit = world.resource::<Auto>().plan.timeout();
     let late = world.resource::<Auto>().born.elapsed() > Duration::from_secs(limit as u64);
     if failed || late {
-        if late { script::error(world, format!("time is up: the run went over {limit} seconds (raise timeout_s in the plan, up to 3600)")); }
+        if late {
+            script::error(world, format!("time is up: the run went over {limit} seconds (raise timeout_s in the plan, up to 3600)"));
+            let left = waiting(world);
+            if !left.is_empty() {
+                let more = if left.len() > 5 { format!(" (+{})", left.len() - 5) } else { String::new() };
+                script::error(world, format!("the scene did not start: still loading {}{more}", left[..left.len().min(5)].join(", ")));
+            }
+        }
         return finish(world);
     }
     // The frame where a script calls load_scene still played (scripts, time): it counts, or the next frame's

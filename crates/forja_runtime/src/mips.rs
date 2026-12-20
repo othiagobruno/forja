@@ -22,7 +22,7 @@
 use crate::{core::texture::{How, fill_levels, grow_levels, half, shrink}, *};
 use bevy::{
     asset::{AssetEventSystems, LoadContext},
-    gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf},
+    gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler}, gltf},
     image::{ImageFilterMode, ImageSampler, ImageSamplerDescriptor},
     render::render_resource::TextureFormat,
     tasks::ComputeTaskPool,
@@ -31,13 +31,7 @@ use std::{collections::{HashMap, HashSet}, path::Path, sync::{Arc, Mutex, OnceLo
 
 pub fn plugin(app: &mut App) {
     let files = OfModels::default();
-    if let Some(all) = app.world().get_resource::<GltfExtensionHandlers>() {
-        // The browser has one thread: nothing can wait for a lock there, and at this point nobody holds it.
-        #[cfg(not(target_arch = "wasm32"))]
-        all.0.write_blocking().push(Box::new(files.clone()));
-        #[cfg(target_arch = "wasm32")]
-        bevy::tasks::block_on(async { all.0.write().await.push(Box::new(files.clone())) });
-    }
+    crate::model_files::listen(app, files.clone());
     app.insert_resource(files).add_systems(PostUpdate, made.after(AssetEventSystems));
 }
 

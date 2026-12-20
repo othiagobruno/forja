@@ -1937,6 +1937,8 @@ pub mod cli {
     pub const JOGO_INPUTS_KEY_DOESN_T_EXIST: Txt = Txt(["inputs: tecla '{key}' não existe (use KeyW, ArrowUp, Space...)", "inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...)"]);
     /// `cli.jogo.time_is_up_the_run`
     pub const JOGO_TIME_IS_UP_THE_RUN: Txt = Txt(["tempo esgotado: a execução passou de {a} segundos (aumente timeout_s no plano, até 3600)", "time is up: the run went over {a} seconds (raise timeout_s in the plan, up to 3600)"]);
+    /// `cli.jogo.the_scene_did_not_start`
+    pub const JOGO_THE_SCENE_DID_NOT_START: Txt = Txt(["a cena não começou: ainda carregando {a}", "the scene did not start: still loading {a}"]);
     /// `cli.jogo.isn_t_on_the_screen`
     pub const JOGO_ISN_T_ON_THE_SCREEN: Txt = Txt(["'{a}' não aparece na tela neste quadro", "'{a}' isn't on the screen in this frame"]);
     /// `cli.jogo.capture_wasn_t_saved`
@@ -7011,6 +7013,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.language_the_game_has_no", cli::JOGO_LANGUAGE_THE_GAME_HAS_NO),
     ("cli.jogo.inputs_key_doesn_t_exist", cli::JOGO_INPUTS_KEY_DOESN_T_EXIST),
     ("cli.jogo.time_is_up_the_run", cli::JOGO_TIME_IS_UP_THE_RUN),
+    ("cli.jogo.the_scene_did_not_start", cli::JOGO_THE_SCENE_DID_NOT_START),
     ("cli.jogo.isn_t_on_the_screen", cli::JOGO_ISN_T_ON_THE_SCREEN),
     ("cli.jogo.capture_wasn_t_saved", cli::JOGO_CAPTURE_WASN_T_SAVED),
     ("cli.jogo.no_scene_is_loaded", cli::JOGO_NO_SCENE_IS_LOADED),

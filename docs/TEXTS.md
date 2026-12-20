@@ -2370,6 +2370,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.language_the_game_has_no` | language: o jogo não tem idiomas/{l}.json |
 | `cli.jogo.inputs_key_doesn_t_exist` | inputs: tecla '{key}' não existe (use KeyW, ArrowUp, Space...) |
 | `cli.jogo.time_is_up_the_run` | tempo esgotado: a execução passou de {a} segundos (aumente timeout_s no plano, até 3600) |
+| `cli.jogo.the_scene_did_not_start` | a cena não começou: ainda carregando {a} |
 | `cli.jogo.isn_t_on_the_screen` | '{a}' não aparece na tela neste quadro |
 | `cli.jogo.capture_wasn_t_saved` | captura não foi gravada: {motivo} |
 | `cli.jogo.no_scene_is_loaded` | nenhuma cena carregada |
