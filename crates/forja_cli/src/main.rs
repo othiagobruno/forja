@@ -1,4 +1,5 @@
 //! `forja`: linha de comando e servidor MCP. A saida e sempre JSON; codigo de saida 0 = certo, 1 = problema.
+mod animation;
 mod api;
 mod capture;
 mod ci;
@@ -45,6 +46,9 @@ enum Cmd {
     Probes { scene: String },
     /// Prefabs: JSON with action (list, open, create, place, changes, apply, revert, edit) and its fields; "-" reads from standard input
     Prefab { json: String },
+    /// Create animations for a character, a model or any object: JSON with action (inspect, library, create, get, preview)
+    /// and its fields; "-" reads from standard input. Read `forja guide animation`
+    Animation { json: String },
     /// Bring 3D models into models/ as .glb: fbx, obj, stl, glb (and blend, dae, 3ds, ply with Blender).
     /// Several Mixamo FBX files (character and animations) become one model, one animation per file
     Import {
@@ -241,6 +245,7 @@ async fn main() {
         Cmd::Edit { json } => parse(json).and_then(|e| api::scene_edit(&p, "cli", e)),
         Cmd::Probes { scene } => api::probes(&p, &scene),
         Cmd::Prefab { json } => parse(json).and_then(|e| api::prefab(&p, "cli", e)),
+        Cmd::Animation { json } => parse(json).and_then(|e| animation::animation(&p, "cli", e)),
         Cmd::Import { files: list, to, in_place, scale, turn_around } => {
             let list: Vec<PathBuf> = list.into_iter().map(|f| if f.is_absolute() { f } else { std::env::current_dir().map(|d| d.join(&f)).unwrap_or(f) }).collect();
             files::import(&p, "cli", &list, to.as_deref(), forja_import::Options { in_place, scale, turn_around, ..Default::default() })

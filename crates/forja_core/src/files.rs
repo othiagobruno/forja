@@ -9,7 +9,7 @@ pub type Res<T> = Result<T, String>;
 /// Pastas do projeto que o navegador mostra, nesta ordem.
 pub const DIRS: [&str; 7] = ["scenes", "scripts", "models", "images", "sounds", crate::data::DIR, crate::prefab::DIR];
 /// Pastas que o jogo le: vao para o app do celular e para o Modo de teste. As que nao existem ficam de fora.
-pub const GAME_DIRS: [&str; 12] = ["scenes", "scripts", "models", "images", "sounds", crate::lang::DIR, "particles", crate::material_lib::DIR, "styles", crate::data::DIR, crate::lang::OLD_DIR, crate::prefab::DIR];
+pub const GAME_DIRS: [&str; 14] = ["scenes", "scripts", "models", "animations", "animators", "images", "sounds", crate::lang::DIR, "particles", crate::material_lib::DIR, "styles", crate::data::DIR, crate::lang::OLD_DIR, crate::prefab::DIR];
 pub const TRASH: &str = ".forja/trash";
 /// Trash folder of projects made before the rename. `restore` still brings files back from it.
 pub const OLD_TRASH: &str = ".forja/lixeira";

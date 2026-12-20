@@ -8,7 +8,9 @@
 //!   com eixos de osso montados de outro jeito e com outra pose inicial);
 //! - quadril: o deslocamento e multiplicado pela razao entre as alturas do quadril (gente baixa da passos curtos
 //!   e nao flutua);
-//! - deslocamento dos outros ossos e escala ficam os do modelo: corpo com outra proporcao nao deforma.
+//! - deslocamento dos outros ossos e escala ficam os do modelo: corpo com outra proporcao nao deforma. Except in
+//!   animations written by Forja's `animation` tool (extras `forja_animation`): there a piece only moves or grows when
+//!   someone asked (a drawer, a lid), so the change from the rest pose goes along.
 use crate::*;
 use bevy::{
     animation::{animated_field, animation_curves::AnimatableCurve, gltf_curves::SteppedKeyframeCurve, AnimatedBy, AnimationTargetId, VariableCurve},
@@ -183,7 +185,8 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
             let Some(n) = ch["target"]["node"].as_u64().map(|n| n as usize) else { continue };
             let path = ch["target"]["path"].as_str().unwrap_or("");
             let hips = s.hips == Some(n);
-            if path != "rotation" && !(path == "translation" && hips) { continue; }
+            let written = a["extras"]["forja_animation"].is_object() && !hips && matches!(path, "translation" | "scale");
+            if path != "rotation" && !(path == "translation" && hips) && !written { continue; }
             let sm = &samplers[ch["sampler"].as_u64().unwrap_or(0) as usize];
             let (times, _) = floats(src, sm["input"].as_u64().ok_or("sampler without times")? as usize)?;
             let (vals, comps) = floats(src, sm["output"].as_u64().ok_or("sampler without values")? as usize)?;
@@ -195,6 +198,18 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
             if path == "rotation" {
                 let q: Vec<Quat> = vals.as_chunks::<4>().0.iter().map(|q| Quat::from_slice(q).normalize()).collect();
                 if q.len() == times.len() { rot.insert(n, Keys { times, vals: q, step }); }
+            } else if written {
+                let Some(d) = pair.get(n).copied().flatten() else { continue };
+                let (from, to) = (s.nodes[n].rest, dst.nodes[d].rest);
+                let list = vals.as_chunks::<3>().0.iter().map(|v| Vec3::from_slice(v));
+                let grow = path == "scale";
+                let v: Vec<Vec3> = if grow { list.map(|v| to.scale * v / from.scale).collect() } else {
+                    let turn = dst.nodes[d].parent.map_or(Quat::IDENTITY, |p| rd[p]).inverse() * s.nodes[n].parent.map_or(Quat::IDENTITY, |p| rs[p]);
+                    list.map(|v| to.translation + turn * (v - from.translation)).collect()
+                };
+                if v.len() != times.len() { continue; }
+                let c = if grow { curve!(animated_field!(Transform::scale), times, v, step) } else { curve!(animated_field!(Transform::translation), times, v, step) };
+                if let Some(c) = c { clip.add_variable_curve_to_target(dst.id(d), c); }
             } else if let Some(d) = pair.get(n).copied().flatten() {
                 // Quadril: a posicao no mundo do arquivo, na escala do corpo, levada para o pai do modelo.
                 let ps = s.nodes[n].parent.map_or(Quat::IDENTITY, |p| rs[p]);
@@ -369,6 +384,20 @@ mod tests {
         assert_eq!(clip.curves_for_target(arm).map(Vec::len), Some(1));
         assert_eq!(clip.curves_for_target(hips).map(Vec::len), Some(1));
         assert_eq!(clip.curves().len(), 2);
+    }
+
+    #[test]
+    fn a_piece_only_slides_when_the_animation_was_written_here() {
+        let mut src = parse(&glb(1.0, Quat::IDENTITY, "")).unwrap();
+        // Arm: the turn and also a slide. From a 3D program only the turn counts.
+        let slide = serde_json::json!({"sampler": 1, "target": {"node": 2, "path": "translation"}});
+        src.json["animations"][0]["channels"].as_array_mut().unwrap().push(slide);
+        let dst = Skel::new(&parse(&glb(0.8, Quat::from_rotation_x(0.3), "")).unwrap().json);
+        let arm = AnimationTargetId::from_names([Name::new("Armature"), Name::new("Hips"), Name::new("LeftArm")].iter());
+        let curves = |g: &Glb| adapt(g, &dst).unwrap().clips[0].1.curves_for_target(arm).map(Vec::len);
+        assert_eq!(curves(&src), Some(1));
+        src.json["animations"][0]["extras"] = serde_json::json!({"forja_animation": {}});
+        assert_eq!(curves(&src), Some(2));
     }
 
     #[test]

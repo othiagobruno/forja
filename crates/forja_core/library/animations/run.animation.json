@@ -1,0 +1,13 @@
+{
+ "seconds": 0.66, "loop": true, "unit": "leg",
+ "tracks": [
+  {"part": "pelvis", "field": "move", "keys": [{"time": 0, "value": [0, -0.08, 0]}, {"time": 0.11, "value": [0, -0.12, 0]}, {"time": 0.28, "value": [0, -0.03, 0]}, {"time": 0.33, "value": [0, -0.08, 0]}, {"time": 0.44, "value": [0, -0.12, 0]}, {"time": 0.61, "value": [0, -0.03, 0]}]},
+  {"part": "pelvis", "field": "turn", "keys": [{"time": 0, "value": [-7, -8, 0]}, {"time": 0.33, "value": [-7, 8, 0]}]},
+  {"part": "chest", "field": "turn", "keys": [{"time": 0, "value": [-7, 18, 0]}, {"time": 0.33, "value": [-7, -18, 0]}]},
+  {"part": "head", "field": "turn", "keys": [{"time": 0, "value": [12, -9, 0]}, {"time": 0.33, "value": [12, 9, 0]}]},
+  {"part": "foot_left", "field": "reach", "mirror": 0.5, "keys": [{"time": 0, "value": [0.05, 0.01, -0.3]}, {"time": 0.15, "value": [0.05, 0.01, 0.09], "curve": "linear"}, {"time": 0.23, "value": [0.05, 0.1, 0.3], "curve": "linear"}, {"time": 0.38, "value": [0.05, 0.46, 0.22]}, {"time": 0.52, "value": [0.05, 0.28, -0.3]}, {"time": 0.61, "value": [0.05, 0.08, -0.38]}]},
+  {"part": "foot_left", "field": "turn", "mirror": 0.5, "keys": [{"time": 0, "value": [6, 0, 0]}, {"time": 0.06, "value": [0, 0, 0]}, {"time": 0.13, "value": [0, 0, 0]}, {"time": 0.23, "value": [-42, 0, 0]}, {"time": 0.38, "value": [-65, 0, 0]}, {"time": 0.52, "value": [-10, 0, 0]}, {"time": 0.61, "value": [8, 0, 0]}]},
+  {"part": "upper_arm_left", "field": "point", "mirror": 0.5, "keys": [{"time": 0, "value": [-0.25, -0.75, 0.65]}, {"time": 0.33, "value": [-0.15, -0.9, -0.4]}]},
+  {"part": "forearm_left", "field": "point", "mirror": 0.5, "keys": [{"time": 0, "value": [-0.05, -0.55, -0.8]}, {"time": 0.33, "value": [0.3, 0.35, -0.9]}]}
+ ]
+}

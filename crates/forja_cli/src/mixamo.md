@@ -43,3 +43,6 @@ fn on_update(dt) {
 - `file_add` with `path: "models/barrel.fbx"` (or .obj, .stl) and `from` (path or https) already saves
   `models/barrel.glb`.
 - Command line: `forja import barrel.obj`, `forja import hero.fbx idle.fbx run.fbx --to models/hero.glb --in-place`.
+
+## An animation is missing
+The `animation` tool makes it on the character that is already in the game, without Mixamo: `{"action": "create", "scene": "main", "object": "hero", "name": "walk", "from": "walk", "preview": true}`. Read `guide` with topic `animation`.

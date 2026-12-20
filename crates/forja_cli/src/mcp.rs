@@ -1,5 +1,5 @@
 //! MCP server over standard input and output.
-use crate::{api, doctor, files, mobile, project, session, signing};
+use crate::{animation, api, doctor, files, mobile, project, session, signing};
 use base64::Engine;
 use forja_core::{RunPlan, history};
 use rmcp::{ServerHandler, ServiceExt, handler::server::wrapper::Parameters, model::*, tool, tool_handler, tool_router};
@@ -35,7 +35,7 @@ struct Rooms {
 }
 #[derive(Deserialize, JsonSchema)]
 struct Topic {
-    /// overview, script, components, object, settings, run, prefab (prefab file format), store (store page files), store_capture (raw store screens made by playing), shader (project shaders: the .wgsl file, parameters, textures and the shader graph blocks), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
+    /// overview, script, components, object, settings, run, prefab (prefab file format), store (store page files), store_capture (raw store screens made by playing), shader (project shaders: the .wgsl file, parameters, textures and the shader graph blocks), styles, video (scene with life and cinematic video), mixamo (Mixamo characters and 3D models: fbx, obj, stl), animation (create animations for characters and objects), app (set up the app), build (build the app), ci (cloud pipeline), game (how to create or improve the person's game) or the name of a component
     #[serde(default)]
     topic: String,
 }
@@ -352,6 +352,13 @@ impl Forja {
 
     #[tool(description = "Prefabs: an object with its children saved in prefabs/<name>.prefab.json and placed in any scene. An instance keeps only what it changed; parts are named \"<instance>/<part>\" (\"enemy_1/gun\"). Actions: list, open, create, place, changes, apply, revert, edit. Scripts: create(name, x, y, z) and take also take a prefab name. Read guide(), part Prefabs.")]
     async fn prefab(&self, Parameters(a): Parameters<At<api::PrefabCall>>) -> CallToolResult { self.on("prefab", a.project, |r| api::prefab(r, "mcp", a.args)) }
+
+    #[tool(description = "Creates animations for anything: a character that walks, runs or waves, a model that opens or spins, any object of the scene. Actions: inspect (parts of the model or object), library (ready-made walk, run, idle, jump, wave), create (from the library or from your own keyframes, in the character's axes; saves animations/<name>.glb, or the timeline of an object without a model), get (tracks of an animation, to change it), preview (pictures of the model playing it). For a character: create with scene, object, name \"walk\", from \"walk\" and preview true. Read guide('animation').")]
+    async fn animation(&self, Parameters(a): Parameters<At<animation::AnimationCall>>) -> CallToolResult {
+        let root = match self.at(a.project) { Ok(r) => r, Err(e) => return out(Err(e)) };
+        history::touch_mcp(&root, "animation");
+        with_images(slow(move || animation::animation(&root, "mcp", a.args)).await)
+    }
 
     #[tool(description = "Saves a Rhai script (.rhai) or a project shader (.wgsl) and checks it, with the line and column of any error. A shader comes back with the parameters it declares (// @param lines); the open game swaps it at once. Read guide(), part Project shader.")]
     async fn script_write(&self, Parameters(a): Parameters<At<Write>>) -> CallToolResult { self.on("script_write", a.project, |r| api::script_write(r, "mcp", &a.args.path, &a.args.source)) }
