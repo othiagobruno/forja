@@ -13,7 +13,7 @@
 //!
 //! LEVE: without `render_scale_min` the decision does not run.
 use crate::*;
-use bevy::{platform::time::Instant, render::{Render, RenderApp, RenderSystems, view::prepare_windows}};
+use bevy::{platform::time::Instant, render::{Render, RenderApp, RenderSystems, view::{ExtractedWindow, create_surfaces, prepare_windows}}};
 use std::{sync::{Arc, atomic::{AtomicU32, Ordering::Relaxed}}, time::Duration};
 
 /// On a camera that follows the graphics card: its scale goes from `most` down to `least`.
@@ -143,19 +143,23 @@ impl Wait {
     pub(crate) fn add(&self, t: Duration) { self.0.fetch_add(t.as_micros() as u32, Relaxed); }
     fn take(&self) -> f32 { self.0.swap(0, Relaxed) as f32 / 1000.0 }
 }
-#[derive(Resource, Default)]
-struct Since(Option<Instant>);
-
 pub fn plugin(app: &mut App) {
     let follow = Follow::default();
     let wait = follow.wait.clone();
     app.insert_resource(follow).add_systems(First, tend.run_if(any_with_component::<Between>));
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
     // With the card behind, the next image of the window only comes when it finishes one.
-    render.insert_resource(wait).init_resource::<Since>().add_systems(Render, (
-        (|mut s: ResMut<Since>| s.0 = Some(Instant::now())).in_set(RenderSystems::PrepareViews).before(prepare_windows),
-        (|mut s: ResMut<Since>, w: Res<Wait>| if let Some(t) = s.0.take() { w.add(t.elapsed()); }).in_set(RenderSystems::PrepareViews).after(prepare_windows),
-    ));
+    render.insert_resource(wait).add_systems(Render, next_image.in_set(RenderSystems::PrepareViews).after(create_surfaces).before(prepare_windows));
+}
+
+/// Waits for the next image of the window in the thread that draws: Bevy runs a system that asks for the whole world there. Any
+/// other system may go to the thread of the game, which takes whatever is in the line while it waits for a part of its own
+/// work, and then the whole game would stand still until the screen has an image to give.
+fn next_image(world: &mut World, windows: &mut QueryState<&ExtractedWindow>) {
+    // Bevy's own turn, right after this one, finds the image there. Not with a new size: then it has to give the old one back first.
+    if windows.iter(world).any(|w| w.size_changed || w.present_mode_changed) { return; }
+    let start = Instant::now();
+    if world.run_system_cached(prepare_windows).is_ok() { world.resource::<Wait>().add(start.elapsed()); }
 }
 
 /// The scale of a camera that follows the card, as things are now.
@@ -179,6 +183,25 @@ fn tend(mut f: ResMut<Follow>, cams: Query<(Entity, &Between, &Camera)>, flow: O
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `next_image` and `forja run` (auto.rs) trust this: a system that asks for the whole world never leaves the thread that runs
+    /// its group, while the others go to whoever is free.
+    #[test]
+    fn who_waits_stays_in_its_own_thread() {
+        use bevy::ecs::schedule::MultiThreadedExecutor;
+        #[derive(Resource, Default)]
+        struct Seen([Option<std::thread::ThreadId>; 2]);
+        let here = || Some(std::thread::current().id());
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins).init_resource::<Seen>().edit_schedule(Last, |s| { s.set_executor(MultiThreadedExecutor::new()); });
+        app.add_systems(Last, (move |w: &mut World| w.resource_mut::<Seen>().0[0] = here(), move |mut s: ResMut<Seen>| s.0[1] = here()).chain());
+        for _ in 0..50 {
+            app.update();
+            let [whole, other] = app.world().resource::<Seen>().0;
+            assert_eq!(whole, here());
+            assert_ne!(other, here(), "the group does not share its systems any more: nothing here is needed");
+        }
+    }
 
     /// Plays so many seconds. `processor` and `card(seconds, scale)` = what a frame costs each one, in ms; no frame is shorter
     /// than `least`. Gives the scale after each change.
