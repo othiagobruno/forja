@@ -1182,8 +1182,10 @@ of the game is all there is, with 10, 4 and 2 threads:
 | 20,000 objects, 600 bodies, 300 scripts | 1.34, 1.29, **1.13** ms | 1.65, 1.54, **1.30** s |
 | 1,500 objects, 5,000 bodies, 10 scripts | 1.51, 1.40, **1.25** ms | 2.20, 1.89, **1.57** s |
 
-Memory is the same (`light/street` 523 MB, `regions/city` 665 MB). Opening a scene takes the same with 10 and with 2 (120 textures
-219 and 216 ms, `light/street` 117 and 115 ms), and spends less of the processor (1.04 and 0.84 s, 0.66 and 0.44 s).
+Memory is the same (`light/street` 523 MB, `regions/city` 665 MB). Opening a scene takes almost the same with 10 and with 2 (120
+textures 219 and 216 ms, `light/street` 117 and 115 ms, `regions/city` 122 and 129 ms, the same city in regions 118 and 124 ms), and
+spends less of the processor (1.04 and 0.84 s, 0.66 and 0.44 s, 0.48 and 0.40 s). Walking through the regions for 10 s, 32 of them
+come in: frame p50 2.45 and 2.42 ms, slowest one 5.0 and 5.4 ms, processor 2.30 and 1.79 s.
 
 - **Loading still uses every core.** The smaller versions of the textures were made by those same threads: with only 2 of them, 120
   textures would take 84 ms instead of 30. Now `mips.rs` starts its own threads while images arrive, one for each 512 x 512 pixels
