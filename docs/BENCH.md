@@ -913,7 +913,8 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 | The same for `cargo build -p forja_cli -p forja_player` (`dev.sh`) | 83 (48 of Bevy) | **1 (the program)** |
 | A script in a slot that calls `cargo` 6 times (build, and the tests of 4 crates): times it compiles `forja_runtime`, `forja_core` and the pieces of Bevy | 3, 6 and 170 | **1, 1 and 69** |
 | A folder of your own, ready to build and test | clone and compile from zero: 504 s, 1,020 s of CPU | **`warm.sh --copy`: 5 s** |
-| First build of a new clone or worktree (`cargo build -p forja_player`) | Bevy and 500 libraries again | **only our 3 crates and the copy of Rhai: 135 s, 231 s of CPU** |
+| First build of a new clone or worktree (`cargo build -p forja_player`) | Bevy and 500 libraries again | **only our 3 crates: 124 s, 225 s of CPU** |
+| The same build in a folder that pulled a change in `third_party/` | Bevy again | **only our 3 crates: 122 s, 229 s of CPU** |
 | `check.sh` on a commit that changed `forja_core` (everything of ours compiled again, 803 tests) | a clone first: the 504 s above, and then the check | **`warm.sh`: 409 s, 728 s of CPU, 2.6 GB** |
 | The tests of that commit again, nothing changed | | **0.6 s** |
 | `cargo build --release -p forja_player` after an engine change | 355 s, 592 s of CPU, 6.4 GB | **301 s, 589 s of CPU, 4.1 GB** |
@@ -941,8 +942,18 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
   changes, and takes no turn in the queue. Our programs that keep the path of their folder are compiled again in the copy:
   the rest of the 16 GB stays as it came. A script that compiles now counts as a build in `queue.sh`, also when its name
   does not say so: before, two builds could run side by side like that.
-- A clone or a worktree made in another way takes Bevy and the libraries from that folder too, sharing the disk, on its first
-  build through `queue.sh`: debug, and release with the 16 pieces below. Only our crates and the copy of Rhai are compiled.
+- Bevy and the libraries are compiled once for the whole Mac (20/12, `scripts/share_compiled.py`, which `queue.sh` calls
+  before each `cargo`). `third_party/` has copies of `bevy_ecs`, `wgpu-core` and others, and Cargo only looks at the dates of
+  their files: every new clone, and every folder that pulled a change there, compiled Bevy again. In the 5 hours before this
+  it was compiled 18 times in 5 folders, counting apart the pieces of clippy, of the tests and of release. Now such a folder
+  takes them from one that made them from the same source: the one of `warm.sh`, or one that compiled lately. It is a copy
+  that shares the disk, in 3 s, for debug and for release with the 16 pieces below. A source that nobody compiled yet is
+  compiled there, as before, and then the others take it. Only pieces that are good by Cargo's own rule are taken, and nothing
+  while Cargo works in one of the two folders. When there is nothing to take, the check costs 0.03 s.
+- The build scripts of the copies of `wgpu-hal` and `wgpu-core` say that they only read themselves. Without that, a change in
+  any file of those crates compiled Bevy again, also in code that only Android uses.
+- `tmutil`, which keeps a new build folder out of Time Machine, waits 11 s for its service. The same mark is written directly,
+  in 2 ms.
 - A whole debug build from zero (`cargo test --workspace --no-run`, 2 cores): 504 s, 1,020 s of CPU, 3.5 GB at the
   peak (all its processes, sampled every second). After a change in `forja_runtime`: 1.3 to 1.5 GB.
 - Each form of `-p` had its own Bevy: the crates chosen decide the features of about 20 small crates (serde,

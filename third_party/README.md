@@ -106,6 +106,7 @@ copy and the patch line once a release has the fix.
   submissions is freed.
 - Why: the release makes a new one for every write and frees it after, also for 100 bytes. A game makes from 50 to some hundreds
   of writes in every frame, and each one asked the system for memory twice.
+- Change 3: `build.rs` says that it only reads itself, like the one of `wgpu-hal` below.
 - Test: every test of the engine that draws goes through both. The pool alone:
   `rustc --edition 2021 --test` on a copy of `src/staging_pool.rs` with `extern crate alloc;` before the first `use`.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
@@ -132,6 +133,9 @@ copy and the patch line once a release has the fix.
   (MoltenVK, `WGPU_SAVED_PIPELINES=file`): 0.26 s with the file of the time before and 0.66 s without it, where Metal still
   keeps its own part (the very first time took 30 s). With the file damaged on purpose it starts again. Not tried on a
   phone yet.
+- Change 3: `build.rs` says that it only reads itself (`rerun-if-changed`).
+- Why: without it, a change in any file of the crate compiled Bevy again (17 minutes of CPU), also one that the Mac does not
+  use, like the code for Vulkan on Android.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
 - Drop when: a wgpu release sends one command buffer per submit (its CHANGELOG, "Metal"), and Bevy or wgpu keeps the pipelines
   of Vulkan in a file by itself.
