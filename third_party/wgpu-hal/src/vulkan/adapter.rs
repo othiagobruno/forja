@@ -2902,6 +2902,8 @@ impl super::Adapter {
                 .map_err(super::map_host_device_oom_err)?
         };
 
+        let saved = super::saved::Saved::new(&raw_device, &self.phd_capabilities.properties);
+
         let shared = Arc::new(super::DeviceShared {
             raw: raw_device,
             family_index,
@@ -2935,6 +2937,7 @@ impl super::Adapter {
             texture_identity_factory: super::ResourceIdentityFactory::new(),
             texture_view_identity_factory: super::ResourceIdentityFactory::new(),
             empty_descriptor_set_layout,
+            saved,
         });
 
         let relay_semaphores = super::RelaySemaphores::new(&shared)?;

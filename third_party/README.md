@@ -73,7 +73,7 @@ copy and the patch line once a release has the fix.
 
 ## wgpu-hal 30.0.2 (MIT or Apache-2.0)
 
-- Change: only Metal (`src/metal/`). A recording is a list of commands (`tape.rs`), and a submit plays all its lists into
+- Change 1, Metal (`src/metal/`): a recording is a list of commands (`tape.rs`), and a submit plays all its lists into
   one Metal command buffer. On the way it joins what can share an encoder: copies, compute passes, and a render pass
   that goes on in the same targets as the one before it. What is already bound is not bound again. A pipeline does not
   keep the compiled library of its stages, which nobody used.
@@ -83,5 +83,15 @@ copy and the patch line once a release has the fix.
   reading it back.
 - Test: every test of the engine that draws on a Mac goes through it. The photos of the 111 test scenes are the same byte
   for byte, and Metal's own validation finds nothing in them. Numbers in `docs/BENCH.md`, "Memory of a big open map".
+- Change 2, Vulkan on Android (`src/vulkan/saved.rs`): what the driver compiled stays in a file of the app (`code_cache`, which
+  the system empties when the app or the system is updated) and comes back the next time that the game opens. The memory of
+  it leaves some seconds after the last new pipeline. A file that is cut, damaged or of another driver is not used.
+- Why: the Mac and the iPhone keep what they compiled, and Android does not do it for Vulkan: each time a game opened, every
+  object waited for its shader to compile again.
+- Test: its two unit tests, which need only this file, and a program that makes 400 pipelines with Vulkan on the Mac
+  (MoltenVK, `WGPU_SAVED_PIPELINES=file`): 0.26 s with the file of the time before and 0.66 s without it, where Metal still
+  keeps its own part (the very first time took 30 s). With the file damaged on purpose it starts again. Not tried on a
+  phone yet.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
-- Drop when: a wgpu release sends one command buffer per submit (its CHANGELOG, "Metal").
+- Drop when: a wgpu release sends one command buffer per submit (its CHANGELOG, "Metal"), and Bevy or wgpu keeps the pipelines
+  of Vulkan in a file by itself.

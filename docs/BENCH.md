@@ -1068,3 +1068,6 @@ The first row is from another run of the same day, where the second version took
   compiled 22 variants without it, for nothing. The sky is now ready before the first camera.
 - **A game that opens for the first time** still waits for the driver to compile each variant (4 to 5 s of one processor in the
   big map, on the Mac). After that the Mac and the iPhone keep them.
+- **On Android** nobody kept them for Vulkan, so each opening was like the first. Now a file of the app does
+  (`third_party/README.md`, wgpu-hal). 400 pipelines with Vulkan on the Mac (MoltenVK): 0.26 s with the file and 0.66 s
+  without it, where Metal still keeps its own part; the very first time took 30 s. Not measured on a phone.

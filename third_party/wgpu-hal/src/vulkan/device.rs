@@ -16,6 +16,22 @@ use super::{conv, descriptor::DescriptorCounts, RawTlasInstance};
 use crate::TlasInstance;
 
 impl super::DeviceShared {
+    /// The cache that a pipeline names, or what the driver compiled before (saved.rs), which has to stay until the
+    /// pipeline is made. (Forja)
+    fn pipeline_cache(
+        &self,
+        named: Option<&super::PipelineCache>,
+    ) -> (vk::PipelineCache, Option<super::saved::Using<'_>>) {
+        if let Some(named) = named {
+            return (named.raw, None);
+        }
+        let saved = self.saved.as_ref().and_then(super::saved::Saved::using);
+        let raw = saved
+            .as_ref()
+            .map_or(vk::PipelineCache::null(), super::saved::Using::raw);
+        (raw, saved)
+    }
+
     /// Set the name of `object` to `name`.
     ///
     /// If `name` contains an interior null byte, then the name set will be truncated to that byte.
@@ -2161,10 +2177,7 @@ impl crate::Device for super::Device {
                 .render_pass(raw_pass)
         }];
 
-        let pipeline_cache = desc
-            .cache
-            .map(|it| it.raw)
-            .unwrap_or(vk::PipelineCache::null());
+        let (pipeline_cache, _using) = self.shared.pipeline_cache(desc.cache);
 
         let mut raw_vec = {
             profiling::scope!("vkCreateGraphicsPipelines");
@@ -2244,10 +2257,7 @@ impl crate::Device for super::Device {
                 .stage(compiled.create_info)
         }];
 
-        let pipeline_cache = desc
-            .cache
-            .map(|it| it.raw)
-            .unwrap_or(vk::PipelineCache::null());
+        let (pipeline_cache, _using) = self.shared.pipeline_cache(desc.cache);
 
         let mut raw_vec = {
             profiling::scope!("vkCreateComputePipelines");
@@ -2376,10 +2386,7 @@ impl crate::Device for super::Device {
                 .groups(&groups)
         }];
 
-        let pipeline_cache = desc
-            .cache
-            .map(|it| it.raw)
-            .unwrap_or(vk::PipelineCache::null());
+        let (pipeline_cache, _using) = self.shared.pipeline_cache(desc.cache);
 
         let fns = self
             .shared

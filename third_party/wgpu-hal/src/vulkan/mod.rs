@@ -32,6 +32,7 @@ mod device;
 mod drm;
 mod instance;
 mod sampler;
+mod saved;
 mod semaphore_list;
 mod swapchain;
 
@@ -531,6 +532,9 @@ struct DeviceShared {
 
     empty_descriptor_set_layout: vk::DescriptorSetLayout,
 
+    /// What the driver compiled, kept for the next time that the program runs. (Forja)
+    saved: Option<saved::Saved>,
+
     // The `drop_guard` field must be the last field of this struct so it is dropped last.
     // Do not add new fields after it.
     drop_guard: Option<crate::DropGuard>,
@@ -545,6 +549,7 @@ impl Drop for DeviceShared {
             self.raw
                 .destroy_descriptor_set_layout(self.empty_descriptor_set_layout, None)
         };
+        drop(self.saved.take());
         if self.drop_guard.is_none() {
             unsafe { self.raw.destroy_device(None) };
         }
@@ -1493,6 +1498,7 @@ impl crate::Queue for Queue {
                 .queue_submit(self.raw, &[vk_info], fence_raw)
                 .map_err(map_host_device_oom_and_lost_err)?
         };
+        saved::keep(&self.device);
         Ok(())
     }
 
