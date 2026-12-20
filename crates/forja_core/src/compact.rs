@@ -162,19 +162,28 @@ impl Geometry {
         Some([[float(b)?, float(b)?, float(b)?], [float(b)?, float(b)?, float(b)?]])
     }
     /// Reads what `write` wrote. Every triangle has three points that exist.
-    pub fn read(b: &[u8]) -> Option<Self> {
+    pub fn read(b: &[u8]) -> Option<Self> { Self::open(b).map(|o| o.0) }
+    /// The same, and the points with the triangles alone, still packed.
+    pub fn open(all: &[u8]) -> Option<(Self, Packed)> {
+        let b = all;
         let [lo, hi] = Self::bounds(b)?;
         let b = &mut &b[24..];
         let (mut g, count, triangles) = (Self::default(), number(b)?, number(b)?);
+        let mut alone = all[..all.len() - b.len()].to_vec();
         let [sets, light] = bytes(b)?;
+        alone.extend([1, 0]);
         // Every 8 numbers have at least half a byte, and every triangle has one: a wrong count asks for no memory.
         if count == 0 || count > b.len().saturating_mul(16) || triangles > b.len() { return None; }
         for _ in 0..sets {
+            let from = *b;
             let [kind, wide] = bytes(b)?;
             let (kind, wide) = (*Kind::ALL.get(kind as usize)?, (1..=4).contains(&wide).then_some(wide as usize)?);
             let most = kind.most(wide);
             match kind {
-                Kind::Point => g.points = spread(b, wide, count, std::array::from_fn(|k| [lo[k], hi[k]]), most)?,
+                Kind::Point => {
+                    g.points = spread(b, wide, count, std::array::from_fn(|k| [lo[k], hi[k]]), most)?;
+                    alone.extend_from_slice(&from[..from.len() - b.len()]);
+                }
                 Kind::Uv0 | Kind::Uv1 => { let ends = [[float(b)?, float(b)?], [float(b)?, float(b)?]]; g.uvs[(kind == Kind::Uv1) as usize] = spread(b, wide, count, ends, most)?; }
                 Kind::Normal => g.normals = columns::<2>(b, wide, count)?.into_iter().map(|p| read_direction(p, TURN)).collect(),
                 Kind::Tangent => g.tangents = columns::<2>(b, wide, count)?.into_iter().map(|[x, y]| { let [a, b, c] = read_direction([x >> 1, y], TURN); [a, b, c, if x & 1 == 0 { 1.0 } else { -1.0 }] }).collect(),
@@ -184,7 +193,9 @@ impl Geometry {
             }
         }
         let fine = |l: &[u32], count: usize| l.iter().all(|v| (*v as usize) < count);
+        let from = *b;
         g.triangles = read_triangles(b, triangles).filter(|l| fine(l, count))?;
+        alone.extend_from_slice(&from[..from.len() - b.len()]);
         for _ in 0..light {
             let (error, used, triangles) = (float(b)?, number(b)?, number(b)?);
             if used > count { return None; }
@@ -193,8 +204,21 @@ impl Geometry {
             let l = read_triangles(b, triangles).filter(|l| fine(l, used) && fine(&points, count))?;
             g.light.push((error, l.into_iter().map(|v| points[v as usize]).collect()));
         }
-        (!g.points.is_empty()).then_some(g)
+        (!g.points.is_empty()).then(|| (g, Packed(alone.into())))
     }
+}
+/// The points and the triangles of a mesh, as small as in the file. It stays in memory for what reads them once in a while
+/// (a collider, a mark on the ground): open, they take four times as much.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Packed(Box<[u8]>);
+impl Packed {
+    pub fn open(&self) -> Option<(Vec<[f32; 3]>, Vec<u32>)> { Geometry::read(&self.0).map(|g| (g.points, g.triangles)) }
+    /// How many points it has.
+    pub fn count(&self) -> usize { self.0.get(24..).and_then(|mut b| number(&mut b)).unwrap_or(0) }
+    /// The two corners of its box.
+    pub fn bounds(&self) -> Option<[[f32; 3]; 2]> { Geometry::bounds(&self.0) }
+    /// How much memory it takes.
+    pub fn bytes(&self) -> usize { self.0.len() }
 }
 fn bytes<const N: usize>(b: &mut &[u8]) -> Option<[u8; N]> { let (now, rest) = b.split_first_chunk()?; *b = rest; Some(*now) }
 fn number(b: &mut &[u8]) -> Option<usize> { bytes(b).map(|b| u32::from_le_bytes(b) as usize) }
@@ -605,8 +629,11 @@ mod tests {
         let mut g = ball(24, 5.0);
         g.light = vec![(0.01, g.triangles[..600].to_vec()), (0.1, g.triangles[300..330].to_vec())];
         let b = g.write(1.0, false).unwrap();
-        let r = Geometry::read(&b).unwrap();
+        let (r, alone) = Geometry::open(&b).unwrap();
         assert_eq!((r.triangles.len(), r.light.len()), (g.triangles.len(), 2));
+        // The points and the triangles alone are the same, in less than half of the memory of the open ones.
+        assert_eq!((alone.open(), alone.count(), alone.bounds()), (Some((r.points.clone(), r.triangles.clone())), r.points.len(), Geometry::bounds(&b)));
+        assert!(alone.bytes() * 2 < r.points.len() * 12 + r.triangles.len() * 2, "{} bytes", alone.bytes());
         // 3,456 points for 25 x 25 places. On the seam and the poles the image is another one, and the side of the tangent
         // changes from one column to the next.
         assert!(r.points.len() <= 25 * 25, "{} points", r.points.len());

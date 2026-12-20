@@ -1,7 +1,7 @@
 //! Collider tirado de um modelo 3D: envoltorio simples ou cada triangulo.
 use crate::{core::Fit, *};
 use avian3d::prelude::Collider;
-use bevy::{gltf::{Gltf, GltfMesh, GltfNode}, mesh::{Indices, VertexAttributeValues}};
+use bevy::gltf::{Gltf, GltfMesh, GltfNode};
 
 /// Um collider por arquivo e tipo; copias do mesmo modelo dividem a mesma forma.
 #[derive(Resource, Default)]
@@ -78,16 +78,10 @@ fn shape(world: &World, mut todo: Vec<(Handle<GltfNode>, Transform)>, fit: Fit) 
         todo.extend(n.children.iter().map(|c| (c.clone(), t)));
         let Some(m) = n.mesh.as_ref().and_then(|m| world.resource::<Assets<GltfMesh>>().get(m)) else { continue };
         for p in &m.primitives {
-            let Some(mesh) = world.resource::<Assets<Mesh>>().get(&p.mesh) else { continue };
-            let Some(VertexAttributeValues::Float32x3(v)) = mesh.attribute(Mesh::ATTRIBUTE_POSITION) else { continue };
+            let Some(s) = thrift::surface(world, p.mesh.id()) else { continue };
             let base = points.len() as u32;
-            points.extend(v.iter().map(|p| t.transform_point(Vec3::from(*p))));
-            let ix: Vec<u32> = match mesh.indices() {
-                Some(Indices::U16(i)) => i.iter().map(|i| *i as u32).collect(),
-                Some(Indices::U32(i)) => i.clone(),
-                None => (0..v.len() as u32).collect(),
-            };
-            faces.extend(ix.as_chunks::<3>().0.iter().map(|f| f.map(|i| i + base)));
+            points.extend(s.points.iter().map(|p| t.transform_point(Vec3::from(*p))));
+            faces.extend(s.triangles.as_chunks::<3>().0.iter().map(|f| f.map(|i| i + base)));
         }
     }
     if points.len() < 3 { None } else if fit == Fit::Exact { Collider::try_trimesh(points, faces).ok() } else { Collider::convex_hull(&points) }

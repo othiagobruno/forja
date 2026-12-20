@@ -48,10 +48,8 @@ pub fn plugin(app: &mut App) {
 }
 
 impl AutoLods {
-    /// A whole mesh arrived, and its light versions are already in `Assets`.
-    pub(crate) fn arrive(&mut self, id: AssetId<Mesh>, points: &Mesh, list: Vec<(f32, Handle<Mesh>)>) {
-        let Some(VertexAttributeValues::Float32x3(p)) = points.attribute(Mesh::ATTRIBUTE_POSITION) else { return };
-        let (lo, hi) = p.iter().map(|p| Vec3::from(*p)).fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(p), b.max(p)));
+    /// A whole mesh arrived, and its light versions are already in `Assets`. `lo` and `hi`: the corners of its box.
+    pub(crate) fn arrive(&mut self, id: AssetId<Mesh>, lo: Vec3, hi: Vec3, list: Vec<(f32, Handle<Mesh>)>) {
         let half = (hi - lo).length() * 0.5;
         if half.is_finite() && half > 0.0 { self.0.insert(id, Lighter { list, center: (lo + hi) * 0.5, half }); }
     }
@@ -174,7 +172,7 @@ mod tests {
         let (w, id) = (app.world_mut(), h.id());
         let light = parts(&grid(4), &[(0.01, vec![0, 20, 4, 4, 20, 24]), (0.1, vec![0, 20, 4])]).unwrap();
         let light = light.into_iter().map(|(e, m)| (e, w.resource_mut::<Assets<Mesh>>().add(m))).collect();
-        w.resource_mut::<AutoLods>().arrive(id, &grid(4), light);
+        w.resource_mut::<AutoLods>().arrive(id, Vec3::ZERO, Vec3::new(1.0, 0.0, 1.0), light);
         let mut camera = Camera::default();
         camera.computed.target_info = Some(bevy::camera::RenderTargetInfo { physical_size: UVec2::new(1000, 1000), scale_factor: 1.0 });
         let c = w.spawn((Camera3d::default(), camera, Projection::Perspective(PerspectiveProjection { fov: std::f32::consts::FRAC_PI_2, ..default() }), GlobalTransform::IDENTITY)).id();
@@ -247,7 +245,7 @@ mod tests {
             let w = app.world_mut();
             let light = parts(&grid(4), &[(error, vec![0, 20, 4])]).unwrap().into_iter().map(|(e, m)| (e, w.resource_mut::<Assets<Mesh>>().add(m))).collect::<Vec<_>>();
             let new = light[0].1.id();
-            w.resource_mut::<AutoLods>().arrive(id, &grid(4), light);
+            w.resource_mut::<AutoLods>().arrive(id, Vec3::ZERO, Vec3::new(1.0, 0.0, 1.0), light);
             app.update();
             (app.world().get::<Mesh3d>(e).unwrap().id(), new)
         };

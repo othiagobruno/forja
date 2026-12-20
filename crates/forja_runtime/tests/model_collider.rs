@@ -1,5 +1,5 @@
 //! Collider tirado de um .glb, sem janela.
-use forja_core::{RunPlan, ops};
+use forja_core::{RunPlan, compact::{EXTENSION, Geometry}, ops};
 use serde_json::{Value, json};
 
 /// Copo aberto em cima, de 2 x 2 x 2 m com a base em y = 0: um cubo unitario repetido em cinco nos, dentro de um no pai subido 1 m.
@@ -107,8 +107,6 @@ fn without_the_video_card_the_pictures_are_not_opened() {
 /// exact collider asked for long after the model arrived still has the hole.
 #[test]
 fn a_model_keeps_only_points_and_triangles_in_common_memory() {
-    use bevy::{mesh::Indices, prelude::{App, AssetServer, Assets, Last, Mesh, Res}};
-    use std::sync::{Arc, Mutex};
     // The cup with normals and UVs.
     let plain = cup();
     let n = u32::from_le_bytes(plain[12..16].try_into().unwrap()) as usize;
@@ -118,12 +116,32 @@ fn a_model_keeps_only_points_and_triangles_in_common_memory() {
     for (at, kind) in [(0, "VEC3"), (12, "VEC2")] { doc["accessors"].as_array_mut().unwrap().push(json!({"bufferView": 2, "byteOffset": at, "componentType": 5126, "count": 8, "type": kind})); }
     doc["meshes"][0]["primitives"][0]["attributes"] = json!({"POSITION": 0, "NORMAL": 2, "TEXCOORD_0": 3});
     doc["buffers"][0]["byteLength"] = bin.len().into();
-
-    let root = std::env::temp_dir().join(format!("forja-slim-model-{}", std::process::id()));
+    assert_eq!(in_memory("slim", doc, &bin), [(true, false, 36)], "points and 12 triangles, nothing else");
+}
+/// The same with a compact model: its points and triangles stay packed, and only open for the collider.
+#[test]
+fn a_compact_model_keeps_its_points_packed() {
+    let (mut doc, bin) = cup_parts();
+    let points = bin[..96].as_chunks::<12>().0.iter().map(|b| std::array::from_fn(|k| f32::from_le_bytes(b[4 * k..4 * k + 4].try_into().unwrap()))).collect();
+    let triangles = bin[96..].as_chunks::<2>().0.iter().map(|b| u16::from_le_bytes(*b) as u32).collect();
+    let block = Geometry { points, triangles, normals: vec![[0.0, 1.0, 0.0]; 8], uvs: [vec![[0.5, 0.5]; 8], vec![]], ..Default::default() }.write(1.0, false).unwrap();
+    doc["buffers"][0]["byteLength"] = block.len().into();
+    doc["bufferViews"] = json!([{"buffer": 0, "byteLength": block.len()}]);
+    doc["accessors"] = json!([{"bufferView": 0, "componentType": 5126, "count": 2, "type": "VEC3", "min": [-0.5, -0.5, -0.5], "max": [0.5, 0.5, 0.5]}]);
+    doc["meshes"][0]["primitives"][0] = json!({"attributes": {"POSITION": 0}, "extensions": {EXTENSION: {"bufferView": 0}}});
+    doc["extensionsUsed"] = json!([EXTENSION]);
+    assert_eq!(in_memory("packed", doc, &block), [(false, false, 0)], "nothing is open");
+}
+/// A game with this model, where one of the cups only appears later. What its meshes have in common memory at the end: the
+/// points, something else, and how many numbers for the triangles.
+fn in_memory(name: &str, mut doc: Value, bin: &[u8]) -> Vec<(bool, bool, usize)> {
+    use bevy::{mesh::Indices, prelude::{App, AssetServer, Assets, Last, Mesh, Res}};
+    use std::sync::{Arc, Mutex};
+    let root = std::env::temp_dir().join(format!("forja-{name}-model-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Slim", "com.test.slim").unwrap();
     for d in ["models", "prefabs"] { std::fs::create_dir_all(root.join(d)).unwrap(); }
-    std::fs::write(root.join("models/cup.bin"), &bin).unwrap();
+    std::fs::write(root.join("models/cup.bin"), bin).unwrap();
     doc["buffers"][0]["uri"] = json!("cup.bin");
     std::fs::write(root.join("models/copo.gltf"), doc.to_string()).unwrap();
     let cup = |id: &str, p: [f32; 3], fit: &str| { let mut c = cup_at(p, 1.0, json!({"fit": fit})); c["id"] = json!(id); c["components"]["model"]["path"] = json!("models/copo.gltf"); c };
@@ -147,6 +165,6 @@ fn a_model_keeps_only_points_and_triangles_in_common_memory() {
     });
     let r: Value = serde_json::from_str(&std::fs::read_to_string(root.join("out/report.json")).unwrap()).unwrap();
     let _ = std::fs::remove_dir_all(&root);
-    assert_eq!(r["ok"], true, "{r:#}");
-    assert_eq!(*seen.lock().unwrap(), [(true, false, 36)], "points and 12 triangles, nothing else");
+    assert_eq!(r["ok"], true, "{name}: {r:#}");
+    seen.lock().unwrap().clone()
 }

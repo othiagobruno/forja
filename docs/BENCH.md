@@ -1013,7 +1013,8 @@ stops changing. The small scene is a street with 84 objects. `scripts/queue.sh` 
 | Compressed textures (`forja textures`, and every build) | | 1,304 MB (1,360 on the day of the next rows) |
 | Smaller vertices on the video card | 520 MB | 1,277 MB |
 | The code of the shaders leaves when the scene is ready | 519 MB | 1,272 MB |
-| Compact models, with lighter versions far away | **516 MB** | **1,208 MB** (1,256 for the row above on the same day) |
+| Compact models, with lighter versions far away | 516 MB | 1,208 MB (1,256 for the row above on the same day) |
+| Objects that point into the scene, Bevy's tables without spare rows, upload buffers used again | **508 MB** | **1,146 MB** |
 
 Who asked for the common memory of the big map (debug player, `malloc_history`):
 
@@ -1043,6 +1044,13 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
   turns: 14.7 -> 14.2 ms (the slowest 5% 20.6 -> 20.4), where the frame waits for the processor that gives the card its
   orders; with the draws ordered by the processor (`FORJA_X_SEM_INDIRETO=1`) 8.3 -> 7.0 ms (11.2 -> 10.1). Opening:
   607 -> 614 ms.
+- **Entities** (our copy of `bevy_ecs`): each component that an object gets moves it to another table, and the tables on the way
+  stayed, with room for rows that they do not have. 178 -> 39 MB in the big map (debug player, `malloc_history`).
+- **Objects point into the scene** (`crates/forja_runtime/src/def.rs`): the scene had one copy of the text of each object and the object
+  another one: 17.7 -> 0.4 MB.
+- **Upload buffers used again** (our copy of `wgpu-core`) **and few lamps on the processor** (`lamp_grid.rs`): they are about the cost
+  of a frame, in the next table. With the two lines above, what the program has in use goes from 474 to 345 MB in the big map and
+  from 48 to 33 MB in the street (`heap`).
 - The driver's blocks for the triangles of a frame change by some 40 MB from one day to the next with the same program: compare
   versions in turns, not with a number of another day.
 - **What is left in the big map** is mostly the video card's: textures about 260 MB, meshes about 130 MB and the two
@@ -1053,6 +1061,20 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
   bytes for each vertex drawn with 4 values between the shaders. 2 million triangles in one pass are about 200 MB, and the
   driver never gives them back. `ioreg -l -w0 -c IOAccelerator` shows it as `Allocated PB Size`. The way down is fewer
   triangles far away.
+
+### The cost of a frame, before and after those four changes
+Release, high quality, 1280x576, 900 frames, 4 rounds in turns (3 in the street), no thread limit. Median of a frame and the slowest
+5%, in ms.
+
+| Scene | Before | After |
+|---|---|---|
+| Big open map, the video card orders the draws | 14.6 / 21.1 | **11.7 / 17.1** |
+| Big open map, the processor orders the draws | 6.8 / 10.0 | **6.3 / 9.3** |
+| The same, with Bevy's boxes for the lamps (`FORJA_X_LAMP_GRID=card`) | | 6.5 / 9.4 |
+| Street with 84 objects | 2.66 / 3.23 | **2.02 / 2.78** |
+
+The picture is the same: 210 of the 232 photos of the 116 test scenes are equal byte for byte, and in the others (rooms with many lamps)
+no pixel changes by more than 8 of 255.
 
 ## Opening a scene: shader variants (20/12/2026)
 The same big open map and the same street, release, high quality, 1280x576, in turns. `forja run` waits for every shader
