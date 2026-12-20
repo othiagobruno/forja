@@ -1,5 +1,8 @@
 #[cfg(feature = "std")]
 mod multi_threaded;
+// (Forja)
+#[cfg(feature = "std")]
+mod sharing;
 mod single_threaded;
 
 use alloc::{boxed::Box, vec, vec::Vec};
@@ -10,6 +13,8 @@ pub use self::single_threaded::SingleThreadedExecutor;
 
 #[cfg(feature = "std")]
 pub use self::multi_threaded::{MainThreadExecutor, MultiThreadedExecutor};
+#[cfg(feature = "std")]
+pub use self::sharing::SharingExecutor;
 
 pub use fixedbitset::FixedBitSet;
 

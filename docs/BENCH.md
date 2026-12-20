@@ -1231,8 +1231,27 @@ Without a picture, where there is the most to gain from a second thread, and it 
 | 20,000 objects, 3,000 bodies, 2,000 scripts | 3.06, **2.68** ms | 2.90, **2.48** s |
 
 - Two systems that nobody put in an order could run in a different one on each device. Now it is always the same.
-- The 2 threads stay for what is big and cuts its own list (physics, visibility) and for the groups of the drawing, which need them.
+- The 2 threads stay for what is big and cuts its own list (physics, visibility) and for the long systems of the drawing (below).
 - `FORJA_X_PARALLEL=1` goes back to several threads, only to measure.
+
+**The systems that draw stay in one thread too, and only the long ones leave it** (`SharingExecutor`, `third_party/README.md`,
+"bevy_ecs"). Drawing a frame is about 300 systems in five groups. Bevy makes a task of each one and hands it to another thread,
+even when it takes 2 millionths of a second. Now the thread that draws runs them one after the other. A system that takes more
+than 50 millionths goes to another thread, and only when there is something else to do meanwhile. What has to come first still
+comes first.
+
+Measured as in a window, where the processor prepares the next frame while the card draws this one (release, high quality,
+1280x576, 600 frames, 7 rounds in turns). The last number is the work of all the threads together for each frame. Milliseconds
+with the one of Bevy, with everything in one thread, and now:
+
+| Scene | Frame, p50 | Frame, p95 | Processor |
+| --- | --- | --- | --- |
+| a street with 84 objects | 0.91, 0.63, **0.49** | 1.04, 0.71, **0.56** | 2.55, 1.92, **1.51** |
+| a big open map | 3.43, 3.40, **3.39** | 5.02, 4.92, **4.88** | 12.37, 11.87, **11.55** |
+
+- The frame of the big map waits for the thread of the game (96% busy, more than a third of it scripts), not for the one that
+  draws (46%). There only the work of the processor goes down.
+- `forja run` waits for the card at the end of each frame, so its own numbers are higher: 0.98 and 5.33 ms for the same two scenes.
 
 ## 3D models made from text: panel, mouse and the change on the screen (20/12/2026)
 Editor self-test, suite `sculpt` (`test_scenes/sculpt`: a stand of 2 pieces and 60 triangles, with a ball on it), debug

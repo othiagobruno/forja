@@ -6,7 +6,7 @@ copy and the patch line once a release has the fix.
 
 ## bevy_ecs 0.20.1 (MIT or Apache-2.0)
 
-- Change: where the memory of the entities goes, in lines marked "(Forja)". `src/archetype.rs`: the paths from a kind of
+- Change 1: where the memory of the entities goes, in lines marked "(Forja)". `src/archetype.rs`: the paths from a kind of
   entity to the next ones are a short list, not a place for each bundle that exists. `src/storage/sparse_set.rs`: the lists
   that find a component use 4 bytes per place, not 8, and a component kept apart (every resource is one) starts with one
   place, not 64. `src/storage/table/` and `src/world/mod.rs`: the new `World::trim_tables` gives back, a few tables at a
@@ -14,10 +14,19 @@ copy and the patch line once a release has the fix.
   `crates/forja_runtime/src/thrift.rs`).
 - Why: each component that an object gets moves it to another kind of entity, with its own table and lists, and the ones on
   the way stay. Numbers in `docs/BENCH.md`, "Memory of a big open map".
-- Test: its own, with the new ones `a_few_bundles_in_order`, `places_grow_with_use` and `trim_gives_back_what_no_row_uses`:
+- Change 2: `src/schedule/executor/sharing.rs` is new: `SharingExecutor`, a way to run a group of systems. The release makes a
+  task of every system and hands it to another thread. Here the thread of the group runs the systems one after the other and
+  calls another thread only for a system that takes long, when there is something else to do meanwhile. What may run together
+  and what comes first is the same. `multi_threaded.rs` only lends it three functions. The groups that draw use it
+  (`drawing` in `crates/forja_runtime/src/thrift.rs`).
+- Why: drawing a frame is about 300 systems, and most take less than handing one over. Numbers in `docs/BENCH.md`, "Threads of
+  the game".
+- Test: its own, with the new ones `a_few_bundles_in_order`, `places_grow_with_use`, `trim_gives_back_what_no_row_uses` and the ones
+  of `sharing.rs` (500 groups put together at random, among others):
   `scripts/queue.sh cargo test --manifest-path third_party/bevy_ecs/Cargo.toml`.
 - Removed from the copy: `examples/`, `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
-- Drop when: a release keeps only the paths that were used, and gives back the memory of empty tables.
+- Drop when: a release keeps only the paths that were used, gives back the memory of empty tables, and does not hand over
+  systems that take a few microseconds.
 
 ## bevy_shader 0.20.1 (MIT or Apache-2.0)
 

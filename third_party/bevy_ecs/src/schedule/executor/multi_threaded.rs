@@ -32,11 +32,12 @@ struct Environment<'env, 'sys> {
     world_cell: UnsafeWorldCell<'env>,
 }
 
-struct Conditions<'a> {
-    system_conditions: &'a mut [Vec<ConditionWithAccess>],
-    set_conditions: &'a mut [Vec<ConditionWithAccess>],
-    sets_with_conditions_of_systems: &'a [FixedBitSet],
-    systems_in_sets_with_conditions: &'a [FixedBitSet],
+// (Forja) This and the three functions below are also used by the executor beside this one.
+pub(super) struct Conditions<'a> {
+    pub(super) system_conditions: &'a mut [Vec<ConditionWithAccess>],
+    pub(super) set_conditions: &'a mut [Vec<ConditionWithAccess>],
+    pub(super) sets_with_conditions_of_systems: &'a [FixedBitSet],
+    pub(super) systems_in_sets_with_conditions: &'a [FixedBitSet],
 }
 
 impl<'env, 'sys> Environment<'env, 'sys> {
@@ -761,7 +762,7 @@ impl ExecutorState {
     }
 }
 
-fn apply_deferred(
+pub(super) fn apply_deferred(
     unapplied_systems: &FixedBitSet,
     systems: &[SyncUnsafeCell<SystemWithAccess>],
     world: &mut World,
@@ -786,7 +787,7 @@ fn apply_deferred(
 /// # Safety
 /// - `world` must have permission to read any world data
 ///   required by `conditions`.
-unsafe fn evaluate_and_fold_conditions(
+pub(super) unsafe fn evaluate_and_fold_conditions(
     conditions: &mut [ConditionWithAccess],
     world: UnsafeWorldCell,
     error_handler: ErrorHandler,
@@ -844,7 +845,7 @@ unsafe fn evaluate_and_fold_conditions(
 
 /// Handle a potential panic or failed system by invoking the error handler
 /// and/or returning a panic payload with which to resume unwinding.
-fn handle_errors(
+pub(super) fn handle_errors(
     f: impl FnOnce(&mut BoxedSystem) -> Result<(), RunSystemError>,
     system: &mut BoxedSystem,
     error_handler: ErrorHandler,

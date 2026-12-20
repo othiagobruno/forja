@@ -1,8 +1,8 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::{core::compact::Packed, *};
-use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, ecs::schedule::{InternedScheduleLabel, ScheduleLabel, SingleThreadedExecutor}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap}, log::LogPlugin,
+use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, core_pipeline::{Core2d, Core3d}, ecs::schedule::{InternedScheduleLabel, ScheduleLabel, SharingExecutor, SingleThreadedExecutor}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap}, log::LogPlugin,
     mesh::{Indices, PrimitiveTopology, VertexAttributeValues}, platform::time::Instant, render::{Extract, ExtractSchedule, Render, RenderApp, RenderPlugin, RenderSystems, mesh::RenderMesh, render_asset::{AssetExtractionSystems, ExtractedAssets},
-    render_resource::PipelineCache, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
+    render_resource::PipelineCache, renderer::RenderGraph, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
 use std::{collections::HashSet, sync::Arc, time::Duration};
 
 /// Graphics device of every Forja app: game, `forja run` and editor. On Android, Windows and Linux the program reserves
@@ -63,11 +63,21 @@ fn groups() -> [InternedScheduleLabel; 11] {
 /// The systems of the game run one after the other, in the thread of the game. Most of them take less than handing one to another
 /// thread and hearing back, so in order a frame is as short or shorter, and spends less of the processor (docs/BENCH.md, "Threads
 /// of the game"). What is big still shares itself out: physics and visibility cut their own lists between the threads of
-/// `threads`. The drawing has its own groups and its own thread, and nothing changes there.
+/// `threads`. The drawing has its own groups (`drawing`) and its own thread.
 /// `FORJA_X_PARALLEL=1` goes back to several threads, only to measure.
 pub(crate) fn in_order(app: &mut App) {
     if std::env::var_os("FORJA_X_PARALLEL").is_some() { return; }
     for g in groups() { app.edit_schedule(g, |s| { s.set_executor(SingleThreadedExecutor::new()); }); }
+    if let Some(r) = app.get_sub_app_mut(RenderApp) { drawing(r); }
+}
+/// The systems that draw: about 300 small ones, and a few that take long (the list of what to draw, the orders for the card).
+/// Nothing in the game sees their order, so a long one may go to another thread while this one goes on with the small ones.
+fn drawing(render: &mut SubApp) {
+    for g in [ExtractSchedule.intern(), Render.intern(), RenderGraph.intern(), Core3d.intern(), Core2d.intern()] {
+        render.edit_schedule(g, |s| { s.set_executor(SharingExecutor::new()); });
+    }
+    // What is taken from the game is applied later, in the thread that draws (`apply_extract_commands`), and not while the game waits.
+    render.edit_schedule(ExtractSchedule, |s| { s.set_apply_final_deferred(false); });
 }
 
 /// What an image needs besides the plain way of reading it.
@@ -682,6 +692,24 @@ mod tests {
             let seen = std::mem::take(&mut *app.world().resource::<Seen>().0.lock().unwrap());
             assert!(seen.iter().eq([&std::thread::current().id()]) || std::env::var_os("FORJA_X_PARALLEL").is_some(), "{g:?} ran in {} threads", seen.len());
         }
+    }
+
+    /// The groups that draw keep what Bevy set on them: what is taken from the game is applied by who draws, and not at the end of
+    /// the taking, while the game waits.
+    #[test]
+    fn what_is_taken_from_the_game_is_applied_later() {
+        #[derive(Resource)]
+        struct Taken;
+        let mut render = SubApp::new();
+        let mut take = Schedule::new(ExtractSchedule);
+        take.set_apply_final_deferred(false);
+        render.add_schedule(take).add_systems(ExtractSchedule, |mut c: Commands| c.insert_resource(Taken));
+        drawing(&mut render);
+        let world = render.world_mut();
+        world.run_schedule(ExtractSchedule);
+        assert!(!world.contains_resource::<Taken>());
+        world.schedule_scope(ExtractSchedule, |w, s| s.apply_deferred(w));
+        assert!(world.contains_resource::<Taken>());
     }
 
     #[test]
