@@ -77,11 +77,20 @@ fn env(world: &mut World) -> Option<(Handle<Image>, Handle<Image>)> {
 #[derive(Component)]
 struct Flat;
 
+/// FORJA_X_SEM_REFLEXO=1 tira, so para medir o custo.
+fn wanted(q: Quality) -> bool { q >= Quality::Medium && std::env::var_os("FORJA_X_SEM_REFLEXO").is_none() }
+
+/// Makes the cubes when the game starts, before there is a camera. Bevy gives a camera its environment map only when the
+/// images were on the video card before that frame. Made together with the first camera, they came one frame late: every
+/// material was compiled without the reflection, and then all of them again with it.
+pub fn early(world: &mut World) {
+    if wanted(crate::visual::device_quality(world)) { env(world); }
+}
+
 /// Liga ou tira o reflexo do ceu numa camera, pela qualidade.
 pub fn camera(world: &mut World, e: Entity, q: Quality) {
-    // FORJA_X_SEM_REFLEXO=1 tira, so para medir o custo.
     // Sem imagens (testes sem render), sem reflexo.
-    let cubes = if q < Quality::Medium || std::env::var_os("FORJA_X_SEM_REFLEXO").is_some() { None } else { env(world) };
+    let cubes = if wanted(q) { env(world) } else { None };
     let mut w = world.entity_mut(e);
     if let Some((specular_map, diffuse_map)) = cubes {
         w.remove::<(Flat, AmbientLight)>().insert(EnvironmentMapLight { diffuse_map, specular_map, intensity: INTENSITY, ..default() });
@@ -240,6 +249,21 @@ mod tests {
         paint(&mut w, zen, hor, 0.0);
         assert_eq!(light_image(&w).width(), 1);
         assert!(!w.resource::<SkyLight>().on());
+    }
+
+    /// The cubes are there before the first camera, and it takes the same ones. Low quality makes none.
+    #[test]
+    fn the_cubes_come_before_the_camera() {
+        for (q, made) in [(Quality::Low, 0), (Quality::Medium, 2), (Quality::High, 2)] {
+            let mut app = App::new();
+            app.add_plugins(crate::visual::plugin).insert_resource(Assets::<Image>::default()).insert_resource(crate::visual::QualityLevel(q));
+            app.world_mut().run_schedule(Startup);
+            let count = |w: &World| w.resource::<Assets<Image>>().len();
+            assert_eq!(count(app.world()), made, "{q:?}");
+            let cam = app.world_mut().spawn_empty().id();
+            camera(app.world_mut(), cam, q);
+            assert_eq!((count(app.world()), app.world().get::<EnvironmentMapLight>(cam).is_some()), (made, made > 0), "{q:?}");
+        }
     }
 
     /// Low quality has no cubes: the camera gets the ambient light plus the mean of the sky's light, and loses it when
