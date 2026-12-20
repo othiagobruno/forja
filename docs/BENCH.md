@@ -922,6 +922,8 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 | `check.sh` on a commit that changed `forja_core` (everything of ours compiled again, 803 tests) | a clone first: the 504 s above, and then the check | **`warm.sh`: 409 s, 728 s of CPU, 2.6 GB** |
 | The tests of that commit again, nothing changed | | **0.6 s** |
 | `cargo build --release -p forja_player` after an engine change | 355 s, 592 s of CPU, 6.4 GB | **301 s, 589 s of CPU, 4.1 GB** |
+| Build slot held by scripts that only wait for a fix (20/12, 44 turns of one session in 24 h) | 2.6 of the 11.2 hours it held the slot | **the slot goes to the next build after 60 s** |
+| A build behind a script that works 2 s, waits 12 s and works 2 s, and a second build (mock, `FORJA_QUEUE_IDLE=4`) | first waits 16.3 s, second 19.2 s, all done in 24.2 s | **10.4 s, 15.2 s, 20.3 s** |
 
 - 41 test programs became 3 (`tests/all.rs`, `packs`, `multiplayer`). Dependencies have no debug info in dev.
 - 2 threads: same report as with 18 in the 6 scenes, and no scene slower.
@@ -946,6 +948,17 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
   changes, and takes no turn in the queue. Our programs that keep the path of their folder are compiled again in the copy:
   the rest of the 16 GB stays as it came. A script that compiles now counts as a build in `queue.sh`, also when its name
   does not say so: before, two builds could run side by side like that.
+- A script in the build slot that only waits gives the slot away (20/12, `queue.sh`). Agents run whole turns in one
+  slot, and after a failed step the turn waited up to 5 minutes for the fix inside it: in 24 hours, 2.6 of the 11.2
+  hours that one session held the slot (23%), on a day when those turns alone waited 8.5 hours for it. Now the oldest
+  build in line looks every 5 s: when everything under that script is only a shell, `sleep`, `git` or a small text tool
+  for 60 s (`FORJA_QUEUE_IDLE`), it takes the slot. The script's next `cargo` or `queue.sh` waits first in line, only
+  for the command that has the slot now. Only a build passes its slot on (a game may be measuring), and only a slot
+  taken by this version of the queue: an older one frees the slot by its name when its script ends. A lock keeps the
+  handover from crossing with the script ending at that moment. Checked with mock builds that only spin: 5 cases, 8
+  rounds of 4 scripts and 5 builds at random, and 19 scripts that end within a second of the handover. Never two builds
+  at once, none lost its slot while working, and the queue always ended empty. Each handover and each return is written
+  in `/tmp/forja-fila/log`.
 - Bevy and the libraries are compiled once for the whole Mac (20/12, `scripts/share_compiled.py`, which `queue.sh` calls
   before each `cargo`). `third_party/` has copies of `bevy_ecs`, `wgpu-core` and others, and Cargo only looks at the dates of
   their files: every new clone, and every folder that pulled a change there, compiled Bevy again. In the 5 hours before this

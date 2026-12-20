@@ -3,6 +3,8 @@
 # (pedido do usuario, 17/12/2026: "devemos rodar apenas 2 build por vez, nunca consumir tudo dos recursos do Mac").
 # One build at a time, with 2 cores (user, 19/12: "todo build ta consumindo muita RAM", fan on). The other slot is for
 # games and measurements, so a long build does not hold them. FORJA_FILA_BUILDS=2 allows two builds again.
+# A script that holds the build slot and only waits (for a fix, a file, the clock) while a build waits in line gives it the
+# slot after FORJA_QUEUE_IDLE seconds (60), and its own next build takes the slot back before anyone else (pass_on, back).
 #
 #   scripts/queue.sh cargo test -p forja_core      espera uma vaga, roda e solta a vaga ao terminar (ou ao cair)
 #   scripts/queue.sh --ver                         mostra quem esta com as vagas
@@ -12,7 +14,17 @@
 # novo. FORJA_FILA_VAGAS muda o numero de vagas (padrao 2). As vagas ficam em /tmp/forja-fila.
 D=${FORJA_FILA_DIR:-/tmp/forja-fila}
 N=${FORJA_FILA_VAGAS:-2}
+# Builds use only the first slot(s); everything else uses the ones after it. With 1 slot left, both share it.
+B=${FORJA_FILA_BUILDS:-1}
+IDLE=${FORJA_QUEUE_IDLE:-60}
 mkdir -p "$D"
+
+# The process that holds this slot, or the build that it started, is alive. Only shell built-ins: looking costs nothing.
+ocupada() {
+    p=""; f=""
+    { read -r p < "$1/pid"; read -r f < "$1/filho"; } 2>/dev/null
+    { [ -n "$p" ] && kill -0 "$p" 2>/dev/null; } || { [ -n "$f" ] && kill -0 "$f" 2>/dev/null; }
+}
 
 ver() {
     i=1
@@ -25,6 +37,10 @@ ver() {
             echo "vaga $i: livre"
         fi
         i=$((i + 1))
+    done
+    for l in "$D"/lent-*; do
+        [ -d "$l" ] || continue
+        if ocupada "$l"; then echo "passed on: $(cat "$l/quem" 2>/dev/null) (it only waited; its next build comes first)"; else rm -rf "$l"; fi
     done
     for k in build game; do
         for f in "$D/espera-$k"/*; do
@@ -142,10 +158,162 @@ take_compiled() {
 real=$(printf %s "$PATH" | tr : '\n' | grep -v '/scripts/in_slot$' | paste -sd : -)
 [ "$1" = cargo ] && PATH=$real || PATH=$(cd "$(dirname "$0")" && pwd)/in_slot:$real
 export PATH
-[ -n "$FORJA_FILA_VAGA" ] && { take_compiled "$@"; exec "$@"; }
 
-# Builds use only the first slot(s); everything else uses the ones after it. With 1 slot left, both share it.
-B=${FORJA_FILA_BUILDS:-1}
+# Everything under the process $1 only waits: shells, sleep, git and small text tools. Not a build, a test or a game.
+waits() {
+    kill -0 "$1" 2>/dev/null || return 1
+    ps -axo pid=,ppid=,comm= | awk -v r="$1" '
+        { up[$1] = $2; name[$1] = $3 }
+        END {
+            for (q in up) {
+                x = q; k = 0
+                while (x != r && (x in up) && x > 1 && k < 99) { x = up[x]; k++ }
+                if (x != r) continue
+                n = name[q]; sub(/.*\//, "", n)
+                if (n !~ /^(sh|bash|dash|zsh|sleep|git|git-[a-z-]+|ssh|cat|tee|grep|sed|awk|date|head|tail|tr|wc|cut|sort|uniq|expr|test|ls|stat|readlink|dirname|basename|env|printf|echo|true|false|xargs)$/) exit 1
+            }
+        }'
+}
+# Some slot is held by the queue $1.
+mine() {
+    for ms in "$D"/vaga*; do
+        mp=""; { read -r mp < "$ms/pid"; } 2>/dev/null
+        [ "$mp" = "$1" ] && return 0
+    done
+    return 1
+}
+# Moves aside the slot $1 of a script that only waits ($2 its queue, $3 the script), so that the oldest build in line takes
+# it. The lock `moving` keeps this from crossing with that script ending at the same moment (free_mine).
+pass_on() {
+    if [ -d "$1/moving" ] && [ $(( $(date +%s) - $(stat -f %m "$1/moving" 2>/dev/null || date +%s) )) -gt 10 ]; then rmdir "$1/moving" 2>/dev/null; fi
+    mkdir "$1/moving" 2>/dev/null || return 1
+    pp=""; { read -r pp < "$1/pid"; } 2>/dev/null
+    if [ "$pp" = "$2" ] && waits "$3"; then
+        rm -rf "$D/lent-$2"
+        mv "$1" "$D/lent-$2" 2>/dev/null && { rmdir "$D/lent-$2/moving"; return 0; }
+    fi
+    rmdir "$1/moving" 2>/dev/null
+    return 1
+}
+# The oldest build in line looks every 5 s whether a build slot is held by a script that only waits. Only a slot taken by
+# this version of the queue (the mark `lends`) is passed on: an older one would free the slot of the next command when its
+# script ends.
+idle_build() {
+    [ $((esperou % 5)) -eq 0 ] || return 1
+    ii=1
+    while [ $ii -le "$B" ]; do
+        iv="$D/vaga$ii"; ip=""; ic=""
+        { read -r ip < "$iv/pid"; read -r ic < "$iv/filho"; } 2>/dev/null
+        if [ -f "$iv/lends" ] && [ -n "$ic" ] && waits "$ic"; then
+            now=$(date +%s)
+            [ "$watched" = "$ii.$ip.$ic" ] || { watched="$ii.$ip.$ic"; since=$now; }
+            [ $((now - since)) -ge "$IDLE" ] || return 1
+            pass_on "$iv" "$ip" "$ic" || return 1
+            echo "queue: build slot $ii passed on: $(cat "$D/lent-$ip/quem" 2>/dev/null) only waited for $((now - since)) s, and takes it back first when it builds again" >&2
+            echo "$now passed on after $((now - since)) s: $(cat "$D/lent-$ip/quem" 2>/dev/null) -> $quem" >> "$D/log"
+            watched=""
+            return 0
+        fi
+        [ "${watched%%.*}" = "$ii" ] && watched=""
+        ii=$((ii + 1))
+    done
+    return 1
+}
+# Waits in line (ticket $senha, kind $tipo) until a slot is free and makes its directory: $v, number $i. First come, first
+# served: each one waiting has a ticket, and only the oldest of its kind looks for a slot. Before, a build that had just
+# arrived could pass others waiting for 10 minutes. With $1, the queue of a script whose slot was passed on, it stops without
+# a slot when that script holds one again (two of its builds came back at the same time).
+turn() {
+    esperou=0; aviso=0; watched=""; since=0
+    while :; do
+        if [ -n "$1" ] && mine "$1"; then rm -f "$senha"; return 1; fi
+        [ -f "$senha" ] || { mkdir -p "$D/espera-$tipo"; echo "$quem" > "$senha"; }
+        for f in "$D/espera-$tipo"/*; do
+            [ "$f" = "$senha" ] && break
+            # Left without its turn (killed): the ticket goes away.
+            na_fila "$f" && break
+            rm -f "$f"
+        done
+        # The first in line looks every second, so a short game does not leave the slot empty for long.
+        n=0
+        passo=3
+        if [ "$f" = "$senha" ]; then
+            passo=1
+            [ $tipo = build ] && { i=1; fim=$B; } || { i=$((B + 1)); fim=$N; }
+            livre=1
+            while [ $i -le "$fim" ]; do
+                ocupada "$D/vaga$i" || { livre=1; break; }
+                livre=""
+                i=$((i + 1))
+            done
+            [ -z "$livre" ] && [ $tipo = build ] && idle_build && livre=1
+            [ -z "$livre" ] || n=$(vagas)
+        fi
+        i=1
+        fim=$n
+        if [ "$n" -gt "$B" ]; then
+            [ $tipo = build ] && fim=$B || i=$((B + 1))
+        fi
+        while [ $i -le "$fim" ]; do
+            v="$D/vaga$i"
+            if mkdir "$v" 2>/dev/null; then
+                rm -f "$senha"
+                [ $esperou -gt 0 ] && echo "fila: vaga $i livre depois de $esperou s" >&2
+                return 0
+            fi
+            # Vaga de quem ja morreu (processo caiu sem soltar) volta a ficar livre.
+            p=$(cat "$v/pid" 2>/dev/null)
+            f=$(cat "$v/filho" 2>/dev/null || echo "$p")
+            criada=$(stat -f %m "$v" 2>/dev/null || date +%s)
+            if { [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && ! kill -0 "$f" 2>/dev/null; } || { [ -z "$p" ] && [ $(( $(date +%s) - criada )) -gt 60 ]; }; then
+                rm -rf "$v"
+                continue
+            fi
+            i=$((i + 1))
+        done
+        if [ $esperou -ge $aviso ]; then
+            aviso=$((esperou + 120))
+            echo "fila: esperando vaga de $tipo (1 build por vez; emulador e Unity contam) para: $typed" >&2
+            ver >&2
+        fi
+        sleep $passo
+        esperou=$((esperou + passo))
+    done
+}
+# This script held a build slot and only waited, so the slot went to the oldest build in line (pass_on). Its next build or
+# game takes it back before anyone else: it waits only for the command that has the slot now.
+back() {
+    h=${FORJA_QUEUE_HOLDER:-}
+    { [ -n "$h" ] && ! mine "$h"; } || return 0
+    bt=$(date +%s)
+    tipo=build
+    quem=$(cat "$D/lent-$h/quem" 2>/dev/null || echo "$(basename "$PWD"): $typed")
+    senha="$D/espera-build/${FORJA_QUEUE_ARRIVED:-0}-$$"
+    echo "queue: this script only waited for more than $IDLE s with the build slot, so it went to the next build in line; it comes back first" >&2
+    turn "$h" || return 0
+    echo "$h" > "$v/pid"; echo "$quem" > "$v/quem"; date +%s > "$v/desde"; echo "${FORJA_QUEUE_CHILD:-$$}" > "$v/filho"
+    echo "${FORJA_QUEUE_ARRIVED:-0}" > "$v/lends"
+    rm -rf "$D/lent-$h"
+    echo "$(date +%s) back after $(( $(date +%s) - bt )) s: $quem" >> "$D/log"
+    echo "queue: the build slot came back after $(( $(date +%s) - bt )) s" >&2
+}
+# Frees the slot that this queue holds, wherever it is now, under the lock of pass_on: a slot passed on while this command
+# was ending is someone else's now, and it stays.
+free_mine() {
+    for fs in "$D"/vaga*; do
+        fp=""; { read -r fp < "$fs/pid"; } 2>/dev/null
+        [ "$fp" = $$ ] || continue
+        fk=0
+        until mkdir "$fs/moving" 2>/dev/null || [ $fk -ge 20 ]; do sleep 0.1; fk=$((fk + 1)); done
+        fp=""; { read -r fp < "$fs/pid"; } 2>/dev/null
+        if [ "$fp" = $$ ]; then rm -rf "$fs"; else rmdir "$fs/moving" 2>/dev/null; fi
+    done
+    rm -rf "$D/lent-$$"
+}
+
+# Inside a slot the command runs at once, unless the slot was passed on while the script only waited (back).
+[ -n "$FORJA_FILA_VAGA" ] && { back; take_compiled "$@"; exec "$@"; }
+
 case "$*" in *cargo*|*gradle*|*check.sh*|*warm.sh*|*make-app.sh*) tipo=build ;; *) tipo=game ;; esac
 # A script that compiles is a build too, even when the command does not say so. Not with --no-build.
 case " $* " in *" --no-build "*|*" --sem-build "*) ;; *)
@@ -158,78 +326,20 @@ esac
 # (docs/BENCH.md, "Agents' builds and tests"). Measurements keep every core. FORJA_THREADS=0 turns the limit off.
 case "$*" in *bench*|*lightweight*) ;; *) export FORJA_THREADS="${FORJA_THREADS:-2}" ;; esac
 
-# The process that holds this slot, or the build that it started, is alive. Only shell built-ins: looking costs nothing.
-ocupada() {
-    p=""; f=""
-    { read -r p < "$1/pid"; read -r f < "$1/filho"; } 2>/dev/null
-    { [ -n "$p" ] && kill -0 "$p" 2>/dev/null; } || { [ -n "$f" ] && kill -0 "$f" 2>/dev/null; }
-}
-
 quem="$(basename "$PWD"): $typed"
-esperou=0
-aviso=0
-# First come, first served: each one waiting has a ticket, and only the oldest of its kind (build or game) looks for a
-# slot. Before, a build that had just arrived could pass others waiting for 10 minutes.
-senha="$D/espera-$tipo/$(date +%s)-$$"
-while :; do
-    [ -f "$senha" ] || { mkdir -p "$D/espera-$tipo"; echo "$quem" > "$senha"; }
-    for f in "$D/espera-$tipo"/*; do
-        [ "$f" = "$senha" ] && break
-        # Left without its turn (killed): the ticket goes away.
-        na_fila "$f" && break
-        rm -f "$f"
-    done
-    # The first in line looks every second, so a short game does not leave the slot empty for long.
-    n=0
-    passo=3
-    if [ "$f" = "$senha" ]; then
-        passo=1
-        [ $tipo = build ] && { i=1; fim=$B; } || { i=$((B + 1)); fim=$N; }
-        livre=1
-        while [ $i -le "$fim" ]; do
-            ocupada "$D/vaga$i" || { livre=1; break; }
-            livre=""
-            i=$((i + 1))
-        done
-        [ -z "$livre" ] || n=$(vagas)
-    fi
-    i=1
-    fim=$n
-    if [ "$n" -gt "$B" ]; then
-        [ $tipo = build ] && fim=$B || i=$((B + 1))
-    fi
-    while [ $i -le "$fim" ]; do
-        v="$D/vaga$i"
-        if mkdir "$v" 2>/dev/null; then
-            echo $$ > "$v/pid"; echo "$quem" > "$v/quem"; date +%s > "$v/desde"
-            rm -f "$senha"
-            [ $esperou -gt 0 ] && echo "fila: vaga $i livre depois de $esperou s" >&2
-            trap 'rm -rf "$v"' EXIT
-            trap 'rm -rf "$v"; exit 130' INT TERM HUP
-            [ $tipo = game ] || take_compiled "$@"
-            # The command writes its own number too: when the queue is killed (an agent's command that took too long),
-            # the slot stays taken until the build itself ends.
-            FORJA_FILA_VAGA=$i sh -c 'echo $$ > "$0/filho"; exec "$@"' "$v" "$@"
-            st=$?
-            rm -rf "$v"
-            trap - EXIT INT TERM HUP
-            exit $st
-        fi
-        # Vaga de quem ja morreu (processo caiu sem soltar) volta a ficar livre.
-        p=$(cat "$v/pid" 2>/dev/null)
-        f=$(cat "$v/filho" 2>/dev/null || echo "$p")
-        criada=$(stat -f %m "$v" 2>/dev/null || date +%s)
-        if { [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && ! kill -0 "$f" 2>/dev/null; } || { [ -z "$p" ] && [ $(( $(date +%s) - criada )) -gt 60 ]; }; then
-            rm -rf "$v"
-            continue
-        fi
-        i=$((i + 1))
-    done
-    if [ $esperou -ge $aviso ]; then
-        aviso=$((esperou + 120))
-        echo "fila: esperando vaga de $tipo (1 build por vez; emulador e Unity contam) para: $*" >&2
-        ver >&2
-    fi
-    sleep $passo
-    esperou=$((esperou + passo))
-done
+arrived=$(date +%s)
+senha="$D/espera-$tipo/$arrived-$$"
+turn
+echo $$ > "$v/pid"; echo "$quem" > "$v/quem"; date +%s > "$v/desde"
+# Only a build passes its slot on while it waits: a game may be measuring, and its quiet moments are part of it.
+[ $tipo = build ] && echo "$arrived" > "$v/lends"
+trap 'free_mine' EXIT
+trap 'free_mine; exit 130' INT TERM HUP
+[ $tipo = game ] || take_compiled "$@"
+# The command writes its own number too: when the queue is killed (an agent's command that took too long), the slot stays
+# taken until the build itself ends. What it runs finds this queue in FORJA_QUEUE_HOLDER (back).
+FORJA_FILA_VAGA=$i FORJA_QUEUE_HOLDER=$$ FORJA_QUEUE_ARRIVED=$arrived sh -c 'echo $$ > "$0/filho"; FORJA_QUEUE_CHILD=$$; export FORJA_QUEUE_CHILD; exec "$@"' "$v" "$@"
+st=$?
+free_mine
+trap - EXIT INT TERM HUP
+exit $st
