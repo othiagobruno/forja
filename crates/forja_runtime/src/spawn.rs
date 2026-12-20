@@ -61,8 +61,7 @@ pub fn material(world: &mut World, c: &str, metallic: f32, roughness: f32, emiss
 fn material_uv(world: &mut World, c: &str, metallic: f32, roughness: f32, emissive: f32, texture: Option<&str>, unlit: bool, uv: Vec2) -> Handle<StandardMaterial> {
     let key = format!("{c}|{metallic}|{roughness}|{emissive}|{texture:?}|{unlit}|{uv}");
     if let Some(h) = world.resource::<Cache>().materials.get(&key) { return h.clone(); }
-    if uv != Vec2::ONE && let Some(t) = texture { thrift::tile(world, t); }
-    if let Some(t) = texture { crate::mips::want(world, t); }
+    if let Some(t) = texture { thrift::need(world, t, if uv == Vec2::ONE { &[thrift::Need::Mips] } else { &[thrift::Need::Repeat, thrift::Need::Mips] }); }
     let tex = texture.map(|t| world.resource::<AssetServer>().load::<Image>(t.to_string()));
     let base = color(c);
     let alpha = if unlit || base.alpha() < 1.0 { AlphaMode::Blend } else { AlphaMode::Opaque };
@@ -251,7 +250,7 @@ pub fn object_with(world: &mut World, o: GameObject, script: bool) -> Entity {
         let h = world.resource_scope(|w, mut cache: Mut<Cache>| quad(&mut cache, &mut w.resource_mut::<Assets<bevy::prelude::Mesh>>(), s, (0, s.flip_x, s.flip_y)));
         let mat = material(world, &s.color, 0.0, 1.0, 0.0, Some(&s.image), true);
         world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat), bevy::light::NotShadowCaster, anim::Anim::sheet(s)));
-        if s.pixel_art { thrift::sharpen(world, &s.image); }
+        if s.pixel_art { thrift::need(world, &s.image, &[thrift::Need::Sharp]); }
     }
     if let Some(m) = &c.tilemap { tilemap::attach(world, e, &id, m); }
     if let Some(t) = &c.terrain { crate::terrain::attach(world, e, &id, t); }

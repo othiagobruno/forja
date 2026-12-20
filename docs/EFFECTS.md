@@ -764,6 +764,13 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   renormalize. Not UI images, particles or `pixel_art`. It goes to the video card with the image and the RAM copy is
   dropped as before (thrift.rs). KTX2 from the phone build already has its levels (Mateus, build) and only gets the
   filter. A shader texture used as a table reads `tex_<name>_level(uv, 0.0)`, always the full image.
+- **Each file is read once (19/12):** the first object that used an image loaded it, and each other way of using it
+  (mipmaps, repeat, hard pixels) loaded the same file again, so opening a scene read each texture 2 or 3 times. Now
+  `thrift::needs` says what the whole scene (or map region) asks of each image before the first read. Test
+  `texture::opening_a_scene_reads_each_image_once`: reads before 3, 3, 3 and 2; now 1 each.
+- **The cores share the work (19/12):** the second level is cut in bands of 64 rows, so one big image does not wait for a
+  single core, and the sums are in whole numbers. One 2048 x 2048 image on 1 core: color 6.7 -> 4.0 ms, plain values
+  4.2 -> 0.7 ms, normal map 7.7 -> 3.3 ms. The pixels are the same (biggest difference 1 of 255).
 - **Angled filter (anisotropic):** 4x on medium, 8x on high, off on low. With mipmaps alone a floor seen almost from
   the side blurs (middle of the photo); with the filter it stays sharp (right).
 - **Cost** (release, Mac, medium, 1280x576; an open-map game scene, 286 textures):

@@ -155,7 +155,7 @@ fn rebuild(world: &mut World) {
             (None, None) => {}
             (Some(m), Some((_, h))) => { let _ = world.resource_mut::<Assets<Mesh>>().insert(h.id(), m); }
             (Some(m), None) => {
-                crate::mips::want(world, &img);
+                crate::thrift::need(world, &img, &[crate::thrift::Need::Mips]);
                 let Some(server) = world.get_resource::<AssetServer>() else { continue };
                 let tex: Handle<Image> = server.load(img.clone());
                 let h = world.resource_mut::<Assets<Mesh>>().add(m);

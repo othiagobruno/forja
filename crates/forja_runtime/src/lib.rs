@@ -348,6 +348,9 @@ fn flow(world: &mut World) {
                     if let Some(lm) = lm { files.push((lm.clone(), server.load::<lightmap::MapAsset>(lm).untyped())); }
                 }
                 let grounds: Vec<core::Terrain> = s.0.objects.iter().filter_map(|o| o.components.terrain.clone()).collect();
+                // Before the images arrive: each file is read once, already the right way.
+                let needs: Vec<_> = s.0.objects.iter().flat_map(|o| thrift::needs(&o.components)).collect();
+                for (p, n) in needs { thrift::need(world, &p, n); }
                 files.extend(terrain::preload(world, &grounds));
                 world.resource_mut::<Current>().name = name;
                 Flow::Files { scene: h, files }

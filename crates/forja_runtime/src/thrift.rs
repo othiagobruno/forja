@@ -3,12 +3,19 @@ use crate::*;
 use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap}, render::RenderApp};
 use std::collections::HashSet;
 
-/// Imagens pedidas com pixel_art: sem suavizar.
+/// What an image needs besides the plain way of reading it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Need {
+    /// `pixel_art`: hard pixels.
+    Sharp,
+    /// `texture_tile` and shader images: repeats instead of stretching the border.
+    Repeat,
+    /// Texture of a 3D object: smaller versions for far away (mips.rs).
+    Mips,
+}
+/// Image files that need each thing.
 #[derive(Resource, Default)]
-pub(crate) struct Sharp(pub(crate) HashSet<String>);
-/// Imagens usadas com `texture_tile`: repetem em vez de esticar a borda.
-#[derive(Resource, Default)]
-struct Tiled(HashSet<String>);
+pub(crate) struct Needs { pub(crate) sharp: HashSet<String>, repeat: HashSet<String>, pub(crate) mips: HashSet<String> }
 /// O jogo roda sem placa de video (testes): os pontos das imagens nao servem para nada.
 #[derive(Resource)]
 struct Blind(bool);
@@ -25,7 +32,7 @@ const NONE: usize = 16;
 
 pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
-    app.init_resource::<Sharp>().init_resource::<Tiled>().insert_resource(Blind(blind))
+    app.init_resource::<Needs>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(PostUpdate, (images.after(AssetEventSystems), shadows))
         .add_systems(Last, cascades);
@@ -52,29 +59,40 @@ pub fn cascades(world: &mut World, mut state: Local<Option<bevy::ecs::system::Sy
     let _ = world.run_system_cached(bevy::light::check_dir_light_mesh_visibility);
 }
 
-/// Marca a imagem como nitida. Se ela ja foi para a placa de video, carrega de novo.
-pub fn sharpen(world: &mut World, path: &str) {
-    let Some(mut s) = world.get_resource_mut::<Sharp>() else { return };
-    if !s.0.insert(path.into()) { return; }
-    again(world, path);
-}
-
-/// Marca a imagem para repetir (texture_tile). A mesma imagem continua uma so na memoria.
-pub fn tile(world: &mut World, path: &str) {
-    let Some(mut s) = world.get_resource_mut::<Tiled>() else { return };
-    if !s.0.insert(path.into()) { return; }
-    again(world, path);
-}
-
-/// A imagem ja foi para a placa de video com o jeito antigo de ler: carrega de novo.
-fn again(world: &mut World, path: &str) {
-    let server = world.resource::<AssetServer>();
+/// Says how the image is read. The same file stays one image in memory. If it is already on the video card without
+/// something in `all`, it loads again: once, however many things are new.
+pub fn need(world: &mut World, path: &str, all: &[Need]) {
+    let Some(mut s) = world.get_resource_mut::<Needs>() else { return };
+    let mut new = false;
+    for n in all {
+        let set = match n { Need::Sharp => &mut s.sharp, Need::Repeat => &mut s.repeat, Need::Mips => &mut s.mips };
+        new |= !set.contains(path) && set.insert(path.into());
+    }
+    let Some(server) = world.get_resource::<AssetServer>().filter(|_| new) else { return };
     if server.get_handle::<Image>(path.to_string()).is_some_and(|h| server.is_loaded(h.id())) { server.reload(path.to_string()); }
+}
+
+/// What the images of an object need, as the scene says. Whoever loads files before the objects exist tells `need`
+/// first: found out only when the object appeared, the image was already on the video card and the file was read and
+/// decoded again, up to 3 times.
+pub fn needs(c: &core::Components) -> Vec<(String, &'static [Need])> {
+    use Need::*;
+    let mut v: Vec<(String, &'static [Need])> = vec![];
+    let flat = |sharp: bool| -> &'static [Need] { if sharp { &[Sharp, Mips] } else { &[Mips] } };
+    if let Some(s) = &c.sprite { v.push((s.image.clone(), flat(s.pixel_art))); }
+    if let Some(m) = &c.tilemap { v.push((m.image.clone(), flat(m.pixel_art))); }
+    if let Some(m) = &c.mesh && let Some(t) = &m.texture { v.push((t.clone(), if spawn::tile_uv(m) == Vec2::ONE { &[Mips] } else { &[Repeat, Mips] })); }
+    // The same file may also be a shader's image.
+    if let Some(s) = &c.shader {
+        let image = |p: &&str| [".png", ".jpg", ".jpeg"].iter().any(|x| p.to_lowercase().ends_with(x));
+        v.extend(s.params.values().filter_map(|p| p.as_str()).filter(image).map(|p| (p.to_string(), &[Repeat, Mips] as &'static [Need])));
+    }
+    v
 }
 
 /// Imagem de arquivo: depois de enviada para a placa de video, a copia na memoria comum e descartada.
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
-fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mut mats: ResMut<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>, sharp: Res<Sharp>, tiled: Res<Tiled>, blind: Res<Blind>) {
+fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mut mats: ResMut<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>, needs: Res<Needs>, blind: Res<Blind>) {
     let Some(server) = server else { return };
     for e in ev.read() {
         let (id, again) = match e { AssetEvent::Added { id } => (*id, false), AssetEvent::Modified { id } => (*id, true), _ => continue };
@@ -84,8 +102,8 @@ fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image
         // Lida so pelo processador (relevo do terreno): fica como esta.
         if !i.asset_usage.contains(RenderAssetUsages::RENDER_WORLD) { continue; }
         let file = path.path().to_string_lossy().replace('\\', "/");
-        if path.label().is_none() && sharp.0.contains(&file) { i.sampler = ImageSampler::nearest(); }
-        if path.label().is_none() && tiled.0.contains(&file) { i.sampler = repeat(&i.sampler); }
+        if path.label().is_none() && needs.sharp.contains(&file) { i.sampler = ImageSampler::nearest(); }
+        if path.label().is_none() && needs.repeat.contains(&file) { i.sampler = repeat(&i.sampler); }
         if blind.0 { i.data = None; } else { i.asset_usage = RenderAssetUsages::RENDER_WORLD; }
         if !again { continue; }
         // O material guarda a textura antiga na placa de video ate ser tocado.
@@ -150,7 +168,7 @@ pub fn sweep(world: &mut World) {
         cur.files.retain(|(p, _)| p.ends_with(".rhai") || p.ends_with(".wgsl") || models.contains(p.as_str()) || images.contains(p.as_str()));
         anim::keep(world, &models);
         hull::keep(world, &models);
-        if let Some(mut s) = world.get_resource_mut::<Sharp>() { s.0.retain(|p| images.contains(p.as_str())); }
+        if let Some(mut s) = world.get_resource_mut::<Needs>() { s.sharp.retain(|p| images.contains(p.as_str())); }
     });
 }
 
