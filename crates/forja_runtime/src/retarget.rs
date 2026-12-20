@@ -378,6 +378,22 @@ async fn read(server: &AssetServer, p: &str) -> Result<Vec<u8>, String> {
     Ok(b)
 }
 
+/// The models of these objects that take animations from other files: the model and the file, once each.
+pub(crate) fn pairs<'a>(objects: impl IntoIterator<Item = &'a core::GameObject>) -> Vec<(String, String)> {
+    let all: std::collections::BTreeSet<_> = objects.into_iter().filter_map(|o| o.components.model.as_ref()).flat_map(|m| m.animation_files().map(|f| (m.path.clone(), f.clone()))).collect();
+    all.into_iter().collect()
+}
+/// Starts to adapt these animations, all at the same time, and keeps the pairs that are not ready yet. The scene opens after the
+/// last one: before, a character stood still in its first frames, until its animations came.
+pub(crate) fn wait_for(world: &mut World, pairs: &mut Vec<(String, String)>) {
+    if pairs.is_empty() { return; }
+    let (server, root) = (world.resource::<AssetServer>().clone(), world.get_resource::<DiskRoot>().map(|r| r.0.clone()));
+    world.resource_scope(|world, mut shared: Mut<Shared>| {
+        let mut clips = world.resource_mut::<Assets<AnimationClip>>();
+        pairs.retain(|(model, from)| matches!(shared.get(&server, &mut clips, root.as_deref(), model, from), State::Wait));
+    });
+}
+
 impl Shared {
     /// Pede o par e diz se ja da para usar. A primeira chamada comeca a leitura em segundo plano.
     pub fn get(&mut self, server: &AssetServer, clips: &mut Assets<AnimationClip>, root: Option<&std::path::Path>, model: &str, from: &str) -> State<'_> {

@@ -181,7 +181,8 @@ pub enum Flow {
     /// Efeitos de particulas do projeto (pasta particles/), lidos antes da cena: ela usa os nomes deles
     Presets(String, Handle<bevy::asset::LoadedFolder>),
     Scene(String, Handle<SceneAsset>),
-    Files { scene: Handle<SceneAsset>, files: Vec<(String, UntypedHandle)> },
+    /// `moves`: animations that a model takes from another file (the model, the file), still being adapted to its bones.
+    Files { scene: Handle<SceneAsset>, files: Vec<(String, UntypedHandle)>, moves: Vec<(String, String)> },
     /// Quadros de aquecimento com o tempo parado, para texturas e shaders chegarem a placa de video
     Warmup(u32),
     Running,
@@ -280,8 +281,8 @@ pub(crate) fn settled(server: &AssetServer, id: impl Into<bevy::asset::UntypedAs
 fn unsettled<'a>(server: &'a AssetServer, files: &'a [(String, UntypedHandle)]) -> impl Iterator<Item = &'a str> { files.iter().filter(|(_, f)| !settled(server, f.id())).map(|(p, _)| p.as_str()) }
 /// The files that the scene is waiting for to start. Empty when it is not waiting.
 pub(crate) fn waiting(world: &World) -> Vec<String> {
-    let (Some(Flow::Files { files, .. }), Some(server)) = (world.get_resource::<Flow>(), world.get_resource::<AssetServer>()) else { return vec![] };
-    unsettled(server, files).map(Into::into).collect()
+    let (Some(Flow::Files { files, moves, .. }), Some(server)) = (world.get_resource::<Flow>(), world.get_resource::<AssetServer>()) else { return vec![] };
+    unsettled(server, files).map(Into::into).chain(moves.iter().map(|(_, from)| from.clone())).collect()
 }
 /// The error of a file that did not load, or that loaded without a file it needs (with paths from the project folder).
 /// None = it loaded whole.
@@ -361,6 +362,7 @@ fn flow(world: &mut World) {
                 }
                 // Com regioes, so os arquivos de quem nasce agora; cada regiao pede os dela quando entra.
                 let first = if world.contains_resource::<region::Everything>() { s.0.objects.iter().collect() } else { region::first(&s.0) };
+                let moves = retarget::pairs(first.iter().copied());
                 let (models, images) = thrift::files(first);
                 files.extend(models.into_iter().map(|p| (p.to_string(), server.load::<bevy::gltf::Gltf>(p.to_string()).untyped())));
                 files.extend(images.into_iter().map(|p| (p.to_string(), server.load::<Image>(p.to_string()).untyped())));
@@ -379,11 +381,12 @@ fn flow(world: &mut World) {
                 files.extend(terrain::preload(world, &grounds));
                 files.extend(scatter::preload(world, &spread));
                 world.resource_mut::<Current>().name = name;
-                Flow::Files { scene: h, files }
+                Flow::Files { scene: h, files, moves }
             } else { Flow::Scene(name, h) }
         }
-        Flow::Files { scene, files } => {
-            if unsettled(&server, &files).next().is_some() { Flow::Files { scene, files } } else {
+        Flow::Files { scene, files, mut moves } => {
+            retarget::wait_for(world, &mut moves);
+            if !moves.is_empty() || unsettled(&server, &files).next().is_some() { Flow::Files { scene, files, moves } } else {
                 for (p, f) in &files {
                     if let Some(e) = load_error(world, p, f.id()) { script::error(world, e); }
                 }
