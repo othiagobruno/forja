@@ -61,3 +61,40 @@ fn ktx2_astc_with_mips_loads_every_level() {
     assert!(d[..128].iter().all(|b| *b == 1) && d[128..160].iter().all(|b| *b == 2) && d[d.len() - 16..].iter().all(|b| *b == 5), "niveis na ordem");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Opening a scene reads each image once. The scene loads its images before the objects exist; found out only then that
+/// one repeats (`texture_tile`), has smaller versions (3D) or hard pixels (`pixel_art`), it was read and decoded again,
+/// up to 3 times.
+#[test]
+fn opening_a_scene_reads_each_image_once() {
+    use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, render::render_resource::{Extent3d, TextureDimension}};
+    use std::{collections::BTreeMap, sync::{Arc, Mutex}};
+    let root = std::env::temp_dir().join(format!("forja-read-once-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    forja_core::ops::create_project(&root, "Read once", "com.test.readonce").unwrap();
+    std::fs::create_dir_all(root.join("images")).unwrap();
+    let img = Image::new(Extent3d { width: 4, height: 4, depth_or_array_layers: 1 }, TextureDimension::D2, vec![200; 64], TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::all());
+    for n in ["wall", "floor", "hero", "blocks"] { img.clone().try_into_dynamic().unwrap().save(root.join(format!("images/{n}.png"))).unwrap(); }
+    let scene = serde_json::json!({"objects": [
+        {"id": "camera", "position": [0, 2, 8], "components": {"camera": {}}},
+        {"id": "wall", "components": {"mesh": {"shape": "box", "texture": "images/wall.png"}}},
+        {"id": "floor", "components": {"mesh": {"shape": "plane", "size": [20, 1, 20], "texture": "images/floor.png", "texture_tile": 2}}},
+        {"id": "hero", "components": {"sprite": {"image": "images/hero.png", "pixel_art": true}}},
+        {"id": "blocks", "components": {"tilemap": {"image": "images/blocks.png", "pixel_art": true, "map": ["11"]}}},
+    ]});
+    forja_core::ops::write(&root.join("scenes/main.scene.json"), &scene.to_string()).unwrap();
+    let seen: Arc<Mutex<BTreeMap<String, u32>>> = Arc::default();
+    let count = seen.clone();
+    let plan = forja_core::RunPlan { frames: 30, ..Default::default() };
+    forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
+        app.add_systems(PostUpdate, (move |mut ev: MessageReader<AssetEvent<Image>>, server: Res<AssetServer>| {
+            for e in ev.read() {
+                if let AssetEvent::Added { id } | AssetEvent::Modified { id } = e && let Some(p) = server.get_path(*id) { *count.lock().unwrap().entry(p.to_string()).or_default() += 1; }
+            }
+        }).after(AssetEventSystems));
+    });
+    let r = std::fs::read_to_string(root.join("out/report.json")).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    let want: BTreeMap<String, u32> = ["blocks", "floor", "hero", "wall"].map(|n| (format!("images/{n}.png"), 1)).into();
+    assert_eq!(*seen.lock().unwrap(), want, "{r}");
+}

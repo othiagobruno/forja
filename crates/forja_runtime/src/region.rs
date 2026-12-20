@@ -212,6 +212,7 @@ fn def(world: &mut World, id: &str) -> Option<GameObject> {
 /// Arquivos que a familia usa: modelo, textura e imagem. Lidos antes de criar os objetos.
 fn files(world: &mut World, f: &Family) -> Vec<UntypedHandle> {
     let defs: Vec<GameObject> = f.iter().filter_map(|id| def(world, id)).collect();
+    for (p, n) in defs.iter().flat_map(|o| crate::thrift::needs(&o.components)) { crate::thrift::need(world, &p, n); }
     let s = world.resource::<AssetServer>();
     let mut v = vec![];
     for o in &defs {

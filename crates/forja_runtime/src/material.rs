@@ -113,7 +113,7 @@ fn made(world: &mut World, base: &Handle<StandardMaterial>, spec: &MaterialSpec)
         m.emissive = c * spec.emissive.unwrap_or(1.0).max(0.0);
     }
     if let Some(t) = &spec.texture {
-        if !t.is_empty() { crate::mips::want(world, t); }
+        if !t.is_empty() { thrift::need(world, t, &[thrift::Need::Mips]); }
         m.base_color_texture = (!t.is_empty()).then(|| world.resource::<AssetServer>().load::<Image>(t.clone()));
     }
     if let Some(u) = spec.unlit { m.unlit = u; }

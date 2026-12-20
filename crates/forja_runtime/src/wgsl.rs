@@ -259,13 +259,12 @@ fn values(world: &mut World, id: &str, h: Option<&Header>, s: &core::CustomShade
     for (i, x) in v.into_iter().enumerate() { out[i] = Vec4::from_array(x); }
     out
 }
-/// Imagem de um parametro `texture`: repete nas bordas (thrift::tile) e e a mesma das outras que usam o arquivo.
+/// Imagem de um parametro `texture`: repete nas bordas (thrift::Need::Repeat) e e a mesma das outras que usam o arquivo.
 fn image(world: &mut World, path: Option<&str>) -> Option<Handle<Image>> {
     let path = path?;
     let server = world.get_resource::<AssetServer>()?.clone();
-    crate::thrift::tile(world, path);
     // Mipmaps like any 3D texture; a table read at an exact spot uses tex_<name>_level(uv, 0.0) and is not blurred.
-    crate::mips::want(world, path);
+    crate::thrift::need(world, path, &[crate::thrift::Need::Repeat, crate::thrift::Need::Mips]);
     let h = server.load::<Image>(path.to_string());
     if let Some(mut f) = world.get_resource_mut::<Formats>() { f.asked.insert(h.id()); }
     Some(h)
