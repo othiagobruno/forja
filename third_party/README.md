@@ -4,6 +4,19 @@ Copies of crates.io dependencies with a fix that is not in a release yet. The ro
 with `[patch.crates-io]`. Each one is the released crate as downloaded, plus the change listed here. Remove the
 copy and the patch line once a release has the fix.
 
+## bevy_shader 0.20.1 (MIT or Apache-2.0)
+
+- Change: `src/shader_cache.rs`. The cache holds the code of a shader (read, checked, ready to become a version of the
+  video card) only while a pipeline is being made with it, plus a list of the last ones used. The new `old_modules` takes
+  the old ones out of that list. The engine calls it 5 s after the last pipeline that a scene asked for (`shader_code` in
+  `crates/forja_runtime/src/thrift.rs`).
+- Why: the release keeps all of it until the game closes, and a pipeline that is ready never looks at it again: 56 MB in a
+  big open map. It is only useful while other pipelines are made from the same code.
+- Test: its own, with the new one `modules_leave_and_come_back`:
+  `scripts/queue.sh cargo test --manifest-path third_party/bevy_shader/Cargo.toml`.
+- Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
+- Drop when: a release lets go of the code of shaders that are ready.
+
 ## offset-allocator 0.2.0 (MIT)
 
 - Change: `src/lib.rs`, the lists `nodes` and `free_nodes` grow with the allocations. The release fills both for
@@ -48,11 +61,22 @@ copy and the patch line once a release has the fix.
   released crate has no license file; `LICENSE-APACHE` is the standard text of the license that the game uses it under.
 - Drop when: a release keeps what it read from one variant to the next.
 
+## wgpu-core 30.0.2 (MIT or Apache-2.0)
+
+- Change: `src/pipeline.rs` and `src/device/resource.rs`. A pipeline that is ready does not hold the shader modules that it
+  was made from.
+- Why: nothing reads them after that, and on Metal, DirectX 12 and some phones each one is the whole code of a shader, so
+  the memory that `bevy_shader` lets go of would stay here.
+- Test: every test of the engine that draws goes through it.
+- Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
+- Drop when: a release makes pipelines without `_shader_modules`.
+
 ## wgpu-hal 30.0.2 (MIT or Apache-2.0)
 
 - Change: only Metal (`src/metal/`). A recording is a list of commands (`tape.rs`), and a submit plays all its lists into
   one Metal command buffer. On the way it joins what can share an encoder: copies, compute passes, and a render pass
-  that goes on in the same targets as the one before it. What is already bound is not bound again.
+  that goes on in the same targets as the one before it. What is already bound is not bound again. A pipeline does not
+  keep the compiled library of its stages, which nobody used.
 - Why: wgpu makes at least two command buffers for each pass, and Metal charges for each one: memory that the driver keeps
   while the card works on it, and the time to make, send and finish it. A frame of a small scene had 95 of them, 48
   with nothing inside. A pass joined to the one before it also saves the card from writing the picture to memory and

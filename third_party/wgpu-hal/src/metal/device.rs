@@ -38,7 +38,6 @@ type DeviceResult<T> = Result<T, crate::DeviceError>;
 const IS_WATCHOS_ILP32: bool = cfg!(target_pointer_width = "32");
 
 struct CompiledShader {
-    library: Retained<ProtocolObject<dyn MTLLibrary>>,
     function: Retained<ProtocolObject<dyn MTLFunction>>,
     wg_size: MTLSize,
     wg_memory_sizes: Vec<u32>,
@@ -371,7 +370,6 @@ impl super::Device {
                 }
 
                 Ok(CompiledShader {
-                    library,
                     function,
                     wg_size,
                     wg_memory_sizes,
@@ -382,7 +380,6 @@ impl super::Device {
             ShaderModuleSource::Passthrough(ref shader) => {
                 let size = shader.num_workgroups[stage.entry_point];
                 Ok(CompiledShader {
-                    library: shader.library.clone(),
                     function: shader
                         .library
                         .newFunctionWithName(&NSString::from_str(stage.entry_point))
@@ -1472,7 +1469,6 @@ impl crate::Device for super::Device {
                             sizes_slot: desc.layout.per_stage_map.vs.sizes_buffer,
                             sized_bindings: vs.sized_bindings,
                             vertex_buffer_mappings,
-                            library: Some(vs.library),
                             raw_wg_size: MTLSize {
                                 width: 0,
                                 height: 0,
@@ -1566,7 +1562,6 @@ impl crate::Device for super::Device {
                             sizes_slot: desc.layout.per_stage_map.ts.sizes_buffer,
                             sized_bindings: ts.sized_bindings,
                             vertex_buffer_mappings: vec![],
-                            library: Some(ts.library),
                             raw_wg_size: ts.wg_size,
                             work_group_memory_sizes: ts.wg_memory_sizes,
                         });
@@ -1595,7 +1590,6 @@ impl crate::Device for super::Device {
                             sizes_slot: desc.layout.per_stage_map.ms.sizes_buffer,
                             sized_bindings: ms.sized_bindings,
                             vertex_buffer_mappings: vec![],
-                            library: Some(ms.library),
                             raw_wg_size: ms.wg_size,
                             work_group_memory_sizes: ms.wg_memory_sizes,
                         });
@@ -1638,7 +1632,6 @@ impl crate::Device for super::Device {
                         sizes_slot: desc.layout.per_stage_map.fs.sizes_buffer,
                         sized_bindings: fs.sized_bindings,
                         vertex_buffer_mappings: vec![],
-                        library: Some(fs.library),
                         raw_wg_size: MTLSize {
                             width: 0,
                             height: 0,
@@ -1809,7 +1802,6 @@ impl crate::Device for super::Device {
             let cs = if let ShaderModuleSource::Passthrough(passthrough_desc) = &module.source {
                 let size = passthrough_desc.num_workgroups[desc.stage.entry_point];
                 CompiledShader {
-                    library: passthrough_desc.library.clone(),
                     function: passthrough_desc
                         .library
                         .newFunctionWithName(&NSString::from_str(desc.stage.entry_point))
@@ -1841,7 +1833,6 @@ impl crate::Device for super::Device {
             }
 
             let cs_info = super::PipelineStageInfo {
-                library: Some(cs.library),
                 immediates: desc.layout.immediates_infos.cs,
                 sizes_slot: desc.layout.per_stage_map.cs.sizes_buffer,
                 sized_bindings: cs.sized_bindings,

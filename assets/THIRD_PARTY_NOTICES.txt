@@ -575,7 +575,7 @@ Used by:
   the Rust standard library
   AndroidX, with Games Activity (Android only)
 
-offset-allocator, rhai, wesl and wgpu-hal are modified copies. The changes are in third_party/README.md of the Forja source.
+bevy_shader, offset-allocator, rhai, wesl, wgpu-core and wgpu-hal are modified copies. The changes are in third_party/README.md of the Forja source.
 
                                  Apache License
                            Version 2.0, January 2004

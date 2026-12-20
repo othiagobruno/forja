@@ -1,8 +1,9 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::*;
 use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap},
-    mesh::{Indices, VertexAttributeValues}, render::{Extract, ExtractSchedule, RenderApp, RenderPlugin, mesh::RenderMesh, render_asset::{AssetExtractionSystems, ExtractedAssets}, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
-use std::collections::HashSet;
+    mesh::{Indices, VertexAttributeValues}, platform::time::Instant, render::{Extract, ExtractSchedule, Render, RenderApp, RenderPlugin, RenderSystems, mesh::RenderMesh, render_asset::{AssetExtractionSystems, ExtractedAssets},
+    render_resource::PipelineCache, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
+use std::{collections::HashSet, time::Duration};
 
 /// Graphics device of every Forja app: game, `forja run` and editor. On Android, Windows and Linux the program reserves
 /// the video memory in blocks, one at least for each kind of memory. Bevy asks for 128 to 256 MB each time (64 to 128 MB
@@ -50,12 +51,37 @@ const NONE: usize = 16;
 pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
     if blind { crate::blind::plugin(app); }
-    if let Some(r) = app.get_sub_app_mut(RenderApp) { r.insert_resource(vertices::buffers()).add_systems(ExtractSchedule, boxes.after(AssetExtractionSystems)); }
+    if let Some(r) = app.get_sub_app_mut(RenderApp) {
+        r.insert_resource(vertices::buffers()).add_systems(ExtractSchedule, boxes.after(AssetExtractionSystems)).add_systems(Render, shader_code.in_set(RenderSystems::Cleanup));
+    }
     app.init_resource::<Needs>().init_resource::<Slim>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
         .add_systems(PostUpdate, ((images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
         .add_systems(Last, cascades);
+}
+
+/// The code of a shader, read and checked, is what the version of the video card is made from. A version that is ready does
+/// not need it: only a new one made from the same code does. So all of it stays while a scene asks for versions, and when
+/// none was asked for a while only the last ones used do. A big open map had 56 MB of it.
+#[derive(Default)]
+struct ShaderCode { seen: (usize, usize), since: Option<Instant> }
+impl ShaderCode {
+    const QUIET: Duration = Duration::from_secs(5);
+
+    /// `now`: how many versions exist, and how many are not ready (some may wait forever for a file that is missing).
+    /// Answers true once, when none of that changed for a while.
+    fn rests(&mut self, now: (usize, usize), at: Instant) -> bool {
+        if now != self.seen { (self.seen, self.since) = (now, Some(at)); }
+        self.since.take_if(|t| at - *t >= Self::QUIET).is_some()
+    }
+}
+fn shader_code(all: Res<PipelineCache>, mut code: Local<ShaderCode>) {
+    let now = (all.pipelines().count(), all.waiting_pipelines().count());
+    if !code.rests(now, Instant::now()) { return; }
+    // Thousands of small pieces of memory: another thread gives them back, and no frame waits for it.
+    let old = bevy::shader::old_modules(8);
+    bevy::tasks::AsyncComputeTaskPool::get().spawn(async move { drop(old) }).detach();
 }
 
 /// Cameras e sois com sombra, para `cascades`.
@@ -293,6 +319,19 @@ pub fn sweep(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The code of the shaders leaves 5 s after the last version that a scene asked for, once.
+    #[test]
+    fn shader_code_leaves_when_the_scene_is_ready() {
+        let (mut code, start) = (ShaderCode::default(), Instant::now());
+        let mut at = |s: f32, now| code.rests(now, start + Duration::from_secs_f32(s));
+        assert!(!at(0.0, (0, 0)) && !at(30.0, (0, 0)), "nothing was asked yet");
+        assert!(!at(31.0, (40, 40)) && !at(34.0, (40, 10)) && !at(38.5, (40, 10)));
+        assert!(at(39.0, (40, 10)), "the last change was 5 s ago");
+        assert!(!at(40.0, (40, 10)) && !at(90.0, (40, 10)), "only once");
+        assert!(!at(91.0, (70, 30)) && !at(92.0, (70, 10)) && !at(96.5, (70, 10)), "another scene");
+        assert!(at(97.0, (70, 10)));
+    }
 
     /// What stays of a model in common memory: points and triangles, without the rest, and the size it had.
     #[test]

@@ -1010,7 +1010,8 @@ stops changing. The small scene is a street with 84 objects. `scripts/queue.sh` 
 | One Metal command buffer per frame, no second check of the draws | 527 MB | 2,087 MB |
 | Images that no material uses leave the memory | 524 MB | 2,033 MB |
 | Compressed textures (`forja textures`, and every build) | | 1,304 MB (1,360 on the day of the next rows) |
-| Smaller vertices on the video card | **520 MB** | **1,277 MB** |
+| Smaller vertices on the video card | 520 MB | 1,277 MB |
+| The code of the shaders leaves when the scene is ready | **519 MB** | **1,272 MB** |
 
 Who asked for the common memory of the big map (debug player, `malloc_history`):
 
@@ -1030,6 +1031,11 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
   of 32, 20 instead of 48 with a bump image and 36 instead of 72 with bones. 188 of the 222 photos are equal byte for byte;
   in the worst one, 20 of 518,400 pixels changed by more than 6 levels. The big map: 13.9 -> 12.9 ms per frame, the slowest
   5% 20.8 -> 18.4 ms. In a whole game with 769 models, 1,053 -> 547 MB of points.
+- **The code of the shaders** (`shader_code` in `thrift.rs`): 60 MB of the big map in 133,000 small pieces, which nobody reads
+  after the variants are ready. What the program has in use goes from 530 to 471 MB (`heap`), and the pages it wrote from 482
+  to 440 (`vmmap`); in the small scene, 54 -> 49 MB. The total of the table hardly moves: the Mac counts as "reclaimable", and
+  leaves out of it, 314 of the 560 MB where those pieces live, also while they are in use. So compare versions by what is in
+  use too. Frame cost in turns: the big map 14.9 -> 14.4 ms (slowest 5% 23.3 -> 22.6), the small scene 4.04 -> 4.03 ms.
 - The driver's blocks for the triangles of a frame change by some 40 MB from one day to the next with the same program: compare
   versions in turns, not with a number of another day.
 - **What is left in the big map** is mostly the video card's: textures about 260 MB, meshes about 130 MB and the two
