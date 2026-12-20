@@ -358,6 +358,7 @@ pub fn headless(root: &Path, scene: &str, cancel: &AtomicBool, progress: &Atomic
     let out = std::env::temp_dir().join(format!("forja-assar-{}-{}-{scene}", std::process::id(), RUNS.fetch_add(1, Ordering::SeqCst)));
     auto::run_with(root, plan, &out, move |app| {
         app.insert_resource(region::Everything);
+        app.insert_resource(thrift::WholeMeshes);
         app.insert_resource(auto::Hook(Box::new(move |w| { *g.lock().unwrap() = Some(collect(w, &r)); })));
     });
     let _ = std::fs::remove_dir_all(&out);

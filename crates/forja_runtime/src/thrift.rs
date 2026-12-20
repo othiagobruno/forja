@@ -1,6 +1,7 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::*;
-use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap}, render::RenderApp};
+use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap},
+    mesh::{Indices, VertexAttributeValues}, render::RenderApp};
 use std::collections::HashSet;
 
 /// What an image needs besides the plain way of reading it.
@@ -32,9 +33,10 @@ const NONE: usize = 16;
 
 pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
-    app.init_resource::<Needs>().insert_resource(Blind(blind))
+    app.init_resource::<Needs>().init_resource::<Slim>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
-        .add_systems(PostUpdate, (images.after(AssetEventSystems), shadows))
+        .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
+        .add_systems(PostUpdate, (images.after(AssetEventSystems), models.after(AssetEventSystems), shadows))
         .add_systems(Last, cascades);
 }
 
@@ -112,6 +114,73 @@ fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image
     }
 }
 
+/// Meshes of models. The video card needs all of a mesh. Common memory keeps only what the engine reads again: the points
+/// and the triangles (colliders, decals, the editor's mouse), the size with the bones moving and the names of the blend
+/// shapes. Normals, UVs, tangents and bone weights are 2 thirds of a model, or more.
+#[derive(Resource, Default)]
+pub(crate) struct Slim {
+    /// On their way to the video card, and what takes the place of each one.
+    leaving: Vec<(AssetId<Mesh>, Mesh)>,
+    whole: HashMap<AssetId<Mesh>, Whole>,
+}
+/// What a mesh had when it was whole.
+struct Whole { bytes: u64, uv1: bool }
+impl Slim {
+    /// Bytes on the video card of a mesh that is slim in common memory.
+    pub(crate) fn bytes(&self, id: AssetId<Mesh>) -> u64 { self.whole.get(&id).map_or(0, |w| w.bytes) }
+    /// A model with a second UV (baked light).
+    pub(crate) fn uv1(&self, id: AssetId<Mesh>, all: &Assets<Mesh>) -> bool {
+        self.whole.get(&id).map_or_else(|| all.get(id).is_some_and(|m| m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false)), |w| w.uv1)
+    }
+}
+/// The light baker reads the normals and the second UV: with this resource every mesh stays whole.
+#[derive(Resource)]
+pub struct WholeMeshes;
+
+/// A mesh from a file arrived: in this same frame it goes to the video card, without leaving a copy behind.
+fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>, server: Option<Res<AssetServer>>, whole: Option<Res<WholeMeshes>>, blind: Res<Blind>) {
+    let Some(server) = server.filter(|_| whole.is_none()) else { ev.clear(); return };
+    for e in ev.read() {
+        let id = match e {
+            AssetEvent::Added { id } | AssetEvent::Modified { id } => *id,
+            AssetEvent::Removed { id } => { slim.whole.remove(id); continue }
+            _ => continue,
+        };
+        // Meshes made by the engine (shapes, terrain, cloth) say by themselves where they live.
+        if server.get_path(id).is_none() { continue; }
+        // Nothing changed for the game: no event.
+        let Some(m) = all.bypass_change_detection().get_mut_untracked(id).filter(|m| m.asset_usage == RenderAssetUsages::default()) else { continue };
+        let Some(mut s) = points(m) else { continue };
+        slim.whole.insert(id, Whole { bytes: profiler::mesh_bytes(m), uv1: m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false) });
+        slim.leaving.retain(|l| l.0 != id);
+        if blind.0 { let _ = m.take_gpu_data(); trade(m, &mut s); } else { m.asset_usage = RenderAssetUsages::RENDER_WORLD; slim.leaving.push((id, s)); }
+    }
+}
+/// What stays in common memory, with the exact size.
+fn points(m: &Mesh) -> Option<Mesh> {
+    let Ok(VertexAttributeValues::Float32x3(p)) = m.try_attribute(Mesh::ATTRIBUTE_POSITION) else { return None };
+    let mut s = Mesh::new(m.primitive_topology(), RenderAssetUsages::MAIN_WORLD).with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, p.clone());
+    match m.try_indices_option().ok()? {
+        Some(Indices::U32(i)) if p.len() <= 1 << 16 => s.insert_indices(Indices::U16(i.iter().map(|i| *i as u16).collect())),
+        Some(i) => s.insert_indices(i.clone()),
+        None => {}
+    }
+    if let Ok(Some(names)) = m.try_morph_target_names() { s.set_morph_target_names(names.to_vec()); }
+    s.set_skinned_mesh_bounds(m.skinned_mesh_bounds().cloned());
+    Some(s)
+}
+/// The slim mesh takes the place of the one whose data left. The size of the model was measured on the way out.
+fn trade(m: &mut Mesh, s: &mut Mesh) { s.final_aabb = m.final_aabb; std::mem::swap(m, s); }
+/// The video card took the meshes at the end of the last frame.
+fn slim_down(mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>) {
+    let all = all.bypass_change_detection();
+    slim.leaving.retain_mut(|(id, s)| match all.get_mut_untracked(*id) {
+        Some(m) if m.try_attributes().is_err() => { trade(m, s); false }
+        Some(_) => true,
+        None => false,
+    });
+}
+
 /// O mesmo jeito de ler (nitido ou suave), repetindo nas duas direcoes.
 fn repeat(s: &ImageSampler) -> ImageSampler {
     let d = match s { ImageSampler::Descriptor(d) => d.clone(), ImageSampler::Default => ImageSamplerDescriptor::linear() };
@@ -175,6 +244,24 @@ pub fn sweep(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What stays of a model in common memory: points and triangles, without the rest, and the size it had.
+    #[test]
+    fn a_slim_mesh_keeps_points_triangles_and_size() {
+        let mut m: Mesh = Sphere::new(2.0).mesh().uv(16, 8);
+        let Some(Indices::U32(ix)) = m.indices().cloned() else { panic!("the shapes of Bevy use 32 bits") };
+        m.set_morph_target_names(vec!["smile".into()]);
+        let before = profiler::mesh_bytes(&m);
+        let mut s = points(&m).unwrap();
+        let _ = m.take_gpu_data();
+        trade(&mut m, &mut s);
+        assert!(m.try_contains_attribute(Mesh::ATTRIBUTE_POSITION).unwrap() && !m.try_contains_attribute(Mesh::ATTRIBUTE_NORMAL).unwrap() && !m.try_contains_attribute(Mesh::ATTRIBUTE_UV_0).unwrap());
+        let Some(Indices::U16(short)) = m.indices() else { panic!("few points: 16 bits") };
+        assert!(short.iter().map(|i| *i as u32).eq(ix));
+        assert_eq!(m.morph_target_names(), Some(&["smile".to_string()][..]));
+        assert!(m.final_aabb.is_some_and(|b| (b.max.x - 2.0).abs() < 1e-4 && (b.min.y + 2.0).abs() < 1e-4));
+        assert!(profiler::mesh_bytes(&m) * 2 < before, "{} of {before}", profiler::mesh_bytes(&m));
+    }
 
     #[test]
     fn varredura_solta_so_o_que_ninguem_usa() {

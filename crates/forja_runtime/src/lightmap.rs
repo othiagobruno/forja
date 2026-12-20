@@ -146,10 +146,10 @@ fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Ob
 }
 
 /// Malhas do .glb de um objeto `static`: as que tem segundo UV ganham a luz do objeto.
-fn models(mut cmds: Commands, q: Query<(Entity, &Mesh3d), Added<Mesh3d>>, up: Query<&ChildOf>, wants: Query<&Wants>, meshes: Res<Assets<bevy::prelude::Mesh>>) {
+fn models(mut cmds: Commands, q: Query<(Entity, &Mesh3d), Added<Mesh3d>>, up: Query<&ChildOf>, wants: Query<&Wants>, meshes: Res<Assets<bevy::prelude::Mesh>>, slim: Res<thrift::Slim>) {
     for (e, m) in &q {
         let Some(w) = up.iter_ancestors(e).find_map(|a| wants.get(a).ok()) else { continue };
-        if meshes.get(&m.0).is_some_and(|m| m.attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_1).is_some()) {
+        if slim.uv1(m.0.id(), &meshes) {
             cmds.entity(e).try_insert(Lightmap { image: w.0.clone(), uv_rect: w.1, bicubic_sampling: false });
         }
     }

@@ -283,7 +283,9 @@ fn memory(world: &mut World) {
     let mut files: Vec<(UntypedAssetId, f32)> = vec![];
     let images: f32 = world.resource::<Assets<Image>>().iter().map(|(id, i)| { let b = image_bytes(i) as f32 / MB; files.push((id.untyped(), b)); b }).sum();
     let images_ram: f32 = world.resource::<Assets<Image>>().iter().filter_map(|(_, i)| i.data.as_ref()).map(|d| d.len() as f32).sum::<f32>() / MB;
-    let models: f32 = world.resource::<Assets<Mesh>>().iter().map(|(id, m)| { let b = mesh_bytes(m) as f32 / MB; files.push((id.untyped(), b)); b }).sum();
+    // On the video card, plus the points and triangles of a model that stay in common memory.
+    let slim = world.get_resource::<crate::thrift::Slim>();
+    let models: f32 = world.resource::<Assets<Mesh>>().iter().map(|(id, m)| { let b = (mesh_bytes(m) + slim.map_or(0, |s| s.bytes(id))) as f32 / MB; files.push((id.untyped(), b)); b }).sum();
     let mut by_path: HashMap<String, f32> = HashMap::new();
     let sounds: f32 = world.get_resource::<crate::sound::Sounds>().map_or(0.0, |s| s.kept().map(|(p, b)| { let b = b as f32 / MB; *by_path.entry(p.into()).or_default() += b; b }).sum());
     // Script text: the code the engine keeps compiled is about this size.
