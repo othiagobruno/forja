@@ -409,6 +409,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `opcao.fxaa` | FXAA (fast) | |
 | `opcao.smaa` | SMAA (sharp) | |
 | `opcao.msaa` | MSAA 4x (best) | |
+| `opcao.taa` | TAA (stable) | |
 | `campo.sharpen` | Sharpen | |
 | `campo.render_scale` | Render scale | |
 | `campo.render_scale_min` | Lowest automatic scale | |

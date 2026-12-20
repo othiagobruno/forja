@@ -316,8 +316,10 @@ fn step(world: &mut World) {
         }
         // So desenha perto das fotos: o resto da simulacao nao precisa da placa de video.
         // Foto pedida pelo script (screenshot) tambem: desenha ate ela sair.
+        // Uma camera que suaviza com os quadros anteriores (temporal.rs) precisa de mais quadros antes da foto.
         let photo = world.resource::<rig::Captures>().pending() || world.query::<&Screenshot>().iter(world).next().is_some();
-        let draw = photo || a.plan.profile || a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(t..=t + 4)).any(|f| (t..=t + 4).contains(f));
+        let soon = t..=t + temporal::warm_up(world, 4);
+        let draw = photo || a.plan.profile || a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(soon.clone())).any(|f| soon.contains(f));
         // A camera_view liga a propria camera so nos quadros em que redesenha.
         for mut c in world.query_filtered::<&mut Camera, Without<crate::view::ViewCam>>().iter_mut(world) { if c.is_active != draw { c.is_active = draw; } }
         if a.plan.inspect.contains(&t) || a.plan.closeups.iter().any(|c| c.frame == t) {

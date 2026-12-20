@@ -66,6 +66,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Lamp (point) shadow | — | — | ✓ |
 | Atmosphere | gradient | gradient | ✓ |
 | Edge smoothing (`antialias`) | — | FXAA | MSAA 4x (FXAA on Android) |
+| Smoothing over time (`antialias: "taa"`) | FXAA | ✓ | ✓ |
 | Color, tonemapping, fog, flicker, time of day | ✓ | ✓ | ✓ |
 Sabrina's particles follow the same quality (`particles::Quality`).
 
@@ -915,8 +916,8 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   curbs, car outlines). Android had nothing on high either (MSAA crashes some phones, bevy#8229).
 - **Default per quality:** low nothing; medium FXAA (one pass over the finished image, before the game's screens);
   high MSAA 4x, FXAA on Android.
-- **Choice per camera:** `visual.antialias` = `fxaa`, `smaa`, `msaa` or `off` (empty = the quality's default;
-  `msaa` becomes FXAA on Android). `visual.sharpen` (0 to 1, CAS) gives back the detail FXAA or a reduced resolution
+- **Choice per camera:** `visual.antialias` = `fxaa`, `smaa`, `msaa`, `taa` or `off` (empty = the quality's default;
+  `msaa` becomes FXAA on Android; `taa` has its own section, "Smoothing over time"). `visual.sharpen` (0 to 1, CAS) gives back the detail FXAA or a reduced resolution
   softens; 0 = off. Both are in the inspector (Visual, Advanced) and are kept when a script picks a style.
 - **Which is better:** on the street below, FXAA smooths the poles more than SMAA (medium preset) and costs the same;
   FXAA with sharpening 0.4 keeps the edges smooth and the texture sharp. MSAA 4x is the cleanest on high.
@@ -985,6 +986,8 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **The enlargement (`render_scale.wesl`):** flat areas (about 90% of the screen) cost 3 reads. Where there is an edge, 12
   pixels are mixed along it and not across it, so the steps become a clean line; the result never leaves the range of
   the 4 pixels around, so there is no halo. The mix is made as the eye sees it (square root of the light).
+- **With `antialias: "taa"`** the last frames fill what the small picture does not have, and this enlargement stays off: the best
+  picture at 0.5 to 0.75 (section "Smoothing over time").
 - **Keeps its full size:** a camera over part of the screen, or two cameras on the same screen.
 - **Project shaders:** nothing to change; `tex_<name>(uv)` carries the same bias (0 at full scale).
 - **Time** (Mac, release, phone screen of 1080x2400, 240 frames, middle of 5 interleaved rounds, ms per frame):
@@ -1129,6 +1132,48 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   `motion::tests`.
 
 ![A camera that goes along a street at 65 km/h: without it, and with strength 0.5](img/effects/motion_blur.jpg)
+
+## Smoothing over time: thin lines and leaves that do not blink (`antialias: "taa"`), 20/12
+- **Problem:** FXAA and SMAA see one picture and no more: a wire thinner than a pixel, a fence far away or a shiny bump blinks while
+  the camera walks. MSAA looks at the edge of each triangle in 4 places, but not at what is on it: leaves and bumps go on blinking. And
+  with `render_scale` below 1, what a small picture does not have is just missing.
+- **Use:** `visual.antialias` = `taa` on the camera. Medium and high quality; low, the Web and the editor's scene use FXAA. `sharpen` goes on top, as always.
+- **How (`crates/forja_runtime/src/temporal.rs`):** each frame looks at another place inside each pixel, and the last frames are kept
+  and mixed with the new one. The depth tells where each pixel was on the last frame, and the objects that moved on their own are
+  drawn once more in a small pass, bones included, as for the motion blur (`motion.rs`). What was not there a frame ago, or has
+  another light now, comes back to the colors around it, so nothing leaves a ghost behind.
+- **With `render_scale` below 1** what is kept has the size of the screen: the frames fill what the small picture does not have. Half the
+  size with it is 1.3 to 5 times closer to the exact picture than half the size with FXAA.
+- **How far from the exact picture** (the same place drawn with hundreds of samples in each pixel; mean of all the points, and the worst
+  one in a thousand; 0 to 255, high):
+
+  | | Still | Things that move | Walking along a street | Walking by trees |
+  |---|---|---|---|---|
+  | off | 2.20, 122 | 2.16, 122 | 1.67, 68 | 3.40, 150 |
+  | FXAA | 1.41, 56 | 1.22, 55 | 1.53, 45 | 2.96, 97 |
+  | SMAA | 0.80, 78 | 0.68, 50 | 1.43, 49 | 2.94, 115 |
+  | MSAA 4x | **0.41, 34** | **0.39, 34** | **1.19, 28** | 3.69, 165 |
+  | **`taa`** | 0.78, 34 | 1.53, 70 | 1.65, 35 | **2.40, 70** |
+  | half the size, FXAA | 5.24, 172 | 5.39, 170 | 3.43, 74 | 7.73, 138 |
+  | half the size, **`taa`** | **0.98, 56** | **2.79, 156** | **2.63, 57** | **3.99, 100** |
+
+  A picture that moves is read between its pixels, so it gets a little softer than MSAA makes it. Leaves, bumps and everything at a
+  smaller size win by far.
+- **Good to know:** water, flags and shaders that move the points by themselves follow the camera. A camera that jumps to another
+  place, or a new shot, starts again from one picture, for a few frames.
+- **Time** (Mac, release, high, 4096x2304 so that the card always works at full speed, 300 frames, middle of 4 interleaved rounds, ms per frame):
+
+  | | MSAA 4x (the default) | `taa` | `taa`, `render_scale` 0.5 |
+  |---|---|---|---|
+  | A street where the camera walks and turns | 3.53 | 3.88 | 3.11 |
+  | A big open map | 9.50 | 9.42 | 8.97 |
+
+  On the map the processor decides, so the differences there are noise. Not measured on a phone yet.
+- **Memory:** less than MSAA: on the screen of a phone (1080x2400, high), the whole game goes from 670 to 546 MB, and to 494 MB with `render_scale` 0.5.
+- **Without it, nothing of this runs.**
+- **Tests:** `temporal::*` (thin lines, half the size, no ghost behind what moves, no blinking) and `temporal::tests`.
+
+![The same scene drawn at half the size (`render_scale` 0.5), made bigger here: with FXAA, and with `taa`](img/effects/taa.jpg)
 
 ## Project shader that moves the surface: wind and waves, 20/12
 - **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on

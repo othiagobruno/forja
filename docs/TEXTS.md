@@ -1637,6 +1637,7 @@ Fields reused: blend (Mistura).
 | `opcao.fxaa` | FXAA (rápido) | Antialias: cheap blur of the edges after the image |
 | `opcao.smaa` | SMAA (nítido) | Antialias: edge search after the image, a bit more cost |
 | `opcao.msaa` | MSAA 4x (melhor) | Antialias: 4 samples per pixel on object edges; heavy on phones (becomes FXAA on Android) |
+| `opcao.taa` | TAA (estável) | Antialias: adds the last frames to each new one; thin lines and shiny bumps do not blink; best with a render scale (becomes FXAA on low and in the browser) |
 | `campo.sharpen` | Realçar | Camera visual (Advanced): light sharpening (CAS) of the finished image, 0 to 1; 0 = off |
 | `campo.render_scale` | Escala de resolução | Camera visual (Advanced): part of the screen's resolution the 3D is drawn at, 0.25 to 1; empty = 1, full. The game's screens stay sharp |
 | `campo.render_scale_min` | Menor escala automática | Camera visual (Advanced): how low the game takes the render scale by itself when the graphics card can't keep 60 frames per second, 0.25 to 1; empty = never |

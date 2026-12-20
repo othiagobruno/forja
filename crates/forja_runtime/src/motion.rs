@@ -1,5 +1,5 @@
 //! What moved on the picture since the last frame: the camera and the objects. Whoever needs it puts `Motion` on the camera
-//! (motion_blur.rs).
+//! (motion_blur.rs, temporal.rs).
 //!
 //! How:
 //! - The camera: the picture has the depth of each pixel, so one matrix tells where the pixel was on the last picture
@@ -194,8 +194,9 @@ struct Instance {
     /// From the object to the picture, now and before. For a character, from the world.
     now: Mat4,
     before: Mat4,
-    /// x and y: how far from the depth of the picture a point can be (a part of it, plus a number); z: first bone
-    near: Vec4,
+    /// x: how far from the depth of the picture a point can be (a part of it; below zero, a number); yz: how far the lens was
+    /// moved aside in this frame (temporal.rs); w: first bone
+    more: Vec4,
     /// For a character: the box that its points are counted from.
     middle: Vec4,
     half: Vec4,
@@ -205,7 +206,7 @@ type Packed = [Vec4; 11];
 impl Instance {
     fn packed(&self) -> Packed {
         let (n, b) = (self.now, self.before);
-        [n.x_axis, n.y_axis, n.z_axis, n.w_axis, b.x_axis, b.y_axis, b.z_axis, b.w_axis, self.near, self.middle, self.half]
+        [n.x_axis, n.y_axis, n.z_axis, n.w_axis, b.x_axis, b.y_axis, b.z_axis, b.w_axis, self.more, self.middle, self.half]
     }
 }
 #[derive(Resource)]
@@ -283,7 +284,7 @@ impl View {
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn prepare(mut cmd: Commands, movers: Res<Movers>, views: Query<(Entity, &ExtractedCamera, &Msaa, &Motion)>, meshes: Res<RenderAssets<RenderMesh>>, skins: Option<Res<SkinUniforms>>,
     (device, queue): (Res<RenderDevice>, Res<RenderQueue>), mut textures: ResMut<TextureCache>, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>, mut instances: ResMut<Instances>,
-    mut made: Local<HashMap<Kind, Option<CachedRenderPipelineId>>>, mut known: Local<MainEntityHashMap<u32>>) {
+    small: Res<render_scale::Small>, mut made: Local<HashMap<Kind, Option<CachedRenderPipelineId>>>, mut known: Local<MainEntityHashMap<u32>>) {
     instances.0.clear();
     if views.is_empty() { known.clear(); return; }
     // A character has bones of the last frame only if it was there: new ones keep still for one frame.
@@ -297,13 +298,15 @@ fn prepare(mut cmd: Commands, movers: Res<Movers>, views: Query<(Entity, &Extrac
         if let (Some(pipe), Some(now), Some(before), Some(size), None) = (&pipe, &motion.now, &motion.before, cam.physical_target_size, &cam.viewport) {
             let (now, before, tall) = (View::new(now), View::new(before), size.y as f32 * 0.5);
             // How far from the depth of the picture a point can be: 0.3% of the distance, or 2 centimeters on an orthographic one.
-            let near = if now.clip_from_view.w_axis.w == 1.0 { Vec4::new(0.0, 0.02 * now.clip_from_view.z_axis.z.abs(), 0.0, 0.0) } else { Vec4::new(0.003, 0.0, 0.0, 0.0) };
+            let near = if now.clip_from_view.w_axis.w == 1.0 { -0.02 * now.clip_from_view.z_axis.z.abs() } else { 0.003 };
+            let aside = small.aside(e);
+            let more = |bone: u32| vec4(near, aside.x, aside.y, bone as f32);
             for m in &movers.0 {
                 let Some(mesh) = meshes.get(m.mesh) else { continue };
                 let (big, instance) = if m.skinned {
                     let Some(first) = bones.get(&m.entity).filter(|i| before_bones.get(&m.entity) == Some(*i)) else { continue };
                     let world = Affine3A::IDENTITY;
-                    (f32::MAX, Instance { now: now.clip(&world), before: before.clip(&world), near: near + Vec4::Z * *first as f32, middle: m.pack.0.extend(0.0), half: m.pack.1.extend(0.0) })
+                    (f32::MAX, Instance { now: now.clip(&world), before: before.clip(&world), more: more(*first), middle: m.pack.0.extend(0.0), half: m.pack.1.extend(0.0) })
                 } else {
                     let radius = { let h = m.now.matrix3; h.x_axis.length().max(h.y_axis.length()).max(h.z_axis.length()) * m.size.1.length() };
                     let Some(big) = now.ball(m.now.transform_point3a(m.size.0), radius) else { continue };
@@ -313,7 +316,7 @@ fn prepare(mut cmd: Commands, movers: Res<Movers>, views: Query<(Entity, &Extrac
                     if big * tall < 1.0 || way * big / radius.max(1e-6) * tall < 0.1 { continue; }
                     let short = mesh.layout.0.get_attribute_compression().contains(MeshAttributeCompressionFlags::COMPRESS_POSITION);
                     let unpack = if short { Affine3A { matrix3: Mat3A::from_diagonal(m.pack.1.into()), translation: m.pack.0 } } else { Affine3A::IDENTITY };
-                    (big, Instance { now: now.clip(&(m.now * unpack)), before: before.clip(&(m.before * unpack)), near, middle: Vec4::ZERO, half: Vec4::ONE })
+                    (big, Instance { now: now.clip(&(m.now * unpack)), before: before.clip(&(m.before * unpack)), more: more(0), middle: Vec4::ZERO, half: Vec4::ONE })
                 };
                 let topology = mesh.primitive_topology();
                 let strip = match topology { PrimitiveTopology::TriangleList => None, PrimitiveTopology::TriangleStrip => mesh.index_format(), _ => continue };

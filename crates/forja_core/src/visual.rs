@@ -140,6 +140,9 @@ pub enum Antialias {
     Smaa,
     /// 4 samples per pixel on the edges of objects (best edges; heavy on phones; FXAA on Android)
     Msaa,
+    /// Adds the last frames to each new one: smooth edges, thin lines, leaves and shiny bumps that do not blink. Lighter than
+    /// MSAA, and the best picture with `render_scale` below 1 (FXAA on low and in the browser)
+    Taa,
 }
 
 impl Antialias {
@@ -194,7 +197,7 @@ pub struct Visual {
     /// Quality cap for this camera. Empty = the device's quality
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<Quality>,
-    /// Smoothing of jagged edges: fxaa, smaa, msaa or off. Empty = by quality (off on low, fxaa on medium, msaa on high)
+    /// Smoothing of jagged edges: fxaa, smaa, msaa, taa or off. Empty = by quality (off on low, fxaa on medium, msaa on high)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub antialias: Option<Antialias>,
     /// Light sharpening of the finished image (CAS), from 0 to 1. 0 = off. Brings back detail softened by FXAA or a

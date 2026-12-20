@@ -4121,6 +4121,8 @@ pub mod opcao {
     pub const SMAA: Txt = Txt(["SMAA (nítido)", "SMAA (sharp)"]);
     /// `opcao.msaa`
     pub const MSAA: Txt = Txt(["MSAA 4x (melhor)", "MSAA 4x (best)"]);
+    /// `opcao.taa`
+    pub const TAA: Txt = Txt(["TAA (estável)", "TAA (stable)"]);
     /// `opcao.sem_conjunto`
     pub const SEM_CONJUNTO: Txt = Txt(["Nenhum", "None"]);
     /// `opcao.install_time`
@@ -6492,6 +6494,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.fxaa", opcao::FXAA),
     ("opcao.smaa", opcao::SMAA),
     ("opcao.msaa", opcao::MSAA),
+    ("opcao.taa", opcao::TAA),
     ("campo.sharpen", campo::SHARPEN),
     ("campo.render_scale", campo::RENDER_SCALE),
     ("campo.render_scale_min", campo::RENDER_SCALE_MIN),

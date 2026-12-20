@@ -57,6 +57,7 @@ mod simple_card;
 mod sleep;
 mod sound;
 mod styles;
+mod temporal;
 mod terrain;
 mod texture;
 mod tilemap;

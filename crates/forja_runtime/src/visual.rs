@@ -351,12 +351,15 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     w.remove::<(Bloom, DepthOfField, Vignette, ChromaticAberration, AtmosphereSettings, DistanceFog, ColorGrading, Hdr, DepthPrepass, Fxaa, Smaa, ContrastAdaptiveSharpening)>();
     // Reflexo do ceu nos metais lisos (envmap.rs): media e alta.
     crate::envmap::camera(world, e, q);
+    let temporal = visual.is_some_and(|v| v.antialias == Some(Antialias::Taa)) && crate::temporal::works(world, q);
+    let sharpen = visual.and_then(|v| v.sharpen).unwrap_or(0.0);
+    crate::temporal::camera(&mut world.entity_mut(e), temporal, sharpen);
     crate::render_scale::camera(world, e, visual);
     let mut w = world.entity_mut(e);
     crate::ambient_occlusion::camera(&mut w, visual.and_then(|v| v.ambient_occlusion), visual.and_then(|v| v.ambient_occlusion_radius), q);
     let blur = crate::motion_blur::camera(&mut w, visual.and_then(|v| v.motion_blur), q);
-    crate::motion::camera(&mut w, blur);
-    antialias(&mut w, visual.and_then(|v| v.antialias), visual.and_then(|v| v.sharpen).unwrap_or(0.0), q);
+    crate::motion::camera(&mut w, blur || temporal);
+    antialias(&mut w, visual.and_then(|v| v.antialias), sharpen, q);
     // Profundidade da cena para a fase transparente (particulas somem macio onde encostam em qualquer objeto,
     // particles.wesl). So na alta: custa um passe a mais de todos os objetos (docs/EFFECTS.md).
     // FORJA_X_SEM_PREPASS=1 tira, so para medir o custo.
@@ -408,16 +411,18 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
 
 /// Smoothing of jagged edges (`visual.antialias`; empty = by quality: off on low, FXAA on medium, MSAA 4x on high) and
 /// the optional light sharpening (`visual.sharpen`, CAS, any quality). On part of the Android devices MSAA crashes the
-/// app (bevy#8229): there MSAA becomes FXAA. Cost and photos in docs/EFFECTS.md ("Smooth edges").
+/// app (bevy#8229): there MSAA becomes FXAA. TAA smooths and sharpens in its own last pass (temporal.rs); where it does not
+/// work it is FXAA. Cost and photos in docs/EFFECTS.md ("Smooth edges").
 fn antialias(w: &mut EntityWorldMut, pick: Option<Antialias>, sharpen: f32, q: Quality) {
     let android = cfg!(target_os = "android");
-    let aa = match pick.unwrap_or(Antialias::for_quality(q, android)) { Antialias::Msaa if android => Antialias::Fxaa, a => a };
-    if sharpen > 0.0 { w.insert(ContrastAdaptiveSharpening { enabled: true, sharpening_strength: sharpen.min(1.0), denoise: false }); }
+    let temporal = w.contains::<crate::temporal::Temporal>();
+    let aa = match pick.unwrap_or(Antialias::for_quality(q, android)) { Antialias::Msaa if android => Antialias::Fxaa, Antialias::Taa if !temporal => Antialias::Fxaa, a => a };
+    if sharpen > 0.0 && !temporal { w.insert(ContrastAdaptiveSharpening { enabled: true, sharpening_strength: sharpen.min(1.0), denoise: false }); }
     w.insert(if aa == Antialias::Msaa { Msaa::Sample4 } else { Msaa::Off });
     match aa {
         Antialias::Fxaa => { w.insert(Fxaa::default()); }
         Antialias::Smaa => { w.insert(Smaa { preset: if q == Quality::High { SmaaPreset::High } else { SmaaPreset::Medium } }); }
-        Antialias::Off | Antialias::Msaa => {}
+        Antialias::Off | Antialias::Msaa | Antialias::Taa => {}
     }
 }
 
