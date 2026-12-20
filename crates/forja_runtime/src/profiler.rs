@@ -20,13 +20,14 @@
 //! shadow) once per frame, from the render phases (draw calls) and from the visible meshes.
 use bevy::{
     app::{AnimationSystems, MainScheduleOrder}, asset::UntypedAssetId, ecs::schedule::ScheduleLabel, prelude::*,
-    render::{Render, RenderApp, RenderSystems, render_phase::{BinnedPhaseItem, SortedPhaseItem, ViewBinnedRenderPhases, ViewSortedRenderPhases}},
+    render::{Render, RenderApp, RenderSystems, mesh::{RenderMesh, RenderMeshBufferInfo}, render_asset::RenderAssets,
+        render_phase::{BinnedPhaseItem, SortedPhaseItem, ViewBinnedRenderPhases, ViewSortedRenderPhases}},
     ui::UiSystems,
 };
 use avian3d::prelude::PhysicsSystems;
 use serde_json::{Value, json};
 use bevy::platform::time::Instant;
-use std::{collections::{HashMap, VecDeque}, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering::Relaxed}}};
+use std::{collections::{HashMap, HashSet, VecDeque}, sync::{Arc, Mutex, atomic::{AtomicBool, Ordering::Relaxed}}};
 
 /// Frames kept in the history (10 s at 60 fps).
 pub const FRAMES: usize = 600;
@@ -118,7 +119,12 @@ impl Clock {
 }
 
 #[derive(Default)]
-struct RenderSide { start: Option<Instant>, ms: f32, draw_calls: u32 }
+struct RenderSide {
+    start: Option<Instant>, ms: f32, draw_calls: u32,
+    /// Meshes whose data only lives on the video card (terrain, copies): the game asks, and the render side answers, one
+    /// frame later, how many triangles each one has.
+    asked: HashSet<AssetId<Mesh>>, answers: Vec<(AssetId<Mesh>, u64)>,
+}
 
 impl Profiler {
     /// Frames of the history, oldest first.
@@ -223,7 +229,17 @@ fn draw_calls(world: &World) {
     let mut n = 0usize;
     n += binned::<Opaque3d>(world) + binned::<AlphaMask3d>(world) + binned::<Shadow>(world);
     n += sorted::<Transparent3d>(world) + sorted::<bevy::core_pipeline::core_2d::Transparent2d>(world) + sorted::<bevy::ui_render::TransparentUi>(world);
-    if let Some(s) = world.get_resource::<Side>() { s.1.lock().unwrap().draw_calls = n as u32; }
+    let Some(side) = world.get_resource::<Side>() else { return };
+    let mut s = side.1.lock().unwrap();
+    s.draw_calls = n as u32;
+    let asked = std::mem::take(&mut s.asked);
+    if let Some(all) = world.get_resource::<RenderAssets<RenderMesh>>() { s.answers.extend(asked.into_iter().filter_map(|id| Some((id, on_card(all.get(id)?))))); }
+}
+
+/// Triangles of a mesh on the video card.
+fn on_card(m: &RenderMesh) -> u64 {
+    if m.primitive_topology() != bevy::mesh::PrimitiveTopology::TriangleList { return 0; }
+    match m.buffer_info { RenderMeshBufferInfo::Indexed { count, .. } => count as u64 / 3, RenderMeshBufferInfo::NonIndexed => m.vertex_count as u64 / 3 }
 }
 
 fn binned<P: BinnedPhaseItem>(world: &World) -> usize {
@@ -241,21 +257,30 @@ fn sorted<P: SortedPhaseItem>(world: &World) -> usize {
 
 /// Visible meshes of this frame: objects, triangles and lights that cast shadows.
 #[allow(clippy::type_complexity)]
-fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, shown: Query<(&Mesh3d, &ViewVisibility)>,
+fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, mut ev: MessageReader<AssetEvent<Mesh>>, shown: Query<(&Mesh3d, &ViewVisibility)>,
     lights: Query<(Option<&PointLight>, Option<&SpotLight>, Option<&DirectionalLight>, &ViewVisibility), Or<(With<PointLight>, With<SpotLight>, With<DirectionalLight>)>>) {
     let mut d = Drawing::default();
+    let answers = std::mem::take(&mut p.render.lock().unwrap().answers);
+    p.triangles.extend(answers);
+    let mut ask = HashSet::new();
+    // A mesh that changed is counted again; until the answer comes, the number it had stays.
+    for e in ev.read() { match e {
+        AssetEvent::Modified { id } if p.triangles.contains_key(id) => { ask.insert(*id); }
+        AssetEvent::Removed { id } => { p.triangles.remove(id); }
+        _ => {}
+    } }
     for (m, v) in &shown {
         if !v.get() { continue; }
         d.objects += 1;
         let id = m.id();
         let t = match p.triangles.get(&id) { Some(t) => *t, None => {
-            let Some(mesh) = meshes.get(id) else { continue };
-            let t = triangles(mesh);
+            let Some(t) = meshes.get(id).and_then(triangles) else { ask.insert(id); continue };
             p.triangles.insert(id, t);
             t
         } };
         d.triangles += t;
     }
+    if !ask.is_empty() { p.render.lock().unwrap().asked.extend(ask); }
     for (pl, sl, dl, v) in &lights {
         let shadows = pl.is_some_and(|l| l.shadow_maps_enabled) || sl.is_some_and(|l| l.shadow_maps_enabled) || dl.is_some_and(|l| l.shadow_maps_enabled);
         if shadows && (dl.is_some() || v.get()) { d.shadow_lights += 1; }
@@ -263,12 +288,13 @@ fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, shown: Query<(&Me
     p.drawing = d;
 }
 
-fn triangles(m: &Mesh) -> u64 {
-    if m.primitive_topology() != bevy::mesh::PrimitiveTopology::TriangleList { return 0; }
+/// Triangles of a mesh. None = its data is no longer in common memory (the render side knows, `on_card`).
+fn triangles(m: &Mesh) -> Option<u64> {
+    if m.primitive_topology() != bevy::mesh::PrimitiveTopology::TriangleList { return Some(0); }
     match m.try_indices_option() {
-        Ok(Some(i)) => i.len() as u64 / 3,
-        Ok(None) => m.try_attributes().ok().and_then(|mut a| a.next()).map_or(0, |(_, d)| d.len() as u64 / 3),
-        Err(_) => 0,
+        Ok(Some(i)) => Some(i.len() as u64 / 3),
+        Ok(None) => m.try_attributes().ok().and_then(|mut a| a.next()).map(|(_, d)| d.len() as u64 / 3),
+        Err(_) => None,
     }
 }
 
