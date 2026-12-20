@@ -39,7 +39,7 @@ fn main() {
     let mut app = App::new();
     // Os arquivos do projeto aberto, que muda com o app aberto (Act::Open).
     forja_runtime::ready::register(&mut app, &Default::default());
-    app.add_plugins(DefaultPlugins.set(AssetPlugin { unapproved_path_mode: UnapprovedPathMode::Forbid, ..default() }).set(WindowPlugin {
+    app.add_plugins(DefaultPlugins.set(AssetPlugin { unapproved_path_mode: UnapprovedPathMode::Forbid, ..default() }).set(forja_runtime::thrift::graphics()).set(WindowPlugin {
             primary_window: Some(win), ..default()
         })
         // Bug do Bevy 0.20.1: o TextInputPlugin grava `window.ime_enabled` em todo quadro, a janela

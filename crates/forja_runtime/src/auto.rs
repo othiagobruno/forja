@@ -117,7 +117,7 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     for c in &plan.closeups { if !plan.screenshots.contains(&c.frame) { plan.screenshots.push(c.frame); } }
     let film = plan.video.as_ref().map(|v| v.frames(plan.frames).collect()).unwrap_or_default();
     if plan.video.is_some() { let _ = std::fs::create_dir_all(out.join("video")); }
-    let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..default() };
+    let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..crate::thrift::graphics() };
     // Sem fotos nao precisa de placa de video: funciona em qualquer servidor.
     if !draw { render.render_creation = WgpuSettings { backends: None, ..default() }.into(); }
     let files = crate::ready::ProjectFiles::default();

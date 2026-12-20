@@ -1,8 +1,17 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::*;
 use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap},
-    mesh::{Indices, VertexAttributeValues}, render::RenderApp};
+    mesh::{Indices, VertexAttributeValues}, render::{RenderApp, RenderPlugin, settings::{MemoryHints, WgpuSettings}}};
 use std::collections::HashSet;
+
+/// Graphics device of every Forja app: game, `forja run` and editor. On Android, Windows and Linux the program reserves
+/// the video memory in blocks, one at least for each kind of memory. Bevy asks for 128 to 256 MB each time (64 to 128 MB
+/// of what the processor also sees), so a small game kept about 192 MB reserved and almost empty. Here the blocks have 8
+/// to 64 MB (4 to 32 MB): nothing changes per frame, and a big game only asks for a few more of them while it loads. On
+/// the Mac and the iPhone the system reserves what each image needs, with or without this.
+pub fn graphics() -> RenderPlugin {
+    RenderPlugin { render_creation: WgpuSettings { memory_hints: MemoryHints::MemoryUsage, ..default() }.into(), ..default() }
+}
 
 /// What an image needs besides the plain way of reading it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -261,6 +270,18 @@ mod tests {
         assert_eq!(m.morph_target_names(), Some(&["smile".to_string()][..]));
         assert!(m.final_aabb.is_some_and(|b| (b.max.x - 2.0).abs() < 1e-4 && (b.min.y + 2.0).abs() < 1e-4));
         assert!(profiler::mesh_bytes(&m) * 2 < before, "{} of {before}", profiler::mesh_bytes(&m));
+    }
+
+    #[test]
+    fn video_memory_is_reserved_in_small_blocks() {
+        let bevy::render::settings::RenderCreation::Automatic(s) = graphics().render_creation else { panic!("the settings are gone") };
+        assert!(matches!(s.memory_hints, MemoryHints::MemoryUsage));
+        // Every app of the engine starts its graphics here.
+        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for f in ["forja_player/src/lib.rs", "forja_editor/src/main.rs", "forja_runtime/src/auto.rs"] {
+            let t = std::fs::read_to_string(here.join(f)).unwrap();
+            assert!(t.contains("DefaultPlugins") && t.contains("graphics()"), "{f} starts Bevy without thrift::graphics()");
+        }
     }
 
     #[test]
