@@ -97,6 +97,12 @@ Scatter.reach m
 Scatter.sink m
 Scatter.tilt °
 ShapeTrack.keys 0-1
+SpringChain.damping 0-1
+SpringChain.max_angle °
+SpringChain.radius m
+SpringChain.stiffness 0-1
+SpringCollider.offset m
+SpringCollider.radius m
 Terrain.lod_distance m
 Terrain.size m
 Terrain.texture_scale m

@@ -346,6 +346,9 @@ components! {
     model: Model,
     /// 2-bone IK: hand or foot held to an object, or stepping on the ground. Needs model
     ik: Ik,
+    /// Bones that sway by themselves (hair, tail, ears, antenna, strap): they lag behind, swing and come back to the pose of
+    /// the animation. Needs model. In scripts: set_spring
+    spring_bones: physics::SpringBones,
     /// State machine for the model's animations: states, parameters, transitions, blend trees (1D/2D), layers
     /// with a bone mask and events. Needs model. In scripts: set_param, set_trigger, state, set_layer_weight
     animator: animator::Animator,

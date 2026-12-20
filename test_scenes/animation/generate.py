@@ -24,6 +24,12 @@ Animator (peca U2):
 - thirty_animator: as 30 figuras da medida, cada uma com animator (blend 1D e camada do braco);
 - animators/hero.animator.json e animators/crowd.animator.json: os animators em arquivo do projeto (controller),
   o segundo dividido pelas 30 figuras; o andarilho e as cabecas tem o animator dentro da cena.
+Bones that sway by themselves (`spring_bones`):
+- models/strands.glb: a head of boxes on a stand, with a tail of 6 bones and two strands of 3; animations/strands.glb
+  turns the head ("shake");
+- models/antenna.glb: three rods one on top of the other, pieces without a skeleton;
+- springs: one head that shakes, one that goes from side to side, one that stands still, and the antenna on a cart that
+  brakes; scripts/springs.rhai moves them and turns the wind on.
 Rodar: python3 test_scenes/animation/generate.py"""
 import json, math, os, struct
 
@@ -96,11 +102,11 @@ class Glb:
         open(path, "wb").write(out)
         print(os.path.relpath(path, HERE), len(out) // 1024, "KB")
 
-def skeleton(prefix="", grow=(1.0, 1.0), twist=False):
+def skeleton(prefix="", grow=(1.0, 1.0), twist=False, bones=BONES):
     """Nos do esqueleto: (nome, pai, giro de descanso no mundo, posicao no mundo). `twist` monta cada osso com outro
     eixo (como outros programas fazem), sem mudar a forma."""
     out = []
-    for i, (n, p, pos, *_r) in enumerate(BONES):
+    for i, (n, p, pos, *_r) in enumerate(bones):
         rest = euler(y=(i * 37) % 360 - 180, x=(i * 23) % 50 - 25) if twist else (0, 0, 0, 1)
         out.append((prefix + n, p and prefix + p, rest, (pos[0] * grow[0], pos[1] * grow[1], pos[2] * grow[0])))
     return out
@@ -125,12 +131,12 @@ def nodes_of(sk, root_name):
         if not x["children"]: del x["children"]
     return nodes, idx
 
-def body(path, prefix, grow, twist, colors):
-    sk = skeleton(prefix, grow, twist)
+def body(path, prefix, grow, twist, colors, bones=BONES):
+    sk = skeleton(prefix, grow, twist, bones)
     nodes, idx = nodes_of(sk, "Figura")
     g = Glb()
     parts = {m: ([], [], [], []) for m in range(4)}  # posicao, normal, junta, indice
-    for j, (n, _p, pos, center, size, m) in enumerate(BONES):
+    for j, (n, _p, pos, center, size, m) in enumerate(bones):
         wp = sk[j][3]
         c = (wp[0] + center[0] * grow[0], wp[1] + center[1] * grow[1], wp[2] + center[2] * grow[0])
         h = (size[0] / 2 * grow[0], size[1] / 2 * grow[1], size[2] / 2 * grow[0])
@@ -254,9 +260,9 @@ def face(path):
     g.write(path, {"scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": "Face", "mesh": 0}],
                    "meshes": [{"name": "Face", "primitives": [prim], "weights": [0.0, 0.0], "extras": {"targetNames": ["smile", "blink"]}}], "materials": mats, "animations": [anim]})
 
-def clips_file(path, clips, once=()):
+def clips_file(path, clips, once=(), bones=BONES):
     """`once`: animacoes que tocam uma vez (a ultima pose nao volta para a primeira)."""
-    sk = skeleton()
+    sk = skeleton(bones=bones)
     nodes, idx = nodes_of(sk, "Armature")
     g = Glb()
     anims = []
@@ -267,7 +273,7 @@ def clips_file(path, clips, once=()):
         if name not in once: frames[-1] = frames[0]
         inp = g.acc(times, "<f", "SCALAR", 5126, None, ([0.0], [times[-1]]))
         ch, sm = [], []
-        for bone in NAMES:
+        for bone in (b[0] for b in bones):
             if bone not in frames[0]: continue
             sm.append({"input": inp, "output": g.acc([f[bone] for f in frames], "<4f", "VEC4", 5126), "interpolation": "LINEAR"})
             ch.append({"sampler": len(sm) - 1, "target": {"node": idx[bone], "path": "rotation"}})
@@ -276,6 +282,42 @@ def clips_file(path, clips, once=()):
             ch.append({"sampler": len(sm) - 1, "target": {"node": idx["Hips"], "path": "translation"}})
         anims.append({"name": name, "channels": ch, "samplers": sm})
     g.write(path, {"scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "animations": anims})
+
+# ---------------------------------------------------------------- ossos que balancam
+STRANDS = [("Stand", None, (0, 0, 0), (0, 0.5, 0), (0.06, 1.0, 0.06), 2), ("Head", "Stand", (0, 1.0, 0), (0, 0.15, 0), (0.26, 0.30, 0.26), 1)]
+for k in range(6):  # tail: from the back of the head, going away and a little down
+    STRANDS.append((f"Tail{k + 1}", f"Tail{k}" if k else "Head", (0, 1.20 - 0.03 * k, 0.13 + 0.12 * k), (0, -0.015, 0.06), (0.09 - 0.011 * k, 0.09 - 0.011 * k, 0.115), 0))
+for way, sx in (("Left", -1), ("Right", 1)):  # strands: from the top, hanging along the head
+    for k in range(3):
+        STRANDS.append((f"{way}Strand{k + 1}", f"{way}Strand{k}" if k else "Head", (0.155 * sx, 1.27 - 0.13 * k, -0.04), (0, -0.065, 0), (0.045 - 0.008 * k, 0.125, 0.10 - 0.02 * k), 0))
+def shake(t):
+    """The head says no, twice in a second."""
+    return {"Head": euler(y=38 * math.sin(2 * math.pi * 2 * t), x=6 * math.sin(2 * math.pi * t))}
+def antenna(path):
+    """A plate and three rods, each one inside the other, with the origin at its foot."""
+    g = Glb()
+    nodes, meshes = [{"name": "Plate", "mesh": 0, "children": [1]}], []
+    for k, (size, up) in enumerate([((0.5, 0.12, 0.3), 0.06)] + [((0.035 - 0.008 * r, 0.3, 0.035 - 0.008 * r), 0.15) for r in range(3)]):
+        P, N, I = [], [], []
+        for ax in range(3):
+            for sgn in (-1, 1):
+                nrm = [0, 0, 0]; nrm[ax] = sgn
+                u, v = [a for a in range(3) if a != ax]
+                base = len(P)
+                for du, dv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                    q = [0, up, 0]; q[ax] += sgn * size[ax] / 2; q[u] += du * size[u] / 2; q[v] += dv * size[v] / 2
+                    P.append(tuple(q)); N.append(tuple(nrm))
+                flip = (sgn > 0) != ((u, v) in ((1, 2), (2, 0), (0, 1)))
+                for a, b, d in [(0, 1, 2), (0, 2, 3)]: I += [base + a, base + d, base + b] if flip else [base + a, base + b, base + d]
+        mm = ([min(p[i] for p in P) for i in range(3)], [max(p[i] for p in P) for i in range(3)])
+        meshes.append({"name": f"Piece{k}", "primitives": [{"attributes": {"POSITION": g.acc(P, "<3f", "VEC3", 5126, 34962, mm), "NORMAL": g.acc(N, "<3f", "VEC3", 5126, 34962)},
+                       "indices": g.acc(I, "<H", "SCALAR", 5123, 34963), "material": min(k, 1)}]})
+        if k:
+            n = {"name": f"Rod{k}", "mesh": k, "translation": [0, 0.12 if k == 1 else 0.3, 0]}
+            if k < 3: n["children"] = [k + 1]
+            nodes.append(n)
+    mats = [{"name": c, "pbrMetallicRoughness": {"baseColorFactor": v, "metallicFactor": 0.0, "roughnessFactor": 0.5}} for c, v in (("plate", [0.25, 0.28, 0.33, 1]), ("rod", [0.9, 0.55, 0.15, 1]))]
+    g.write(path, {"scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": meshes, "materials": mats})
 
 # ---------------------------------------------------------------- cenas
 def obj(id, comps=None, pos=None, rot=None, scale=None, parent=None, **kw):
@@ -427,6 +469,22 @@ def main():
         m = dict(LOCO, path="models/figure_tall.glb" if i % 3 == 1 else LOCO["path"])
         o.append(obj(f"b{i}", {"model": m, "animator": crowd}, ((i % 4) - 1.5, 0, (i // 4) - 1.0)))
     scene("thirty_animator", o)
+
+    # Bones that sway by themselves.
+    body(os.path.join(HERE, "models/strands.glb"), "", (1.0, 1.0), False, [[0.72, 0.30, 0.16, 1], [0.93, 0.78, 0.65, 1], [0.30, 0.32, 0.36, 1], [0.15, 0.12, 0.10, 1]], STRANDS)
+    clips_file(os.path.join(HERE, "animations/strands.glb"), {"shake": (shake, 1.0), "still": (lambda t: {"Head": (0, 0, 0, 1)}, 1.0)}, bones=STRANDS)
+    antenna(os.path.join(HERE, "models/antenna.glb"))
+    sway = {"chains": [{"bone": "Tail1", "stiffness": 0.38, "wind": 0.5}, {"bone": "Tail4", "stiffness": 0.28, "damping": 0.2, "wind": 1.0},
+                       {"bone": "LeftStrand1", "stiffness": 0.3, "gravity": 0.3, "wind": 0.8, "radius": 0.025}, {"bone": "RightStrand1", "stiffness": 0.3, "gravity": 0.3, "wind": 0.8, "radius": 0.025}],
+            "colliders": [{"bone": "Head", "radius": 0.13, "offset": [0, 0.15, 0]}]}
+    head = lambda clip: {"path": "models/strands.glb", "animations_from": ["animations/strands.glb"], "animation": clip}
+    scene("springs", LIGHTS + [
+        obj("shakes", {"model": head("shake"), "spring_bones": sway}, (-1.5, 0, 0), (0, -60, 0)),
+        obj("goes", {"model": head("still"), "spring_bones": sway, "script": {"path": "scripts/springs.rhai"}}, (0, 0, 0), (0, -60, 0)),
+        obj("still", {"model": head("still"), "spring_bones": sway}, (1.5, 0, 0), (0, -60, 0)),
+        obj("cart", {"model": {"path": "models/antenna.glb"}, "spring_bones": {"chains": [{"bone": "Rod1", "stiffness": 0.7, "damping": 0.08}]}}, (0, 0.2, -1.4)),
+        obj("camera", {"camera": {"fov": 45}}, (0.0, 1.3, -4.6), (-7, 180, 0)),
+    ])
 
 if __name__ == "__main__":
     main()

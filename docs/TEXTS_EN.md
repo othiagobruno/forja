@@ -343,6 +343,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `item.wheels` | Wheel |  |
 | `item.animations` | Animation |  |
 | `item.chains` | Chain |  |
+| `item.colliders` | Body part |  |
 | `item.layers` | Texture |  |
 | `item.levels` | Version |  |
 | `item.animator.parameters` | Parameter |  |
@@ -1769,6 +1770,16 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.gust` | Gusts | |
 | `campo.colliders` | Goes around | |
 | `opcao.top_corners` | Top corners | |
+| `comp.spring_bones` | Spring bones | |
+| `campo.first_bone` | First bone | |
+| `campo.on_bone` | On bone | |
+| `campo.to_bone` | To bone | |
+| `campo.damping` | Damping | |
+| `campo.max_angle` | Max angle | |
+| `problema.spring_without_model` | {objeto} has spring bones but no 3D Model. | |
+| `conserto.spring_without_model` | Move the spring bones to the object of the model. | |
+| `problema.spring_value` | {objeto} has a value out of range in Spring bones. | |
+| `conserto.spring_value` | Use Stiffness and Damping from 0 to 1, Max angle up to 180 and a radius above 0. | |
 
 ## U8 Copies spread over an area (`scatter`)
 

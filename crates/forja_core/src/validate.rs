@@ -126,6 +126,18 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 if !(0.0..=1.0).contains(&k.weight) { add("error", "ik_weight", id, format!("ik.weight {} is outside 0 to 1", k.weight), "use a value from 0 to 1"); }
             }
         }
+        if let Some(k) = &c.spring_bones {
+            if c.model.is_none() { add("error", "spring_without_model", id, "spring_bones moves the bones of a model, and this object has none".into(), "put spring_bones on the object that has the model"); }
+            let bones = c.model.as_ref().and_then(|m| crate::glb::nodes(&ops::inside(root, &m.path).ok()?)).map(|n| n.iter().map(|b| crate::glb::bone_key(b)).collect::<Vec<_>>());
+            let wanted = k.chains.iter().map(|c| &c.bone).chain(k.colliders.iter().flat_map(|c| std::iter::once(&c.bone).chain(&c.to_bone)));
+            for b in wanted.filter(|b| bones.as_ref().is_some_and(|all| !all.contains(&crate::glb::bone_key(b)))) { add("error", "unknown_bone", id, format!("spring_bones: the bone '{b}' does not exist in the model"), "use the name of a bone in the .glb"); }
+            for c in &k.chains {
+                if [c.stiffness, c.damping].iter().any(|v| !(0.0..=1.0).contains(v)) { add("error", "spring_value", id, format!("spring_bones: the stiffness and the damping of '{}' go from 0 to 1", c.bone), "use values from 0 to 1"); }
+                if !(0.0..=180.0).contains(&c.max_angle) { add("error", "spring_value", id, format!("spring_bones: the max_angle of '{}' goes from 0 to 180", c.bone), "use 70, or 180 for a chain that turns freely"); }
+                if c.radius < 0.0 || c.wind < 0.0 { add("error", "spring_value", id, format!("spring_bones: the radius and the wind of '{}' cannot be below 0", c.bone), "use 0 or more"); }
+            }
+            if k.colliders.iter().any(|c| c.radius <= 0.0) { add("error", "spring_value", id, "spring_bones: a collider needs a radius greater than 0".into(), "use the size of that part of the body, like 0.1"); }
+        }
         // Arquivo de animator do projeto: le, confere o formato e segue com o que ele traz.
         let resolved = c.animator.as_ref().map(|a| a.resolve(|p| std::fs::read_to_string(ops::inside(root, p).ok()?).ok()));
         if let Some(Err(e)) = &resolved { add("error", "animator_controller", id, format!("animator: {e}"), "fix the controller file or the path"); }

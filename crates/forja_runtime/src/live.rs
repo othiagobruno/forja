@@ -22,7 +22,7 @@ pub struct Applied {
 }
 
 /// Componentes que mudam no lugar. Qualquer outro pede remontar o objeto.
-const IN_PLACE: [&str; 14] = ["tilemap", "terrain", "lod", "scatter", "nav_agent", "mesh", "materials", "shader", "light", "text", "button", "joystick", "bar", "timeline"];
+const IN_PLACE: [&str; 15] = ["tilemap", "terrain", "lod", "scatter", "nav_agent", "mesh", "materials", "shader", "light", "text", "button", "joystick", "bar", "timeline", "spring_bones"];
 
 /// O que esta montado e a cena parada do editor, sem nada que o jogo tenha mexido.
 #[derive(Resource, Default)]
@@ -206,6 +206,7 @@ fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
     if changed.iter().any(|c| *c == "terrain") && let Some(t) = &c.terrain { crate::terrain::attach(world, e, &o.id, t); }
     if changed.iter().any(|c| *c == "lod") { match &c.lod { Some(l) => crate::lod::attach(world, e, l), None => crate::lod::detach(world, e) } }
     if changed.iter().any(|c| *c == "scatter") { match &c.scatter { Some(s) => crate::scatter::attach(world, e, s), None => crate::scatter::detach(world, e) } }
+    if changed.iter().any(|c| *c == "spring_bones") { match &c.spring_bones { Some(s) => crate::springs::attach(world, e, s), None => crate::springs::detach(world, e) } }
     if changed.iter().any(|c| *c == "timeline") {
         match &c.timeline { Some(t) => timeline::refit(world, e, t), None => timeline::detach(world, e) }
     }

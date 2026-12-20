@@ -80,7 +80,7 @@ impl Motion {
 }
 
 /// Did something jump from one place to another instead of moving there? `last` = how far it went the frame before.
-fn jumped(step: f32, last: f32) -> bool { step > 1.5 + 6.0 * last }
+pub(crate) fn jumped(step: f32, last: f32) -> bool { step > 1.5 + 6.0 * last }
 /// How far a camera went since its last frame, and if this is another shot of the film: nothing of the last picture is here.
 /// `last` = how far it went the frame before.
 pub(crate) fn shot(was: &Affine3A, now: &Affine3A, last: f32) -> (f32, bool) {

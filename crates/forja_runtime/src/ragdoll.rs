@@ -286,7 +286,7 @@ fn play(world: &mut World, e: Entity, on: bool) {
 }
 
 /// Bones follow the bodies (on), or blend from the fallen pose to the animation (getting up).
-fn pose(world: &mut World) {
+pub(crate) fn pose(world: &mut World) {
     let dt = world.resource::<Time>().delta_secs();
     let mut q = world.query::<(Entity, &Ragdoll)>();
     let todo: Vec<Entity> = q.iter(world).filter(|(_, r)| r.on || r.blend.is_some()).map(|x| x.0).collect();

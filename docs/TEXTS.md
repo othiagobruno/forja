@@ -1552,7 +1552,8 @@ Fields reused with the same meaning: kind, value, weight, blend (Mistura, the bl
 | `item.item` | Item | list item with no name of its own: "Item 1" |
 | `item.wheels` | Roda | vehicle: "Roda 1" |
 | `item.animations` | Animação | model animations list |
-| `item.chains` | Corrente | IK chains |
+| `item.chains` | Corrente | IK and spring bone chains |
+| `item.colliders` | Parte do corpo | Spring bones: what the chains go around |
 | `item.layers` | Textura | terrain texture layers |
 | `item.levels` | Versão | LOD levels |
 | `item.animator.parameters` | Parâmetro | U2 animator lists: the Inspector looks for item.animator.<list> first |
@@ -2778,6 +2779,16 @@ Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `r
 | `campo.gust` | Rajadas | Cloth: how much the wind varies, 0 to 1 |
 | `campo.colliders` | Encosta em | Cloth: objects with a sphere or capsule it goes around |
 | `opcao.top_corners` | Cantos de cima | Cloth pin |
+| `comp.spring_bones` | Ossos que balançam | hair, tail, ears, antenna, strap; Unity "Dynamic Bone" |
+| `campo.first_bone` | Primeiro osso | Spring bones: the first one that sways; the ones below it sway too |
+| `campo.on_bone` | No osso | Spring bones: part of the body the chains go around |
+| `campo.to_bone` | Até o osso | Spring bones: that part goes from one bone to another |
+| `campo.damping` | Amortecimento | Spring bones: 0 swings for a long time, 1 goes back without swinging |
+| `campo.max_angle` | Ângulo máximo | Spring bones: the most each bone turns away from the animation |
+| `problema.spring_without_model` | {objeto} tem ossos que balançam, mas não tem Modelo 3D. | |
+| `conserto.spring_without_model` | Mova Ossos que balançam para o objeto do modelo. | |
+| `problema.spring_value` | {objeto} tem um valor fora da faixa em Ossos que balançam. | |
+| `conserto.spring_value` | Use Firmeza e Amortecimento de 0 a 1, Ângulo máximo até 180 e raio maior que 0. | |
 
 ## U8 Copies spread over an area (`scatter`)
 

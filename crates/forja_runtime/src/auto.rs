@@ -405,6 +405,7 @@ fn finish(world: &mut World) {
     let cam = world.resource::<rig::Cost>();
     if let Some(p) = world.get_resource::<crate::perf::Perf>() { timing["fases"] = crate::perf::report(p); }
     if let Some(c) = world.get_resource::<crate::ik::Cost>() && c.frames > 0 { timing["ik_ms_avg"] = json!((c.total.as_secs_f64() * 1e5 / c.frames as f64).round() / 100.0); timing["ik_error_cm"] = json!((c.worst as f64 * 1000.0).round() / 10.0); }
+    if let Some(c) = world.get_resource::<crate::springs::Cost>() && c.bones > 0 { timing["spring_bones"] = json!({"bones": (c.bones as f64 / c.frames as f64 * 10.0).round() / 10.0, "ms_avg": (c.total.as_secs_f64() * 1e6 / c.frames as f64).round() / 1000.0}); }
     if !tm.net.is_zero() && tm.steps > 0 { timing["net_ms_avg"] = json!((tm.net.as_secs_f64() * 1e5 / tm.steps as f64).round() / 100.0); }
     let net = world.get_resource::<crate::sync::Room>().map(|r| { let s = r.stats; json!({"me": r.me(), "rtt_ms": (s.rtt_ms * 10.0).round() / 10.0, "late_ms": r.lag().round(), "simulated_delay_ms": r.delay(), "lost": s.dropped, "sent": s.sent, "received": s.got, "states_in": s.states_in, "bytes_out": s.bytes_out, "bytes_in": s.bytes_in,
         "kb_per_s": ((s.bytes_in + s.bytes_out) as f64 / r.secs().max(0.001) / 10.24).round() / 100.0}) });

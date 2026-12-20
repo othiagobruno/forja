@@ -59,6 +59,7 @@ mod shine;
 mod simple_card;
 mod sleep;
 mod sound;
+mod spring_bones;
 mod styles;
 mod temporal;
 mod terrain;

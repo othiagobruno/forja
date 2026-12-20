@@ -218,6 +218,7 @@ pub const FUNCS: &[Func] = &[
     f("Animation", "animation", &["id"], "text", "Name of the current animation, or empty."),
     f("Animation", "set_animation_set", &["id", "name"], "", "Swaps the model's animation set (animation_sets) by name: the animation playing switches at once to the new set's version, with 0.2 s of blending. \"\" goes back to the model's own animations."),
     f("Animation", "set_ik", &["id", "bone", "options"], "", "Changes an ik chain (by its tip bone) while the game runs: #{target: \"lever\", weight: 0.5, offset: [0, 0.1, 0]}. target \"\" = steps on the ground; weight from 0 (animation only) to 1 (tip on the target). Only the given fields change."),
+    f("Animation", "set_spring", &["id", "bone", "options"], "", "Changes a chain of spring_bones (by its first bone; \"*\" = all of them) while the game runs: #{stiffness: 0.2, damping: 0.5, gravity: 1, wind: 1, max_angle: 60, push: [0, 3, 0]}. push gives the chain a speed in m/s, like a hit. Only the given fields change."),
     f("Animation", "set_param", &["id", "name", "value"], "", "Changes a parameter of the object's animator (a number, or true/false): the transitions and blend trees read it on the next step. Can stay in on_update."),
     f("Animation", "set_trigger", &["id", "name"], "", "Turns on a trigger of the animator (like jump): the first transition that uses it fires and turns it off."),
     f("Animation", "state", &["id"], "text", "Current state of the animator's first layer, like \"run\"."),

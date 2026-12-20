@@ -28,12 +28,12 @@ fn anim_label<'a>(f: &'a str, kind: &str) -> &'a str { NAMES.get(format!("campo.
 fn anim_option(o: &str) -> &str { NAMES.get(format!("opcao.animator.{o}").as_str()).map_or_else(|| option(o), |t| t.get()) }
 /// Dono dos campos de um item de lista: no animator leva o prefixo, para "layers", "to" e "from" nao
 /// cairem no sentido do terreno, da junta ou da animacao.
-fn child_owner(owner: &str, list: &str) -> String { if anim(owner) { format!("animator.{list}") } else { list.to_string() } }
+fn child_owner(owner: &str, list: &str) -> String { if anim(owner) { format!("animator.{list}") } else if owner == "spring_bones" { format!("{owner}.{list}") } else { list.to_string() } }
 /// `anchor` e um canto da tela nos componentes de interface e um ponto do objeto na junta.
 fn named<'a>(f: &'a str, kind: &str) -> &'a str { if f == "anchor" && kind == "array" { label("anchor_junta") } else { label(f) } }
 pub fn glyph(c: &str) -> &'static str {
     match c {
-        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "terrain" => ph::MOUNTAINS, "lod" => ph::STACK_SIMPLE, "scatter" => ph::PLANT, "nav_agent" => ph::PERSON_SIMPLE_RUN, "net_sync" => ph::USERS_THREE, "nav_obstacle" => ph::TRAFFIC_CONE, "light" => ph::LIGHTBULB, "camera" | "virtual_camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "animator" => ph::FLOW_ARROW, "decal" => ph::STAMP, "reflection_probe" => ph::SPHERE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
+        "mesh" | "model" => ph::CUBE, "ik" => ph::HAND_GRABBING, "spring_bones" => ph::WAVE_SINE, "sprite" => ph::IMAGE, "tilemap" => ph::GRID_FOUR, "terrain" => ph::MOUNTAINS, "lod" => ph::STACK_SIMPLE, "scatter" => ph::PLANT, "nav_agent" => ph::PERSON_SIMPLE_RUN, "net_sync" => ph::USERS_THREE, "nav_obstacle" => ph::TRAFFIC_CONE, "light" => ph::LIGHTBULB, "camera" | "virtual_camera" => ph::VIDEO_CAMERA, "camera_rig" => ph::FILM_SLATE, "animator" => ph::FLOW_ARROW, "decal" => ph::STAMP, "reflection_probe" => ph::SPHERE, "rigidbody" => ph::ARROW_FAT_DOWN, "collider" => ph::SELECTION,
         "vehicle" => ph::CAR, "joint" => ph::LINK, "script" => ph::CODE, "audio" => ph::SPEAKER_HIGH, "particles" => ph::SPARKLE, "shader" => ph::PAINT_BRUSH, "trail" => ph::PATH, "text" => ph::TEXT_T, "button" | "joystick" => ph::GAME_CONTROLLER, "bar" => ph::APP_WINDOW,
         _ => ph::CIRCLE_DASHED,
     }
@@ -628,7 +628,7 @@ fn list(ui: &mut Ui, root: &Value, item: &Value, v: &mut Map<String, Value>, nam
     if let Some(i) = gone { a.remove(i); ch = true; }
     if ui.button((icon(ph::PLUS), "Adicionar")).clicked() {
         let free = f.kids.iter().find(|k| !a.iter().any(|x| x["object"] == json!(k))).cloned().unwrap_or_default();
-        a.push(match name { _ if anim(owner) => anim_item(name, a.len() + 1), "animations" => json!({"name": format!("animacao_{}", a.len() + 1), "from": 0, "to": 0}), "chains" => json!({"bone": "RightHand"}), "layers" => json!({"texture": ""}),
+        a.push(match name { _ if anim(owner) => anim_item(name, a.len() + 1), _ if owner == "spring_bones" => json!({"bone": ""}), "animations" => json!({"name": format!("animacao_{}", a.len() + 1), "from": 0, "to": 0}), "chains" => json!({"bone": "RightHand"}), "layers" => json!({"texture": ""}),
             // Cada versao nova comeca ao dobro da anterior.
             "levels" => json!({"model": "", "distance": a.last().and_then(|l| l["distance"].as_f64()).map_or(30.0, |d| d * 2.0)}), _ => json!({"object": free}) });
         ch = true;
@@ -671,7 +671,7 @@ fn fields_where(ui: &mut Ui, root: &Value, schema: &Value, v: &mut Map<String, V
         if name == "render_layers" { changed |= layer_list(ui, v, owner, help); continue; }
         row(ui, |ui| {
             // Mesmo campo, sentido diferente: "collide" da junta (batem entre si) e da camera (nao atravessa).
-            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig" | "virtual_camera", "collide") => label("collide_camera"), ("virtual_camera", "blend") => label("blend_camera"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), ("panel", "clip") => label("clip_panel"), (o, _) if anim(o) => anim_label(name, kind(s)), _ => named(name, kind(s)) };
+            let t = match (owner, name.as_str()) { ("animations", "to") => label("to_frame"), ("camera_rig" | "virtual_camera", "collide") => label("collide_camera"), ("virtual_camera", "blend") => label("blend_camera"), ("spring_bones.chains", "bone") => label("first_bone"), ("spring_bones.colliders", "bone") => label("on_bone"), ("audio", "near") => label("near_som"), ("audio", "far") => label("far_som"), ("audio", "fade_in") => label("fade_in_som"), ("panel", "clip") => label("clip_panel"), (o, _) if anim(o) => anim_label(name, kind(s)), _ => named(name, kind(s)) };
             // O nome inteiro vai na dica: ele pode estar cortado na coluna.
             label_of(ui, t, owner, name).on_hover_text(if help.is_empty() { t.to_string() } else { format!("{t}\n{}", crate::engine::dica(help)) });
             let on = v.get(name).is_some_and(|x| !x.is_null());

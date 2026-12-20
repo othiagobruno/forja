@@ -372,6 +372,8 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
 - [x] 2-bone IK: foot on the ground on a slope, hand attached to a moving point.
 - [x] Proof (`test_scenes/animation`): 40 characters with animations shared in memory at 60 fps in `run`; one of them with
       its hand attached to a turning lever.
+- [x] Spring bones (20/12): hair, a tail, ears or a strap sway after the animation, as one chain, the same at any frame rate
+      (`spring_bones`, `set_spring`; docs/EFFECTS.md).
 
 ## T13. Network (Caio)
 - [ ] HTTP (GET/POST with JSON) and WebSocket (text and small binary) from the script; the answer arrives as an

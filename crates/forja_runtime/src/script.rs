@@ -53,7 +53,7 @@ enum Cmd {
     Decal(Box<crate::decal::Request>), ClearDecals,
     Text(String, String), TextKey(String, String, serde_json::Map<String, serde_json::Value>), Color(String, String), Bar(String, f32), Visible(String, bool), Style(String, String), Theme(String), Enabled(String, bool), Emit(String, u32), Effect(String, String), SetEmitter(String, String), EmitterOn(String, bool), Wind(Vec3), Sound(i64, Box<sound::Spec>, Place), SoundChange(Voice, sound::Change), SoundStop(Voice, f32), Music(i64, Box<sound::Spec>), MusicStop(f32), Channel(String, f32, Option<f32>), SoundPause(bool),
     Drive(String, Vec3), Car(String, Box<dyn FnOnce(&mut vehicle::Vehicle) + Send + Sync>), Model(String, String), ImpulseAt(String, Vec3, Vec3, bool), Parent(String, String), Physics(String, bool), Part(String, String, parts::Pose), Live(String, life::Goal, Option<f32>), RideHeight(String, f32), Attach(String, String), Joint(String, Box<core::Joint>), Split(Box<core::GameObject>), Detach(String), Motor(String, f32),
-    Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Param(String, String, f32), Trigger(String, String), LayerWeight(String, String, f32), Shape(String, String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
+    Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Spring(String, String, Box<springs::Change>), Param(String, String, f32), Trigger(String, String), LayerWeight(String, String, f32), Shape(String, String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
     Travel(String, String, paths::To, Option<f32>), Hold(String, usize, usize, bool), Take(String, Vec3), Give(String), Crowd(String, usize),
     Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality), RenderScale(f32),
@@ -1110,6 +1110,22 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         }
         s.cmds.push(Cmd::Ik(id.into(), osso.into(), c)); Ok(())
     });
+    f!("set_spring", |s, id: &str, bone: &str, opts: Map| -> () {
+        s.known(id)?;
+        let mut c = springs::Change::default();
+        for (k, v) in &opts {
+            match k.as_str() {
+                "stiffness" => c.stiffness = Some(num(v)?.clamp(0.0, 1.0)),
+                "damping" => c.damping = Some(num(v)?.clamp(0.0, 1.0)),
+                "gravity" => c.gravity = Some(num(v)?),
+                "wind" => c.wind = Some(num(v)?.max(0.0)),
+                "max_angle" => c.max_angle = Some(num(v)?.clamp(0.0, 180.0)),
+                "push" => c.push = Some(point(v)?),
+                _ => return Err(format!("option '{k}' doesn't exist; use stiffness, damping, gravity, wind, max_angle and push").into()),
+            }
+        }
+        s.cmds.push(Cmd::Spring(id.into(), bone.into(), Box::new(c))); Ok(())
+    });
     f!("set_flip", |s, id: &str, x: bool, y: bool| -> () { s.known(id)?; s.cmds.push(Cmd::Flip(id.into(), x, y)); Ok(()) });
     f!("terrain_height", |s, id: &str, x: Dynamic, z: Dynamic| -> f32 {
         let t = s.obj(id)?.world();
@@ -2042,6 +2058,7 @@ fn apply(world: &mut World) {
             Cmd::AnimSpeed(id, v) => if let Some(e) = ent(world, &id) { anim::speed(world, e, v); },
             Cmd::AnimSet(id, n) => if let Some(e) = ent(world, &id) && let Err(m) = anim::set_animation_set(world, e, &n) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
             Cmd::Ik(id, bone, c) => if let Some(e) = ent(world, &id) && let Err(m) = ik::change(world, e, &bone, c) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
+            Cmd::Spring(id, bone, c) => if let Some(e) = ent(world, &id) && let Err(m) = springs::change(world, e, &bone, &c) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },
             Cmd::Param(id, n, v) => if let Some(e) = ent(world, &id) && let Err(m) = crate::animator::set_param(world, e, &n, v) { with(world, |s| s.errors.push(format!("{id}: set_param: {m}"))); },
             Cmd::Trigger(id, n) => if let Some(e) = ent(world, &id) && let Err(m) = crate::animator::set_trigger(world, e, &n) { with(world, |s| s.errors.push(format!("{id}: set_trigger: {m}"))); },
             Cmd::LayerWeight(id, l, v) => if let Some(e) = ent(world, &id) && let Err(m) = crate::animator::set_layer_weight(world, e, &l, v) { with(world, |s| s.errors.push(format!("{id}: set_layer_weight: {m}"))); },

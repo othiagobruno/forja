@@ -1035,6 +1035,16 @@ pub mod campo {
     pub const GUST: Txt = Txt(["Rajadas", "Gusts"]);
     /// `campo.colliders`
     pub const COLLIDERS: Txt = Txt(["Encosta em", "Goes around"]);
+    /// `campo.first_bone`
+    pub const FIRST_BONE: Txt = Txt(["Primeiro osso", "First bone"]);
+    /// `campo.on_bone`
+    pub const ON_BONE: Txt = Txt(["No osso", "On bone"]);
+    /// `campo.to_bone`
+    pub const TO_BONE: Txt = Txt(["Até o osso", "To bone"]);
+    /// `campo.damping`
+    pub const DAMPING: Txt = Txt(["Amortecimento", "Damping"]);
+    /// `campo.max_angle`
+    pub const MAX_ANGLE: Txt = Txt(["Ângulo máximo", "Max angle"]);
     /// `campo.random_turn`
     pub const RANDOM_TURN: Txt = Txt(["Giro ao acaso", "Random turn"]);
     /// `campo.tilt`
@@ -2603,6 +2613,8 @@ pub mod comp {
     pub const RAGDOLL: Txt = Txt(["Boneco de pano", "Ragdoll"]);
     /// `comp.cloth`
     pub const CLOTH: Txt = Txt(["Tecido", "Cloth"]);
+    /// `comp.spring_bones`
+    pub const SPRING_BONES: Txt = Txt(["Ossos que balançam", "Spring bones"]);
     /// `comp.scatter`
     pub const SCATTER: Txt = Txt(["Espalhar cópias", "Scatter copies"]);
 }
@@ -2883,6 +2895,10 @@ pub mod conserto {
     pub const LIGHTMAP_OLD: Txt = Txt(["Clique em Calcular luz de novo.", "Click Calculate lighting again."]);
     /// `conserto.lightmap_no_grid`
     pub const LIGHTMAP_NO_GRID: Txt = Txt(["Clique em Calcular luz de novo. Se o aviso continuar, a cena é grande demais: aumente max_mb ou grid em lightmap, no forja.json.", "Click Calculate lighting again. If the warning stays, the scene is too big: raise max_mb or grid in lightmap, in forja.json."]);
+    /// `conserto.spring_without_model`
+    pub const SPRING_WITHOUT_MODEL: Txt = Txt(["Mova Ossos que balançam para o objeto do modelo.", "Move the spring bones to the object of the model."]);
+    /// `conserto.spring_value`
+    pub const SPRING_VALUE: Txt = Txt(["Use Firmeza e Amortecimento de 0 a 1, Ângulo máximo até 180 e raio maior que 0.", "Use Stiffness and Damping from 0 to 1, Max angle up to 180 and a radius above 0."]);
     /// `conserto.scatter_value`
     pub const SCATTER_VALUE: Txt = Txt(["Corrija o valor mostrado.", "Fix the value shown."]);
     /// `conserto.scatter_source`
@@ -3735,6 +3751,8 @@ pub mod item {
     pub const ANIMATIONS: Txt = Txt(["Animação", "Animation"]);
     /// `item.chains`
     pub const CHAINS: Txt = Txt(["Corrente", "Chain"]);
+    /// `item.colliders`
+    pub const COLLIDERS: Txt = Txt(["Parte do corpo", "Body part"]);
     /// `item.layers`
     pub const LAYERS: Txt = Txt(["Textura", "Texture"]);
     /// `item.levels`
@@ -4537,6 +4555,10 @@ pub mod problema {
     pub const LIGHTMAP_OLD: Txt = Txt(["A luz calculada ficou velha: o cenário mudou depois do cálculo, ou a Forja passou a calcular melhor.", "The calculated lighting is out of date: the scene changed after it was calculated, or Forja calculates it better now."]);
     /// `problema.lightmap_no_grid`
     pub const LIGHTMAP_NO_GRID: Txt = Txt(["A luz calculada não vale para o que se move: um objeto fica claro mesmo na sombra de um objeto fixo.", "The calculated lighting does not reach what moves: an object stays bright even in the shade of a fixed object."]);
+    /// `problema.spring_without_model`
+    pub const SPRING_WITHOUT_MODEL: Txt = Txt(["{objeto} tem ossos que balançam, mas não tem Modelo 3D.", "{objeto} has spring bones but no 3D Model."]);
+    /// `problema.spring_value`
+    pub const SPRING_VALUE: Txt = Txt(["{objeto} tem um valor fora da faixa em Ossos que balançam.", "{objeto} has a value out of range in Spring bones."]);
     /// `problema.scatter_value`
     pub const SCATTER_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Espalhar cópias.", "{objeto} has an invalid value in Scatter copies."]);
     /// `problema.scatter_source`
@@ -6447,6 +6469,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("item.wheels", item::WHEELS),
     ("item.animations", item::ANIMATIONS),
     ("item.chains", item::CHAINS),
+    ("item.colliders", item::COLLIDERS),
     ("item.layers", item::LAYERS),
     ("item.levels", item::LEVELS),
     ("item.animator.parameters", item::ANIMATOR_PARAMETERS),
@@ -7566,6 +7589,16 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.gust", campo::GUST),
     ("campo.colliders", campo::COLLIDERS),
     ("opcao.top_corners", opcao::TOP_CORNERS),
+    ("comp.spring_bones", comp::SPRING_BONES),
+    ("campo.first_bone", campo::FIRST_BONE),
+    ("campo.on_bone", campo::ON_BONE),
+    ("campo.to_bone", campo::TO_BONE),
+    ("campo.damping", campo::DAMPING),
+    ("campo.max_angle", campo::MAX_ANGLE),
+    ("problema.spring_without_model", problema::SPRING_WITHOUT_MODEL),
+    ("conserto.spring_without_model", conserto::SPRING_WITHOUT_MODEL),
+    ("problema.spring_value", problema::SPRING_VALUE),
+    ("conserto.spring_value", conserto::SPRING_VALUE),
     ("comp.scatter", comp::SCATTER),
     ("campo.random_turn", campo::RANDOM_TURN),
     ("campo.tilt", campo::TILT),

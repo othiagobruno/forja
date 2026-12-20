@@ -46,7 +46,7 @@ pub fn change(world: &mut World, e: Entity, bone: &str, c: Change) -> Result<(),
 }
 
 /// Pose no mundo a partir dos `Transform` deste quadro (a propagacao ainda nao rodou).
-fn world_of(mut e: Entity, tf: &Query<&mut Transform>, up: &Query<&ChildOf>) -> Transform {
+pub(crate) fn world_of(mut e: Entity, tf: &Query<&mut Transform>, up: &Query<&ChildOf>) -> Transform {
     let mut acc = Transform::IDENTITY;
     loop {
         if let Ok(t) = tf.get(e) { acc = t.mul_transform(acc); }

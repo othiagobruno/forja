@@ -1240,6 +1240,30 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 
 ![Small things on a floor, made bigger here: without it, and with a reach of 0.1 (both with `taa`)](img/effects/contact_shadows.jpg)
 
+## Spring bones: hair, ears and tails that sway, 20/12
+- **Problem:** hair, a tail, ears, an antenna or a strap only moved when someone animated them by hand, in every animation. When the
+  character ran, jumped or turned around, they stayed stiff.
+- **Use:** `spring_bones` next to `model`: `{"chains": [{"bone": "Tail1", "stiffness": 0.4}]}`. `bone` is the first bone of the
+  chain, and the ones below it sway too. `stiffness` from 0 (a rope) to 1 (an antenna), `damping` from 0 to 1, `gravity` (0 = the pose
+  already has its weight, 1 = it hangs), `wind` (the scene's wind and its own movement push it), `max_angle` in degrees, and
+  `colliders`: a ball on a bone, or a capsule from one bone to another, to keep the hair out of the head. It works with every
+  animation, the animator, `ik` and the ragdoll. In scripts: `set_spring(id, bone, #{stiffness: 0.2, push: [0, 3, 0]})`.
+- **How (`crates/forja_runtime/src/springs.rs`):** after the animation, each bone of a chain is a rod held where the one above it ends.
+  Gravity and the air push its end, a spring turns it back to the pose of the animation, and it never stretches. All the bones are
+  solved together, from the tips to the body and back, at the end of each step: a bone that turns also pulls the one that holds it,
+  as in a real chain, and nothing blows up however firm it is. So `stiffness` is the swing of the whole chain: about 3 swings per
+  second at 0.5, with 1, 3, 6 or 12 bones, straight or bent. A frame is split in steps of up to 1/120 s, and it looks the same at
+  30, 60 or 144 frames per second.
+- **Good to know:** the pose of the model is the rest. A character that turns around at once, or a game that stalls, takes the
+  chain along, and only the rest swings: no whip. Taken to another place at once, it starts from the pose there. A piece hung on a
+  bone, without a skin, sways too. `forja run` reports `timing.spring_bones` (bones and ms per frame).
+- **Time** (the engine's test build, M5 Max): 20 chains of 5 bones, 0.02 ms per frame. A model that nobody sees costs nothing, and
+  a chain at rest only reads its bones.
+- **Without the component, nothing of this runs.**
+- **Tests:** `springs::` (the swing and the damping of the whole chain with 1 to 12 bones and bent, 300 random chains moved in three
+  ways that never come apart, go past their angle or spin out of control, a rope, a fork, a ball, the frame rate, the wind, the pause)
+  and `spring_bones::` (heads and an antenna in a scene, and wrong names that say what to use).
+
 ## Project shader that moves the surface: wind and waves, 20/12
 - **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on
   top. The way out was a skeleton per plant, or a script moving each object.

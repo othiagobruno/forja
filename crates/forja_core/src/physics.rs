@@ -1,5 +1,6 @@
 //! Physics pieces of U7: ragdoll (a character's skeleton turned into bodies and joints) and cloth (flag, cape,
-//! curtain). Only the data here; the runtime simulates (forja_runtime ragdoll.rs and cloth.rs).
+//! curtain), and the bones that sway by themselves (hair, tail, antenna). Only the data here; the runtime simulates
+//! (forja_runtime ragdoll.rs, cloth.rs and springs.rs).
 use crate::V3;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -96,6 +97,70 @@ impl Cloth {
         match self.pin { ClothPin::Top => r == 0, ClothPin::Left => c == 0, ClothPin::TopCorners => r == 0 && (c == 0 || c == w - 1), ClothPin::None => false }
     }
 }
+
+/// Bones that sway by themselves: hair, tail, ears, antenna, strap, chain. They lag behind when the model moves,
+/// swing and come back to the pose of the animation. They bend, they never stretch. Needs model.
+/// In scripts: set_spring(id, bone, options)
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SpringBones {
+    #[serde(default)]
+    pub chains: Vec<SpringChain>,
+    /// Parts of the model that the chains go around: a ball on a bone (head), or a capsule from one bone to
+    /// another (arm, leg, back)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub colliders: Vec<SpringCollider>,
+}
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SpringChain {
+    /// First bone that sways, by its name in the .glb. The bones below it sway too. "mixamorig:Tail" and "Tail" are
+    /// the same
+    pub bone: String,
+    /// How firm the whole chain is, 0 to 1: at 0 it is limp, like a rope, and at 1 it is an antenna. It swings the same
+    /// with few or many bones
+    #[serde(default = "half")]
+    pub stiffness: f32,
+    /// How fast it stops, 0 to 1: at 0 it swings for a long time, at 1 it goes back without swinging
+    #[serde(default = "spring_damping")]
+    pub damping: f32,
+    /// How much it falls. With none, the pose of the model already has its weight (hair, ears); with 1 it hangs like
+    /// a rope; below zero it floats up
+    #[serde(default)]
+    pub gravity: f32,
+    /// How much the air pushes it, from the wind of the scene and from its own movement. With 1 it is as light as
+    /// hair
+    #[serde(default)]
+    pub wind: f32,
+    /// Thickness of the chain, in meters, when it goes around the colliders
+    #[serde(default)]
+    pub radius: f32,
+    /// The most each bone turns away from the pose of the animation, in degrees. 180 is free
+    #[serde(default = "max_angle")]
+    pub max_angle: f32,
+}
+fn half() -> f32 { 0.5 }
+fn spring_damping() -> f32 { 0.3 }
+fn max_angle() -> f32 { 70.0 }
+impl SpringChain {
+    pub fn new(bone: &str) -> Self { Self { bone: bone.into(), stiffness: half(), damping: spring_damping(), gravity: 0.0, wind: 0.0, radius: 0.0, max_angle: max_angle() } }
+}
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SpringCollider {
+    /// Bone it stays on, by its name in the .glb
+    pub bone: String,
+    /// Another bone: the shape goes from the first one to this one. Empty = a ball
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_bone: Option<String>,
+    /// Radius in meters, for a model of scale 1
+    #[serde(default = "spring_radius")]
+    pub radius: f32,
+    /// Moves the ball from the bone, in meters, in the space of the bone
+    #[serde(default, skip_serializing_if = "crate::is_zero")]
+    pub offset: V3,
+}
+fn spring_radius() -> f32 { 0.1 }
 
 #[cfg(test)]
 mod tests {
