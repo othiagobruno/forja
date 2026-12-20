@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 const SCREEN: [u32; 2] = [640, 360];
 
-/// The same points, normals, UVs and triangles, as a model with an image.
-fn save(root: &Path, name: &str, m: &Mesh) {
+/// The same points, normals, UVs and triangles, as a model with an image (`paint`).
+pub fn save(root: &Path, name: &str, m: &Mesh) {
     let (Some(VertexAttributeValues::Float32x3(p)), Some(VertexAttributeValues::Float32x3(n)), Some(VertexAttributeValues::Float32x2(uv)), Some(Indices::U32(ix))) =
         (m.attribute(Mesh::ATTRIBUTE_POSITION), m.attribute(Mesh::ATTRIBUTE_NORMAL), m.attribute(Mesh::ATTRIBUTE_UV_0), m.indices()) else { panic!("the shape of the engine changed") };
     let mut bin: Vec<u8> = vec![];
@@ -30,6 +30,12 @@ fn save(root: &Path, name: &str, m: &Mesh) {
     std::fs::write(root.join(format!("models/{name}.bin")), bin).unwrap();
 }
 
+/// Four colors: an image turned, moved or squeezed shows at once.
+pub fn paint(root: &Path) {
+    let paint: Vec<u8> = (0..64 * 64).flat_map(|i| match (i % 64 < 32, i / 64 < 32) { (true, true) => [230, 60, 50, 255], (false, true) => [60, 200, 70, 255], (true, false) => [60, 90, 230, 255], _ => [240, 220, 60, 255] }).collect();
+    Image::new(Extent3d { width: 64, height: 64, depth_or_array_layers: 1 }, TextureDimension::D2, paint, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::all()).try_into_dynamic().unwrap().save(root.join("models/paint.png")).unwrap();
+}
+
 fn photo(name: &str, ball: Value, block: Value) -> Image {
     let root = std::env::temp_dir().join(format!("forja-vertices-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
@@ -37,9 +43,7 @@ fn photo(name: &str, ball: Value, block: Value) -> Image {
     std::fs::create_dir_all(root.join("models")).unwrap();
     save(&root, "ball", &Sphere::new(1.0).mesh().uv(32, 18));
     save(&root, "block", &Cuboid::new(1.6, 1.6, 1.6).into());
-    // Four colors: an image turned, moved or squeezed shows at once.
-    let paint: Vec<u8> = (0..64 * 64).flat_map(|i| match (i % 64 < 32, i / 64 < 32) { (true, true) => [230, 60, 50, 255], (false, true) => [60, 200, 70, 255], (true, false) => [60, 90, 230, 255], _ => [240, 220, 60, 255] }).collect();
-    Image::new(Extent3d { width: 64, height: 64, depth_or_array_layers: 1 }, TextureDimension::D2, paint, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::all()).try_into_dynamic().unwrap().save(root.join("models/paint.png")).unwrap();
+    paint(&root);
     let objects = json!([
         {"id": "camera", "position": [0, 2.6, 5.2], "rotation": [-18, 0, 0], "components": {"camera": {}}},
         {"id": "sun", "rotation": [-50, 30, 0], "components": {"light": {"kind": "directional", "intensity": 6000, "shadows": true}}},

@@ -9,10 +9,18 @@ use std::path::{Path, PathBuf};
 const SCREEN: [u32; 2] = [480, 270];
 /// How far the shader takes the object: its own place is out of the picture.
 const FAR: f32 = 12.0;
+/// Radius of the ball that comes from a file. Not 1: the short points of a model go from -1 to 1, and reading them as if they
+/// were meters has to show.
+const BALL: f32 = 0.7;
 const MOVE: &str = "// @param by vec3 = 0 0 0 How far it goes, in meters\n// @param blow float = 0 How many seconds of wind it goes along\n\
     // @param slope float = 0 How much it climbs to the right\n// @reach 12\n\
     fn displace(v: Point, p: Params) -> vec3<f32> {\n    return p.by + v.wind * p.blow + vec3(0.0, (v.position.x - v.origin.x) * p.slope, 0.0);\n}\n\
     fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(forja_light(s, vec3(0.9, 0.5, 0.2), 0.2), 1.0); }\n";
+
+/// Every input of `displace` that a model brings from its file: the point, the normal, the place in the image and the color.
+const WAVY: &str = "// @param by float = 0.3 How far it goes, in meters\n// @reach 2\n\
+    fn displace(v: Point, p: Params) -> vec3<f32> {\n    return v.normal * p.by * sin(v.uv.x * 25.132741) + vec3(0.0, v.local.y * v.uv.y, 0.0) * v.color.a;\n}\n\
+    fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(forja_light(s, mix(vec3(0.9, 0.5, 0.2), vec3(0.2, 0.4, 0.9), step(0.5, s.uv.y)), 0.2), 1.0); }\n";
 
 /// The object alone on a floor with a sun that casts shadows, weak enough for no color to reach its limit.
 fn photo(name: &str, quality: &str, object: Value, script: &str) -> Image {
@@ -20,10 +28,13 @@ fn photo(name: &str, quality: &str, object: Value, script: &str) -> Image {
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Moves", "com.test.moves").unwrap();
     ops::write(&root.join("shaders/move.wgsl"), MOVE).unwrap();
+    ops::write(&root.join("shaders/wavy.wgsl"), WAVY).unwrap();
     ops::write(&root.join("shaders/wind.wgsl"), include_str!("../../forja_core/library/shaders/wind.wgsl")).unwrap();
     ops::write(&root.join("scripts/wind.rhai"), script).unwrap();
     std::fs::create_dir_all(root.join("models")).unwrap();
     std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/animation/models/figure.glb"), root.join("models/figure.glb")).unwrap();
+    crate::model_vertices::paint(&root);
+    crate::model_vertices::save(&root, "ball", &Sphere::new(BALL).mesh().uv(32, 18));
     let mut objects = json!([
         {"id": "camera", "position": [0, 2.6, 6], "rotation": [-16, 0, 0], "components": {"camera": {}, "script": {"path": "scripts/wind.rhai"}}},
         {"id": "sun", "rotation": [-50, 35, 0], "components": {"light": {"kind": "directional", "intensity": 2500, "shadows": true}}},
@@ -99,4 +110,23 @@ fn the_light_follows_the_shape() {
     let (flat, turned, climbed) = (center("flat", 0.0, 0.0), center("turned", 0.5f32.atan().to_degrees(), 0.0), center("climbed", 0.0, 0.5));
     assert!((flat - turned).abs().max_element() > 15.0, "the tilt changes the light: {flat} and {turned}");
     assert!((turned - climbed).abs().max_element() < 2.0, "{turned} and {climbed}");
+}
+
+/// On the video card a model from a file has short vertices (vertices.rs). The shader gets the same numbers as from the same
+/// shape made by the engine, whose vertices are whole.
+#[test]
+fn a_model_from_a_file_moves_like_the_shape_of_the_engine() {
+    let size = BALL * 2.0;
+    let ball = |by: f32, mut draw: Value| {
+        draw["shader"] = json!({"path": "shaders/wavy.wgsl", "params": {"by": by}});
+        json!({"id": "thing", "position": [0, 1.4, 1], "rotation": [20, 40, 0], "components": draw})
+    };
+    let (shape, model) = (json!({"mesh": {"shape": "sphere", "size": [size, size, size]}}), json!({"model": {"path": "models/ball.gltf"}}));
+    for quality in ["high", "medium"] {
+        let one = |name: &str, by: f32, draw: &Value| photo(&format!("{quality}_{name}"), quality, ball(by, draw.clone()), "");
+        let (whole, short, round) = (one("shape", 0.3, &shape), one("model", 0.3, &model), one("round", 0.0, &shape));
+        assert!(apart(&whole, &round).0 > 40.0, "{quality}: the waves show");
+        let (diff, square) = apart(&whole, &short);
+        assert!(diff < 2.0, "{quality}: the square at {square} changed {diff}");
+    }
 }
