@@ -105,7 +105,7 @@ fn opening_a_scene_reads_each_image_once() {
 #[test]
 fn models_with_astc_images_next_to_them_share_every_level() {
     use bevy::image::{CompressedImageFormatSupport, ImageAddressMode, ImageSampler};
-    use forja_core::texture::{ktx2, level_sizes};
+    use forja_core::texture::{Packing, ktx2, level_sizes};
     use serde_json::json;
     use std::{collections::BTreeMap, sync::{Arc, Mutex}};
     let root = std::env::temp_dir().join(format!("forja-astc-model-{}", std::process::id()));
@@ -114,7 +114,7 @@ fn models_with_astc_images_next_to_them_share_every_level() {
     std::fs::create_dir_all(root.join("models")).unwrap();
     let image = |side: usize, block: usize, srgb: bool| {
         let levels: Vec<Vec<u8>> = level_sizes(side, side).map(|(w, h)| vec![0xFC; w.div_ceil(block) * h.div_ceil(block) * 16]).collect();
-        ktx2((block as u32, block as u32), (side as u32, side as u32), &levels.iter().map(Vec::as_slice).collect::<Vec<_>>(), srgb).unwrap()
+        ktx2(Packing::Astc(block as u32, block as u32), (side as u32, side as u32), &levels.iter().map(Vec::as_slice).collect::<Vec<_>>(), srgb).unwrap()
     };
     std::fs::write(root.join("models/aa-llcc.ktx2"), image(16, 8, true)).unwrap();
     std::fs::write(root.join("models/bb-llcc.ktx2"), image(8, 4, false)).unwrap();

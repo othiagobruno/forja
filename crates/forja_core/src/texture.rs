@@ -1,12 +1,33 @@
 //! Images ready for the video card, shared by the engine and the phone build:
 //! - the smaller versions of each image (mipmaps): the engine makes them when it loads a PNG or JPG, the build makes
 //!   them before compressing. One rule for both, so a texture looks the same on the computer and on the phone;
-//! - ASTC, the compressed format that phones read without unpacking. The blocks made by astcenc become a KTX2 file, which
-//!   Bevy sends straight to the video card. In the app a texture stays at the path of the PNG (images/x.png) with an
+//! - ASTC and BC7, the compressed formats that phones and computers read without unpacking. The blocks (made by astcenc
+//!   and by bc7.rs) become a KTX2 file, which Bevy sends straight to the video card. In the app a texture stays at the path of the PNG (images/x.png) with an
 //!   `images/x.png.meta` next to it that says "read this as KTX2": no script, scene or material changes. The images
 //!   of a model become KTX2 files next to it, and models of the same folder share them. Made by `forja build`
 //!   (forja_cli/src/textures.rs).
 use std::sync::OnceLock;
+
+/// How the pixels are packed. Every block takes 16 bytes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Packing {
+    /// Phones: blocks of this width and height.
+    Astc(u32, u32),
+    /// Computers: blocks of 4 x 4 (bc7.rs).
+    Bc7,
+}
+impl Packing {
+    /// Width and height of a block.
+    pub fn block(self) -> (u32, u32) { match self { Packing::Astc(w, h) => (w, h), Packing::Bc7 => (4, 4) } }
+    /// VkFormat: in both tables of Vulkan, the pair plain/sRGB of each kind comes in a row (ASTC 4 x 4 = 157, BC7 = 145).
+    fn vk_format(self, srgb: bool) -> Option<u32> {
+        const SIZES: [(u32, u32); 14] = [(4, 4), (5, 4), (5, 5), (6, 5), (6, 6), (8, 5), (8, 6), (8, 8), (10, 5), (10, 6), (10, 8), (10, 10), (12, 10), (12, 12)];
+        let first = match self { Packing::Astc(w, h) => 157 + 2 * SIZES.iter().position(|b| *b == (w, h))? as u32, Packing::Bc7 => 145 };
+        Some(first + srgb as u32)
+    }
+    /// Number of this kind in the description of the data that goes inside a KTX2.
+    fn color_model(self) -> u8 { match self { Packing::Astc(..) => 162, Packing::Bc7 => 134 } }
+}
 
 /// Sides of the ASTC blocks in use, the lightest first: 8 x 8 (2 bits per pixel) and 4 x 4 (8 bits per pixel); RGBA
 /// without compression takes 32. Other sizes do not divide sides that are powers of two, and the video card refuses a
@@ -121,12 +142,6 @@ pub fn meta(srgb: bool) -> String {
 "#)
 }
 
-/// VkFormat do bloco ASTC (tabela do Vulkan: 4x4 = 157, um par UNORM/SRGB por tamanho).
-fn vk_format(block: (u32, u32), srgb: bool) -> Option<u32> {
-    const SIZES: [(u32, u32); 14] = [(4, 4), (5, 4), (5, 5), (6, 5), (6, 6), (8, 5), (8, 6), (8, 8), (10, 5), (10, 6), (10, 8), (10, 10), (12, 10), (12, 12)];
-    SIZES.iter().position(|b| *b == block).map(|i| 157 + 2 * i as u32 + srgb as u32)
-}
-
 /// Le o cabecalho do .astc do astcenc: (bloco, largura, altura) e os blocos.
 /// Bloco, largura, altura e os blocos de um .astc.
 pub type Astc<'a> = ((u32, u32), u32, u32, &'a [u8]);
@@ -152,24 +167,25 @@ pub fn ktx2_from_levels(levels: &[&[u8]], srgb: bool) -> Result<Vec<u8>, String>
     for (i, (b, lw, lh, _)) in parsed.iter().enumerate() {
         if *b != block || *lw != (w >> i).max(1) || *lh != (h >> i).max(1) { return Err(format!("mip level {i} is {lw}x{lh}, expected {}x{}", (w >> i).max(1), (h >> i).max(1))); }
     }
-    ktx2(block, (w, h), &parsed.iter().map(|p| p.3).collect::<Vec<_>>(), srgb)
+    ktx2(Packing::Astc(block.0, block.1), (w, h), &parsed.iter().map(|p| p.3).collect::<Vec<_>>(), srgb)
 }
 
-/// KTX2 without extra packing, from the ASTC blocks of each level (the full size first, minimum side 1). In the file
-/// the data goes from the smallest level to the biggest, at multiples of 16 bytes, as the KTX2 rules ask.
-pub fn ktx2(block: (u32, u32), (w, h): (u32, u32), levels: &[&[u8]], srgb: bool) -> Result<Vec<u8>, String> {
+/// KTX2 without extra packing, from the blocks of each level (the full size first, minimum side 1). In the file the data
+/// goes from the smallest level to the biggest, at multiples of 16 bytes, as the KTX2 rules ask.
+pub fn ktx2(packing: Packing, (w, h): (u32, u32), levels: &[&[u8]], srgb: bool) -> Result<Vec<u8>, String> {
+    let block = packing.block();
     for (i, l) in levels.iter().enumerate() {
         let need = (w >> i).max(1).div_ceil(block.0) as usize * (h >> i).max(1).div_ceil(block.1) as usize * 16;
         if l.len() != need { return Err(format!("mip level {i} has {} bytes, expected {need}", l.len())); }
     }
     let n = levels.len() as u32;
-    let vk = vk_format(block, srgb).ok_or_else(|| format!("ASTC block {}x{} does not exist", block.0, block.1))?;
+    let vk = packing.vk_format(srgb).ok_or_else(|| format!("ASTC block {}x{} does not exist", block.0, block.1))?;
     let mut o: Vec<u8> = vec![0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A];
     let u32le = |o: &mut Vec<u8>, v: u32| o.extend_from_slice(&v.to_le_bytes());
     let u64le = |o: &mut Vec<u8>, v: u64| o.extend_from_slice(&v.to_le_bytes());
     // vkFormat, typeSize, largura, altura, profundidade, camadas, faces, niveis, supercompressao
     for v in [vk, 1, w, h, 0, 0, 1, n, 0] { u32le(&mut o, v); }
-    // Descritor (DFD) basico do ASTC: 4 bytes de tamanho total + um bloco de 24 + 16 (uma amostra), depois do
+    // Descritor (DFD) basico: 4 bytes de tamanho total + um bloco de 24 + 16 (uma amostra), depois do
     // indice dos niveis (24 bytes cada).
     let dfd_at: u32 = 80 + 24 * n;
     const DFD_LEN: u32 = 4 + 24 + 16;
@@ -185,8 +201,8 @@ pub fn ktx2(block: (u32, u32), (w, h): (u32, u32), levels: &[&[u8]], srgb: bool)
     u32le(&mut o, DFD_LEN);
     u32le(&mut o, 0); // vendorId 0, descriptorType 0
     u32le(&mut o, 2 | (40 << 16)); // versao 2, tamanho do bloco 40
-    // modelo de cor 162 (ASTC), primarias BT.709, transferencia sRGB (2) ou linear (1), sem flags
-    o.extend_from_slice(&[162, 1, if srgb { 2 } else { 1 }, 0]);
+    // modelo de cor (162 = ASTC, 134 = BC7), primarias BT.709, transferencia sRGB (2) ou linear (1), sem flags
+    o.extend_from_slice(&[packing.color_model(), 1, if srgb { 2 } else { 1 }, 0]);
     o.extend_from_slice(&[(block.0 - 1) as u8, (block.1 - 1) as u8, 0, 0]);
     o.extend_from_slice(&[16, 0, 0, 0, 0, 0, 0, 0]); // bytes por plano
     // Amostra: bits 0..127, canal 0, posicao 0, de 0 a 0xFFFFFFFF.
@@ -201,7 +217,7 @@ pub fn ktx2(block: (u32, u32), (w, h): (u32, u32), levels: &[&[u8]], srgb: bool)
 /// Quantos niveis de mipmap tem uma textura w x h (ate 1 x 1).
 pub fn mip_count(w: u32, h: u32) -> u32 { 32 - w.max(h).max(1).leading_zeros() }
 
-/// Bytes on the video card with every level: (RGBA without compression, ASTC in blocks of this side).
+/// Bytes on the video card with every level: (RGBA without compression, packed in blocks of this side).
 pub fn gpu_bytes(w: u32, h: u32, block: u32) -> (u64, u64) {
     (0..mip_count(w, h)).map(|i| ((w >> i).max(1), (h >> i).max(1)))
         .fold((0, 0), |a, (w, h)| (a.0 + w as u64 * h as u64 * 4, a.1 + w.div_ceil(block) as u64 * h.div_ceil(block) as u64 * 16))
@@ -223,8 +239,9 @@ mod tests {
         assert_eq!(u32::from_le_bytes(k[12..16].try_into().unwrap()), 166, "ASTC_6x6_SRGB_BLOCK");
         assert_eq!(k.len() % 16, 0);
         assert_eq!(k.len(), 160 + 96);
-        assert_eq!(vk_format((4, 4), false), Some(157));
-        assert_eq!(vk_format((12, 12), true), Some(184));
+        assert_eq!(Packing::Astc(4, 4).vk_format(false), Some(157));
+        assert_eq!(Packing::Astc(12, 12).vk_format(true), Some(184));
+        assert_eq!((Packing::Astc(7, 7).vk_format(true), Packing::Bc7.vk_format(false), Packing::Bc7.vk_format(true)), (None, Some(145), Some(146)));
         assert!(ktx2_from_astc(&sample()[..40], true).is_err(), "cortado");
         assert!(fits(256, 512, 4) && !fits(250, 256, 4) && fits(12, 4, 4) && !fits(12, 8, 8));
     }
@@ -251,7 +268,7 @@ mod tests {
         assert!(ktx2_from_levels(&[&lv[0], &lv[2]], true).unwrap_err().contains("expected 8x4"));
         assert_eq!((mip_count(1024, 512), mip_count(1, 1), mip_count(13, 7)), (11, 1, 4));
         assert_eq!((gpu_bytes(4, 4, 4), gpu_bytes(16, 8, 8)), ((64 + 16 + 4, 48), ((128 + 32 + 8 + 2 + 1) * 4, (2 + 1 + 1 + 1 + 1) * 16)));
-        assert!(ktx2((8, 8), (16, 8), &[&[0; 32], &[0; 32]], true).unwrap_err().contains("level 1 has 32 bytes, expected 16"));
-        assert_eq!(u32::from_le_bytes(ktx2((8, 8), (8, 8), &[&[0; 16]], false).unwrap()[12..16].try_into().unwrap()), 171, "ASTC_8x8_UNORM_BLOCK");
+        assert!(ktx2(Packing::Astc(8, 8), (16, 8), &[&[0; 32], &[0; 32]], true).unwrap_err().contains("level 1 has 32 bytes, expected 16"));
+        assert_eq!(u32::from_le_bytes(ktx2(Packing::Astc(8, 8), (8, 8), &[&[0; 16]], false).unwrap()[12..16].try_into().unwrap()), 171, "ASTC_8x8_UNORM_BLOCK");
     }
 }

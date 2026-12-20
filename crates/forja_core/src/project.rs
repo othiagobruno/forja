@@ -114,7 +114,7 @@ mod tests {
     /// build.exclude: pasta, arquivo ou "*.ext" do projeto; nada fora da pasta do projeto.
     #[test]
     fn build_exclude_matches_and_is_checked() {
-        let b = crate::BuildSettings { exclude: vec!["docs".into(), "art/raw/".into(), "*.PSD".into()] };
+        let b = crate::BuildSettings { exclude: vec!["docs".into(), "art/raw/".into(), "*.PSD".into()], ..Default::default() };
         assert!(b.excludes("docs") && b.excludes("docs/a.md") && b.excludes("art/raw/x.png") && b.excludes("images/capa.psd"));
         assert!(!b.excludes("docsx/a.md") && !b.excludes("art/ok.png") && !b.excludes("images/a.png"));
         let mut p: crate::Project = serde_json::from_str(r#"{"name": "T", "bundle_id": "com.t.t", "start_scene": "main", "build": {"exclude": ["docs", "../x", "/abs", ""]}}"#).unwrap();

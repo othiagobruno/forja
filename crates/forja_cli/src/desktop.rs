@@ -2,7 +2,7 @@
 //! (WebAssembly). O Mac sai pronto neste Mac, so com o que ja vem nele (cargo, codesign, lipo, ditto).
 //! Windows, Linux e Web esperam as ferramentas que o usuario aprovar (docs/BUILD_PIPELINE.md §13): ate la o
 //! `forja doctor` diz o que falta e o build para antes de compilar, sem instalar nada.
-use crate::mobile::{self, Feed, Target, code, crates, engine, exec, size, target_dir};
+use crate::{mobile::{self, Feed, Target, code, crates, engine, exec, size, target_dir}, textures::Card};
 use forja_core::Project;
 use image::{ImageFormat, RgbaImage, imageops::FilterType};
 use serde_json::{Value, json};
@@ -106,8 +106,11 @@ fn clean_except(dir: &Path, keep: &[&str]) {
         let _ = if e.path().is_dir() { fs::remove_dir_all(e.path()) } else { fs::remove_file(e.path()) };
     }
 }
-fn game_files(root: &Path, to: &Path, f: &mut Feed) -> Result<(), String> {
-    let a = mobile::assets(root, to, &Default::default())?;
+/// `card`: computers get the textures ready for their video card (build.compress_textures). A browser can be on a phone:
+/// there they stay as they are.
+fn game_files(root: &Path, p: &Project, card: Option<Card>, to: &Path, f: &mut Feed) -> Result<(), String> {
+    let swap = match card { Some(c) => mobile::textures_if(root, c, p.build.compress_textures, f)?, None => Default::default() };
+    let a = mobile::assets(root, to, &swap)?;
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     f.line(&mobile::folders_line(to));
     Ok(())
@@ -147,7 +150,7 @@ fn mac(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     } else {
         fs::copy(&bins[0], &exe).map_err(|e| format!("{}: {e}", bins[0].display()))?;
     }
-    game_files(root, &res.join("assets"), f)?;
+    game_files(root, p, Some(Card::Computer), &res.join("assets"), f)?;
     let icns = res.join("AppIcon.icns");
     let src = icon_source(root, p);
     let icon = fresh(&icns, &src, root) || match open_png(&src).map(mac_tile).and_then(|i| icns_file(&i)).and_then(|b| fs::write(&icns, b).map_err(|e| e.to_string())) {
@@ -184,7 +187,7 @@ fn folder(root: &Path, p: &Project, t: Target, f: &mut Feed) -> Result<Value, St
     let mut keep = vec![exe_name.clone(), "assets".into()];
     let exe = dir.join(&exe_name);
     fs::copy(&bin, &exe).map_err(|e| format!("{}: {e}", bin.display()))?;
-    game_files(root, &dir.join("assets"), f)?;
+    game_files(root, p, Some(Card::Computer), &dir.join("assets"), f)?;
     if !win {
         let png = dir.join(format!("{name}.png"));
         let src = icon_source(root, p);
@@ -224,7 +227,7 @@ fn web(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
         Ok(_) => f.line("warning: wasm-opt failed; the page keeps the bigger file"),
         Err(_) => f.line("wasm-opt not found: the page works, only with a bigger download"),
     }
-    game_files(root, &dir.join("assets"), f)?;
+    game_files(root, p, None, &dir.join("assets"), f)?;
     // O navegador nao lista pastas: o runtime baixa os sons desta lista no comeco (forja_runtime/src/sound_web.rs).
     let sounds = sound_list(&dir.join("assets"));
     fs::write(dir.join("assets/_sounds.json"), serde_json::to_string(&sounds).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;

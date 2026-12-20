@@ -1,14 +1,15 @@
-//! Compressed textures in the phone build (item 17). A PNG or JPG takes 4 bytes per pixel on the video card; here it
-//! becomes ASTC (1 byte, or 0.25 where nobody can tell), which phones read without unpacking: less memory, faster
-//! loading and less heat. The official astcenc does the work (scripts/tools/astcenc.sh downloads a fixed version, with
-//! checksum, to tools/astcenc/).
+//! Compressed textures in the app (item 17). A PNG or JPG takes 4 bytes per pixel on the video card; here it becomes a
+//! format that the card reads without unpacking: less memory, faster loading and less heat.
+//! - **Phones:** ASTC (1 byte, or 0.25 where nobody can tell). The official astcenc does the work
+//!   (scripts/tools/astcenc.sh downloads a fixed version, with checksum, to tools/astcenc/).
+//! - **Mac, Windows and Linux:** BC7 (1 byte), made by forja_core::bc7.
 //!
 //! - **Which images:** the `texture` of materials and shapes (scenes, prefabs, materials/), the images of project
 //!   shaders (values in the scene and defaults of the .wgsl) and the ones of the models (.glb and .gltf). Sprites, tile
 //!   maps, screens and the terrain's relief stay as they are: hard pixels, and the relief is read by the processor.
-//! - **Which block:** 8 x 8 when the result passes a strict check against the original, else 4 x 4, else the image
-//!   stays as it is (`Seen::fine`). The check looks at the whole image and at its worst pieces: a small logo on a plain
-//!   texture counts.
+//! - **Which block:** 8 x 8 (only ASTC) when the result passes a strict check against the original, else 4 x 4, else the
+//!   image stays as it is (`Seen::fine`). The check looks at the whole image and at its worst pieces: a small logo on a
+//!   plain texture counts.
 //! - **Every level:** each image goes with its smaller versions (mipmaps), made by the same rule the engine uses for PNG
 //!   and JPG (forja_core::texture), because the engine makes none for compressed textures.
 //! - **In the app:** a loose image stays at the path of the PNG with a `.meta` next to it. An image that lives inside a
@@ -16,11 +17,23 @@
 //!   load it once, and the download has it once. The models stay at their paths, so scenes, materials and scripts do not
 //!   change. Sharing stops at the folder because an extra pack (Play Asset Delivery) takes whole folders.
 //!
-//! The result stays in .forja/textures/ and is only made again when a file changes.
-use forja_core::{glb::percent_decode, live::net::file_hash, ops, shader, texture::{self, How}};
+//! The result stays in .forja/textures/ (phones) and .forja/textures/pc/ (computers), and is only made again when a file
+//! changes.
+use forja_core::{bc7, glb::percent_decode, live::net::file_hash, ops, shader, texture::{self, How, Packing}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io::Cursor, ops::Range, path::{Component, Path, PathBuf}, process::Command, sync::Mutex, time::{Instant, UNIX_EPOCH}};
+
+/// Whose video card reads the textures.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Card { Phone, Computer }
+impl Card {
+    /// Folder of the ready files, from the project folder.
+    fn folder(self) -> &'static str { match self { Card::Phone => ".forja/textures", Card::Computer => ".forja/textures/pc" } }
+    fn format(self) -> &'static str { match self { Card::Phone => "ASTC", Card::Computer => "BC7" } }
+    /// Sides of the blocks to try, the lightest first.
+    fn blocks(self) -> &'static [u32] { match self { Card::Phone => &texture::BLOCKS, Card::Computer => &[4] } }
+}
 
 /// What goes into the app in the place of the project's files (`mobile::sync_with`).
 #[derive(Default, Debug)]
@@ -43,6 +56,8 @@ const SHEET: usize = 4096;
 /// What the build did and how much the video card saves.
 #[derive(Default, Debug)]
 pub struct Report {
+    /// Format of the textures (ASTC, BC7)
+    pub format: &'static str,
     /// Compressed images in the app
     pub textures: usize,
     /// Models with at least one compressed image
@@ -66,11 +81,11 @@ impl Report {
         let mb = |b: u64| b as f64 / 1_048_576.0;
         let models = if self.models > 0 { format!(", {} models", self.models) } else { String::new() };
         let skip = if self.skipped > 0 { format!("; {} stay as they are (64 x 64 or smaller, side not a multiple of 4, hard pixels, or the loss would show)", self.skipped) } else { String::new() };
-        format!("ASTC textures: {} ({} compressed now){models}, video memory {:.1} MB -> {:.1} MB, files {:.1} MB -> {:.1} MB, {} ms{skip}",
-            self.textures, self.encoded, mb(self.gpu_before), mb(self.gpu_after), mb(self.file_before), mb(self.file_after), self.ms)
+        format!("{} textures: {} ({} compressed now){models}, video memory {:.1} MB -> {:.1} MB, files {:.1} MB -> {:.1} MB, {} ms{skip}",
+            self.format, self.textures, self.encoded, mb(self.gpu_before), mb(self.gpu_after), mb(self.file_before), mb(self.file_after), self.ms)
     }
     pub fn json(&self) -> Value {
-        json!({"textures": self.textures, "models": self.models, "encoded": self.encoded, "skipped": self.skipped, "gpu_bytes_before": self.gpu_before, "gpu_bytes_after": self.gpu_after,
+        json!({"format": self.format, "textures": self.textures, "models": self.models, "encoded": self.encoded, "skipped": self.skipped, "gpu_bytes_before": self.gpu_before, "gpu_bytes_after": self.gpu_after,
             "file_bytes_before": self.file_before, "file_bytes_after": self.file_after, "ms": self.ms})
     }
 }
@@ -202,8 +217,8 @@ impl Pic {
             Err(e) => self.error = Some(e.to_string()),
         }
     }
-    /// The ASTC blocks of this image: the full size first, row by row. `f` gets the pixels of each level, its size and
-    /// the corner of the block.
+    /// The blocks of this image: the full size first, row by row. `f` gets the pixels of each level, its size and the
+    /// corner of the block.
     fn blocks(&self, side: usize, mut f: impl FnMut(&[u8], (usize, usize), (usize, usize))) {
         let mut at = 0;
         for (w, h) in texture::level_sizes(self.w, self.h) {
@@ -213,6 +228,29 @@ impl Pic {
         }
     }
     fn count(&self, side: usize) -> usize { texture::level_sizes(self.w, self.h).map(|(w, h)| w.div_ceil(side) * h.div_ceil(side)).sum() }
+    /// BC7, when it passes the check.
+    fn bc7(&mut self) -> Result<(), String> {
+        let (mut out, mut s) = (Vec::with_capacity(self.count(4) * 16), Seen::default());
+        self.blocks(4, |level, (w, h), (x0, y0)| {
+            // Past the edge of a small level, the last pixel repeats.
+            let px: bc7::Pixels = std::array::from_fn(|i| { let at = ((y0 + i / 4).min(h - 1) * w + (x0 + i % 4).min(w - 1)) * 4; [level[at], level[at + 1], level[at + 2], level[at + 3]] });
+            let b = bc7::encode(&px);
+            let back = bc7::decode(&b).unwrap_or_default();
+            s.block(4, (0..16).filter(|i| y0 + i / 4 < h && x0 + i % 4 < w).map(|i| (px[i], back[i])));
+            out.extend_from_slice(&b);
+        });
+        if s.fine(4, self.how) { self.done(Packing::Bc7, &out)?; }
+        self.data = vec![];
+        Ok(())
+    }
+    /// The blocks of every level become the file.
+    fn done(&mut self, packing: Packing, blocks: &[u8]) -> Result<(), String> {
+        let (side, mut at) = (packing.block().0 as usize, 0);
+        let levels: Vec<&[u8]> = texture::level_sizes(self.w, self.h).map(|(w, h)| { let b = &blocks[at..at + w.div_ceil(side) * h.div_ceil(side) * 16]; at += b.len(); b }).collect();
+        self.ktx2 = Some((side, texture::ktx2(packing, (self.w as u32, self.h as u32), &levels, self.how == How::Color)?));
+        self.data = vec![];
+        Ok(())
+    }
 }
 
 /// How far the compressed image is from the original: the loss of color (what is transparent does not count) and of
@@ -220,6 +258,21 @@ impl Pic {
 #[derive(Default)]
 struct Seen { color: f64, weight: f64, alpha: f64, pixels: f64, pieces: Vec<f32> }
 impl Seen {
+    /// One block: each pixel as it was and as it is now.
+    fn block(&mut self, side: usize, pixels: impl Iterator<Item = ([u8; 4], [u8; 4])>) {
+        let (mut color, mut alpha) = (0f32, 0f32);
+        for (was, is) in pixels {
+            let e = |c: usize| { let d = was[c] as f32 - is[c] as f32; d * d };
+            let a = was[3] as f32 / 255.0;
+            color += a * (e(0) + e(1) + e(2)) / 3.0;
+            alpha += e(3);
+            self.weight += a as f64;
+            self.pixels += 1.0;
+        }
+        self.color += color as f64;
+        self.alpha += alpha as f64;
+        self.pieces.push(color.max(alpha) / (side * side) as f32);
+    }
     /// Loss in decibels, from the average of the squared error: 40 is already hard to see, higher is better.
     fn db(e: f64) -> f64 { if e <= 0.0 { 99.0 } else { 10.0 * (255.0 * 255.0 / e).log10() } }
     /// The limits come from 205 images of a real game (docs/BUILD_PIPELINE.md), looking at their worst pieces 4 times
@@ -298,26 +351,12 @@ impl Tool {
             p.blocks(side, |level, (lw, lh), (x0, y0)| {
                 let (sx, sy) = corner(n);
                 n += 1;
-                // Pieces of 8 x 8 for both blocks: the number of rough ones means the same.
-                let (mut color, mut alpha) = (0f32, 0f32);
-                for y in 0..side.min(lh - y0) { for x in 0..side.min(lw - x0) {
-                    let (i, is) = (((y0 + y) * lw + x0 + x) * 4, got((sy + y) * w + sx + x));
-                    let e = |c: usize| { let d = level[i + c] as f32 - is[c] as f32; d * d };
-                    let a = level[i + 3] as f32 / 255.0;
-                    color += a * (e(0) + e(1) + e(2)) / 3.0;
-                    alpha += e(3);
-                    s.weight += a as f64;
-                    s.pixels += 1.0;
-                } }
-                s.color += color as f64;
-                s.alpha += alpha as f64;
-                s.pieces.push(color.max(alpha) / (side * side) as f32);
+                s.block(side, (0..side * side).map(|i| (i % side, i / side)).filter(|(x, y)| x0 + x < lw && y0 + y < lh).map(|(x, y)| {
+                    let i = ((y0 + y) * lw + x0 + x) * 4;
+                    ([level[i], level[i + 1], level[i + 2], level[i + 3]], got((sy + y) * w + sx + x))
+                }));
             });
-            if !s.fine(side, p.how) { continue; }
-            let mut at = first * 16;
-            let levels: Vec<&[u8]> = texture::level_sizes(p.w, p.h).map(|(w, h)| { let b = &blocks[at..at + w.div_ceil(side) * h.div_ceil(side) * 16]; at += b.len(); b }).collect();
-            p.ktx2 = Some((side, texture::ktx2((side as u32, side as u32), (p.w as u32, p.h as u32), &levels, srgb)?));
-            p.data = vec![];
+            if s.fine(side, p.how) { p.done(Packing::Astc(side as u32, side as u32), &blocks[first * 16..])?; }
         }
         Ok(())
     }
@@ -327,11 +366,11 @@ impl Tool {
 fn cores() -> usize { std::env::var("CARGO_BUILD_JOBS").ok().and_then(|v| v.parse().ok()).unwrap_or(4) }
 
 /// Takes images, compresses them many at a time and knows the ones that are ready.
-struct Press<'a> { cache: &'a Path, tool: Option<Tool>, ready: BTreeMap<String, Made>, wait: Vec<Pic>, pixels: usize, encoded: usize, warnings: Vec<String> }
+struct Press<'a> { card: Card, cache: &'a Path, tool: Option<Tool>, ready: BTreeMap<String, Made>, wait: Vec<Pic>, pixels: usize, encoded: usize, warnings: Vec<String> }
 impl<'a> Press<'a> {
-    fn new(cache: &'a Path, mut ready: BTreeMap<String, Made>) -> Self {
+    fn new(card: Card, cache: &'a Path, mut ready: BTreeMap<String, Made>) -> Self {
         ready.retain(|k, m| m.side == 0 || cache.join(format!("{k}.ktx2")).is_file());
-        Self { cache, tool: None, ready, wait: vec![], pixels: 0, encoded: 0, warnings: vec![] }
+        Self { card, cache, tool: None, ready, wait: vec![], pixels: 0, encoded: 0, warnings: vec![] }
     }
     fn file(&self, key: &str) -> PathBuf { self.cache.join(format!("{key}.ktx2")) }
     /// Side of the block of an image that goes compressed.
@@ -340,13 +379,13 @@ impl<'a> Press<'a> {
         if let Some(why) = why { self.warnings.push(format!("{from}: the image could not be read ({why}); it goes to the app as it is. Save it again as PNG or JPG")); }
         self.ready.insert(key, Made::default());
     }
-    /// Asks for an image of the file `from`. One that is too small, bigger than phones read, or with a side that no
+    /// Asks for an image of the file `from`. One that is too small, bigger than video cards read, or with a side that no
     /// block divides stays as it is.
     fn add(&mut self, from: &str, key: &str, b: &[u8]) -> Result<(), String> {
         if self.ready.contains_key(key) || self.wait.iter().any(|p| p.key == key) { return Ok(()); }
         let size = image::ImageReader::new(Cursor::new(b)).with_guessed_format().map_err(|e| e.to_string()).and_then(|r| r.into_dimensions().map_err(|e| e.to_string()));
         let (w, h) = match size { Ok(s) => s, Err(why) => { self.leave(key.into(), from, Some(why)); return Ok(()); } };
-        if (w as usize * h as usize) <= SMALL || w.max(h) > 8192 || !texture::BLOCKS.iter().any(|b| texture::fits(w, h, *b)) { self.leave(key.into(), from, None); return Ok(()); }
+        if (w as usize * h as usize) <= SMALL || w.max(h) > 8192 || !self.card.blocks().iter().any(|b| texture::fits(w, h, *b)) { self.leave(key.into(), from, None); return Ok(()); }
         let (w, h, how) = (w as usize, h as usize, from_letter(key.chars().last().unwrap_or('c')));
         self.wait.push(Pic { key: key.into(), from: from.into(), how, w, h, file: b.to_vec(), data: vec![], ktx2: None, error: None });
         self.pixels += w * h;
@@ -358,13 +397,14 @@ impl<'a> Press<'a> {
         let mut all = std::mem::take(&mut self.wait);
         self.pixels = 0;
         if all.is_empty() { return Ok(()); }
-        let next = Mutex::new(all.iter_mut());
+        let (next, computer) = (Mutex::new(all.iter_mut()), self.card == Card::Computer);
         std::thread::scope(|s| for _ in 0..cores() { s.spawn(|| loop {
             let p = next.lock().unwrap().next();
             let Some(p) = p else { break };
             p.decode();
+            if computer && p.error.is_none() && let Err(e) = p.bc7() { p.error = Some(e); }
         }); });
-        for side in texture::BLOCKS.map(|b| b as usize) { for srgb in [true, false] {
+        for side in if computer { &[][..] } else { self.card.blocks() }.iter().map(|b| *b as usize) { for srgb in [true, false] {
             let mut pics: Vec<&mut Pic> = all.iter_mut()
                 .filter(|p| p.error.is_none() && p.ktx2.is_none() && (p.how == How::Color) == srgb && texture::fits(p.w as u32, p.h as u32, side as u32)).collect();
             if pics.is_empty() { continue; }
@@ -612,16 +652,16 @@ fn stamp(p: &Path) -> Option<String> {
 
 /// Compresses (or reuses) every image and says what goes into the app. `on` gets how many files were read and how many
 /// there are, only when there is something to read.
-pub fn prepare(root: &Path, on: &mut dyn FnMut(usize, usize)) -> Result<(Swap, Report), String> {
+pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Result<(Swap, Report), String> {
     let t0 = Instant::now();
-    let (mut r, mut swap) = (Report::default(), Swap::default());
+    let (mut r, mut swap) = (Report { format: card.format(), ..Report::default() }, Swap::default());
     let (scene, models) = (referenced(root), models(root));
     if scene.is_empty() && models.is_empty() { return Ok((swap, r)); }
-    let cache = root.join(".forja/textures");
+    let cache = root.join(card.folder());
     fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
     let mut old: Index = fs::read(cache.join("index.json")).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or_default();
     if old.rule != RULE { old = Index::default(); }
-    let mut press = Press::new(&cache, std::mem::take(&mut old.images));
+    let mut press = Press::new(card, &cache, std::mem::take(&mut old.images));
     let mut files: BTreeMap<String, Entry> = BTreeMap::new();
 
     // The models that changed since the last time.
@@ -720,10 +760,10 @@ pub fn prepare(root: &Path, on: &mut dyn FnMut(usize, usize)) -> Result<(Swap, R
     Ok((swap, r))
 }
 
-/// The project gets the files as they are in the app. To measure on the computer (`FORJA_TEXTURAS=astc forja bench
-/// midia`, on its own test project); the app build never changes the project.
-pub fn in_place(root: &Path) -> Result<Report, String> {
-    let (swap, r) = prepare(root, &mut |_, _| {})?;
+/// The project gets the files as they are in the app. To measure on the computer (`FORJA_TEXTURAS=astc` or `=bc7` with
+/// `forja bench midia`, on its own test project); the app build never changes the project.
+pub fn in_place(root: &Path, card: Card) -> Result<Report, String> {
+    let (swap, r) = prepare(root, card, &mut |_, _| {})?;
     let new = swap.extra.iter().flat_map(|(d, names)| names.iter().map(move |(n, c)| (d.join(n), c)));
     for (to, c) in swap.files.iter().map(|(a, b)| (a.clone(), b)).chain(new) {
         fs::copy(c, &to).map_err(|e| format!("{}: {e}", to.display()))?;
@@ -851,17 +891,17 @@ mod tests {
         fs::write(d.join("textures/noise.png"), png(128, 128, noise)).unwrap();
         let list: Vec<Value> = ["a.png", "b.jpg", "small.png", "odd.png", "noise.png"].iter().map(|f| json!({"id": f.split('.').next(), "components": {"mesh": {"shape": "box", "texture": format!("textures/{f}")}}})).collect();
         objects(&d, &list);
-        let (swap, r) = prepare(&d, &mut |_, _| {}).unwrap();
+        let (swap, r) = prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
         assert_eq!((swap.files.len(), r.textures, r.encoded, r.skipped), (2, 2, 2, 3), "{r:?}");
         for (src, n) in [("textures/a.png", 9), ("textures/b.jpg", 8)] {
             let k = fs::read(&swap.files[&d.join(src)]).unwrap();
             assert_eq!(u32::from_le_bytes(k[40..44].try_into().unwrap()), n, "{src}: mip levels in the KTX2");
         }
         assert_eq!(vk(&fs::read(&swap.files[&d.join("textures/a.png")]).unwrap()), 172, "a soft image takes the light block: ASTC_8x8_SRGB_BLOCK");
-        assert_eq!(prepare(&d, &mut |_, _| {}).unwrap().1.encoded, 0, "second build reuses");
+        assert_eq!(prepare(&d, Card::Phone, &mut |_, _| {}).unwrap().1.encoded, 0, "second build reuses");
         // An image that leaves the project leaves the folder of ready files too.
         fs::remove_file(d.join("textures/b.jpg")).unwrap();
-        prepare(&d, &mut |_, _| {}).unwrap();
+        prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
         assert_eq!(fs::read_dir(d.join(".forja/textures")).unwrap().count(), 2, "a.png and the index");
         let _ = fs::remove_dir_all(&d);
     }
@@ -925,12 +965,12 @@ mod tests {
         fs::write(d.join("models/broken.glb"), b"not a model").unwrap();
         let cache = d.join(".forja/textures");
         fs::create_dir_all(&cache).unwrap();
-        let mut press = Press::new(&cache, BTreeMap::new());
+        let mut press = Press::new(Card::Phone, &cache, BTreeMap::new());
         let files: BTreeMap<String, Entry> = models(&d).into_iter().map(|m| { let e = Model::scan(&d, &m, &mut press).unwrap(); (m, e) }).collect();
         let fixed: Vec<&str> = files.iter().filter(|(_, e)| e.fixed).map(|(m, _)| &m[7..]).collect();
         assert_eq!(fixed, ["as_text.gltf", "broken.glb", "by_extension.gltf", "no_data.gltf", "outside.gltf", "packed.gltf", "without_bytes.gltf"]);
         assert!(groups(&files).contains(&vec!["models/by_extension.gltf", "models/good.gltf", "models/packed.gltf"]), "{:?}", groups(&files));
-        let (swap, r) = prepare(&d, &mut |_, _| {}).unwrap();
+        let (swap, r) = prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
         assert!(swap.files.is_empty() && swap.extra.is_empty() && r.warnings.is_empty(), "{r:?}");
         let _ = fs::remove_dir_all(&d);
     }
@@ -949,7 +989,7 @@ mod tests {
         fs::write(d.join("models/lamp2.gltf"), in_file(&j, "lamp2.bin").to_string()).unwrap();
         fs::write(d.join("models/lamp2.bin"), &bin).unwrap();
         let app = d.join(".forja/android/app/src/main/assets");
-        let put = || { let (swap, r) = prepare(&d, &mut |_, _| {}).unwrap(); (crate::mobile::assets(&d, &app, &swap).unwrap(), r) };
+        let put = || { let (swap, r) = prepare(&d, Card::Phone, &mut |_, _| {}).unwrap(); (crate::mobile::assets(&d, &app, &swap).unwrap(), r) };
         let (_, r) = put();
         assert_eq!((r.models, r.textures, r.encoded, r.skipped), (2, 2, 2, 2), "{r:?}");
         assert!(r.gpu_after * 16 < r.gpu_before && r.warnings.is_empty(), "two copies in RGBA, one in blocks: {r:?}");
@@ -982,6 +1022,37 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
     }
 
+    /// The game for a computer: BC7, made here, with no tool to download. The phone's files stay in their own folder.
+    #[test]
+    fn a_computer_gets_bc7() {
+        let d = project("computer");
+        let images = [png(256, 128, soft), png(132, 68, |x, _| [100 + x as u8 / 4, 128, 250, 255])];
+        let (j, bin) = triangle(&images, json!([{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}, "normalTexture": {"index": 1}}]), json!([{"source": 0}, {"source": 1}]));
+        fs::write(d.join("models/lamp.glb"), glb(&j, &bin)).unwrap();
+        // Cut-out leaves: the transparency is all or nothing, and nobody sees the difference of 1 in 255.
+        fs::write(d.join("textures/leaf.png"), png(128, 128, |x, y| [40, 90 + y as u8 / 4, 30, if (x / 5 + y / 7) % 2 == 0 { 0 } else { 255 }])).unwrap();
+        fs::write(d.join("textures/noise.png"), png(128, 128, noise)).unwrap();
+        objects(&d, &["leaf", "noise"].map(|f| json!({"id": f, "components": {"mesh": {"shape": "box", "texture": format!("textures/{f}.png")}}})));
+        let phone = d.join(".forja/textures/phone.ktx2");
+        fs::create_dir_all(d.join(".forja/textures")).unwrap();
+        fs::write(&phone, b"of the phone").unwrap();
+        let app = d.join("app");
+        let put = || { let (swap, r) = prepare(&d, Card::Computer, &mut |_, _| {}).unwrap(); (crate::mobile::assets(&d, &app, &swap).unwrap(), swap, r) };
+        let (_, swap, r) = put();
+        assert_eq!((r.format, r.models, r.textures, r.encoded, r.skipped), ("BC7", 1, 3, 3, 1), "{r:?}");
+        assert!(r.gpu_after * 39 / 10 < r.gpu_before && r.warnings.is_empty(), "a quarter of the memory: {r:?}");
+        let (color, normal) = (app_name(&key(&images[0], How::Color), "____"), app_name(&key(&images[1], How::Normal), "____"));
+        let of = |f: &str| { let k = fs::read(app.join("models").join(f)).unwrap(); (vk(&k), u32::from_le_bytes(k[40..44].try_into().unwrap())) };
+        assert_eq!((of(&color), of(&normal)), ((146, 9), (145, 8)), "BC7_SRGB_BLOCK and BC7_UNORM_BLOCK, with every level");
+        let leaf = fs::read(&swap.files[&d.join("textures/leaf.png")]).unwrap();
+        let full = &leaf[leaf.len() - 32 * 32 * 16..];
+        let see = |x: usize, y: usize| bc7::decode(full[(y / 4 * 32 + x / 4) * 16..][..16].try_into().unwrap()).unwrap()[y % 4 * 4 + x % 4];
+        for (x, y) in (0..128).flat_map(|y| (0..128).map(move |x| (x, y))) { assert!(see(x, y)[3].abs_diff(if (x / 5 + y / 7) % 2 == 0 { 0 } else { 255 }) <= 1, "{x} {y}: {}", see(x, y)[3]); }
+        assert_eq!(put().2.encoded, 0, "second build reuses");
+        assert!(phone.is_file() && d.join(".forja/textures/pc/index.json").is_file());
+        let _ = fs::remove_dir_all(&d);
+    }
+
     /// An image in a file next to its model is compressed for what the model reads from it, at its own path. When a scene
     /// reads the same file in another way, it stays as it is.
     #[test]
@@ -992,7 +1063,7 @@ mod tests {
         let j = json!({"asset": {"version": "2.0"}, "images": [{"uri": "paint.png"}, {"uri": "my%20bumps.png"}], "textures": [{"source": 0}, {"source": 1}],
             "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}, "normalTexture": {"index": 1}}]});
         fs::write(d.join("models/lamp.gltf"), j.to_string()).unwrap();
-        let (swap, r) = prepare(&d, &mut |_, _| {}).unwrap();
+        let (swap, r) = prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
         assert_eq!((swap.files.len(), r.textures, r.models), (2, 2, 0), "the model stays, its images change: {r:?}");
         let kind = |f: &str| vk(&fs::read(&swap.files[&d.join("models").join(f)]).unwrap()) % 2;
         assert_eq!((kind("paint.png"), kind("my bumps.png")), (0, 1));
@@ -1001,19 +1072,21 @@ mod tests {
         // The scene reads it as color, a model with hard pixels.
         fs::write(d.join("models/hard.png"), png(128, 128, soft)).unwrap();
         fs::write(d.join("models/retro.gltf"), json!({"asset": {"version": "2.0"}, "images": [{"uri": "hard.png"}], "samplers": [{"magFilter": 9728}], "textures": [{"source": 0, "sampler": 0}]}).to_string()).unwrap();
-        let (swap, r) = prepare(&d, &mut |_, _| {}).unwrap();
+        let (swap, r) = prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
         assert_eq!((swap.files.len(), r.skipped), (1, 2), "{r:?}");
         assert!(swap.files.contains_key(&d.join("models/paint.png")));
         let _ = fs::remove_dir_all(&d);
     }
 
-    /// Measures a real project: FORJA_ASTC=<a copy of it> scripts/queue.sh cargo test -p forja_cli a_real_project -- --ignored --nocapture
+    /// Measures a real project: FORJA_PACK=<a copy of it> scripts/queue.sh cargo test -p forja_cli a_real_project -- --ignored --nocapture
+    /// Writes the files of the app as they are, for a phone and for a computer into <copy>/.forja/measure/.
     #[test]
-    #[ignore = "needs FORJA_ASTC=<copy of a project>"]
+    #[ignore = "needs FORJA_PACK=<copy of a project>"]
     fn a_real_project() {
-        let d = PathBuf::from(std::env::var_os("FORJA_ASTC").expect("FORJA_ASTC=<copy of a project>"));
+        let d = PathBuf::from(std::env::var_os("FORJA_PACK").expect("FORJA_PACK=<copy of a project>"));
         let app = d.join(".forja/measure");
-        for (name, swap) in [("as it is", Swap::default()), ("compressed", { let (s, r) = prepare(&d, &mut |k, n| eprintln!("{k} of {n}")).unwrap(); println!("{}\n{:?}", r.line(), r.warnings); s })] {
+        for (name, card) in [("as it is", None), ("phone", Some(Card::Phone)), ("computer", Some(Card::Computer))] {
+            let swap = card.map(|c| { let (s, r) = prepare(&d, c, &mut |k, n| eprintln!("{k} of {n}")).unwrap(); println!("{}\n{:?}", r.line(), r.warnings); s }).unwrap_or_default();
             crate::mobile::assets(&d, &app.join(name), &swap).unwrap();
             println!("{name}: {}", crate::mobile::folders_line(&app.join(name)));
         }

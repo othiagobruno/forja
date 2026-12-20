@@ -1,6 +1,7 @@
 //! Formato de projeto e de cena da Forja. Nao depende do motor grafico: a CLI e o MCP usam so isto.
 pub mod glb;
 pub mod animator;
+pub mod bc7;
 pub mod bench;
 pub mod capture;
 pub mod curve;
@@ -109,13 +110,19 @@ pub struct Project {
 }
 /// `build` in forja.json. The app takes every project folder except hidden ones, build outputs and source files
 /// (.psd, .blend...); `exclude` leaves out more.
-#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct BuildSettings {
     /// Project folders or files that do not go into the app, like "docs" or "art/raw", or "*.ext" for a kind of file
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude: Vec<String>,
+    /// Games for Mac, Windows and Linux: the textures of 3D objects go compressed (BC7), with 4 times less video memory
+    /// and faster loading, in a bigger download. false = as they are. Phones have their own (android.compress_textures,
+    /// ios.compress_textures)
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub compress_textures: bool,
 }
+impl Default for BuildSettings { fn default() -> Self { Self { exclude: vec![], compress_textures: true } } }
 impl BuildSettings {
     /// The project file (path from the project folder, with /) is left out by `exclude`.
     pub fn excludes(&self, rel: &str) -> bool {

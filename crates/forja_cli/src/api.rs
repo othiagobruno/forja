@@ -1,4 +1,5 @@
 //! Operacoes da Forja. A CLI e o MCP chamam exatamente estas funcoes.
+use crate::textures::Card;
 use forja_core::{history, live, ops, validate::{script_error, syntax_error, validate}, *};
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -675,8 +676,9 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
             img.resize_exact(side, side, image::imageops::FilterType::Triangle).save_with_format(&file, image::ImageFormat::Png).map_err(|e| e.to_string())?;
             made.insert((src, side), file);
         }
-        // FORJA_TEXTURAS=astc: as texturas de material ficam como no app do celular (peca 17), para medir a memoria.
-        let astc = if std::env::var("FORJA_TEXTURAS").as_deref() == Ok("astc") { Some(crate::textures::in_place(dir)?.json()) } else { None };
+        // FORJA_TEXTURAS=astc or bc7: the textures as they are in the app for a phone or for a computer, to measure the memory.
+        let card = match std::env::var("FORJA_TEXTURAS").as_deref() { Ok("astc") => Some(Card::Phone), Ok("bc7") => Some(Card::Computer), _ => None };
+        let packed = match card { Some(c) => Some(crate::textures::in_place(dir, c)?.json()), None => None };
         let make_ms = ms(t);
         let disk: u64 = ["models", "textures", "sounds"].iter().flat_map(|d| std::fs::read_dir(dir.join(d)).into_iter().flatten().flatten()).filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum();
         let t = Instant::now();
@@ -711,7 +713,7 @@ pub fn bench_media(m: forja_core::bench::Media, keep: Option<&Path>, frames: u32
             "drawn": t["drawn"], "regions": t["regions"], "worst_second": worst, "per_second": t["per_second"], "errors": p["errors"]});
         Ok(json!({"ok": c["ok"] == true && scenes.values().all(|s| s["ok"] == true) && p["ok"] == true, "path": path, "models": m.models, "textures": m.textures, "sounds": m.sounds,
             "media_mb": (disk as f64 / 1e5).round() / 10.0, "make_ms": make_ms, "check_ms": check_ms, "check_errors": c["errors"], "read_scenes_ms": read_ms, "first_load_ms": cold["timing"]["load_ms"],
-            "frames": frames, "render": true, "scenes": scenes, "project": keep.map(|p| p.display().to_string()), "textures_astc": astc}))
+            "frames": frames, "render": true, "scenes": scenes, "project": keep.map(|p| p.display().to_string()), "textures_packed": packed}))
     };
     let r = work();
     if keep.is_none() { let _ = std::fs::remove_dir_all(&tmp); }
