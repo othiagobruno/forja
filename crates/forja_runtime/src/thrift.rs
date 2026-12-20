@@ -10,14 +10,16 @@ use std::{collections::HashSet, time::Duration};
 /// of what the processor also sees), so a small game kept about 192 MB reserved and almost empty. Here the blocks have 8
 /// to 64 MB (4 to 32 MB): nothing changes per frame, and a big game only asks for a few more of them while it loads. On
 /// the Mac and the iPhone the system reserves what each image needs, with or without this.
-pub fn graphics() -> RenderPlugin {
+pub fn graphics() -> RenderPlugin { RenderPlugin { render_creation: settings().into(), ..default() } }
+/// What `graphics` asks of the card.
+pub(crate) fn settings() -> WgpuSettings {
     let mut s = WgpuSettings { memory_hints: MemoryHints::MemoryUsage, ..default() };
     // Most objects are drawn with numbers that the video card wrote itself (how many, from where). Before each of these
     // draws, wgpu makes the card read the numbers again and copy them to another buffer, in case they are wrong. Only
     // Bevy writes them, and only DirectX 12 needs the copy to draw. Bevy means to take this out of a finished game, but
     // it only does when DirectX 12 is not in the list of what could be used, and by default it is, also on the Mac.
     if !cfg!(windows) { s.instance_flags.remove(InstanceFlags::VALIDATION_INDIRECT_CALL); }
-    RenderPlugin { render_creation: s.into(), ..default() }
+    s
 }
 
 /// What an image needs besides the plain way of reading it.
@@ -59,7 +61,7 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Needs>().init_resource::<Slim>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
-        .add_systems(PostUpdate, ((images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
+        .add_systems(PostUpdate, ((halves.run_if(crate::card::half_floats), images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
         .add_systems(Last, cascades);
 }
 
@@ -161,6 +163,15 @@ pub(crate) fn changed<M: Pictures>(mut ev: MessageReader<AssetEvent<Image>>, mut
     if new.is_empty() { return; }
     let users: Vec<_> = mats.iter().filter(|(_, m)| m.pictures().any(|h| new.contains(&h.id()))).map(|(id, _)| id).collect();
     for m in users { if let Some(m) = mats.get_mut(m) { m.into_inner(); } }
+}
+
+/// On a card without images of 16 bits per color, each one that is going to it changes first (card.rs).
+fn halves(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>) {
+    for e in ev.read() {
+        let (AssetEvent::Added { id } | AssetEvent::Modified { id }) = *e else { continue };
+        // Without an event: it still goes to the card in this frame.
+        if let Some(i) = all.get_mut_untracked(id) && i.asset_usage.contains(RenderAssetUsages::RENDER_WORLD) { crate::card::half(i); }
+    }
 }
 
 /// Imagem de arquivo: depois de enviada para a placa de video, a copia na memoria comum e descartada.

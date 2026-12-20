@@ -1922,6 +1922,10 @@ pub struct RunPlan {
     /// Effects quality for this run: low, medium or high. Without this, the device's
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<Quality>,
+    /// Draws like a simpler graphics card, to see in the pictures what those devices show: phone or browser. Without
+    /// this, the card of this computer
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub card: Option<SimpleCard>,
     /// Measures the game like the editor's Performance tab: time per part (scripts per file and function, physics,
     /// drawing, screens, sound, animation), memory and draw calls. The report gets a "profile" summary (the most
     /// expensive parts and the spikes) and the output folder a profile.json the editor opens
@@ -1930,8 +1934,18 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, timeout_s: None, real_time: false, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None, profile: false }
+        Self { edits: vec![], scene: None, frames: 120, timeout_s: None, real_time: false, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None, card: None, profile: false }
     }
+}
+
+/// A graphics card that does less than the one of a computer.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SimpleCard {
+    /// What many phones have: no lists of textures, no smoothing of images with 32 bits per color and no images with 16
+    Phone,
+    /// The least that a browser promises: what a phone lacks, and only 16 images in each shader
+    Browser,
 }
 
 impl RunPlan {

@@ -66,7 +66,7 @@ const DOME_RADIUS: f32 = 800.0;
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<QualityLevel>().init_resource::<SkyState>()
-        .add_systems(Startup, crate::envmap::early)
+        .add_systems(Startup, (crate::card::limit, crate::envmap::early).chain())
         .add_systems(Update, ((clock, flicker).run_if(|t: Res<Time<Virtual>>| !t.is_paused()), refresh.run_if(|s: Res<SkyState>| s.dirty), dome_follow).chain())
         // Roda tambem com o editor parado, mas so quando o sol foi movido.
         .add_systems(PostUpdate, aim.before(TransformSystems::Propagate))
@@ -84,14 +84,14 @@ fn quality_for(world: &World, v: Option<&Visual>) -> Quality {
 }
 pub(crate) fn device_quality(world: &World) -> Quality { world.get_resource::<QualityLevel>().copied().unwrap_or_default().0 }
 
-/// Ceu que de fato aparece: a atmosfera so existe na qualidade alta.
-fn effective_sky(sky: Sky, q: Quality) -> Sky { if sky == Sky::Atmosphere && q < Quality::High { Sky::Gradient } else { sky } }
+/// Ceu que de fato aparece: a atmosfera so existe na qualidade alta, e numa placa que consegue (card.rs).
+fn effective_sky(sky: Sky, q: Quality, can: bool) -> Sky { if sky == Sky::Atmosphere && (q < Quality::High || !can) { Sky::Gradient } else { sky } }
 
 /// Configuracoes de ceu, ambiente e neblina da cena. Chamado por `spawn::settings`.
 pub fn settings(world: &mut World, s: &core::SceneSettings) {
     world.init_resource::<SkyState>();
     let q = device_quality(world);
-    let sky = effective_sky(s.sky, q);
+    let sky = effective_sky(s.sky, q, crate::card::air(world));
     let zen = rgb(&s.sky_color);
     let hor = s.horizon_color.as_deref().map(rgb).unwrap_or_else(|| look::default_horizon(zen));
     let (old_dome, old_atmo) = {
@@ -438,6 +438,7 @@ fn requality(world: &mut World) {
 
 /// Troca a qualidade dos efeitos com o jogo rodando.
 pub fn set_quality(world: &mut World, q: Quality) {
+    let q = q.min(crate::card::best(world));
     if world.resource::<QualityLevel>().0 != q { world.insert_resource(QualityLevel(q)); }
 }
 
@@ -590,9 +591,10 @@ mod tests {
 
     #[test]
     fn atmosfera_vira_degrade_fora_da_alta() {
-        assert_eq!(effective_sky(Sky::Atmosphere, Quality::High), Sky::Atmosphere);
-        assert_eq!(effective_sky(Sky::Atmosphere, Quality::Medium), Sky::Gradient);
-        assert_eq!(effective_sky(Sky::Color, Quality::Low), Sky::Color);
+        assert_eq!(effective_sky(Sky::Atmosphere, Quality::High, true), Sky::Atmosphere);
+        assert_eq!(effective_sky(Sky::Atmosphere, Quality::High, false), Sky::Gradient, "a card that cannot draw it");
+        assert_eq!(effective_sky(Sky::Atmosphere, Quality::Medium, true), Sky::Gradient);
+        assert_eq!(effective_sky(Sky::Color, Quality::Low, false), Sky::Color);
     }
 
     /// `shadow_distance` of the scene: without it, the distance of each quality; a long one gets a third step, and a

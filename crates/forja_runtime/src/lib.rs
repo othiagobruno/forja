@@ -51,6 +51,7 @@ mod blind;
 mod tilemap;
 pub mod terrain;
 mod lod;
+mod card;
 pub mod shader_fix;
 mod offscreen;
 mod letters;

@@ -1,9 +1,10 @@
 //! Execucao automatica sem janela: segue um roteiro, tira fotos e escreve um relatorio em JSON.
 use crate::{core::{InputEvent, RunPlan}, input::Input, *};
 use bevy::{app::{AppExit, ScheduleRunnerPlugin}, audio::AudioPlugin, input::touch::{TouchInput, TouchPhase}, log::LogPlugin,
-    render::{Render, RenderApp, RenderPlugin, RenderSystems, renderer::RenderDevice, render_resource::{PollType, TextureFormat}, settings::WgpuSettings, view::screenshot::{Screenshot, save_to_disk}}, time::TimeUpdateStrategy, window::ExitCondition, winit::WinitPlugin};
+    render::{Render, RenderApp, RenderPlugin, RenderSystems, renderer::RenderDevice, render_resource::{CachedPipelineState, PipelineCache, PipelineDescriptor, PollType, TextureFormat}, settings::WgpuSettings, view::screenshot::{Screenshot, save_to_disk}}, time::TimeUpdateStrategy, window::ExitCondition, winit::WinitPlugin};
+use bevy::shader::ShaderCacheError;
 use serde_json::{Value, json};
-use std::{path::{Path, PathBuf}, time::Duration};
+use std::{path::{Path, PathBuf}, sync::{Arc, Mutex}, time::Duration};
 use bevy::platform::time::Instant;
 
 #[derive(Resource)]
@@ -93,6 +94,25 @@ pub fn start_over(world: &mut World) -> bool {
     blind
 }
 
+/// Shaders that the video card refused, at the end of the last frame. Whatever uses one is not in the picture, and nothing
+/// else in the report would say it.
+#[derive(Resource, Clone, Default)]
+struct Refused(Arc<Mutex<Vec<String>>>);
+fn refused(all: Res<PipelineCache>, list: Res<Refused>) {
+    let now = all.pipelines().filter_map(|p| {
+        // The other errors are of files still on the way.
+        let CachedPipelineState::Err(ShaderCacheError::ProcessShaderError(why) | ShaderCacheError::CreateShaderModule(why)) = &p.state else { return None };
+        let name = match &p.descriptor {
+            PipelineDescriptor::RenderPipelineDescriptor(d) => &d.label,
+            PipelineDescriptor::ComputePipelineDescriptor(d) => &d.label,
+            PipelineDescriptor::MeshPipelineDescriptor(d) => &d.label,
+        };
+        let why = why.lines().map(str::trim).find(|l| l.contains("rror: ")).or_else(|| why.lines().map(str::trim).find(|l| !l.is_empty())).unwrap_or_default();
+        Some(format!("the video card refused the shader of '{}', so what uses it isn't drawn (the whole error is in log.txt, beside the pictures): {why}", name.as_deref().unwrap_or("no name")))
+    }).collect();
+    *list.0.lock().unwrap() = now;
+}
+
 /// Codigo de quem chamou, no fim do run, com o mundo ainda inteiro (assador da luz: le as malhas ja carregadas).
 #[derive(Resource)]
 pub struct Hook(pub Box<dyn FnMut(&mut World) + Send + Sync>);
@@ -116,10 +136,13 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     // Foto de perto sai da captura do quadro.
     for c in &plan.closeups { if !plan.screenshots.contains(&c.frame) { plan.screenshots.push(c.frame); } }
     let film = plan.video.as_ref().map(|v| v.frames(plan.frames).collect()).unwrap_or_default();
-    if plan.video.is_some() { let _ = std::fs::create_dir_all(out.join("video")); }
-    let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..crate::thrift::graphics() };
+    // Before the first picture.
+    let _ = std::fs::create_dir_all(if plan.video.is_some() { out.join("video") } else { out.into() });
+    let mut card = crate::thrift::settings();
+    if let Some(c) = plan.card { crate::card::simple(&mut card, c); }
     // Sem fotos nao precisa de placa de video: funciona em qualquer servidor.
-    if !draw { render.render_creation = WgpuSettings { backends: None, ..default() }.into(); }
+    if !draw { card = WgpuSettings { backends: None, ..default() }; }
+    let render = RenderPlugin { synchronous_pipeline_compilation: true, render_creation: card.into(), ..default() };
     let files = crate::ready::ProjectFiles::default();
     files.open(project);
     files.look();
@@ -137,13 +160,15 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     // FORJA_PERF=1: tempo por fase do quadro no relatorio (timing.fases); FORJA_PERF_GPU=1 espera a placa no fim de
     // cada quadro e da o tempo dela (gpu_espera).
     if std::env::var_os("FORJA_PERF").is_some() { crate::perf::plugin(&mut app, std::env::var_os("FORJA_PERF_GPU").is_some()); }
+    let no = Refused::default();
+    app.insert_resource(no.clone());
     // Sem janela nada segura o ritmo: os quadros se acumulam na fila da placa de video e ocupam centenas de MB.
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
         r.add_systems(Render, (|d: Res<RenderDevice>, w: Option<Res<crate::auto_scale::Wait>>| {
             let start = Instant::now();
             let _ = d.poll(PollType::wait_indefinitely());
             if let Some(w) = w { w.add(start.elapsed()); }
-        }).in_set(RenderSystems::PostCleanup));
+        }).in_set(RenderSystems::PostCleanup)).add_systems(Render, refused.in_set(RenderSystems::Cleanup)).insert_resource(no.clone());
     }
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
     // Arquivos de dados do app (read_app_file): os do projeto em .forja/app_files, sem apagar de verdade.
@@ -155,10 +180,7 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     if let Some(q) = plan.quality { app.insert_resource(visual::QualityLevel(q)); }
     // The same pictures on every computer, fast or slow. FORJA_AUTO_SCALE=1 lets the scale follow the graphics card, to measure.
     app.world_mut().resource_mut::<crate::auto_scale::Follow>().on = std::env::var("FORJA_AUTO_SCALE").is_ok_and(|v| v == "1");
-    if plan.audio || plan.video.is_some() {
-        let _ = std::fs::create_dir_all(out);
-        if let Err(e) = app.world_mut().resource_mut::<sound::Sounds>().record(&out.join("audio.wav")) { script::error(app.world(), format!("audio.wav: {e}")); }
-    }
+    if (plan.audio || plan.video.is_some()) && let Err(e) = app.world_mut().resource_mut::<sound::Sounds>().record(&out.join("audio.wav")) { script::error(app.world(), format!("audio.wav: {e}")); }
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
         .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, pace: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0, live: false, blind: !draw })
         .add_systems(First, inject)
@@ -398,7 +420,9 @@ fn finish(world: &mut World) {
     let keys = crate::fx::keys(world);
     let view = world.resource::<crate::view::Cost>();
     if view.frames > 0 { timing["camera_view_ms_avg"] = json!((view.total.as_secs_f64() * 1000.0 / view.frames as f64 * 1000.0).round() / 1000.0); timing["camera_view_draws"] = json!(view.draws); }
+    let no = std::mem::take(&mut *world.resource::<Refused>().0.lock().unwrap());
     let rep = script::with(world, |s| {
+        for m in no { s.error(m); }
         for m in missing { s.errors.push(format!("capture wasn't saved: {m}")); }
         let vars: std::collections::BTreeMap<String, Value> = s.vars.iter().map(|(k, v)| (k.to_string(), rhai::serde::from_dynamic(v).unwrap_or(Value::Null))).collect();
         let ok = s.errors.is_empty() && a.tick >= a.plan.frames && checks.iter().all(|c| c["pass"] == true);

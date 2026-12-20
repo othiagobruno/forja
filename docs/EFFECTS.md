@@ -68,6 +68,27 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Color, tonemapping, fog, flicker, time of day | ✓ | ✓ | ✓ |
 Sabrina's particles follow the same quality (`particles::Quality`).
 
+### Simple graphics cards (many phones), 20/12
+Many phones have a graphics card that does less than the one of a computer. The game does something else there (`card.rs`), and what
+it cannot draw never leaves the picture in silence:
+
+| The card does not have | The game on it, before | Now |
+|---|---|---|
+| lists of textures (binding arrays) | everything with **baked light** was missing from the picture, on medium and high, and the report of the run said that all was fine | drawn, the same picture as on a computer |
+| smoothing of images with 32 bits per color | `sky: "atmosphere"` on high **closed the game** | the gradient, as on medium |
+| images with 16 bits per color | an image like that in a material or in a project shader **closed the game** | it goes to the card as half floats: the same size, at most 1 part in 2048 away from the file |
+| more than 16 images in each shader (the least that a browser promises) | the terrain on high **closed the game** (it needs 17) | there the best quality is medium |
+
+- **To see a game like that on a computer:** `"card": "phone"` in the plan of `forja run` (and of the `run` tool) takes the first 3
+  from the card of the computer; `"card": "browser"` takes all 4.
+- **A shader that the card refuses** is now an error in the report of the run, with the name and the reason. When the card closes the
+  game, `forja run` shows the first error; before it only showed the last lines of the log, which do not say why.
+- **How it was found:** the 116 scenes of `test_scenes`, on medium and high, on both cards (`browser`): 15 of the 232 runs closed the
+  game. The others give the same picture, but for a local reflection: there it is one for the whole picture ("Reflection probe"). Baked
+  light was missing in a small scene with a floor, a block and a ball: only the ball and the sky were in the picture.
+- **Cost:** nothing per frame. Not seen on a real phone.
+- Tests: `tests/simple_card.rs` (the same scene on both cards, pixel by pixel) and `tests/shader_fix.rs`.
+
 ### Cost (17/12, debug, no window, 1280x720, 300 frames, M5 Max with other builds running)
 Scene `projects/luz`: sun with shadow, 4 torches and 1 spot with shadow and flicker, 37 objects. Frame p50 in ms
 and the process's peak memory. "base" = the same scene without the visual component.
@@ -585,7 +606,8 @@ release player, high, 1280x720.
   nothing runs per frame.
 - **Live update (`update_every: N`):** captures again every N frames; the Console says the cost of each capture.
 - **Quality:** medium and high; low has none (as before). Phones whose GPU has no binding arrays (Bevy turns off
-  per-pixel probes there): the camera takes the cube of the box it is in (`camera_fallback`). Not proven on a device.
+  per-pixel probes there): the camera takes the cube of the box it is in (`camera_fallback`). Not proven on a device; to see it
+  on a computer: `"card": "phone"` in the plan of `forja run`.
 - **Project shader:** `forja_reflect` reads the same probes, so `forja_lit` and the shader graph reflect the room too.
 - **Memory per probe (GPU):** 128 px: source cube 0.4 MB + filtered cube with levels ~1.0 MB + diffuse 0.05 MB = ~1.5 MB;
   64 px ~0.4 MB; 256 px ~6 MB. While capturing (a few frames), 6 images of 128x128 RGBA16F (0.8 MB).

@@ -84,6 +84,13 @@ pub fn decode(bytes: &[u8]) -> Result<(u32, &[u8]), String> {
     Ok((side, &bytes[12..]))
 }
 
+/// A number from 0 to 1 as a half float (f16 bits), the nearest one.
+pub fn unit_to_f16(v: f32) -> u16 {
+    const NORMAL: f32 = 1.0 / 16384.0;
+    if v < NORMAL { return (v * 16_777_216.0).round() as u16; }
+    (((v.to_bits() + 0x1000) >> 13) - ((127 - 15) << 10)) as u16
+}
+
 /// Half float (f16 bits) to f32.
 pub fn f16_to_f32(h: u16) -> f32 {
     let (s, e, m) = ((h >> 15) as u32, ((h >> 10) & 0x1f) as u32, (h & 0x3ff) as u32);
@@ -158,6 +165,11 @@ mod tests {
             assert!((f16_to_f32(h) - v).abs() <= v.abs() / 1000.0, "{v} -> {}", f16_to_f32(h));
         }
         assert!(f16_to_f32(0x0001) > 0.0 && f16_to_f32(0x0001) < 1e-7, "subnormal");
+        for k in 0..=65535u32 {
+            let v = k as f32 / 65535.0;
+            assert!((f16_to_f32(unit_to_f16(v)) - v).abs() <= v / 2000.0 + 1e-7, "{v} -> {}", f16_to_f32(unit_to_f16(v)));
+        }
+        assert_eq!((unit_to_f16(0.0), unit_to_f16(0.5), unit_to_f16(1.0)), (0, 0x3800, 0x3c00));
     }
     /// f32 to f16 bits for normal numbers (test only).
     fn half_bits(v: f32) -> u16 {

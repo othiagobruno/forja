@@ -6,7 +6,7 @@ use bevy::{prelude::*, shader::{Shader, Source}};
 /// `parts`: what leaves and what comes in, at each place of the file.
 struct Fix { file: &'static str, parts: &'static [(&'static str, &'static str)], lost: &'static str }
 
-const FIXES: [Fix; 3] = [
+const FIXES: [Fix; 4] = [
     // Bevy 0.20: in the depth only pass (DepthPrepass, high quality) the shader of a masked material does not mix the
     // light versions of a model (lod.rs). Both depths stay whole and the switch opens holes to the background. The mix
     // goes in, the same as in the pass with normals.
@@ -47,6 +47,16 @@ const FIXES: [Fix; 3] = [
             ("        return out;\n}", "@if(!PREPASS_PIPELINE && MAY_DISCARD && MULTISAMPLED && !SIXTEEN_BYTE_ALIGNMENT)\n        out.samples = samples;\n        return out;\n}"),
         ],
         lost: "the edges of images cut out on high quality (leaf, fence) are in steps",
+    },
+    // Bevy 0.20: a graphics card without lists of textures (many phones) reads only the camera's sky, and there a yes or
+    // no of objects with baked light was read as a number. The shader did not compile and the object disappeared.
+    Fix {
+        file: "embedded://bevy_pbr/light_probe/environment_map.wesl",
+        parts: &[(
+            "enable_diffuse = enable_diffuse &&\n        light_probes.view_environment_map_affects_lightmapped_mesh_diffuse;",
+            "enable_diffuse = enable_diffuse &&\n        light_probes.view_environment_map_affects_lightmapped_mesh_diffuse != 0u;",
+        )],
+        lost: "objects with baked light disappear on phones whose graphics card has no lists of textures",
     },
 ];
 

@@ -43,6 +43,7 @@ mod services;
 mod shader_fix;
 mod shader_moves;
 mod shadow_scene_change;
+mod simple_card;
 mod sleep;
 mod sound;
 mod styles;

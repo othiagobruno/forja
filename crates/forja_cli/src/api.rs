@@ -528,9 +528,20 @@ fn run_with(root: &Path, mut plan: RunPlan, bake_probes: bool) -> Res {
         }
         Err(_) => {
             let l = std::fs::read_to_string(out.join("log.txt")).unwrap_or_default();
-            let tail: Vec<&str> = l.lines().rev().take(25).collect();
-            Err(format!("the game closed without a report:\n{}", tail.into_iter().rev().collect::<Vec<_>>().join("\n")))
+            Err(format!("the game closed without a report:\n{}", last_words(&l)))
         }
+    }
+}
+
+/// What a game that closed wrote in its log: the first error, which explains the others, and the end. Without the colors.
+fn last_words(log: &str) -> String {
+    let mut clean = String::with_capacity(log.len());
+    for (i, part) in log.split("\x1b[").enumerate() { clean.push_str(if i == 0 { part } else { part.split_once('m').map_or("", |p| p.1) }); }
+    let lines: Vec<&str> = clean.lines().collect();
+    let end = lines.len().saturating_sub(15);
+    match lines.iter().position(|l| l.contains(" ERROR ") || l.contains("panicked at")) {
+        Some(i) if i < end => format!("{}\n...\n{}", lines[i..(i + 10).min(end)].join("\n"), lines[end..].join("\n")),
+        _ => lines[end..].join("\n"),
     }
 }
 
@@ -756,6 +767,17 @@ pub fn play(root: &Path) -> Res {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_closed_game_shows_its_first_error() {
+        let mut log = String::from("start\n\x1b[2m10:00\x1b[0m \x1b[31mERROR\x1b[0m the card refused it\nCaused by:\n  too many images\n");
+        for i in 0..40 { log += &format!("\x1b[33m WARN\x1b[0m leftover {i}\n"); }
+        let said = last_words(&log);
+        assert!(said.starts_with("10:00 ERROR the card refused it\nCaused by:\n  too many images\n") && said.ends_with(" WARN leftover 39"), "{said}");
+        assert!(!said.contains('\x1b') && said.lines().count() == 26, "{said}");
+        assert_eq!(last_words("one\ntwo"), "one\ntwo");
+        assert_eq!(last_words("one\nthread 'main' panicked at x.rs"), "one\nthread 'main' panicked at x.rs");
+    }
 
     #[test]
     fn two_runs_at_once_do_not_share_the_folder() {
