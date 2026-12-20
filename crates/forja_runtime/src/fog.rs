@@ -1,7 +1,7 @@
 //! Physical fog (U5): density per meter, a start distance and fog by height (valley, mist on the ground). The scene's
 //! settings `fog_density`, `fog_height` and `fog_thickness` (core::SceneSettings).
 //!
-//! - **Medium and high:** one pass over the finished image, before tonemapping: it reads the depth of each pixel, rebuilds
+//! - **Medium and high:** one pass over the drawn scene, before the glow and the rest of the finish: it reads the depth of each pixel, rebuilds
 //!   where it is in the world and adds up how much fog the ray from the camera crosses (exponential by height, with the
 //!   exact integral, no ray marching). It works on everything already drawn: plain material, project shader, terrain,
 //!   sky (Atmosphere too: the sky is fogged by the ray's path to infinity). The sun lights the fog towards it.
@@ -10,7 +10,7 @@
 use crate::*;
 use bevy::{
     camera::{Camera3dDepthTextureUsage, Exposure},
-    core_pipeline::{Core3dSystems, FullscreenShader, schedule::Core3d, tonemapping::tonemapping},
+    core_pipeline::{Core3dSystems, FullscreenShader, schedule::Core3d},
     render::{
         Render, RenderApp, RenderStartup, RenderSystems,
         extract_component::{ComponentUniforms, DynamicUniformIndex, ExtractComponent, ExtractComponentPlugin, UniformComponentPlugin},
@@ -57,7 +57,9 @@ pub fn plugin(app: &mut App) {
     let Some(render) = app.get_sub_app_mut(RenderApp) else { return };
     render.add_systems(RenderStartup, init)
         .add_systems(Render, prepare.in_set(RenderSystems::Prepare))
-        .add_systems(Core3d, pass.in_set(Core3dSystems::PostProcess).before(tonemapping));
+        // Before everything that finishes the image (glow, depth of field, vignette, color shift). Each of these passes swaps the
+        // image the next one reads: without a fixed order the swaps and the drawing got out of step, and the scene went black.
+        .add_systems(Core3d, pass.after(Core3dSystems::MainPass).before(Core3dSystems::EarlyPostProcess).before(Core3dSystems::PostProcess));
 }
 
 /// Puts (or removes) the fog on a camera, by the scene's settings and the quality. Called by `visual::camera`.

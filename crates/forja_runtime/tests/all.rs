@@ -13,6 +13,7 @@ mod camera;
 mod data;
 mod decal_script;
 mod driver;
+mod fog;
 mod joint;
 mod languages;
 mod life;

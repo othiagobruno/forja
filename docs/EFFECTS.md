@@ -594,7 +594,8 @@ release player, high, 1280x720.
 - `fog_density`: fog per meter, from `fog_start` on, growing like real air (exponential) and lit towards the sun.
   `fog_height`: up to this height the fog is full, above it it thins (`fog_thickness` meters to fall to about a third):
   valley mist, fog on the ground. The linear fog (`fog_end`) stays as it was when these are not used.
-- **Medium and high:** one pass over the finished image before tonemapping (`fog.rs`, `fog.wesl`). It reads the depth,
+- **Medium and high:** one pass over the drawn scene, before the glow, the depth of field and the vignette (`fog.rs`,
+  `fog.wesl`; test `fog::the_finish_goes_over_the_fog`). It reads the depth,
   finds each pixel in the world and integrates the fog along the ray in closed form (no ray marching). It covers what is
   already drawn: plain material, project shader, terrain, decals, and the sky (Atmosphere too: the ray to infinity).
 - **Low:** Bevy's exponential fog in each material, same density, no height (no extra pass).
