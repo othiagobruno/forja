@@ -1338,7 +1338,7 @@ mod string_functions {
         /// print(text.split(-99));     // prints ["", "hello, world!"]
         /// ```
         #[rhai_fn(name = "split", pure)]
-        pub fn split_at(ctx: NativeCallContext, string: &mut ImmutableString, index: INT) -> Array {
+        pub fn split_at(_ctx: NativeCallContext, string: &mut ImmutableString, index: INT) -> Array {
             // 0 cuts at the end: it counts from there, like the negative ones.
             let cut = match index {
                 0 => string.len(),
