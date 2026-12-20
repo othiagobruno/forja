@@ -1193,8 +1193,10 @@ of the game is all there is, with 10, 4 and 2 threads:
 | 20,000 objects, 600 bodies, 300 scripts | 1.34, 1.29, **1.13** ms | 1.65, 1.54, **1.30** s |
 | 1,500 objects, 5,000 bodies, 10 scripts | 1.51, 1.40, **1.25** ms | 2.20, 1.89, **1.57** s |
 
-Memory is the same (`light/street` 523 MB, `regions/city` 665 MB). Opening a scene takes the same with 10 and with 2 (120 textures
-219 and 216 ms, `light/street` 117 and 115 ms), and spends less of the processor (1.04 and 0.84 s, 0.66 and 0.44 s).
+Memory is the same (`light/street` 523 MB, `regions/city` 665 MB). Opening a scene takes almost the same with 10 and with 2 (120
+textures 219 and 216 ms, `light/street` 117 and 115 ms, `regions/city` 122 and 129 ms, the same city in regions 118 and 124 ms), and
+spends less of the processor (1.04 and 0.84 s, 0.66 and 0.44 s, 0.48 and 0.40 s). Walking through the regions for 10 s, 32 of them
+come in: frame p50 2.45 and 2.42 ms, slowest one 5.0 and 5.4 ms, processor 2.30 and 1.79 s.
 
 - **Loading still uses every core.** The smaller versions of the textures were made by those same threads: with only 2 of them, 120
   textures would take 84 ms instead of 30. Now `mips.rs` starts its own threads while images arrive, one for each 512 x 512 pixels
@@ -1303,3 +1305,14 @@ A real game: the open map of before, with 54 script files and 9,951 lines, on hi
 - **What is drawn takes the same time** on that map: there the drawing decides how long a frame takes, and the game waits for it.
   The time that is left over is work that the processor does not do any more.
 - **One mistake of the release is gone:** `const A = #{x: 1}; A.x = 2;` closed the game. Now it is an error of the script.
+
+**Long texts.** The release counts the letters of a text from its start to find any place in it. A script that keeps a table in a
+text and reads it piece by piece walked through all of it for each piece, and made a list of its letters. Now it jumps to the
+place in blocks of 32 letters and copies only the piece. Same map, the first 150 frames, 3 interleaved rounds:
+
+| | Before | After |
+|---|---|---|
+| 200 pieces of a text with 12,000 letters | 1,050 µs | **96 µs** |
+| A script that reads such a table, in the 6 frames when it does | 37 ms | **3.8 ms** |
+| Frames of more than 20 ms | 6 | **0** |
+| The slowest frame | 45.8 ms | **17.5 ms** |

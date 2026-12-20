@@ -59,13 +59,17 @@ pub fn load(root: &std::path::Path, scene: &str) -> Option<Map> { find(root, sce
 
 fn fnv(s: &str) -> u64 { s.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)) }
 
+/// Goes up when the baker itself gives another light: what was baked before is old then, and `validate` asks to bake again.
+/// 1: the light that bounces has the color of what it hits.
+const BAKER: u32 = 1;
+
 /// O que entra no assado: objetos `static` (forma, modelo, material, posicao) e luzes `baked`, com o ceu e os ajustes.
 pub fn hash(scene: &Scene, s: &Settings) -> String {
     let part = |o: &GameObject| serde_json::json!([o.id, o.parent, o.position, o.rotation, o.scale, o.components.mesh, o.components.model, o.components.materials, o.components.light]);
     let objs: Vec<_> = scene.objects.iter().filter(|o| o.active && (o.fixed || o.components.light.as_ref().is_some_and(|l| l.baked))).map(part).collect();
     let st = &scene.settings;
-    let mut all = serde_json::json!([objs, st.ambient_color, st.ambient_brightness, st.sky_color, s]);
-    // Only with the sky's light: a map baked before it existed stays valid.
+    let mut all = serde_json::json!([BAKER, objs, st.ambient_color, st.ambient_brightness, st.sky_color, s]);
+    // Only with the sky's light: without it, its colors do not make a map old.
     if st.sky_light > 0.0 && let Some(a) = all.as_array_mut() { a.push(serde_json::json!([st.sky_light, st.sky, st.horizon_color])); }
     format!("{:016x}", fnv(&all.to_string()))
 }

@@ -4,7 +4,7 @@
 //! a regiao que sai solta a luz dela. Deterministico: cada ponto tem a sua semente, a ordem das linhas nao muda nada.
 //! Roda num pool proprio de 4 nucleos, com cancelamento.
 use crate::*;
-use parry3d::{math::Vector as PV, query::{Ray, RayCast}, shape::{FeatureId, TriMesh}};
+use parry3d::{math::Vector as PV, query::{Ray, RayCast}, shape::TriMesh};
 use std::{collections::BTreeMap, path::Path, sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU64, Ordering}}};
 
 /// Malha de um objeto fixo em coordenadas do mundo, com o segundo UV.
@@ -178,8 +178,8 @@ impl World3 {
     fn hit(&self, o: Vec3, d: Vec3, max: f32) -> Option<(f32, usize)> {
         let ray = Ray::new(PV::new(o.x, o.y, o.z), PV::new(d.x, d.y, d.z));
         let h = self.mesh.as_ref()?.cast_local_ray_and_get_normal(&ray, max, false)?;
-        let f = match h.feature { FeatureId::Face(f) => f as usize, _ => 0 };
-        Some((h.time_of_impact, f % self.albedo.len().max(1)))
+        // `subshape` is the triangle. `feature` only says which side of it was hit: 0 the front, 1 the back.
+        Some((h.time_of_impact, h.subshape as usize))
     }
     fn blocked(&self, o: Vec3, d: Vec3, max: f32) -> bool {
         let ray = Ray::new(PV::new(o.x, o.y, o.z), PV::new(d.x, d.y, d.z));

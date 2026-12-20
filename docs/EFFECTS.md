@@ -443,6 +443,16 @@ With the prepass, the fog and smoke in the `macio` scene stop cutting straight t
 ## Baked light (piece 30, 17/12/2026, André)
 Optional feature: only those who mark objects `static` and a light `baked` pay for it; a scene without `lightmaps/` stays the same (the systems do not run).
 Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s.
+
+**Light that bounces (20/12/2026).** Each ray that hit something took the color and the direction of the first triangle of the scene, not
+the ones of what it hit. A red wall gave no red to the floor beside it, and a red object that came first in the scene painted all the
+rest red. Now the light that comes back is the one of what the ray hit. In `neighborhood` the light of each object goes up by 0 to 8%
+(4% the middle one), and its red divided by its blue, that was 1.00 to 1.02 in all of them, goes from 0.97 to 1.11: each one gets the
+color of what is around it. The images have the same size. Bake again to get it: `validate` and the editor say that a light baked before is
+out of date. Test: `the_light_that_bounces_has_the_color_of_what_it_hits` in `tests/baked_light.rs`.
+
+![A white block beside a red wall in the sun, with baked light: before, its shade is gray; now the wall paints it](img/effects/bounce.jpg)
+
 `forja run` in release, 600 frames, 3 alternating rounds:
 
 | Scene `test_scenes/baked_light` (257 static blocks, baked sun) | p50 | p95 | Meshes | Shadows drawn | Memory |

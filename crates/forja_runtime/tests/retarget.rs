@@ -59,6 +59,39 @@ fn model_without_animations_plays_the_ones_from_another_file() {
     assert_eq!(r["ok"], true, "{:#}", r);
 }
 
+/// The scene waits for the animations of the other file while it loads, and never opens with them still on the way.
+#[test]
+fn a_scene_opens_with_the_animations_of_another_file_ready() {
+    use bevy::prelude::{AnimationClip, AssetServer, Assets, Res, ResMut};
+    use forja_runtime::{Flow, retarget::{Shared, State}};
+    use std::sync::{Arc, Mutex};
+    let root = std::env::temp_dir().join(format!("forja-retarget-open-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    ops::create_project(&root, "Retarget", "com.teste.retarget").unwrap();
+    std::fs::create_dir_all(root.join("models")).unwrap();
+    let robot = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/robot.glb")).unwrap();
+    std::fs::write(root.join("models/robot.glb"), &robot).unwrap();
+    std::fs::write(root.join("models/bare.glb"), without_animations(&robot)).unwrap();
+    let mut s = ops::load_scene(&root, "main").unwrap();
+    ops::upsert(&mut s, &[json!({"id": "a", "components": {"model": {"path": "models/bare.glb", "animations_from": ["models/robot.glb"]}}})]).unwrap();
+    ops::save_scene(&root, "main", &s).unwrap();
+    // Was it on the way while the scene loaded, and after it opened?
+    let seen: Arc<Mutex<(bool, bool)>> = Default::default();
+    let (mine, disk) = (seen.clone(), root.clone());
+    forja_runtime::auto::run_with(&root, RunPlan { frames: 10, ..Default::default() }, &root.join("out"), move |app| {
+        app.add_systems(bevy::app::Last, move |flow: Res<Flow>, server: Res<AssetServer>, mut clips: ResMut<Assets<AnimationClip>>, mut shared: ResMut<Shared>| {
+            let mut seen = mine.lock().unwrap();
+            match &*flow {
+                Flow::Files { moves, .. } => seen.0 |= !moves.is_empty(),
+                Flow::Warmup(_) | Flow::Running => seen.1 |= matches!(shared.get(&server, &mut clips, Some(&disk), "models/bare.glb", "models/robot.glb"), State::Wait),
+                _ => {}
+            }
+        });
+    });
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(*seen.lock().unwrap(), (true, false), "animations on the way (while the scene loads, after it opened)");
+}
+
 #[test]
 fn unknown_animation_lists_the_names_from_both_files() {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
@@ -66,7 +99,7 @@ fn unknown_animation_lists_the_names_from_both_files() {
     let bare = std::env::temp_dir().join(format!("forja-boneco2-{}.glb", std::process::id()));
     std::fs::write(&bare, without_animations(&std::fs::read(&robo).unwrap())).unwrap();
     let objects = json!([{"id": "a", "components": {"model": {"path": "models/boneco.glb", "animations_from": ["models/robo.glb"]}, "script": {"path": "scripts/j.rhai"}}}]);
-    let (r, _) = run("nome-errado", 30, &[(&robo, "robo.glb"), (&bare, "boneco.glb")], objects, r#"fn on_start() { play_animation("a", "voar"); }"#, &[], vec![]);
+    let (r, _) = run("nome-errado", 3, &[(&robo, "robo.glb"), (&bare, "boneco.glb")], objects, r#"fn on_start() { play_animation("a", "voar"); }"#, &[], vec![]);
     let _ = std::fs::remove_file(&bare);
     let errors = r["errors"].to_string();
     assert!(errors.contains("voar") && errors.contains("pular"), "{errors}");

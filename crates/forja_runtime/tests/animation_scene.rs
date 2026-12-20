@@ -175,7 +175,8 @@ fn unseen_figures_rest_and_wake_up() {
     let o = &r["timing"]["offscreen"];
     assert_eq!(o["models"], 40, "{o}");
     assert_eq!(o["asleep_max"], 40, "with the camera away, nobody is posed: {o}");
-    // About 1 s of 2 away, then all of them are seen (the crowd fits the view).
+    // 1 s of 2 away, then all of them are seen (the crowd fits the view). It starts with the animations there, so the half is exact.
     let avg = o["asleep_avg"].as_f64().unwrap();
-    assert!((12.0..=28.0).contains(&avg), "{o}");
+    eprintln!("asleep on average: {avg} of 40");
+    assert!((18.0..=23.0).contains(&avg), "{o}");
 }

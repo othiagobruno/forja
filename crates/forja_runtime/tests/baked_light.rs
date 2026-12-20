@@ -52,6 +52,39 @@ fn texels(root: &Path, id: &str) -> Vec<[f32; 3]> {
     out
 }
 
+/// Light (linear) of one place of the image of an object, from 0 to 1 along the two sides of its square.
+fn light_at(root: &Path, id: &str, u: f32, v: f32) -> [f32; 3] {
+    let e = forja_core::lightmap::load(root, "main").unwrap().objects[id].clone();
+    let b = std::fs::read(root.join("lightmaps/main").join(&e.file)).unwrap();
+    let n = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap());
+    let (w, h) = (n(4) as f32, n(8) as f32);
+    let (x, y) = ((e.rect[0] + (e.rect[2] - e.rect[0]) * u) * w, (e.rect[1] + (e.rect[3] - e.rect[1]) * v) * h);
+    let c = n(16 + (y as usize * w as usize + x as usize) * 4);
+    std::array::from_fn(|i| ((c >> (9 * i)) & 511) as f32 * 2f32.powi((c >> 27) as i32 - 24))
+}
+
+/// The sun hits a red wall and a gray one. The floor beside each wall gets the color of that wall, whichever object comes first in the
+/// scene: the light of every ray used to come back with the color and the direction of the first triangle of all.
+#[test]
+fn the_light_that_bounces_has_the_color_of_what_it_hits() {
+    let wall = |id: &str, x: f32, color: &str| json!({"id": id, "static": true, "position": [x, 1.5, 0], "components": {"mesh": {"shape": "box", "size": [0.5, 3, 8], "color": color}}});
+    for first in ["floor", "red", "gray"] {
+        let mut objs = vec![
+            json!({"id": "floor", "static": true, "components": {"mesh": {"shape": "plane", "size": [20, 1, 12], "color": "#b0b0b0"}}}),
+            wall("red", -5.0, "#ff0000"), wall("gray", 5.0, "#b0b0b0"),
+        ];
+        objs.sort_by_key(|o| o["id"] != first);
+        objs.push(json!({"id": "sun", "rotation": [-45, 90, 0], "components": {"light": {"kind": "directional", "intensity": 10000, "shadows": true, "baked": true}}}));
+        let root = project(objs, None);
+        bake(&root);
+        // How red the floor is, 80 cm away from the side of each wall that is in the sun.
+        let [red, gray] = [-4.0f32, 6.0].map(|x| { let c = light_at(&root, "floor", (x + 10.0) / 20.0, 0.5); c[0] / c[1] });
+        println!("{first} first: red / green of the floor beside the red wall {red:.3}, beside the gray wall {gray:.3}");
+        assert!(red > gray * 1.1, "{first} first: red / green of the floor beside the red wall {red}, beside the gray wall {gray}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
 #[test]
 fn assa_sombra_e_igual_nas_duas_vezes() {
     let (a, b) = (project(small(), None), project(small(), None));
