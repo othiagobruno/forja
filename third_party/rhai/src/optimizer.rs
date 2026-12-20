@@ -430,8 +430,15 @@ fn optimize_stmt(stmt: &mut Stmt, state: &mut OptimizerState, preserve_result: b
 
         // expr op= expr
         Stmt::Assignment(x, ..) => {
-            if !is_variable_access(&x.1.lhs, false) {
-                optimize_expr(&mut x.1.lhs, state, false);
+            // Forja (third_party/README.md): the left side is a place, also when it is inside a constant.
+            // Its value in there would make `1 = 2`, and the evaluation stops the whole program on that.
+            match x.1.lhs {
+                Expr::Variable(..) | Expr::ThisPtr(..) => (),
+                #[cfg(not(feature = "no_index"))]
+                Expr::Index(ref mut place, ..) => optimize_expr(&mut place.rhs, state, true),
+                #[cfg(not(feature = "no_object"))]
+                Expr::Dot(ref mut place, ..) => optimize_expr(&mut place.rhs, state, true),
+                ref mut lhs => optimize_expr(lhs, state, false),
             }
             optimize_expr(&mut x.1.rhs, state, false);
         }

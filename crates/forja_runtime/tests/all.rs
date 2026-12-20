@@ -40,6 +40,7 @@ mod scatter;
 mod scene_switch;
 mod screens;
 mod script_modules;
+mod script_rules;
 mod script_tools;
 mod services;
 mod shader_fix;

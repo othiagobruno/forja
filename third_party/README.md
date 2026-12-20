@@ -45,20 +45,35 @@ copy and the patch line once a release has the fix.
 
 ## rhai 1.27.0 (MIT or Apache-2.0)
 
-- Change: `src/func/script.rs`, a call into a module function gets its own function resolution cache. Upstream
+- Change 1: `src/func/script.rs`, a call into a module function gets its own function resolution cache. Upstream
   commit [325bce42](https://github.com/rhaiscript/rhai/commit/325bce42) (2026-11-06), after 1.27.0.
 - Why: without it, when a script and a module it imports both have a function with the same name and parameters
   (`lerp(a, b, t)`), a bare call could run the other one's body: sometimes an error ("the function clamp01 does
   not exist" inside the module's code), sometimes a different result with no error.
 - Test: `forja_runtime` `modules::tests::same_function_name_in_script_and_module_stays_apart`.
-- Change of ours, not sent upstream: `src/eval/chaining.rs` and `src/eval/data_check.rs` (marked "Forja"). With the
-  size limits on (`forja_core` `validate::limit`), Rhai measures everything inside a map each time one of its
-  properties changes: `this.speed = 3` walked all the lists in `this`, 9 to 16% of the script time of a large game.
-  Now a number or a flag only checks the map's own length. A list, map or text measures everything, as before.
-- Test: `forja_runtime` `script::tests::runaway_scripts_stop`.
+- Change 2, the speed of a step (ours, not sent upstream; the places are marked "Forja"). The same programs, with the same
+  answers, in a third of the time:
+  - A list or a map is copied when one of its holders changes it, not each time it is read (`src/types/cow.rs`). `const` is a
+    mark on the list itself; its items get theirs only where a script can see the difference.
+  - `this.pool[i].speed` walks to the value and copies only that (`src/eval/chaining.rs`). The release copies `this.pool`,
+    with everything inside.
+  - A map with up to 128 names is one block in their order, and each place of the code remembers where its name was the last
+    time (`src/types/map.rs`). `rhai::Map` is this type, with the functions of a `BTreeMap`.
+  - The functions that a call found stay for the next one (`Engine::call_fn_with_caches`, `src/eval/cache.rs`), also the ones
+    of each module.
+  - Numbers are added and compared on the spot, and a `return` uses the same box each time (`src/func/builtin.rs`,
+    `src/eval/global_state.rs`).
+  - The size limits (`forja_core` `validate::limit`) measure a list once and keep the answer until it changes
+    (`src/eval/data_check.rs`). The release walked everything in `this` for each `this.speed = 3`.
+- Why: scripts were the heaviest part of the processor's work in a large game. The numbers are in `docs/BENCH.md`.
+- Change 3, `src/optimizer.rs`: `const A = #{x: 1}; A.x = 2` is an error of the script. The release stopped the whole program.
+- One thing is now allowed that was an error in some places: a copy of a constant that goes into a list can be changed there.
+- Test: `forja_runtime` `script_rules` (programs with the answers that the release gives) and `script::tests::runaway_scripts_stop`.
+  It was also compared with the release on 215,000 programs made at random: what they print, give back and leave in `this`,
+  with the words and the places of the errors.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
-- Drop when: rhai > 1.27.0 is out with the change (its CHANGELOG: "A function called inside a module now always
-  resolves within that module"). Ask first if the second change still pays: it goes away with the copy.
+- Drop when: never just for a new release. It has change 1 (its CHANGELOG: "A function called inside a module now always
+  resolves within that module"); take the release only if a large game's scripts are as fast with it.
 
 ## wesl 0.6.0 (MIT or Apache-2.0)
 

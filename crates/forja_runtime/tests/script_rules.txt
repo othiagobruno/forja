@@ -1,0 +1,1572 @@
+# copies are apart
+let a = [1, [2, 3], #{x: 1}];
+let b = a;
+b[1][0] = 9;
+b[2].x = 7;
+b.push(4);
+print(a);
+print(b);
+let c = a;
+a[2].y = 1;
+print(c);
+print(a);
+=>
+[1, [2, 3], #{"x": 1}]
+[1, [9, 3], #{"x": 7}, 4]
+[1, [2, 3], #{"x": 1}]
+[1, [2, 3], #{"x": 1, "y": 1}]
+= ()
+c = [1, [2, 3], #{"x": 1}]
+b = [1, [9, 3], #{"x": 7}, 4]
+a = [1, [2, 3], #{"x": 1, "y": 1}]
+# maps are apart
+let a = #{p: #{q: #{r: [1, 2]}}};
+let b = a;
+b.p.q.r[1] = 5;
+b.p.z = 1;
+print(a);
+print(b);
+let c = b.p;
+c.q.r.push(6);
+print(b);
+print(c);
+b.p.q = 4;
+print(c);
+=>
+#{"p": #{"q": #{"r": [1, 2]}}}
+#{"p": #{"q": #{"r": [1, 5]}, "z": 1}}
+#{"p": #{"q": #{"r": [1, 5]}, "z": 1}}
+#{"q": #{"r": [1, 5, 6]}, "z": 1}
+#{"q": #{"r": [1, 5, 6]}, "z": 1}
+= ()
+c = #{"q": #{"r": [1, 5, 6]}, "z": 1}
+b = #{"p": #{"q": 4, "z": 1}}
+a = #{"p": #{"q": #{"r": [1, 2]}}}
+# constants stay as they are
+const A = #{x: 1, l: [1, 2, #{k: 1}]}; let b = A; b.x = 2; b.l[2].k = 5; b.l.push(3); print(A); print(b);
+try { A.x = 2; } catch (e) { print(e); } try { A.l[0] = 2; } catch (e) { print(e); } try { A.l[2].k = 2; } catch (e) { print(e); } try { A.l.push(2); } catch (e) { print(e); } try { A.l[2].k += 2; } catch (e) { print(e); } print(A);
+=>
+#{"l": [1, 2, #{"k": 1}], "x": 1}
+#{"l": [1, 2, #{"k": 5}, 3], "x": 2}
+#{"error": "ErrorAssignmentToConstant", "line": 2, "message": "Cannot modify constant A", "position": 7, "variable": "A"}
+#{"error": "ErrorAssignmentToConstant", "line": 2, "message": "Cannot modify constant A", "position": 48, "variable": "A"}
+#{"error": "ErrorAssignmentToConstant", "line": 2, "message": "Cannot modify constant A", "position": 92, "variable": "A"}
+#{"error": "ErrorNonPureMethodCallOnConstant", "function": "push", "line": 2, "message": "Non-pure method 'push' cannot be called on constant", "position": 142}
+#{"error": "ErrorAssignmentToConstant", "line": 2, "message": "Cannot modify constant A", "position": 183, "variable": "A"}
+#{"l": [1, 2, #{"k": 1}], "x": 1}
+= ()
+b = #{"l": [1, 2, #{"k": 5}, 3], "x": 2}
+A (constant) = #{"l": [1, 2, #{"k": 1}], "x": 1}
+# a constant can get a new property
+fn make() { #{x: 1, m: #{y: 2}} }
+const A = make();
+A.n = 5;
+print(A);
+A.n = 6;
+print(A);
+A.m.z = 3;
+print(A);
+A.m.z = 4;
+print(A);
+try { A.m.y = 3; } catch (e) { print(e); }
+try { A.x = 3; } catch (e) { print(e); } A.m.w = #{};
+A.m.w.q = 1;
+print(A);
+let b = A;
+b.m.y = 8;
+print(b);
+print(A);
+=>
+#{"m": #{"y": 2}, "n": 5, "x": 1}
+#{"m": #{"y": 2}, "n": 6, "x": 1}
+#{"m": #{"y": 2, "z": 3}, "n": 6, "x": 1}
+#{"m": #{"y": 2, "z": 4}, "n": 6, "x": 1}
+#{"error": "ErrorAssignmentToConstant", "line": 11, "message": "Cannot modify constant A", "position": 7, "variable": "A"}
+#{"error": "ErrorAssignmentToConstant", "line": 12, "message": "Cannot modify constant A", "position": 7, "variable": "A"}
+#{"m": #{"w": #{"q": 1}, "y": 2, "z": 4}, "n": 6, "x": 1}
+#{"m": #{"w": #{"q": 1}, "y": 8, "z": 4}, "n": 6, "x": 1}
+#{"m": #{"w": #{"q": 1}, "y": 2, "z": 4}, "n": 6, "x": 1}
+= ()
+b = #{"m": #{"w": #{"q": 1}, "y": 8, "z": 4}, "n": 6, "x": 1}
+A (constant) = #{"m": #{"w": #{"q": 1}, "y": 2, "z": 4}, "n": 6, "x": 1}
+# a copy of a constant with a new property
+const A = [#{x: 1}, 2];
+let b = A;
+A[0].y = 5;
+print(A);
+print(b);
+b[0].x = 3;
+print(A);
+print(b);
+let c = A;
+A[0].z = 1;
+print(c);
+print(A);
+=>
+[#{"x": 1}, 2]
+[#{"x": 1}, 2]
+[#{"x": 1}, 2]
+[#{"x": 3}, 2]
+[#{"x": 1}, 2]
+[#{"x": 1}, 2]
+= ()
+c = [#{"x": 1}, 2]
+b = [#{"x": 3}, 2]
+A (constant) = [#{"x": 1, "y": 5, "z": 1}, 2]
+# constants in functions
+const T = #{a: [1, 2, 3], m: #{k: 5}};
+fn f() { let t = global::T; t.a.push(4); t.m.k = 6; [t, global::T] }
+fn g() { global::T.m.k }
+fn h(x) { x.k = 9; x }
+print(f());
+print(f());
+print(g());
+print(h(T.m));
+print(T);
+fn bad() { global::T.m.k = 1; }
+try { bad(); } catch (e) { print(e); }
+print(T);
+=>
+[#{"a": [1, 2, 3, 4], "m": #{"k": 6}}, #{"a": [1, 2, 3], "m": #{"k": 5}}]
+[#{"a": [1, 2, 3, 4], "m": #{"k": 6}}, #{"a": [1, 2, 3], "m": #{"k": 5}}]
+5
+#{"k": 9}
+#{"a": [1, 2, 3], "m": #{"k": 5}}
+#{"error": "ErrorInFunctionCall", "function": "bad", "line": 11, "message": "Cannot modify constant T (line 10, position 12)\nin call to function 'bad'", "position": 7, "source": ""}
+#{"a": [1, 2, 3], "m": #{"k": 5}}
+= ()
+T (constant) = #{"a": [1, 2, 3], "m": #{"k": 5}}
+# this
+fn grow() { this.push(1); this.len() }
+fn set(v) { this.x = v; this.l[0] = v; }
+fn read() { this.l[0] + this.x }
+let a = [5];
+print(a.grow());
+print(a);
+let m = #{x: 1, l: [1, 2]};
+let n = m;
+m.set(7);
+print(m);
+print(n);
+print(m.read());
+const C = #{x: 1, l: [3]};
+try { C.set(2); } catch (e) { print(e); }
+print(C.read());
+print(C);
+=>
+2
+[5, 1]
+#{"l": [7, 2], "x": 7}
+#{"l": [1, 2], "x": 1}
+14
+#{"error": "ErrorInFunctionCall", "function": "set", "line": 14, "message": "Cannot modify constant  (line 2, position 13)\nin call to function 'set'", "position": 9, "source": ""}
+4
+#{"l": [3], "x": 1}
+= ()
+C (constant) = #{"l": [3], "x": 1}
+n = #{"l": [1, 2], "x": 1}
+m = #{"l": [7, 2], "x": 7}
+a = [5, 1]
+# this inside lists
+fn set(v) { this.x = v; }
+let a = [#{x: 1}, #{x: 2}];
+let b = a;
+a[0].set(5);
+print(a);
+print(b);
+const C = [#{x: 1}];
+try { C[0].set(5); } catch (e) { print(e); }
+print(C);
+=>
+[#{"x": 5}, #{"x": 2}]
+[#{"x": 1}, #{"x": 2}]
+#{"error": "ErrorInFunctionCall", "function": "set", "line": 8, "message": "Cannot modify constant  (line 1, position 13)\nin call to function 'set'", "position": 12, "source": ""}
+[#{"x": 1}]
+= ()
+C (constant) = [#{"x": 1}]
+b = [#{"x": 1}, #{"x": 2}]
+a = [#{"x": 5}, #{"x": 2}]
+# this of the closures
+let a = [1, 2, 3];
+let b = a;
+a.for_each(|| this += 1);
+print(a);
+print(b);
+const C = [1, 2];
+try { C.for_each(|| this += 1); } catch (e) { print(e); }
+print(C);
+const D = [#{x: 1}];
+try { D.for_each(|| this.x = 2); } catch (e) { print(e); }
+print(D);
+print(C.map(|| this * 2));
+print(D.map(|x| { x.x = 5; x }));
+print(D);
+=>
+[2, 3, 4]
+[1, 2, 3]
+#{"error": "ErrorNonPureMethodCallOnConstant", "function": "for_each", "line": 7, "message": "Non-pure method 'for_each' cannot be called on constant", "position": 9}
+[1, 2]
+#{"error": "ErrorNonPureMethodCallOnConstant", "function": "for_each", "line": 10, "message": "Non-pure method 'for_each' cannot be called on constant", "position": 9}
+[#{"x": 1}]
+[2, 4]
+[#{"x": 5}]
+[#{"x": 1}]
+= ()
+D (constant) = [#{"x": 1}]
+C (constant) = [1, 2]
+b = [1, 2, 3]
+a = [2, 3, 4]
+# loops
+let a = [1, [2], #{x: 3}];
+for q in a { try { q.x = 5; } catch (e) { print(e); } try { q.push(5); } catch (e) { print(e); } print(q); }
+print(a);
+for (q, i) in a { a[i] = i; print(q); }
+print(a);
+for q in [1, 2] { print(q); q = 5; }
+for q in a { a.push(q); }
+print(a);
+const C = [[1], #{y: 1}];
+for q in C { print(q); }
+for q in C { try { q.y = 2; q.push(1); } catch (e) { print(e); } print(q); }
+print(C);
+=>
+#{"error": "ErrorDotExpr", "line": 2, "message": "No writable property 'x' - a setter is not registered for type 'i64' to handle 'i64'", "position": 22, "property": "No writable property 'x' - a setter is not registered for type 'i64' to handle 'i64'"}
+#{"error": "ErrorFunctionNotFound", "function": "push (i64, i64)", "line": 2, "message": "Function not found: push (i64, i64)", "position": 63}
+1
+#{"error": "ErrorDotExpr", "line": 2, "message": "No writable property 'x' - a setter is not registered for type 'array' to handle 'i64'", "position": 22, "property": "No writable property 'x' - a setter is not registered for type 'array' to handle 'i64'"}
+[2, 5]
+#{"error": "ErrorFunctionNotFound", "function": "push (map, i64)", "line": 2, "message": "Function not found: push (map, i64)", "position": 63}
+#{"x": 5}
+[1, [2], #{"x": 3}]
+1
+[2]
+#{"x": 3}
+[0, 1, 2]
+1
+2
+[0, 1, 2, 0, 1, 2]
+[1]
+#{"y": 1}
+#{"error": "ErrorDotExpr", "line": 11, "message": "No writable property 'y' - a setter is not registered for type 'array' to handle 'i64'", "position": 22, "property": "No writable property 'y' - a setter is not registered for type 'array' to handle 'i64'"}
+[1]
+#{"error": "ErrorFunctionNotFound", "function": "push (map, i64)", "line": 11, "message": "Function not found: push (map, i64)", "position": 31}
+#{"y": 2}
+[[1], #{"y": 1}]
+= ()
+C (constant) = [[1], #{"y": 1}]
+a = [0, 1, 2, 0, 1, 2]
+# loops over maps and others
+let m = #{b: 1, a: [1, 2]};
+for k in m.keys() { print(k + m[k]); m[k] = 0; }
+print(m);
+for v in m.values() { print(v); }
+for c in "abc" { print(c); }
+for i in 0..3 { print(i); }
+for i in range(0, 10, 3) { print(i); }
+try { for x in m { print(x); } } catch (e) { print(e); }
+let five = 5;
+try { for x in five { print(x); } } catch (e) { print(e); }
+=>
+a[1, 2]
+b1
+#{"a": 0, "b": 0}
+0
+0
+a
+b
+c
+0
+1
+2
+0
+3
+6
+9
+#{"error": "ErrorFor", "line": 8, "message": "For loop expects iterable type", "position": 16}
+#{"error": "ErrorFor", "line": 10, "message": "For loop expects iterable type", "position": 16}
+= ()
+five = 5
+m = #{"a": 0, "b": 0}
+# closures share
+let s = [1, 2];
+let f = || { s.push(3); s };
+print(f.call());
+print(s);
+let g = s;
+g.push(9);
+print(s);
+print(g);
+let m = #{a: #{b: 1}};
+let h = || { m.a.b += 1; m.a.b };
+print(h.call());
+print(h.call());
+print(m);
+let l = [m, m];
+m.a.b = 50;
+print(l);
+l[0].a.b = 7;
+print(m);
+print(l[1].a.b);
+=>
+[1, 2, 3]
+[1, 2, 3]
+[1, 2, 3]
+[1, 2, 3, 9]
+2
+3
+#{"a": #{"b": 3}}
+[#{"a": #{"b": 3}}, #{"a": #{"b": 3}}]
+#{"a": #{"b": 50}}
+3
+= ()
+l = [#{"a": #{"b": 7}}, #{"a": #{"b": 3}}]
+h = Fn*("anon", #{"a": #{"b": 50}} (shared))
+m = #{"a": #{"b": 50}} (shared)
+g = [1, 2, 3, 9]
+f = Fn*("anon", [1, 2, 3] (shared))
+s = [1, 2, 3] (shared)
+# shared inside a list
+let s = [1];
+let f = || s.len();
+let l = [0, 0];
+l[0] = s;
+s.push(2);
+print(l);
+print(f.call());
+let o = #{f: f, s: 1};
+let p = o;
+p.s = 2;
+print(o.s);
+print(p.f.call());
+=>
+[[1], 0]
+2
+1
+2
+= ()
+p = #{"f": Fn*("anon", [1, 2] (shared)), "s": 2}
+o = #{"f": Fn*("anon", [1, 2] (shared)), "s": 1}
+l = [[1], 0]
+f = Fn*("anon", [1, 2] (shared))
+s = [1, 2] (shared)
+# readers do not change
+let a = [3, 1, 2];
+let b = a;
+print(a.len() + b.len);
+print(a.contains(1));
+print(a.index_of(2));
+print(a.index_of(2, 1));
+print(a.index_of(3, -3));
+print(a.index_of(3, 9));
+print(a.get(1));
+print(a.get(-1));
+print(a.get(9));
+print(a.is_empty());
+print(a.is_empty);
+let m = #{x: 1};
+print(m.contains("x"));
+print(m.get("x"));
+print(m.get("y"));
+print(m.keys());
+print(m.values());
+print(m.len());
+print(m.is_empty());
+print([1, "a", 2.0, 'c', (), true].contains(2));
+print([1, "a", 2.0, 'c', (), true].index_of(true));
+print([[1], [2]].contains([2]));
+print([#{a: 1}].index_of(#{a: 1}));
+print(a.contains("x"));
+print([].index_of(1, 2));
+print([].contains(1));
+print([1, 2, 3].contains(2.0));
+print([1.5].index_of(1.5));
+=>
+6
+true
+2
+2
+0
+-1
+1
+2
+
+false
+false
+true
+1
+
+["x"]
+[1]
+1
+false
+true
+5
+true
+0
+false
+-1
+false
+true
+0
+= ()
+m = #{"x": 1}
+b = [3, 1, 2]
+a = [3, 1, 2]
+# readers of something that is not a list
+try { print((5).len()); } catch (e) { print(e); }
+try { print("abc".len()); print("abc".len); print("abc".contains("b")); print("abc".index_of("c")); } catch (e) { print(e); }
+try { let m = #{len: 5, keys: 2}; print(m.len); print(m.len()); print(m.keys); } catch (e) { print(e); }
+try { [1].get("a"); } catch (e) { print(e); }
+try { #{a: 1}.get(1); } catch (e) { print(e); }
+try { #{a: 1}.contains(1); } catch (e) { print(e); }
+=>
+#{"error": "ErrorFunctionNotFound", "function": "len (i64)", "line": 1, "message": "Function not found: len (i64)", "position": 17}
+3
+3
+true
+2
+5
+2
+2
+#{"error": "ErrorFunctionNotFound", "function": "get (array, &str | ImmutableString | String)", "line": 4, "message": "Function not found: get (array, &str | ImmutableString | String)", "position": 11}
+#{"error": "ErrorFunctionNotFound", "function": "get (map, i64)", "line": 5, "message": "Function not found: get (map, i64)", "position": 15}
+#{"error": "ErrorFunctionNotFound", "function": "contains (map, i64)", "line": 6, "message": "Function not found: contains (map, i64)", "position": 15}
+= ()
+# functions of objects
+let s = || 5;
+print([s, s].contains(s));
+let t = timestamp();
+try { print([t].contains(t)); } catch (e) { print(e); }
+try { print([s].contains(1)); } catch (e) { print(e); }
+=>
+error: Function not found: == (Fn, Fn) (line 2, position 14)
+s = Fn*("anon")
+# operators
+let a = [1];
+let b = a;
+a += 2;
+print(a);
+print(b);
+a += [3];
+print(a);
+print(a + [4]);
+print(a);
+let m = #{x: 1};
+let n = m;
+m += #{y: 2};
+print(m);
+print(n);
+print(m + #{z: 3});
+print(a == b);
+print(b == [1]);
+print(m != n);
+print(1 in a);
+print("x" in m);
+print(5 in a);
+let l = [a, m];
+l[0] += 7;
+l[1].x += 1;
+l[1].q = l[1].q ?? 4;
+l[1].x = l[1].x ?? 9;
+print(l);
+print(a);
+print(m);
+=>
+[1, 2]
+[1]
+[1, 2, 3]
+[1, 2, 3, 4]
+[1, 2, 3]
+#{"x": 1, "y": 2}
+#{"x": 1}
+#{"x": 1, "y": 2, "z": 3}
+false
+true
+true
+true
+true
+false
+[[1, 2, 3, 7], #{"q": 4, "x": 2, "y": 2}]
+[1, 2, 3]
+#{"x": 1, "y": 2}
+= ()
+l = [[1, 2, 3, 7], #{"q": 4, "x": 2, "y": 2}]
+n = #{"x": 1}
+m = #{"x": 1, "y": 2}
+b = [1]
+a = [1, 2, 3]
+# index that is an expression
+let a = [[1, 2], [3, 4]];
+let i = 0;
+fn nxt(x) { x + 1 }
+print(a[nxt(i)][nxt(i) - 1]);
+a[nxt(i)][0] = 9;
+print(a);
+let k = "x";
+let m = #{x: #{x: 1}};
+print(m[k][k]);
+m[k][k] = 5;
+print(m);
+m[k + "y"] = 3;
+print(m);
+print(a[-1][-2]);
+let j = [1, 0];
+print(a[j[0]][j[1]]);
+=>
+3
+[[1, 2], [9, 4]]
+1
+#{"x": #{"x": 5}}
+#{"x": #{"x": 5}, "xy": 3}
+9
+9
+= ()
+j = [1, 0]
+m = #{"x": #{"x": 5}, "xy": 3}
+k = "x"
+i = 0
+a = [[1, 2], [9, 4]]
+# out of bounds and missing
+let a = [1, 2];
+try { print(a[5]); } catch (e) { print(e); }
+try { print(a[-3]); } catch (e) { print(e); }
+try { a[5] = 1; } catch (e) { print(e); }
+let m = #{x: 1};
+print(m.q);
+print(m["q"]);
+try { print(m.q.r); } catch (e) { print(e); }
+try { print(m.q[0]); } catch (e) { print(e); }
+print(m?.q?.r);
+print(m.q?[0]);
+try { m.q.r = 1; } catch (e) { print(e); }
+try { print(m[0]); } catch (e) { print(e); }
+try { print(a["x"]); } catch (e) { print(e); }
+try { print(a.x); } catch (e) { print(e); }
+try { print((5).x); } catch (e) { print(e); }
+try { print(m.x.y); } catch (e) { print(e); }
+try { m.x.y = 1; } catch (e) { print(e); }
+try { print(a[1][0]); print(a[1][0][0]); } catch (e) { print(e); }
+=>
+#{"error": "ErrorArrayBounds", "index": 5, "length": 2, "line": 2, "message": "Array index 5 out of bounds: only 2 elements in array", "position": 15}
+#{"error": "ErrorArrayBounds", "index": -3, "length": 2, "line": 3, "message": "Array index -3 out of bounds: only 2 elements in array", "position": 15}
+#{"error": "ErrorArrayBounds", "index": 5, "length": 2, "line": 4, "message": "Array index 5 out of bounds: only 2 elements in array", "position": 9}
+
+
+#{"error": "ErrorDotExpr", "line": 8, "message": "Unknown property 'r' - a getter is not registered for type '()'", "position": 17, "property": "Unknown property 'r' - a getter is not registered for type '()'"}
+#{"error": "ErrorIndexingType", "line": 9, "message": "Indexer unavailable: () [i64]", "position": 16, "type": "() [i64]"}
+
+
+#{"error": "ErrorDotExpr", "line": 12, "message": "No writable property 'r' - a setter is not registered for type '()' to handle 'i64'", "position": 11, "property": "No writable property 'r' - a setter is not registered for type '()' to handle 'i64'"}
+#{"actual": "i64", "error": "ErrorMismatchDataType", "line": 13, "message": "Data type incorrect: i64 (expecting string)", "position": 15, "requested": "string"}
+#{"actual": "string", "error": "ErrorMismatchDataType", "line": 14, "message": "Data type incorrect: string (expecting i64)", "position": 15, "requested": "i64"}
+#{"error": "ErrorDotExpr", "line": 15, "message": "Unknown property 'x' - a getter is not registered for type 'array'", "position": 15, "property": "Unknown property 'x' - a getter is not registered for type 'array'"}
+#{"error": "ErrorDotExpr", "line": 16, "message": "Unknown property 'x' - a getter is not registered for type 'i64'", "position": 17, "property": "Unknown property 'x' - a getter is not registered for type 'i64'"}
+#{"error": "ErrorDotExpr", "line": 17, "message": "Unknown property 'y' - a getter is not registered for type 'i64'", "position": 17, "property": "Unknown property 'y' - a getter is not registered for type 'i64'"}
+#{"error": "ErrorDotExpr", "line": 18, "message": "No writable property 'y' - a setter is not registered for type 'i64' to handle 'i64'", "position": 11, "property": "No writable property 'y' - a setter is not registered for type 'i64' to handle 'i64'"}
+false
+#{"error": "ErrorIndexingType", "line": 19, "message": "Indexer unavailable: bool [i64]", "position": 36, "type": "bool [i64]"}
+= ()
+m = #{"x": 1}
+a = [1, 2]
+# bits and letters
+let i = 5;
+print(i[0]);
+print(i[1]);
+i[1] = true;
+print(i);
+print(i[0..=2]);
+i[0..=2] = 1;
+print(i);
+let s = "hello";
+print(s[0]);
+print(s[-1]);
+s[0] = 'j';
+print(s);
+print(s[1..3]);
+s[1..=2] = "AA";
+print(s);
+let m = #{s: "abc", i: 6};
+let n = m;
+m.s[1] = 'X';
+m.i[0] = true;
+print(m);
+print(n);
+print(m.s[0]);
+print(m.i[1]);
+const C = #{s: "abc", i: 4};
+try { C.s[0] = 'z'; } catch (e) { print(e); }
+try { C.i[0] = true; } catch (e) { print(e); }
+print(C.s[2]);
+print(C.i[2]);
+print(C);
+=>
+true
+false
+7
+7
+1
+h
+o
+jello
+el
+jAAlo
+#{"i": 7, "s": "aXc"}
+#{"i": 6, "s": "abc"}
+a
+true
+c
+true
+#{"i": 4, "s": "abc"}
+= ()
+C (constant) = #{"i": 5, "s": "zbc"}
+n = #{"i": 6, "s": "abc"}
+m = #{"i": 7, "s": "aXc"}
+s = "jAAlo"
+i = 1
+# setters and getters of ranges
+let a = [1, 2, 3, 4, 5];
+let b = a;
+print(a.extract(1..3));
+print(a.splice(1..3, [9]));
+print(a);
+print(b);
+print(b.drain(0..2));
+print(b);
+print(b.retain(0..1));
+print(b);
+try { print(b[0..1]); } catch (e) { print(e); }
+=>
+[2, 3]
+
+[1, 9, 4, 5]
+[1, 2, 3, 4, 5]
+[1, 2]
+[3, 4, 5]
+[4, 5]
+[3]
+#{"actual": "core::ops::range::Range<i64>", "error": "ErrorMismatchDataType", "line": 11, "message": "Data type incorrect: core::ops::range::Range<i64> (expecting i64)", "position": 16, "requested": "i64"}
+= ()
+b = [3]
+a = [1, 9, 4, 5]
+# methods along the chain
+let a = #{l: [3, 1, 2], s: "a,b"};
+let b = a;
+print(a.l.sort());
+print(a);
+print(b);
+print(a.s.split(",")[1].to_upper());
+print(a.l.filter(|x| x > 1).map(|x| x * 2)[0]);
+print(a.l.len().to_string());
+a.l.push(a.l.len());
+print(a);
+print(a.l.pop() + a.l[0]);
+print(a);
+print(a.l.map(|x| x + 1)[0]);
+print(a);
+print(a.keys()[0]);
+a.keys().push(4);
+print(a);
+a.l.sort();
+a.l.reverse();
+print(a);
+print(b);
+=>
+
+#{"l": [1, 2, 3], "s": "a,b"}
+#{"l": [3, 1, 2], "s": "a,b"}
+B
+4
+3
+#{"l": [1, 2, 3, 3], "s": "a,b"}
+4
+#{"l": [1, 2, 3], "s": "a,b"}
+2
+#{"l": [1, 2, 3], "s": "a,b"}
+l
+#{"l": [1, 2, 3], "s": "a,b"}
+#{"l": [3, 2, 1], "s": "a,b"}
+#{"l": [3, 1, 2], "s": "a,b"}
+= ()
+b = #{"l": [3, 1, 2], "s": "a,b"}
+a = #{"l": [3, 2, 1], "s": "a,b"}
+# values that come from functions
+fn make() { #{a: [1, 2]} }
+print(make().a[1]);
+print(make().a.len());
+make().a.push(5);
+print(make().a.pop());
+print([1, 2, 3][1]);
+print(#{x: #{y: 7}}.x.y);
+print((if true { [1] } else { [2] })[0]);
+print([[1]][0][0]);
+let t = make();
+t.a = make().a + make().a;
+print(t);
+=>
+2
+2
+2
+2
+7
+1
+1
+#{"a": [1, 2, 1, 2]}
+= ()
+t = #{"a": [1, 2, 1, 2]}
+# native functions
+let a = [1, 2];
+print(sum(a));
+print(a);
+print(boxed(a));
+let b = boxed(a);
+b[0].push(3);
+print(b);
+print(a);
+a.grow(7);
+print(a);
+print(names(#{z: 1, y: 2}));
+const C = [1];
+print(sum(C));
+try { C.grow(1); } catch (e) { print(e); }
+let d = boxed(C);
+try { d[0].push(5); } catch (e) { print(e); }
+print(d);
+print(C);
+let m = #{};
+m.put("k", C);
+print(m);
+try { m.k.push(2); } catch (e) { print(e); }
+print(m);
+print(C);
+print(place("abc").x + place("ab").y);
+try { place("").x; } catch (e) { print(e); }
+=>
+3
+[1, 2]
+[[1, 2], [1, 2]]
+[[1, 2, 3], [1, 2]]
+[1, 2]
+[1, 2, 7]
+["y", "z"]
+1
+[[1, 5], [1]]
+[1]
+#{"k": [1]}
+#{"k": [1, 2]}
+[1]
+5.0
+no object
+= ()
+m = #{"k": [1, 2]}
+d = [[1, 5], [1]]
+C (constant) = [1, 1]
+b = [[1, 2, 3], [1, 2]]
+a = [1, 2, 7]
+# constants inside lists
+const C = #{a: [1]};
+let l = [C, C.a];
+print(l);
+try { l[0].a.push(2); } catch (e) { print(e); }
+try { l[1].push(2); } catch (e) { print(e); }
+try { l[0].a[0] = 5; } catch (e) { print(e); }
+print(l);
+print(C);
+l.push(C);
+try { l[2].a = 3; } catch (e) { print(e); }
+print(l);
+print(C);
+let m = #{k: C};
+try { m.k.a = 1; } catch (e) { print(e); }
+print(m);
+print(C);
+=>
+[#{"a": [1]}, [1]]
+[#{"a": [5, 2]}, [1, 2]]
+#{"a": [1]}
+[#{"a": [5, 2]}, [1, 2], #{"a": 3}]
+#{"a": [1]}
+#{"k": #{"a": 1}}
+#{"a": [1]}
+= ()
+m = #{"k": #{"a": 1}}
+l = [#{"a": [5, 2]}, [1, 2], #{"a": 3}]
+C (constant) = #{"a": [1]}
+# a constant from a constant
+const A = #{x: [1, 2]};
+const B = #{a: A, b: A.x};
+let c = B;
+c.a.x.push(3);
+c.b[0] = 7;
+print(c);
+print(B);
+print(A);
+try { B.a.x.push(3); } catch (e) { print(e); }
+try { B.b[0] = 3; } catch (e) { print(e); }
+let l = B.b;
+l.push(4);
+print(l);
+print(B);
+=>
+#{"a": #{"x": [1, 2, 3]}, "b": [7, 2]}
+#{"a": #{"x": [1, 2]}, "b": [1, 2]}
+#{"x": [1, 2]}
+#{"error": "ErrorNonPureMethodCallOnConstant", "function": "push", "line": 9, "message": "Non-pure method 'push' cannot be called on constant", "position": 13}
+#{"error": "ErrorAssignmentToConstant", "line": 10, "message": "Cannot modify constant B", "position": 7, "variable": "B"}
+[1, 2, 4]
+#{"a": #{"x": [1, 2]}, "b": [1, 2]}
+= ()
+l = [1, 2, 4]
+c = #{"a": #{"x": [1, 2, 3]}, "b": [7, 2]}
+B (constant) = #{"a": #{"x": [1, 2]}, "b": [1, 2]}
+A (constant) = #{"x": [1, 2]}
+# modules
+print(lib::TABLE.a.c[1]);
+print(lib::LIST[1].a[0]);
+let t = lib::TABLE;
+t.a.c.push(3);
+print(t);
+print(lib::TABLE);
+print(lib::give(1).a.b);
+print(lib::change(#{a: 1, b: 2}));
+try { lib::TABLE.a.b = 5; } catch (e) { print(e); }
+print(lib::change(lib::TABLE));
+print(lib::TABLE.d[0]);
+print(lib::LIST.len());
+print(lib::LIST.map(|x| x).len);
+try { print(lib::NOPE.a); } catch (e) { print(e); }
+try { print(lib::TABLE.nope.a); } catch (e) { print(e); }
+=>
+error: Variable not found: lib::TABLE (line 1, position 7)
+# state between steps
+fn start() { this.pool = []; for i in 0..4 { let c = #{id: "o" + i, x: 0.0, on: true, route: [[0, 0]], cfg: global::CFG, seg: 0}; this.pool.push(c); } this.h = #{t: 0.0, frame: 0}; }
+const CFG = #{speed: 2.0, curve: [[0.0, 1.0], [1.0, 0.5]]};
+fn step(dt) { this.x += dt * this.cfg.speed * this.cfg.curve[0][1]; this.route.push([this.x, this.seg]); if this.route.len() > 2 { this.route.remove(0); } this.seg += 1; }
+fn extend(c) { c.route.push([9, 9]); c.seg = 0; c }
+fn update(dt) { this.h.t += dt; this.h.frame += 1; for i in 0..this.pool.len() { let c = this.pool[i]; c.x += 1.0; this.pool[i].step(dt); if i == this.h.frame { this.pool[i] = this.extend(this.pool[i]); } if c.x > 1.0 { this.pool[i].on = false; } } for q in this.pool { q.x = 99.0; } print(this.pool[0]); print(this.h); }
+=>
+start = ()
+#{"cfg": #{"curve": [[0.0, 1.0], [1.0, 0.5]], "speed": 2.0}, "id": "o0", "on": true, "route": [[0, 0], [0.5, 0]], "seg": 1, "x": 0.5}
+#{"frame": 1, "t": 0.25}
+update = ()
+#{"cfg": #{"curve": [[0.0, 1.0], [1.0, 0.5]], "speed": 2.0}, "id": "o0", "on": false, "route": [[0.5, 0], [1.5, 1]], "seg": 2, "x": 1.5}
+#{"frame": 2, "t": 0.75}
+update = ()
+#{"cfg": #{"curve": [[0.0, 1.0], [1.0, 0.5]], "speed": 2.0}, "id": "o0", "on": false, "route": [[1.5, 1], [3.0, 2]], "seg": 3, "x": 3.0}
+#{"frame": 3, "t": 1.5}
+update = ()
+this = #{"h": #{"frame": 3, "t": 1.5}, "pool": [#{"cfg": #{"curve": [[0.0, 1.0], [1.0, 0.5]], "speed": 2.0}, "id": "o0", "on": false, "route": [[1.5, 1], [3.0, 2]], "seg": 3, "x": 3.0}, #{"cfg": #{"curve": [[0.0, 1.0], [1.0, 0.5]], "speed": 2.0}, "id": "o1", "on": false, "route": [[9, 9], [1.5, 0], [3.0, 1]], "seg": 2, "x": 3.0}, #{"cfg": #{"curve": [[0.0, 1.0], [1.0, 0.5]], "speed": 2.0}, "id": "o2", "on": false, "route": [[1.5, 1], [9, 9], [3.0, 0]], "seg": 1, "x": 3.0}, #{"cfg": #{"curve": [[0.0, 1.0], [1.0, 0.5]], "speed": 2.0}, "id": "o3", "on": false, "route": [[1.5, 1], [3.0, 2], [9, 9]], "seg": 0, "x": 3.0}]}
+# a list while others hold it
+fn f(l) { l.push(1); l.len() }
+let a = [1, 2, 3];
+let b = [a, a];
+print(f(a));
+print(f(b[0]));
+print(b);
+b[0].push(4);
+print(b);
+print(a);
+let c = b;
+c[1][0] = 8;
+print(b);
+print(c);
+for i in 0..3 { let d = a; d.push(i); a = d; }
+print(a);
+print(b);
+=>
+4
+4
+[[1, 2, 3], [1, 2, 3]]
+[[1, 2, 3, 4], [1, 2, 3]]
+[1, 2, 3]
+[[1, 2, 3, 4], [1, 2, 3]]
+[[1, 2, 3, 4], [8, 2, 3]]
+[1, 2, 3, 0, 1, 2]
+[[1, 2, 3, 4], [1, 2, 3]]
+= ()
+c = [[1, 2, 3, 4], [8, 2, 3]]
+b = [[1, 2, 3, 4], [1, 2, 3]]
+a = [1, 2, 3, 0, 1, 2]
+# try and throw
+let a = #{l: [1]};
+try { throw a; } catch (e) { e.l.push(2); print(e); }
+print(a);
+try { throw [1, a]; } catch (e) { print(e); }
+try { a.l.nope(); } catch (e) { print(e); }
+try { a.nope(); } catch (e) { print(e); }
+try { nope(a); } catch (e) { print(e); }
+try { a.l.push(); } catch (e) { print(e); }
+=>
+#{"l": [1, 2]}
+#{"l": [1]}
+[1, #{"l": [1]}]
+#{"error": "ErrorFunctionNotFound", "function": "nope (array)", "line": 5, "message": "Function not found: nope (array)", "position": 11}
+#{"error": "ErrorFunctionNotFound", "function": "nope (map)", "line": 6, "message": "Function not found: nope (map)", "position": 9}
+#{"error": "ErrorFunctionNotFound", "function": "nope (map)", "line": 7, "message": "Function not found: nope (map)", "position": 7}
+#{"error": "ErrorFunctionNotFound", "function": "push (array)", "line": 8, "message": "Function not found: push (array)", "position": 11}
+= ()
+a = #{"l": [1]}
+# switch and if
+let a = [1, "x", #{k: 2}, (), 2.5];
+for q in a { print(switch q { 1 => "one", "x" => "text", () => "nothing", _ => "other" }); }
+let m = #{s: "go", n: 3};
+let r = switch m.s { "stop" => 0, "go" if m.n > 5 => 1, "go" => 2, _ => 3 };
+print(r);
+let t = if m.n > 2 { m } else { #{} };
+t.n = 0;
+print(m);
+print(t);
+=>
+one
+text
+other
+nothing
+other
+2
+#{"n": 3, "s": "go"}
+#{"n": 0, "s": "go"}
+= ()
+t = #{"n": 0, "s": "go"}
+r = 2
+m = #{"n": 3, "s": "go"}
+a = [1, "x", #{"k": 2}, (), 2.5]
+# deep and equal
+let a = #{};
+let c = a;
+for i in 0..20 { c = #{n: c, i: i}; }
+let d = c;
+print(d == c);
+d.n.n.n.i = 5;
+print(d == c);
+print(c.n.n.n.i);
+print(d.n.n.n.i);
+print(c.n.n.n.n == d.n.n.n.n);
+=>
+true
+false
+16
+5
+true
+= ()
+d = #{"i": 19, "n": #{"i": 18, "n": #{"i": 17, "n": #{"i": 5, "n": #{"i": 15, "n": #{"i": 14, "n": #{"i": 13, "n": #{"i": 12, "n": #{"i": 11, "n": #{"i": 10, "n": #{"i": 9, "n": #{"i": 8, "n": #{"i": 7, "n": #{"i": 6, "n": #{"i": 5, "n": #{"i": 4, "n": #{"i": 3, "n": #{"i": 2, "n": #{"i": 1, "n": #{"i": 0, "n": #{}}}}}}}}}}}}}}}}}}}}}
+c = #{"i": 19, "n": #{"i": 18, "n": #{"i": 17, "n": #{"i": 16, "n": #{"i": 15, "n": #{"i": 14, "n": #{"i": 13, "n": #{"i": 12, "n": #{"i": 11, "n": #{"i": 10, "n": #{"i": 9, "n": #{"i": 8, "n": #{"i": 7, "n": #{"i": 6, "n": #{"i": 5, "n": #{"i": 4, "n": #{"i": 3, "n": #{"i": 2, "n": #{"i": 1, "n": #{"i": 0, "n": #{}}}}}}}}}}}}}}}}}}}}}
+a = #{}
+# text of a value
+let a = [1, "a", 'b', 2.0, 0.1, (), true, [#{x: "y"}], #{z: [1]}];
+print(a);
+print(a.to_string());
+debug(a);
+print(a.to_debug());
+print(#{a: a}.to_json());
+print(`${a} and ${a[7][0].x}`);
+print(type_of(a[8]));
+print(a[8].z.type_of());
+print("" + a[7]);
+print(a[7] + "!");
+=>
+[1, "a", b, 2.0, 0.1, (), true, [#{"x": "y"}], #{"z": [1]}]
+[1, "a", b, 2.0, 0.1, (), true, [#{"x": "y"}], #{"z": [1]}]
+line 4, position 1 [1, "a", b, 2.0, 0.1, (), true, [#{"x": "y"}], #{"z": [1]}]
+[1, "a", b, 2.0, 0.1, (), true, [#{"x": "y"}], #{"z": [1]}]
+{"a":[1,"a",'b',2.0,0.1,null,true,[{"x":"y"}],{"z":[1]}]}
+[1, "a", b, 2.0, 0.1, (), true, [#{"x": "y"}], #{"z": [1]}] and y
+map
+array
+[#{"x": "y"}]
+[#{"x": "y"}]!
+= ()
+a = [1, "a", 'b', 2.0, 0.1, (), true, [#{"x": "y"}], #{"z": [1]}]
+# big and limits
+fn all() { let a = [];
+  a.pad(9990, 0);
+  let b = a;
+  try { for i in 0..20 { b.push(i);
+  } } catch (e) { print(e);
+  } print(a.len());
+  print(b.len());
+  let s = "x";
+  try { loop { s += s;
+  } } catch (e) { print(e);
+  } try { let m = #{};
+  for i in 0..10001 { m["k" + i] = i;
+  } } catch (e) { print(e);
+  } try { let l = [a, a];
+  print(l.len());
+  } catch (e) { print(e);
+  } try { b = a + a;
+  } catch (e) { print(e);
+  } print(b.len()); }
+all();
+=>
+error: Size of array/BLOB too large (line 20, position 1)
+# limits in what is inside
+fn all() { let a = [];
+  a.pad(6000, 0);
+  let o = #{x: a};
+  try { o.y = a;
+  print("fits");
+  } catch (e) { print(e);
+  } try { let l = [a];
+  l.push(a);
+  print("fits");
+  } catch (e) { print(e);
+  } try { o.x.append(a);
+  print("fits");
+  } catch (e) { print(e);
+  } try { let z = #{p: #{q: a}, r: [a]};
+  print("fits");
+  } catch (e) { print(e);
+  } }
+all();
+=>
+error: Size of array/BLOB too large (line 18, position 1)
+# a loop without end
+let a = [1, 2];
+let i = 0;
+loop { i += a[0]; a[1] = i; }
+=>
+error: Too many operations (line 3, position 26)
+i = 222222
+a = [1, 222221]
+# a chain without end
+let a = #{x: [1, 2]};
+let i = 0;
+loop { i = a.x[1]; }
+=>
+error: Too many operations
+i = 2
+a = #{"x": [1, 2]}
+# recursion
+fn f(n) { if n == 0 { [] } else { let l = f(n - 1); l.push(n); l } }
+print(f(20));
+fn g(n) { g(n + 1) }
+g(0)
+=>
+[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+error: Stack overflow (line 4, position 1)
+# shared values and constants
+let x = 1;
+const C = [|| x, 5];
+x = 2;
+print(C[0].call());
+let y = [1];
+let f = || y.len();
+const D = #{y: y, f: f};
+y.push(2);
+print(D.y);
+print(D.f.call());
+try { D.y.push(5); } catch (e) { print(e); }
+print(y);
+=>
+2
+[1]
+2
+#{"error": "ErrorNonPureMethodCallOnConstant", "function": "push", "line": 11, "message": "Non-pure method 'push' cannot be called on constant", "position": 11}
+[1, 2]
+= ()
+D (constant) = #{"f": Fn*("anon", [1, 2] (shared)), "y": [1]}
+f = Fn*("anon", [1, 2] (shared))
+y = [1, 2] (shared)
+C (constant) = [Fn*("anon", 2 (shared)), 5]
+x = 2 (shared)
+# closures get constants
+const C = #{a: [1]};
+let f = |x| { x.a.push(2); x };
+print(f.call(C));
+print(C);
+print([C].map(|x| { x.a = 0; x }));
+let l = [C, C];
+print(l.map(|x| { x.b = 1; x }));
+print(C);
+let k = [1, 2].map(|i| C);
+try { k[0].a.push(8); } catch (e) { print(e); }
+print(k);
+print(C);
+let w = twice(|x| { x.a.push(3); x }, C);
+print(w);
+print(C);
+=>
+#{"a": [1, 2]}
+#{"a": [1]}
+[#{"a": 0}]
+[#{"a": [1], "b": 1}, #{"a": [1], "b": 1}]
+#{"a": [1]}
+[#{"a": [1, 8]}, #{"a": [1]}]
+#{"a": [1]}
+#{"a": [1, 3, 3]}
+#{"a": [1]}
+= ()
+w = #{"a": [1, 3, 3]}
+k = [#{"a": [1, 8]}, #{"a": [1]}]
+l = [#{"a": [1]}, #{"a": [1]}]
+f = Fn*("anon")
+C (constant) = #{"a": [1]}
+# sort and order with this
+let a = [#{n: 2}, #{n: 1}];
+let b = a;
+a.sort(|x, y| x.n - y.n);
+print(a);
+print(b);
+let c = [3, 1, 2];
+let d = c;
+c.sort();
+c.reverse();
+print(c);
+print(d);
+print(c.reduce(|s, x| (s ?? 0) + x));
+print(d.some(|x| x == 3));
+print(d.all(|x| x > 0));
+print(d.find(|x| x < 3));
+print(d.order());
+print(d);
+=>
+[#{"n": 1}, #{"n": 2}]
+[#{"n": 2}, #{"n": 1}]
+[3, 2, 1]
+[3, 1, 2]
+6
+true
+true
+1
+[1, 2, 3]
+[3, 1, 2]
+= ()
+d = [3, 1, 2]
+c = [3, 2, 1]
+b = [#{"n": 2}, #{"n": 1}]
+a = [#{"n": 1}, #{"n": 2}]
+# a list inside itself
+let a = [1];
+a.push(a);
+print(a);
+a[1].push(5);
+print(a);
+let m = #{};
+m.m = m;
+print(m);
+m.m.m = m;
+print(m);
+a[0] = a;
+print(a);
+=>
+[1, [1]]
+[1, [1, 5]]
+#{"m": #{}}
+#{"m": #{"m": #{"m": #{}}}}
+[[1, [1, 5]], [1, 5]]
+= ()
+m = #{"m": #{"m": #{"m": #{}}}}
+a = [[1, [1, 5]], [1, 5]]
+# the same value twice
+let m = #{x: #{v: 1}, y: 0};
+m.y = m.x;
+m.y.v = 2;
+print(m);
+m.x = m.y;
+m.x.v = 3;
+print(m);
+let l = [[1], [2]];
+l[0] = l[1];
+l[1][0] = 5;
+print(l);
+l[l[0][0] - 2][0] += 4;
+print(l);
+=>
+#{"x": #{"v": 1}, "y": #{"v": 2}}
+#{"x": #{"v": 3}, "y": #{"v": 2}}
+[[2], [5]]
+[[6], [5]]
+= ()
+l = [[6], [5]]
+m = #{"x": #{"v": 3}, "y": #{"v": 2}}
+# null and chains of checks
+let m = #{a: ()};
+print(m.a?.b);
+print(m?.a);
+m.a = m.a ?? #{b: [1]};
+m.a.b[0] = m.a.b[0] ?? 5;
+print(m);
+print((m.a.c ?? 5) + 1);
+print(m.a?.b?[0]);
+let u = ();
+print(u?.x?.y);
+try { u.x = 5; } catch (e) { print(e); }
+print(u);
+=>
+
+
+#{"a": #{"b": [1]}}
+6
+1
+
+#{"error": "ErrorDotExpr", "line": 11, "message": "No writable property 'x' - a setter is not registered for type '()' to handle 'i64'", "position": 9, "property": "No writable property 'x' - a setter is not registered for type '()' to handle 'i64'"}
+
+= ()
+u = ()
+m = #{"a": #{"b": [1]}}
+# places of the errors
+let a = #{
+  l: [1, 2]
+};
+a.l[0] = 5;
+a.l[1 + 5]
+=>
+error: Array index 6 out of bounds: only 2 elements in array (line 5, position 7)
+a = #{"l": [5, 2]}
+# places of the errors in functions
+const K = #{v: [1]};
+fn f(x) {
+  let y = x.v;
+  y.push(1);
+  global::K.v[0] = 2;
+}
+f(K)
+=>
+error: Cannot modify constant K (line 5, position 3)
+in call to function 'f' (line 7, position 1)
+K (constant) = #{"v": [1]}
+# places of the errors of chains
+let m = #{a: #{b: 5}};
+let r = m.a
+  .b
+  .c;
+=>
+error: Unknown property 'c' - a getter is not registered for type 'i64' (line 4, position 4)
+m = #{"a": #{"b": 5}}
+# index of a text
+let t = #{a: "héllo", k: ["x", "yz"]};
+print(t.a[1]);
+print(t.k[1][0]);
+t.k[1][0] = 'Q';
+print(t);
+try { print(t.a[9]); } catch (e) { print(e); }
+print(t.k[0].len());
+print(t.k[1].len);
+print(t["a"].len);
+print(t.a.contains("l"));
+=>
+é
+y
+#{"a": "héllo", "k": ["x", "Qz"]}
+#{"error": "ErrorStringBounds", "index": 9, "length": 5, "line": 6, "message": "String index 9 out of bounds: only 5 characters in string", "position": 17}
+1
+2
+5
+true
+= ()
+t = #{"a": "héllo", "k": ["x", "Qz"]}
+# string keys from variables
+let keys = ["a", "b"];
+let m = #{};
+for k in keys { m[k] = k.len(); m[k] += 1; }
+print(m);
+for k in m.keys() { let q = m[k]; m[k] = [q, q]; }
+print(m);
+m.a[0] = 9;
+print(m);
+print(m.remove("a"));
+print(m);
+m.clear();
+print(m);
+=>
+#{"a": 2, "b": 2}
+#{"a": [2, 2], "b": [2, 2]}
+#{"a": [9, 2], "b": [2, 2]}
+[9, 2]
+#{"b": [2, 2]}
+#{}
+= ()
+m = #{}
+keys = ["a", "b"]
+# numbers that meet
+print([1 + 2, 1 - 2, 3 * 4, 7 / 2, 7 % 4, 2 ** 5]);
+print([1.5 + 2.0, 1.5 - 2.0, 1.5 * 2.0, 1.5 / 2.0, 5.5 % 2.0, 2.0 ** 3.0]);
+print([1 + 0.5, 1 - 0.5, 3 * 0.5, 1 / 4.0, 5 % 1.5, 0.5 + 1, 0.5 - 1, 0.5 * 3, 0.5 / 2, 5.5 % 2]);
+print([1 < 2, 2 <= 2, 3 > 4, 4 >= 5, 1 == 1, 1 != 1]);
+print([1.0 < 2, 2 <= 2.0, 3.5 > 4, 4 >= 4.5, 1 == 1.0, 1.0 != 1]);
+print([0.1 + 0.2 == 0.3, 0.1 + 0.2 > 0.3, 0.1 + 0.2 < 0.3, 1.0000001 == 1.0, 1.00001 == 1.0, 0.0 == -0.0, 100000.0 == 100000.01]);
+print([-5 % 3, 5 % -3, -5 / 3, -(3 - 5), !(1 == 2)]);
+=>
+[3, -1, 12, 3, 3, 32]
+[3.5, -0.5, 3.0, 0.75, 1.5, 8.0]
+[1.5, 0.5, 1.5, 0.25, 0.5, 1.5, -0.5, 1.5, 0.25, 1.5]
+[true, true, false, false, true, false]
+[true, true, false, false, true, false]
+[true, false, false, true, false, true, true]
+[-2, 2, -1, 2, true]
+= ()
+# numbers that do not fit
+let big = 9223372036854775807;
+for f in [|x| x + 1, |x| x * 2, |x| -x - 2, |x| x - -1, |x| { x += 1; x }, |x| { x *= 2; x }, |x| { x -= -5; x }] { try { print(f.call(big)); } catch (e) { print(e); } }
+try { print(1 / 0); } catch (e) { print(e); }
+try { print(1 % 0); } catch (e) { print(e); }
+try { let x = 5; x /= 0; } catch (e) { print(e); }
+print([1.0 / 0.0, -1.0 / 0.0, 1 / 0.0, 0.0 / 0.0 == 0.0 / 0.0, 0.0 / 0.0 == 0.0, 0.0 / 0.0 < 1.0, 1.0 / 0.0 == 1.0 / 0.0, 1.0 / 0.0 > 5]);
+try { print(2 ** -1); } catch (e) { print(e); }
+try { print(1 << 200); } catch (e) { print(e); }
+=>
+#{"error": "ErrorInFunctionCall", "function": "anon", "line": 2, "message": "Addition overflow: 9223372036854775807 + 1 (line 2, position 17)\nin closure call", "position": 131, "source": ""}
+#{"error": "ErrorInFunctionCall", "function": "anon", "line": 2, "message": "Multiplication overflow: 9223372036854775807 * 2 (line 2, position 28)\nin closure call", "position": 131, "source": ""}
+#{"error": "ErrorInFunctionCall", "function": "anon", "line": 2, "message": "Subtraction overflow: -9223372036854775807 - 2 (line 2, position 40)\nin closure call", "position": 131, "source": ""}
+#{"error": "ErrorInFunctionCall", "function": "anon", "line": 2, "message": "Subtraction overflow: 9223372036854775807 - -1 (line 2, position 51)\nin closure call", "position": 131, "source": ""}
+#{"error": "ErrorInFunctionCall", "function": "anon", "line": 2, "message": "Addition overflow: 9223372036854775807 + 1 (line 2, position 65)\nin closure call", "position": 131, "source": ""}
+#{"error": "ErrorInFunctionCall", "function": "anon", "line": 2, "message": "Multiplication overflow: 9223372036854775807 * 2 (line 2, position 84)\nin closure call", "position": 131, "source": ""}
+#{"error": "ErrorInFunctionCall", "function": "anon", "line": 2, "message": "Subtraction overflow: 9223372036854775807 - -5 (line 2, position 103)\nin closure call", "position": 131, "source": ""}
+#{"error": "ErrorArithmetic", "line": 3, "message": "Division by zero: 1 / 0", "position": 15}
+#{"error": "ErrorArithmetic", "line": 4, "message": "Modulo division by zero or overflow: 1 % 0", "position": 15}
+#{"error": "ErrorArithmetic", "line": 5, "message": "Division by zero: 5 / 0", "position": 20}
+[inf, -inf, inf, false, true, false, false, false]
+#{"error": "ErrorArithmetic", "line": 7, "message": "Integer raised to a negative power: 2 ** -1", "position": 15}
+0
+= ()
+big = 9223372036854775807
+# a number that changes in its place
+let x = 5;
+x += 2;
+x -= 1;
+x *= 3;
+x /= 2;
+x %= 5;
+x **= 2;
+print(x);
+let y = 1.5;
+y += 2;
+y -= 0.5;
+y *= 2;
+y /= 3;
+y %= 1.5;
+y **= 2;
+print(y);
+let z = 5;
+try { z += 0.5; } catch (e) { print(e); }
+print(z);
+try { z *= 1.5; } catch (e) { print(e); }
+print(z);
+let m = #{a: 1, b: 2.0, l: [1, 2.5]};
+m.a += 4;
+m.b -= 1;
+m.l[0] *= 7;
+m.l[1] /= 2;
+m.l[1] += 1;
+print(m);
+let s = "a";
+s += "b";
+s += 1;
+s += 'c';
+print(s);
+try { let b = true; b += 1; } catch (e) { print(e); }
+let w = 1;
+{ w += 1; let w = 10; w += 1; print(w); }
+print(w);
+let f = || { w += 1; w };
+f.call();
+w += 5;
+print(w);
+print(f.call());
+=>
+16
+0.25
+5.5
+8.25
+#{"a": 5, "b": 1.0, "l": [7, 2.25]}
+ab1c
+#{"error": "ErrorFunctionNotFound", "function": "+ (bool, i64)", "line": 34, "message": "Function not found: + (bool, i64)", "position": 23}
+11
+2
+8
+9
+= ()
+f = Fn*("anon", 9 (shared))
+w = 9 (shared)
+s = "ab1c"
+m = #{"a": 5, "b": 1.0, "l": [7, 2.25]}
+z = 8.25
+y = 0.25
+x = 16
+# what is the same
+let all = [(), 0, 1, 1.0, true, false, "", "a", 'a', [1], [1.0], #{a: 1}, #{}, 0..1, 0..=1];
+for a in all { let row = ""; for b in all { let r = "?"; try { r = if a == b { "=" } else { "." }; } catch (e) { r = "!"; } let q = "?"; try { q = if a != b { "n" } else { "." }; } catch (e) { q = "!"; } row += r + q; } print(row); }
+try { print(() < 1); } catch (e) { print(e); }
+try { print("a" < "b"); print("a" >= 'b'); print('a' > "a"); } catch (e) { print(e); }
+try { print(true > false); } catch (e) { print(e); }
+try { print([1] < [2]); } catch (e) { print(e); }
+print([() == (), () != (), "ab" + (), () + "ab", "ab" - "b", "a" + 1, 1 + "a", 1.5 + "a"]);
+=>
+=..n.n.n.n.n.n.n.n.n.n.n.n.n.n
+.n=..n.n.n.n.n.n.n.n.n.n.n.n.n
+.n.n=.=..n.n.n.n.n.n.n.n.n.n.n
+.n.n=.=..n.n.n.n.n.n.n.n.n.n.n
+.n.n.n.n=..n.n.n.n.n.n.n.n.n.n
+.n.n.n.n.n=..n.n.n.n.n.n.n.n.n
+.n.n.n.n.n.n=..n.n.n.n.n.n.n.n
+.n.n.n.n.n.n.n=.=..n.n.n.n.n.n
+.n.n.n.n.n.n.n=.=..n.n.n.n.n.n
+.n.n.n.n.n.n.n.n.n=.=..n.n.n.n
+.n.n.n.n.n.n.n.n.n=.=..n.n.n.n
+.n.n.n.n.n.n.n.n.n.n.n=..n.n.n
+.n.n.n.n.n.n.n.n.n.n.n.n=..n.n
+.n.n.n.n.n.n.n.n.n.n.n.n.n=.!n
+.n.n.n.n.n.n.n.n.n.n.n.n.n!n=.
+false
+true
+false
+false
+true
+#{"error": "ErrorFunctionNotFound", "function": "< (array, array)", "line": 6, "message": "Function not found: < (array, array)", "position": 17}
+[true, false, "ab", "ab", "a", "a1", "1a", "1.5a"]
+= ()
+all = [(), 0, 1, 1.0, true, false, "", "a", 'a', [1], [1.0], #{"a": 1}, #{}, 0..1, 0..=1]
+# answers of the functions
+fn early(x) { if x < 0 { return "less"; } for i in 0..5 { if i == x { return i * 10; } } while true { x += 1; if x > 20 { return; } } }
+fn last(x) { let y = x + 1; y }
+fn nothing(x) { let y = x; }
+fn both(x) { return last(early(x) ?? 3) + 1; "never" }
+fn inner(x) { let f = |y| { if y > 1 { return "big"; } "small" }; return [f.call(x), f.call(0)]; }
+print([early(-1), early(3), early(9), last(1), nothing(1), both(2), both(7), inner(5)]);
+fn deep(n) { if n == 0 { return [n]; } let l = deep(n - 1); if n % 2 == 0 { return l + [n]; } l.push(n); l }
+print(deep(6));
+let m = #{};
+m.f = |x| { return x * 2; };
+print(m.f(4));
+print(m.f.call(5));
+fn fail(x) { if x > 1 { throw #{why: x}; } return x; }
+try { fail(5); } catch (e) { print(e.why); }
+print(fail(1));
+let r = 0;
+r += last(1) + last(2);
+print(r);
+=>
+["less", 30, (), 2, (), 22, 5, ["big", "small"]]
+[0, 1, 2, 3, 4, 5, 6]
+8
+10
+5
+1
+5
+= ()
+r = 5
+m = #{"f": Fn*("anon")}
+# a variable that is not there
+try { print(nothing); } catch (e) { print(e); }
+fn f() { nothing }
+try { f(); } catch (e) { print(e); }
+let a = 1;
+fn g() { a }
+try { print(g()); } catch (e) { print(e); }
+{ let inside = 5; print(inside); }
+try { print(inside); } catch (e) { print(e); }
+for i in 0..2 { let a = a + i; print(a); }
+print(a);
+let a = "again";
+print(a);
+try { eval("let made = 5; made + a.len()"); print(made); } catch (e) { print(e); }
+print(a);
+=>
+#{"error": "ErrorVariableNotFound", "line": 1, "message": "Variable not found: nothing", "position": 13, "variable": "nothing"}
+#{"error": "ErrorInFunctionCall", "function": "f", "line": 3, "message": "Variable not found: nothing (line 2, position 10)\nin call to function 'f'", "position": 7, "source": ""}
+#{"error": "ErrorInFunctionCall", "function": "g", "line": 6, "message": "Variable not found: a (line 5, position 10)\nin call to function 'g'", "position": 13, "source": ""}
+5
+#{"error": "ErrorVariableNotFound", "line": 8, "message": "Variable not found: inside", "position": 13, "variable": "inside"}
+1
+2
+1
+again
+5
+again
+= ()
+a = "again"
+# the same name in maps of other shapes
+let l = [#{x: 1}, #{a: 2, x: 2}, #{a: 1, b: 2, c: 3, x: 3}, #{}, #{z: 1}, #{x: 4, y: 5}];
+for m in l { print([m.x, m?.y]); }
+let t = 0;
+for i in 0..l.len() { l[i].x = i; l[i].k = l[i].k ?? 0; l[i].k += l[i].x; t += l[i].k; }
+print(l);
+print(t);
+fn get(m) { m.x }
+print(l.map(|m| get(m)));
+let m = #{};
+for k in ["q", "b", "z", "a", "m", "b"] { m[k] = m.len(); print(m.b); print(m.z); }
+print(m);
+m.remove("b");
+print(m.b);
+print(m.z);
+m.b = 7;
+print(m.b);
+print(m);
+=>
+[1, ()]
+[2, ()]
+[3, ()]
+[(), ()]
+[(), ()]
+[4, 5]
+[#{"k": 0, "x": 0}, #{"a": 2, "k": 1, "x": 1}, #{"a": 1, "b": 2, "c": 3, "k": 2, "x": 2}, #{"k": 3, "x": 3}, #{"k": 4, "x": 4, "z": 1}, #{"k": 5, "x": 5, "y": 5}]
+15
+[0, 1, 2, 3, 4, 5]
+
+
+1
+
+1
+2
+1
+2
+1
+2
+5
+2
+#{"a": 3, "b": 5, "m": 4, "q": 0, "z": 2}
+
+2
+7
+#{"a": 3, "b": 7, "m": 4, "q": 0, "z": 2}
+= ()
+m = #{"a": 3, "b": 7, "m": 4, "q": 0, "z": 2}
+t = 15
+l = [#{"k": 0, "x": 0}, #{"a": 2, "k": 1, "x": 1}, #{"a": 1, "b": 2, "c": 3, "k": 2, "x": 2}, #{"k": 3, "x": 3}, #{"k": 4, "x": 4, "z": 1}, #{"k": 5, "x": 5, "y": 5}]
+# a map with many names
+fn all() { let m = #{}; for i in 0..300 { let k = "k" + (i * 7 % 300); m[k] = i; if i == 100 || i == 128 || i == 129 || i == 299 { print(m.len()); print(m["k7"]); print(m.k14); print(m[k]); } } let n = m; n.k5 = "new"; print(m.k5); print(n.k5); for i in 0..290 { m.remove("k" + i); } print(m); print(n.len()); print(n == m); print(m.keys().len() + n.values().len()); n.k299 += 1; print(n.k299); let big = n + #{zz: 1}; print(big.len()); print(big.zz); n.clear(); print(n); let last = ""; for k in big.keys() { if k <= last { print("not in order: " + k); } last = k; } for (v, i) in big.values() { if i > 297 { print(v); } } let t = 0; for k in big.keys() { if k != "k5" { t += big[k]; } } print(t); }
+all();
+=>
+101
+1
+2
+100
+129
+1
+2
+128
+130
+1
+2
+129
+300
+1
+2
+299
+215
+new
+#{"k290": 170, "k291": 213, "k292": 256, "k293": 299, "k294": 42, "k295": 85, "k296": 128, "k297": 171, "k298": 214, "k299": 257}
+300
+false
+310
+258
+301
+1
+#{}
+14
+57
+1
+44637
+= ()
+# a script of an object with numbers
+const SPEED = 2.0;
+const STEP = [0.5, 1];
+fn start() { this.v = 0.0; this.n = 0; this.at = [0.0, 0.0, 0.0]; this.mode = "wait"; }
+fn near(a, b) { let d = a - b; if d < 0 { return -d < 0.5; } d < 0.5 }
+fn update(dt) { this.n += 1; this.v += global::SPEED * dt; if this.v > 1.0 && this.mode == "wait" { this.mode = "go"; } else if this.mode != "wait" { this.mode = "end"; } for i in 0..3 { this.at[i] += this.v * dt + i; } this.near = near(this.at[0], this.v); this.left = if this.n >= 2 { () } else { global::STEP[0] * this.n }; if this.left == () { return this.n; } this.left }
+=>
+start = ()
+update = 0.5
+update = 2
+update = 3
+this = #{"at": [3.125, 6.125, 9.125], "left": (), "mode": "end", "n": 3, "near": true, "v": 3.0}
