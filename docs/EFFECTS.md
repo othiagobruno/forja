@@ -772,6 +772,9 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **The cores share the work (19/12):** the second level is cut in bands of 64 rows, so one big image does not wait for a
   single core, and the sums are in whole numbers. One 2048 x 2048 image on 1 core: color 6.7 -> 4.0 ms, plain values
   4.2 -> 0.7 ms, normal map 7.7 -> 3.3 ms. The pixels are the same (biggest difference 1 of 255).
+- **Loading an open map, before and after these two (20/12):** 310 to 325 textures, release, Mac, 1280x576, the two
+  versions in turns, 5 rounds, median: mipmaps 250 -> 51 ms in all, slowest frame of them 79 -> 14 ms, whole load
+  1145 -> 1092 ms (1090-1192 before, 1072-1118 after).
 - **Angled filter (anisotropic):** 4x on medium, 8x on high, off on low. With mipmaps alone a floor seen almost from
   the side blurs (middle of the photo); with the filter it stays sharp (right).
 - **Cost** (release, Mac, medium, 1280x576; an open-map game scene, 286 textures):
@@ -779,7 +782,7 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 | | before | mipmaps | mipmaps + angled filter |
 |---|---|---|---|
 | video memory of images (profile `images_mb`) | 548 MB | 691 MB | 691 MB |
-| loading, CPU (all textures) | | 219 ms (0.76 ms each; slowest frame 73 ms) | 210 ms |
+| loading, CPU (all textures); 51 ms since 20/12, above | | 219 ms (0.76 ms each; slowest frame 73 ms) | 210 ms |
 | frame p50, 1800-frame drive, 2 interleaved rounds | 13.72 ms | 14.32 ms (one noisy round) | 13.83 ms |
 | frame p95 | 21.66 ms | 29.31 ms | 22.31 ms |
 
