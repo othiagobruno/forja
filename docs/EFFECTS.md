@@ -1021,3 +1021,21 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   `shader::a_file_can_cut_holes`.
 
 ![Flowers and figures: whole image, transparent and cutout](img/effects/cutout.jpg)
+
+## Project shader: equal objects are drawn together, 20/12
+- **Problem:** each object with a project shader had a material of its own, even with the same file and the same values. The
+  graphics card got one order per object: 200 equal plants were 200 orders in the picture, and 200 more in each shadow.
+- **Now (`crates/forja_runtime/src/wgsl.rs`, `Shared`):** objects with the same file, values, images and options share one
+  material, and the ones of the same shape are drawn in one go. Nothing to turn on, and the picture is the same, except on
+  balls with an image: 1 to 2 thousand of 921 thousand pixels, on the edges of the triangles, change a little from one frame to
+  the next (at most 40 of 255 on medium, 16 on high). It comes from drawing many objects in one go: with a material for each one
+  it is 0, and the engine's own material with an image already did it on medium.
+- **A value of its own:** `set_shader_param` and the camera that fades what is in front of it (`see_through`) give the object a
+  copy, so the others stay as they are. A script that repeats the value the object already has writes nothing. When the fade
+  ends, the object shares again.
+- **For many objects:** a few kinds of values (3 heights, 4 colors) instead of a random one per object.
+- **Time (Mac, release, 1920x1080, ms per frame, a material for each one / shared):** scene `many` 9.43 / 4.04 on medium and
+  9.99 / 4.15 on high; with an image (`many_tex`) 5.57 / 2.18 on medium; 200 plants in the wind (`many_moving`) 14.08 / 3.83 on
+  medium and 18.43 / 4.31 on high. The scene `main`, where no two objects are equal, takes the same: 3.86 / 3.87. Not measured
+  on a phone.
+- **Tests:** `wgsl::equal_objects_share_the_material`.

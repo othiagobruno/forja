@@ -4,6 +4,10 @@
 //! shader e cada um tem os seus valores num uniform de 16 vec4 e ate 4 imagens (parametros `texture`, que repetem nas
 //! bordas e ficam uma so na memoria). Mudar um valor pelo script so escreve o uniform (ou troca a imagem).
 //!
+//! Objects with the same file and the same values share one material (`Shared`), and the graphics card draws the ones of the
+//! same shape in one go: 200 equal plants are 1 draw, not 200. A value of its own (`set_shader_param`, fade) takes the object
+//! out with a copy (`own`).
+//!
 //! A file with `displace` also moves the points of the mesh (wind, waves): its vertex step is a second shader (`mover`), used
 //! by the color, the depth and the shadow alike. A file without it keeps Bevy's own step and costs the same as before.
 //! A cutout (`@cutout` or the component's `blend`) has holes where the file's alpha is below 0.5: a third shader (`cutter`)
@@ -140,9 +144,22 @@ struct Waiting(Vec<Entity>);
 /// Shader atual do objeto. Mudar este componente remonta o material no proximo quadro.
 #[derive(Component, Clone, Debug, PartialEq)]
 pub struct Active(pub core::CustomShader);
-/// Material do objeto (um por objeto: os valores sao dele).
+/// The object's material: the one of every object that draws the same, or (`own`) a copy with values only of this one.
 #[derive(Component)]
-struct Mat(Handle<ProjectMaterial>);
+struct Mat { of: Handle<ProjectMaterial>, own: bool }
+/// Materials in use, by what they draw. It does not keep them alive.
+#[derive(Resource, Default)]
+struct Shared(HashMap<Same, AssetId<ProjectMaterial>>);
+/// What makes two materials the same. The quality and the wind stay out: they change in all of them together.
+#[derive(PartialEq, Eq, Hash)]
+struct Same { key: Key, blend: bool, values: [[u32; 4]; sh::VALUES], images: [Option<AssetId<Image>>; sh::MAX_TEXTURES] }
+impl Same {
+    fn of(m: &ProjectMaterial) -> Same {
+        let mut v = m.values;
+        (v[sh::EXTRA].x, v[sh::WIND]) = (0.0, Vec4::ZERO);
+        Same { key: m.into(), blend: m.blend, values: v.map(|v| v.to_array().map(f32::to_bits)), images: [&m.t0, &m.t1, &m.t2, &m.t3].map(|t| t.as_ref().map(Handle::id)) }
+    }
+}
 /// Material de antes, na malha que trocou de material: volta quando o shader sai.
 #[derive(Component)]
 struct Saved(Handle<StandardMaterial>);
@@ -182,7 +199,7 @@ pub fn plugin(app: &mut App) {
         app.add_plugins(MaterialPlugin::<ProjectMaterial>::default())
             .add_systems(PostUpdate, crate::thrift::changed::<ProjectMaterial>.after(bevy::asset::AssetEventSystems));
     }
-    app.init_resource::<Files>().init_resource::<Waiting>().init_resource::<Formats>()
+    app.init_resource::<Files>().init_resource::<Waiting>().init_resource::<Formats>().init_resource::<Shared>()
         .add_systems(PostUpdate, formats.after(bevy::asset::AssetEventSystems))
         .init_asset::<WgslText>()
         .register_asset_loader(Loader)
@@ -455,21 +472,48 @@ fn apply(world: &mut World, e: Entity) {
     let m = ProjectMaterial { values: v, t0, t1, t2, t3, slot, blend, additive, double_sided: cutout || flag(|h| h.double_sided), file_blend: blend, moves: found && flag(|h| h.moves), cutout };
     let far = if m.moves { h.as_ref().map_or(0.0, |h| h.reach) } else { 0.0 };
     let no_shadow = flag(|h| h.no_shadow);
-    let had = world.get::<Mat>(e).map(|m| m.0.clone());
-    let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return };
-    let mat = match had {
-        Some(h) => { if let Some(mut x) = mats.get_mut(&h) { *x = m; } h }
-        None => { let h = mats.add(m); world.entity_mut(e).insert(Mat(h.clone())); h }
-    };
-    let mut targets = parts(world, e);
-    if world.get::<Mesh3d>(e).is_some() { targets.push(e); }
-    for x in targets {
+    let Some(mat) = shared(world, m) else { return };
+    world.entity_mut(e).insert(Mat { of: mat.clone(), own: false });
+    for x in meshes(world, e) {
         // O material padrao da malha (ou o novo, depois de trocar a cor) fica guardado para quando o shader sair.
         if let Some(std) = world.entity_mut(x).take::<MeshMaterial3d<StandardMaterial>>() { world.entity_mut(x).insert(Saved(std.0)); }
         world.entity_mut(x).insert(MeshMaterial3d(mat.clone()));
         shadow(world, x, no_shadow);
         reach(world, x, far);
     }
+}
+/// The meshes the object draws with its shader: its own and the ones of its model.
+fn meshes(world: &World, e: Entity) -> Vec<Entity> {
+    let mut v = parts(world, e);
+    if world.get::<Mesh3d>(e).is_some() { v.push(e); }
+    v
+}
+/// The material that draws `m`: the one another object already uses, or a new one.
+fn shared(world: &mut World, m: ProjectMaterial) -> Option<Handle<ProjectMaterial>> {
+    let same = Same::of(&m);
+    let id = world.resource::<Shared>().0.get(&same).copied();
+    let mut mats = world.get_resource_mut::<Assets<ProjectMaterial>>()?;
+    if let Some(h) = id.and_then(|id| mats.get_strong_handle(id)) { return Some(h); }
+    let h = mats.add(m);
+    world.resource_scope(|world, mut list: Mut<Shared>| {
+        // The ones nobody draws with any more leave the list now and then.
+        if list.0.len() >= 64 && list.0.len().is_power_of_two() { let mats = world.resource::<Assets<ProjectMaterial>>(); list.0.retain(|_, id| mats.contains(*id)); }
+        list.0.insert(same, h.id());
+    });
+    Some(h)
+}
+/// The object's material to write a value of its own. A shared one becomes a copy first: the others stay as they are.
+fn own(world: &mut World, e: Entity) -> Option<Handle<ProjectMaterial>> {
+    let (h, mine) = world.get::<Mat>(e).map(|m| (m.of.clone(), m.own))?;
+    if mine { return Some(h); }
+    let mut mats = world.get_resource_mut::<Assets<ProjectMaterial>>()?;
+    let copy = mats.get(&h)?.clone();
+    let copy = mats.add(copy);
+    world.entity_mut(e).insert(Mat { of: copy.clone(), own: true });
+    for x in meshes(world, e) {
+        if world.get::<MeshMaterial3d<ProjectMaterial>>(x).is_some_and(|m| m.0 == h) { world.entity_mut(x).insert(MeshMaterial3d(copy.clone())); }
+    }
+    Some(copy)
 }
 fn shadow(world: &mut World, x: Entity, off: bool) {
     use bevy::light::NotShadowCaster;
@@ -482,17 +526,21 @@ fn shadow(world: &mut World, x: Entity, off: bool) {
 /// Fade of a mesh drawn with a project shader (camera see-through, U9): `alpha` 1 = as the file draws it, less = more
 /// transparent. Multiplies the alpha that `surface` returns (`forja_values[16].z` holds 1 - alpha) and turns blending on
 /// while alpha < 1; with 1, it goes back to the file's own mode. `e` is the mesh entity (the object or a model part);
-/// all parts of the same object share the material, so they fade together. Returns false if `e` has no project shader.
+/// all parts of the same object share the material, so they fade together. Other objects with the same material do not: this
+/// one takes a copy, and shares again when the fade is over. Returns false if `e` has no project shader.
 /// Only writes when the value changes (a write sends the material to the GPU again).
 #[allow(dead_code)] // called by the camera see-through (U9, see_through.rs)
 pub fn set_fade(world: &mut World, e: Entity, alpha: f32) -> bool {
     let Some(h) = world.get::<MeshMaterial3d<ProjectMaterial>>(e).map(|m| m.0.clone()) else { return false };
-    let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() else { return false };
+    let Some(mats) = world.get_resource::<Assets<ProjectMaterial>>() else { return false };
     let a = alpha.clamp(0.0, 1.0);
     let Some(m) = mats.get(&h) else { return false };
     let (fade, blend) = (1.0 - a, m.file_blend || a < 1.0);
     if m.values[sh::EXTRA].z == fade && m.blend == blend { return true; }
-    if let Some(mut m) = mats.get_mut(&h) { m.values[sh::EXTRA].z = fade; m.blend = blend; }
+    let object = std::iter::successors(Some(e), |x| world.get::<ChildOf>(*x).map(|c| c.parent())).find(|x| world.get::<Mat>(*x).is_some());
+    let h = object.and_then(|o| own(world, o)).unwrap_or(h);
+    if let Some(mut m) = world.resource_mut::<Assets<ProjectMaterial>>().get_mut(&h) { m.values[sh::EXTRA].z = fade; m.blend = blend; }
+    if a == 1.0 && let Some(o) = object && let Some(mut x) = world.get_mut::<Active>(o) { x.set_changed(); }
     true
 }
 
@@ -524,8 +572,11 @@ pub fn set_param(world: &mut World, e: Entity, name: &str, v: serde_json::Value)
     s.params.insert(name.into(), v);
     // Sem marcar mudanca: remontar o material a cada quadro seria desperdicio; o uniform basta.
     if let Some(mut a) = world.get_mut::<Active>(e) { a.bypass_change_detection().0 = s; }
-    let Some(h) = world.get::<Mat>(e).map(|m| m.0.clone()) else { return Ok(()) };
-    if let Some(mut mats) = world.get_resource_mut::<Assets<ProjectMaterial>>() && let Some(mut m) = mats.get_mut(&h) { m.values[i] = Vec4::from_array(packed); }
+    let packed = Vec4::from_array(packed);
+    // A script that repeats the value every frame writes nothing.
+    let now = world.get::<Mat>(e).and_then(|m| world.get_resource::<Assets<ProjectMaterial>>()?.get(&m.of)).map(|m| m.values[i]);
+    if now == Some(packed) { return Ok(()); }
+    if let Some(h) = own(world, e) && let Some(mut m) = world.resource_mut::<Assets<ProjectMaterial>>().get_mut(&h) { m.values[i] = packed; }
     Ok(())
 }
 /// `position(id)` devolve #{x, y, z}: vira lista para o shader.
@@ -607,6 +658,50 @@ mod tests {
         assert_eq!(get(&w, &opaque), (false, 0.0));
         assert_eq!(get(&w, &glass), (true, 0.0), "@blend stays blend");
         assert!(!set_fade(&mut w, none, 0.5));
+    }
+
+    /// Objects that draw the same share one material. A value of its own takes a copy, and the others stay as they were.
+    #[test]
+    fn equal_objects_share_the_material() {
+        let root = project("share");
+        core::ops::write(&root.join("shaders/a.wgsl"), PULSA).unwrap();
+        let mut w = World::new();
+        w.init_resource::<Files>();
+        w.init_resource::<Formats>();
+        w.init_resource::<Shared>();
+        w.init_resource::<Assets<Shader>>();
+        w.init_resource::<Assets<ProjectMaterial>>();
+        w.insert_resource(DiskRoot(root.clone()));
+        let put = |w: &mut World, params: serde_json::Value| {
+            let e = w.spawn((Mesh3d(Handle::default()), Active(serde_json::from_value(json!({"path": "shaders/a.wgsl", "params": params})).unwrap()))).id();
+            apply(w, e);
+            e
+        };
+        let (a, b, c) = (put(&mut w, json!({})), put(&mut w, json!({})), put(&mut w, json!({"velocidade": 3})));
+        let of = |w: &World, e: Entity| w.get::<MeshMaterial3d<ProjectMaterial>>(e).unwrap().0.clone();
+        let speed = |w: &World, e: Entity| w.resource::<Assets<ProjectMaterial>>().get(&of(w, e)).unwrap().values[1].x;
+        assert!(of(&w, a) == of(&w, b) && of(&w, a) != of(&w, c));
+        // The value it already has changes nothing; another one is only of this object, and the next ones stay in its copy.
+        set_param(&mut w, b, "velocidade", json!(1.0)).unwrap();
+        assert_eq!(of(&w, a), of(&w, b));
+        set_param(&mut w, b, "velocidade", json!(2.0)).unwrap();
+        let mine = of(&w, b);
+        assert!(mine != of(&w, a) && (speed(&w, a), speed(&w, b)) == (1.0, 2.0));
+        set_param(&mut w, b, "velocidade", json!(3.0)).unwrap();
+        assert_eq!(of(&w, b), mine);
+        // Put together again, it has the same values as the third one.
+        apply(&mut w, b);
+        assert_eq!(of(&w, b), of(&w, c));
+        // The fade of one does not reach the other, and they share again when it ends.
+        assert!(set_fade(&mut w, b, 0.5));
+        let faded = |w: &World, e: Entity| w.resource::<Assets<ProjectMaterial>>().get(&of(w, e)).unwrap().blend;
+        assert!(faded(&w, b) && !faded(&w, c));
+        w.clear_trackers();
+        assert!(set_fade(&mut w, b, 1.0));
+        assert!(w.query_filtered::<Entity, Changed<Active>>().iter(&w).any(|x| x == b), "it is put together again");
+        apply(&mut w, b);
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(of(&w, b), of(&w, c));
     }
 
     /// Pelo forja run (jogo empacotado, sem pasta no disco): o shader carrega, o script muda os parametros

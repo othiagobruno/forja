@@ -99,6 +99,13 @@ Up to 4:
 `set_shader_param(id, "name", value)` can run every frame. The value is a number, `"#rrggbb"`, `[x, y, z]`,
 `position(id)`, or the image path of a texture.
 
+## Many objects
+
+Objects of the same shape, with the same file and the same values, are drawn together: 200 equal plants cost about the
+same as one. Each different value makes one more group, so use a few kinds (3 heights, 4 colors) instead of a random value
+per object. For variety without a new value, tint by place in the file: `forja_noise(s.position.xz * 0.2)` changes slowly
+from one spot to the next. An object that a script changes with `set_shader_param` is drawn alone.
+
 ## Shader graph (blocks instead of text)
 
 `script_write` with `shaders/<name>.shadergraph.json` saves the graph and writes `shaders/<name>.wgsl` next to it.
