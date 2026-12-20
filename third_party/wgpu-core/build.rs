@@ -1,4 +1,7 @@
 fn main() {
+    // (Forja) Only this file matters here. Without this line Cargo runs it again after a change in any file of the crate,
+    // also in the code of another system, and then compiles Bevy again.
+    println!("cargo::rerun-if-changed=build.rs");
     cfg_aliases::cfg_aliases! {
         windows_linux_android: { any(windows, target_os = "linux", target_os = "android", target_os = "freebsd") },
         send_sync: { all(

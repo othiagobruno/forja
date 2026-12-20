@@ -128,23 +128,11 @@ if [ "$1" = cargo ] && [ -z "$FORJA_QUEUE_EXACT" ] && [ -f crates/forja_runtime/
     fi
 fi
 
-# The first build of a new clone takes Bevy and the libraries already compiled from the folder of scripts/warm.sh, sharing
-# the disk: seconds instead of 17 minutes of CPU. Only our crates are compiled. Nothing there, or another disk: as always.
+# Bevy and the libraries are compiled once for the whole Mac: a folder where Cargo would compile them again (a new clone, or
+# a change in third_party/ that came with a pull) takes them from a folder that has them. See scripts/share_compiled.py.
 take_compiled() {
-    [ -f crates/forja_runtime/Cargo.toml ] || return 0
-    warm=${FORJA_WARM:-$HOME/Library/Caches/forja-warm}/1
-    to=${CARGO_TARGET_DIR:-target}
-    kinds=debug
-    case " $* " in *" --release "*|*" -r "*) kinds=release ;; esac
-    for a in "$@"; do case "$a" in *.sh|*.py) grep -q -e --release "$a" 2>/dev/null && kinds="debug release" ;; esac; done
-    for k in $kinds; do
-        [ -d "$warm/target/$k/build" ] && [ ! -e "$to/$k/build" ] || continue
-        echo "fila: pasta nova, o Bevy e as bibliotecas ja compilados vem de $warm ($k)" >&2
-        mkdir -p "$to/$k" && tmutil addexclusion "$to" 2>/dev/null
-        # With the lock of that folder, so nothing comes half compiled. Whole or not at all: it gets its name at the end.
-        lockf -k "$warm.lock" sh -c 'mkdir "$1" && cd "$0" && ls | grep -v "^forja_" | tr "\n" "\0" | xargs -0 -J % cp -cRp % "$1/"' \
-            "$warm/target/$k/build" "$(cd "$to/$k" && pwd)/taking.$$" 2>/dev/null && mv "$to/$k/taking.$$" "$to/$k/build"
-    done
+    [ "$1" = cargo ] && [ -f crates/forja_runtime/Cargo.toml ] && command -v python3 > /dev/null || return 0
+    python3 "$(dirname "$0")/share_compiled.py" "$@"
     return 0
 }
 

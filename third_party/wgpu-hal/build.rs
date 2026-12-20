@@ -1,4 +1,7 @@
 fn main() {
+    // (Forja) Only this file matters here. Without this line Cargo runs it again after a change in any file of the crate,
+    // also in the code of another system, and then compiles Bevy again.
+    println!("cargo::rerun-if-changed=build.rs");
     cfg_aliases::cfg_aliases! {
         native: { not(target_arch = "wasm32") },
         send_sync: { any(
