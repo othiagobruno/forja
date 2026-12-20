@@ -208,8 +208,9 @@ the input, the parameters, the fog and the camera tonemapping.
   idle or running. Each file has a fixed shader slot, and all objects using it share the pipeline.
 - **Neutral examples (none built into the game):** `pulse` (pulsing color), `water` (waves, sky reflection and
   foam at the edge), `sky` (gradient, clouds and stars, on a sphere around the camera), `reflection` (puddle or wet
-  floor), `sparkle_paint` (paint with sparkling dots) and `see_through` (opens up around a point the
-  script sends, for foliage or a wall between the camera and the character). They live in
+  floor), `sparkle_paint` (paint with sparkling dots), `see_through` (opens up around a point the
+  script sends, for foliage or a wall between the camera and the character), `toon` (cartoon light) and `triplanar` (an
+  image from three sides, with no stretching). They live in
   `crates/forja_core/library/shaders`; the component's Examples menu copies them to the project's `shaders/`.
 - **AI:** `script_write` also writes `.wgsl` and returns the parameters or the error with line and column. The MCP guide
   explains the format.
@@ -1039,3 +1040,32 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   medium and 18.43 / 4.31 on high. The scene `main`, where no two objects are equal, takes the same: 3.86 / 3.87. Not measured
   on a phone.
 - **Tests:** `wgsl::equal_objects_share_the_material`.
+
+## Shader examples: cartoon light and an image from three sides, 20/12
+
+Two more neutral examples in the component's Examples menu, copied to the project's `shaders/` like the others:
+
+- **`toon`:** light in flat steps (1 to 5), a tint on the dark side, a hard highlight and a light edge around the object. The
+  sun's shadow falls in the same flat steps. Lamps add their usual soft light.
+- **`triplanar`:** lays the image from the three sides of the object, by its place in the world. The bricks keep their size
+  on a wall of any size, and no UV is needed, so it also suits a rock or a model without a map. Neighbours join without a seam. The top
+  can have an image or a color of its own (grass, snow, moss): `top_amount` says how much. The image stays with the world,
+  so it is for objects that do not move.
+
+Proof: `test_scenes/shader`, scene `styles` (`proof_styles.json`). Photo `img/effects/shader_styles.jpg`: the wall on the left
+has the example `textured`, which squashes the same bricks; the next four have `triplanar`; the colored shapes have `toon` with
+1, 2 and 3 steps. `shader::tests::exemplos_compilam` compiles every example.
+
+One wall with the same image filling a 1080x2400 screen, sun with shadows, release, Mac, 7 rounds, median of the frame:
+
+| Frame time | Medium | High |
+|---|---|---|
+| Plain material | 4.74 ms | 4.73 ms |
+| `textured` | 4.00 ms | 3.94 ms |
+| `triplanar` (4 image reads) | 4.33 ms | 4.25 ms |
+| `toon` | 3.39 ms | 3.95 ms |
+
+Not measured on a phone. A game that does not use them pays nothing: the examples are not in the game.
+
+The manual for project shaders (`guide` topic `shader`) now lists `forja_lit`, `forja_lamps` and `forja_reflect`, which existed
+without a description.

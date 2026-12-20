@@ -23,8 +23,15 @@ fn surface(s: Surface, p: Params) -> vec4<f32>
   0 in shadow);
 - `quality`: 0 low, 1 medium, 2 high. Skip the expensive parts on the phone.
 
-Helpers: `forja_light(s, color, brightness)` (it already darkens in the sun's shadow), `forja_noise(v2)`,
-`forja_hash(v2)`.
+Helpers:
+- `forja_light(s, color, shine)`: the color with the sun, its shadow, the ambient and the lamps. The cheap one;
+- `forja_lit(s, color, metal, smooth)`: closer to the plain material, with metal and what the surroundings reflect;
+- `forja_lamps(s, color, shine_color, smooth)`: only the lamps and spotlights, to add to a light of your own (`toon`);
+- `forja_reflect(s, direction, smooth)`: what the surroundings reflect in a direction (reflection probe, sky or ambient);
+- `forja_noise(v2)`, `forja_hash(v2)`: 0 to 1, smooth or a different number per point.
+
+For a light of your own, the color of a matte surface in the sun is
+`color * (s.ambient + s.sun_color * max(dot(normalize(s.normal), s.sun_dir), 0.0) * s.shadow / 3.14159)`.
 
 ## Moving the surface (optional)
 

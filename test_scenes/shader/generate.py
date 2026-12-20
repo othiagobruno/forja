@@ -176,3 +176,24 @@ save("cutout", [
     obj("sun", rot=[-38, 38, 0], light={"kind": "directional", "intensity": 9000, "shadows": True}),
     cam([0, 1.9, 6.6], [-13, 0, 0]),
 ], {"wind": [5, 0, 1], "sky": "gradient", "sky_color": "#4d86c8", "horizon_color": "#cfdde6"})
+
+# Two more examples. `triplanar`: the same bricks on walls of any size, with a green top; the first wall has `textured`, which
+# stretches the image. `toon`: light in flat steps, a hard highlight and a light edge, with 1, 2 and 3 steps.
+def wall(id, pos, size, rot=None, shape="box", green=0.5):
+    return obj(id, pos=pos, rot=rot, mesh=mesh(shape, size), shader=sh("triplanar", image="textures/brick.png", tile=1.6, top_color="#7fa650", top_amount=green))
+def toon(id, shape, pos, size, color, steps, rot=None): return obj(id, pos=pos, rot=rot, mesh=mesh(shape, size), shader=sh("toon", color=color, steps=steps))
+save("styles", [
+    obj("ground", mesh=mesh("plane", [60, 1, 60], "#b8b2a6")),
+    obj("stretched", pos=[-5.9, 0.6, 2.2], mesh=mesh("box", [2, 1.2, 2]), shader=sh("textured", imagem="textures/brick.png", repetir=[1.25, 1.25])),
+    wall("low", [-3.4, 0.6, 2.2], [2, 1.2, 2]),
+    wall("tall", [-5.6, 1.7, -1.4], [1.2, 3.4, 1.2], [0, 20, 0]),
+    wall("ramp", [-3.2, 0.9, -1.6], [2.8, 1.6, 2], [0, 15, 24]),
+    wall("round", [-1.3, 0.9, 0.2], [1.9, 1.9, 1.9], shape="sphere"),
+    toon("ball", "sphere", [1.2, 0.9, 1.6], [1.8, 1.8, 1.8], "#e2574c", 1),
+    toon("ring", "torus", [3.4, 1.15, 1.2], [2.2, 0.6, 2.2], "#f2b632", 2, [70, 0, 20]),
+    toon("cone", "cone", [5.6, 1, 1.6], [1.7, 2, 1.7], "#4ca66b", 3),
+    toon("pill", "capsule", [2.2, 1.3, -1.6], [1.2, 2.6, 1.2], "#4a82d8", 2),
+    toon("box", "box", [4.8, 0.9, -1.8], [1.8, 1.8, 1.8], "#9a6fd0", 2, [0, 30, 0]),
+    obj("sun", rot=[-40, 40, 0], light={"kind": "directional", "intensity": 9000, "shadows": True}),
+    cam([0, 3, 11.6], [-10, 0, 0]),
+], {"sky": "gradient", "sky_color": "#4d86c8", "horizon_color": "#cfdde6"})

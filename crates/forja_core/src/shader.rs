@@ -95,6 +95,8 @@ pub const LIBRARY: &[(&str, &str)] = &[
     ("textured", include_str!("../library/shaders/textured.wgsl")),
     ("wind", include_str!("../library/shaders/wind.wgsl")),
     ("waves", include_str!("../library/shaders/waves.wgsl")),
+    ("toon", include_str!("../library/shaders/toon.wgsl")),
+    ("triplanar", include_str!("../library/shaders/triplanar.wgsl")),
 ];
 /// Primeira linha de comentario do exemplo: o que ele faz.
 #[cfg(feature = "library")]
