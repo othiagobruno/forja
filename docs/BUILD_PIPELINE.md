@@ -715,8 +715,11 @@ every build now turns the textures of 3D objects into a format the video card re
   | As they are | 4,860 MB | 990 MB | 700 MB |
   | Phone (ASTC) | **651 MB** | 1,495 MB | 941 MB |
   | Computer (BC7) | **800 MB** | 1,645 MB | 943 MB |
+  | Phone, with compact models too (17.2) | **651 MB** | 1,176 MB | 807 MB |
+  | Computer, with compact models too | **800 MB** | 1,325 MB | 808 MB |
 
-  When the download matters more than the memory, turn it off in `forja.json` (last column of the first table).
+  Both are on by default, so the last two rows are what a build gives. When the download matters more than the memory, turn the
+  textures off in `forja.json` (last column of the first table).
 
 ### 17.1 The same textures while the game is made (`forja textures`)
 `forja textures` makes the files for computers and keeps them in `.forja/textures/pc/`. From then on `forja play`,
