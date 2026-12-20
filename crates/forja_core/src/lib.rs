@@ -1460,7 +1460,7 @@ pub fn ui_rect(anchor: Anchor, offset: [f32; 2], size: [f32; 2], screen: [f32; 2
     [l + f[0] * (screen[0] - l - r - w) + offset[0] * k, t + f[1] * (screen[1] - t - b - h) + offset[1] * k, w, h]
 }
 
-/// Eixos em que um panel ou image estica ate as bordas do pai (ou da tela).
+/// Axes on which a panel or image stretches to the edges of its parent (or of the screen).
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum Stretch { X, Y, Both }

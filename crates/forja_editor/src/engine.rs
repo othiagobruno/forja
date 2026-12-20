@@ -36,8 +36,33 @@ pub fn problema_de(code: &str, object: &str, message: &str, fix: &str) -> (Strin
     }
 }
 
-/// English -> Portuguese of the component descriptions (the inspector tips).
-static DICAS: LazyLock<HashMap<String, String>> = LazyLock::new(|| serde_json::from_str(include_str!("../assets/tips_pt.json")).unwrap_or_default());
+/// A `///` comment in one line: where it was wrapped in the code says nothing to who reads it on the screen.
+fn one_line(s: &str) -> String { s.split_whitespace().collect::<Vec<_>>().join(" ") }
+
+/// The schema of a type, with each description in one line.
+pub fn schema<T: schemars::JsonSchema>() -> serde_json::Value {
+    fn walk(v: &mut serde_json::Value) {
+        match v {
+            serde_json::Value::Object(m) => for (k, x) in m {
+                match x {
+                    serde_json::Value::String(s) if k == "description" => *s = one_line(s),
+                    x => walk(x),
+                }
+            },
+            serde_json::Value::Array(a) => a.iter_mut().for_each(walk),
+            _ => {}
+        }
+    }
+    let mut v = serde_json::to_value(schemars::schema_for!(T)).unwrap();
+    walk(&mut v);
+    v
+}
+
+/// English -> Portuguese of the component descriptions (the inspector tips), each in one line.
+static DICAS: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
+    let all: HashMap<String, String> = serde_json::from_str(include_str!("../assets/tips_pt.json")).unwrap_or_default();
+    all.iter().map(|(k, v)| (one_line(k), one_line(v))).collect()
+});
 
 /// Inspector tip in the editor's language. A description without Portuguese shows as it is.
 pub fn dica(help: &str) -> &str {
@@ -194,23 +219,24 @@ mod tests {
             }
         }
         let mut out = vec![];
-        for (nome, s) in [("components", schemars::schema_for!(forja_core::Components)), ("settings", schemars::schema_for!(forja_core::SceneSettings))] {
-            andar(&serde_json::to_value(s).unwrap(), nome.to_string(), &mut out);
+        for (nome, s) in [("components", schema::<forja_core::Components>()), ("settings", schema::<forja_core::SceneSettings>())] {
+            andar(&s, nome.to_string(), &mut out);
         }
         out
     }
 
-    /// Almost every inspector tip has Portuguese. A new description without Portuguese shows in English; many at once
-    /// means the table lost its link to the schema. FORJA_DICAS=<file> writes the descriptions to build the table.
+    /// Every inspector tip has Portuguese: a description that changed needs its new sentence in the table too.
+    /// FORJA_DICAS=<file> writes the descriptions to build the table.
     #[test]
     fn dicas_do_inspetor_em_portugues() {
         let todas = descricoes();
         if let Some(f) = std::env::var_os("FORJA_DICAS") {
             std::fs::write(f, serde_json::to_string_pretty(&todas.iter().cloned().collect::<std::collections::BTreeMap<_, _>>()).unwrap()).unwrap();
         }
-        trocar_idioma(0);
-        let sem: Vec<_> = todas.iter().filter(|(_, d)| dica(d) == d).map(|(o, d)| format!("{o}: {d}")).collect();
-        assert!(todas.len() > 300 && sem.len() * 10 < todas.len(), "{} de {} dicas sem portugues: {sem:#?}", sem.len(), todas.len());
+        // By the key, not by the text: "1 = normal" is the same in both languages.
+        let sem: Vec<_> = todas.iter().filter(|(_, d)| !DICAS.contains_key(d)).map(|(o, d)| format!("{o}: {d}")).collect();
+        assert!(todas.len() > 300 && todas.iter().all(|(_, d)| !d.contains('\n')));
+        assert!(sem.is_empty(), "{} of {} tips have no Portuguese. Add each sentence to crates/forja_editor/assets/tips_pt.json: {sem:#?}", sem.len(), todas.len());
     }
 
     /// Real engine sentences, from the engine functions themselves: if the English changes, the test shows it.

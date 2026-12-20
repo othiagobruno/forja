@@ -7,7 +7,7 @@ use serde_json::{Map, Value, json};
 use egui_phosphor::regular as ph;
 use std::sync::LazyLock;
 
-static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::to_value(schemars::schema_for!(forja_core::Components)).unwrap());
+static SCHEMA: LazyLock<Value> = LazyLock::new(crate::engine::schema::<forja_core::Components>);
 
 pub fn title(c: &str) -> &str {
     match c {
@@ -179,7 +179,7 @@ const PARTICLES_SHOWN: [&str; 6] = ["preset", "rate", "burst", "color", "color_e
 
 /// Descricoes dos campos do objeto (as mesmas do forja_core, chave das dicas em portugues).
 const OBJ_CAST_SHADOWS: &str = "false = casts no shadow (glowing strip, sign, halo), on its mesh and model parts. It still receives shadows";
-const OBJ_RENDER_LAYER: &str = "Render layer, from 0 to 31 (0 = the normal one). A camera or reflection probe with render_layers only draws the\nobjects of those layers: one object only in the reflection, another only in the camera";
+const OBJ_RENDER_LAYER: &str = "Render layer, from 0 to 31 (0 = the normal one). A camera or reflection probe with render_layers only draws the objects of those layers: one object only in the reflection, another only in the camera";
 fn probe_click() -> egui::Id { egui::Id::new("reflexo-calcular") }
 /// Reflexo do lugar: os campos e, embaixo, Calcular (o app chama `forja_runtime::probe::calculate`) com o
 /// tamanho do arquivo ja calculado. O tamanho e conferido no disco no maximo uma vez por segundo.
@@ -1025,7 +1025,7 @@ fn params(ui: &mut Ui, v: &mut Map<String, Value>, name: &str, texts: Option<&[&
     ch
 }
 
-static SETTINGS: LazyLock<Value> = LazyLock::new(|| serde_json::to_value(schemars::schema_for!(forja_core::SceneSettings)).unwrap());
+static SETTINGS: LazyLock<Value> = LazyLock::new(crate::engine::schema::<forja_core::SceneSettings>);
 pub fn settings(ui: &mut Ui, v: &mut Map<String, Value>) -> bool { fields(ui, &SETTINGS, &SETTINGS, v, "settings", &Files { files: &[], objects: &[], kids: &[], root: std::path::Path::new(""), scene: "", id: "" }) }
 
 pub fn dot(c: &forja_core::Components) -> Color32 {
