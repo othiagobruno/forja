@@ -81,6 +81,12 @@ impl Motion {
 
 /// Did something jump from one place to another instead of moving there? `last` = how far it went the frame before.
 fn jumped(step: f32, last: f32) -> bool { step > 1.5 + 6.0 * last }
+/// How far a camera went since its last frame, and if this is another shot of the film: nothing of the last picture is here.
+/// `last` = how far it went the frame before.
+pub(crate) fn shot(was: &Affine3A, now: &Affine3A, last: f32) -> (f32, bool) {
+    let step = was.translation.distance(now.translation);
+    (step, jumped(step, last) || was.matrix3.z_axis.dot(now.matrix3.z_axis) < 0.7)
+}
 
 /// Where each object that moves was. Lives in the game's world: a frame that is not drawn counts too.
 #[derive(Resource, Default)]
@@ -120,9 +126,7 @@ pub fn camera(w: &mut EntityWorldMut, on: bool) {
 fn eyes(time: Res<Time<Real>>, mut cams: Query<(&Camera, &GlobalTransform, &mut Motion)>) {
     for (cam, g, mut m) in &mut cams {
         let now = Eye { world_from_view: g.affine(), clip_from_view: cam.clip_from_view() };
-        let step = m.now.map_or(0.0, |was| was.world_from_view.translation.distance(now.world_from_view.translation));
-        // Another shot of the film: what was on the last picture is not here.
-        let cut = m.now.is_some_and(|was| jumped(step, m.step) || was.world_from_view.matrix3.z_axis.dot(now.world_from_view.matrix3.z_axis) < 0.7);
+        let (step, cut) = m.now.map_or((0.0, false), |was| shot(&was.world_from_view, &now.world_from_view, m.step));
         *m = Motion { now: Some(now), before: m.now.filter(|_| !cut), step, seconds: time.delta_secs() };
     }
 }

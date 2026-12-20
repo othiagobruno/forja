@@ -46,7 +46,8 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
   `sky_light` (light that comes from the sky; section "Light of the sky").
 - **Camera visual** (`visual` component): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
   neutral) and fields on top (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
-  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, render_scale_min, ambient_occlusion, motion_blur). Without the component,
+  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, render_scale_min, ambient_occlusion, motion_blur,
+  auto_exposure + auto_exposure_limit + auto_exposure_seconds). Without the component,
   the camera stays as it was.
 - **Script**: `set_visual(name)` (the sun moves to the style's time too), `set_time_of_day(h)`,
   `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`, `set_render_scale(scale)`,
@@ -60,6 +61,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Bloom, vignette, colored edge | — | ✓ (bloom at 256) | ✓ |
 | Blur (depth of field) | — | fast (gaussian) | lens (bokeh) |
 | Motion blur | — | 9 readings | 16 readings |
+| Auto exposure | — | ✓ | ✓ |
 | Sun shadow | 1024, 1 cascade | 1024 | 2048 |
 | Sun shadow distance (`shadow_distance` in the scene changes it) | 30 m | 45 m | 60 m |
 | Spot shadow | — | ✓ | ✓ |
@@ -1174,6 +1176,27 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Tests:** `temporal::*` (thin lines, half the size, no ghost behind what moves, no blinking) and `temporal::tests`.
 
 ![The same scene drawn at half the size (`render_scale` 0.5), made bigger here: with FXAA, and with `taa`](img/effects/taa.jpg)
+
+## Auto exposure: the picture gets used to the light, 20/12
+- **Problem:** one exposure for the whole game is wrong somewhere. The one that looks right inside a house makes the street white, and
+  the one of the street makes the house black. Eyes do not work like that: they get used to the place.
+- **Use:** `visual.auto_exposure` on the camera, 0 to 1 (empty = off): how much of the difference between places is taken back. 0.5
+  looks natural: a cave still looks darker than a beach. `auto_exposure_limit`: the most that it changes, in stops (empty = 3, which is
+  8 times the light). `auto_exposure_seconds`: how long it takes in a brighter place (empty = 1); a darker place takes twice that.
+  `exposure` goes on top. Medium and high quality; low and the Web go without it.
+- **How (`crates/forja_runtime/src/auto_exposure.rs`):** one small calculation on the graphics card looks at 48 x 27 squares of the
+  picture, those in the middle count more, and finds how bright it is, without the darkest 40% and the brightest 5%: a black sky or
+  a lamp do not decide for the rest. The exposure goes a little closer to it, in the same frame. The number never leaves the card, so
+  the processor does not wait for it.
+- **Good to know:** the first picture of a scene, and the first one after a jump of the camera, are already used to their light.
+  The time is the one of the game's clock: the same at 30 and at 120 frames per second.
+- **Time** (Mac, release, high, 4096x2304 so that the card always works at full speed, 300 frames, middle of 4 interleaved rounds, ms per frame): a street where the camera
+  walks and turns, 3.53 → 3.74; a big open map, 9.50 → 9.39.
+- **Memory:** a few kilobytes.
+- **Without the field, nothing of this runs.**
+- **Tests:** `auto_exposure::*` (dark and bright rooms end with the same light, the limit, the time, a jump of the camera).
+
+![Inside a hall (above) and on the street next to it (below), with the same settings: without it, and with 0.6](img/effects/auto_exposure.jpg)
 
 ## Project shader that moves the surface: wind and waves, 20/12
 - **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on

@@ -44,7 +44,7 @@ pub struct MotionBlur { pub amount: f32, pub readings: f32 }
 
 /// What the passes need (a uniform).
 #[derive(Clone, Copy, Debug, Default, ShaderType)]
-struct Blur { before_from_now: Mat4, size: Vec4, params: Vec4, line: Vec4, more: Vec4 }
+pub(crate) struct Blur { before_from_now: Mat4, size: Vec4, params: Vec4, line: Vec4, more: Vec4 }
 
 const SHADER: Handle<Shader> = bevy::asset::uuid_handle!("b24f6d81-0e9c-4a57-8f13-c5a7e2d06b94");
 /// The fastest way of each square.
@@ -75,13 +75,13 @@ pub fn camera(w: &mut EntityWorldMut, amount: Option<f32>, q: Quality) -> bool {
 }
 
 #[derive(Resource)]
-struct Pipe { layouts: [BindGroupLayoutDescriptor; 2], linear: Sampler }
+pub(crate) struct Pipe { layouts: [BindGroupLayoutDescriptor; 2], linear: Sampler }
 #[derive(Resource, Default)]
-struct Uniforms(DynamicUniformBuffer<Blur>);
+pub(crate) struct Uniforms(DynamicUniformBuffer<Blur>);
 
 /// One camera in a frame that has something to blur.
 #[derive(Component)]
-struct Work { cells: CachedTexture, squares: CachedTexture, around: CachedTexture, ids: [CachedRenderPipelineId; 4], msaa: bool, offset: u32 }
+pub(crate) struct Work { cells: CachedTexture, squares: CachedTexture, around: CachedTexture, ids: [CachedRenderPipelineId; 4], msaa: bool, offset: u32 }
 
 fn init(mut cmd: Commands, device: Res<RenderDevice>) {
     cmd.insert_resource(Pipe {
@@ -160,7 +160,7 @@ fn prepare(mut cmd: Commands, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>
 }
 
 #[allow(clippy::too_many_arguments)]
-fn pass(view: ViewQuery<(&ViewTarget, &ViewDepthStencilTexture, &Work, Option<&motion::Objects>)>, cache: Res<PipelineCache>, pipe: Res<Pipe>, still: Res<motion::Pipe>,
+pub(crate) fn pass(view: ViewQuery<(&ViewTarget, &ViewDepthStencilTexture, &Work, Option<&motion::Objects>)>, cache: Res<PipelineCache>, pipe: Res<Pipe>, still: Res<motion::Pipe>,
     uniforms: Res<Uniforms>, device: Res<RenderDevice>, mut ctx: RenderContext) {
     let (target, depth, work, objects) = view.into_inner();
     let [Some(cells), Some(longest), Some(around), Some(smear)] = work.ids.map(|id| cache.get_render_pipeline(id)) else { return };

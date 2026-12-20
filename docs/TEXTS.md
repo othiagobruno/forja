@@ -1530,7 +1530,7 @@ and `campo.value` (Valor), which are already in the catalog.
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
 | `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
 | `problema.visual_value` | {objeto} tem um valor inválido em Visual. | `validate` code `visual_value` |
-| `conserto.visual_value` | Use de 0,25 a 1 em Escala de resolução, menos que ela em Menor escala automática, de 0 a 1 em Sombra nos cantos e em Borrão de movimento, e mais que 0 em Alcance nos cantos. | 0.75 = 75% of the screen |
+| `conserto.visual_value` | Use de 0,25 a 1 em Escala de resolução, menos que ela em Menor escala automática, de 0 a 1 em Sombra nos cantos, em Borrão de movimento e em Exposição automática (com limite de até 8 e tempo de até 60 segundos), e mais que 0 em Alcance nos cantos. | 0.75 = 75% of the screen |
 | `problema.mesh_divisions` | {objeto} tem um valor inválido em Divisões. | `validate` code `mesh_divisions` |
 | `conserto.mesh_divisions` | Use Divisões só no plano, de 1 a 256. Nas outras formas, apague o valor. | 64 is enough for most waves |
 
@@ -1644,6 +1644,9 @@ Fields reused: blend (Mistura).
 | `campo.ambient_occlusion` | Sombra nos cantos | Camera visual (Advanced): soft shade in corners and where things touch (ambient occlusion), 0 to 1; 0 or empty = off |
 | `campo.ambient_occlusion_radius` | Alcance nos cantos | Camera visual (Advanced): how far that shade reaches, in meters; empty = 0.5 |
 | `campo.motion_blur` | Borrão de movimento | Camera visual (Advanced): what moves fast leaves a trail, as on a real camera (motion blur), 0 to 1; 0 or empty = off |
+| `campo.auto_exposure` | Exposição automática | Camera visual (Advanced): the picture gets used to the light of the place, as eyes do (auto exposure), 0 to 1; 0 or empty = off |
+| `campo.auto_exposure_limit` | Limite da exposição | Camera visual (Advanced): the most that it makes the picture brighter or darker, in stops; empty = 3 |
+| `campo.auto_exposure_seconds` | Tempo da exposição | Camera visual (Advanced): seconds to get used to a brighter place (a darker one takes twice that); empty = 1 |
 
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 

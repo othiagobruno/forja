@@ -224,6 +224,19 @@ pub struct Visual {
     /// 0 or empty = off; 0.5 = like a film; 1 = twice as long. Medium and high quality only
     #[serde(skip_serializing_if = "Option::is_none")]
     pub motion_blur: Option<f32>,
+    /// The picture gets used to the light of the place, as eyes do (auto exposure), from 0 to 1: how much of the difference
+    /// between a dark and a bright place is taken back. 0 or empty = off; 0.5 = natural; 1 = every place looks equally
+    /// bright. exposure is added on top. Medium and high quality only
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_exposure: Option<f32>,
+    /// The most that auto_exposure makes the picture brighter or darker, in stops (1 = twice the light or half of it).
+    /// Empty = 3
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_exposure_limit: Option<f32>,
+    /// How long auto_exposure takes to get used to a brighter place, in seconds; a darker one takes twice that. 0 = at once.
+    /// Empty = 1
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_exposure_seconds: Option<f32>,
 }
 
 /// Valores finais de um visual, ja com o estilo aplicado.
@@ -265,7 +278,8 @@ impl Visual {
     }
     /// Algum campo mudado por cima do estilo: o editor mostra "Do meu jeito".
     pub fn customized(&self) -> bool {
-        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, render_scale_min: _, ambient_occlusion: _, ambient_occlusion_radius: _, motion_blur: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
+        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, render_scale_min: _, ambient_occlusion: _, ambient_occlusion_radius: _, motion_blur: _,
+            auto_exposure: _, auto_exposure_limit: _, auto_exposure_seconds: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
             chromatic_aberration, depth_of_field, focus_distance } = self;
         tonemapping.is_some() || [exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette, chromatic_aberration,
             depth_of_field, focus_distance].iter().any(|v| v.is_some())

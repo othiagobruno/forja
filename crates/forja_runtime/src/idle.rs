@@ -21,8 +21,8 @@ use bevy::{
 };
 use std::time::Duration;
 
-/// Quiet frames before the loop rests: the last change still gets drawn. A camera that smooths over time (temporal.rs) gets
-/// more of them, until its picture is done.
+/// Quiet frames before the loop rests: the last change still gets drawn. A camera that smooths over time (temporal.rs) or that
+/// gets used to the light (auto_exposure.rs) has more of them, until its picture is done.
 pub const STILL: u32 = 3;
 /// While resting, the game still wakes this often (network messages, phone service answers, downloads).
 /// The same as Bevy's `max_delta`: a wake never loses game time.
@@ -103,7 +103,7 @@ fn check(world: &mut World, state: &mut bevy::ecs::system::SystemState<(Events, 
     let scripts = world.contains_resource::<script::Scripts>() && script::starting(world);
     let Ok((mut e, m, f)) = state.get_mut(world) else { return };
     let reason = busy(&mut e, &m, &f, scripts);
-    let still = if reason.is_none() { temporal::warm_up(world, STILL) } else { STILL };
+    let still = if reason.is_none() { let n = temporal::warm_up(world, STILL); auto_exposure::warm_up(world, n) } else { STILL };
     let mut idle = world.resource_mut::<Idle>();
     if idle.resting {
         idle.woke += 1;
