@@ -976,3 +976,39 @@ behind the camera. Now a model whose skinned meshes no camera and no shadow saw 
 - Nothing changes on screen except the frame a model comes into view: it still has the pose it had when it left.
 - Test: `animation_scene::unseen_figures_rest_and_wake_up` (camera away: 40 of 40 rest; turned around: all move).
   The `run` report has `timing.offscreen` (models, asleep_avg, asleep_max).
+
+## Memory of a big open map, step by step (20/12/2026)
+Large open-world game scene (757 models of 308 files, 2,864 objects, 32 animated people), standalone player, release, high
+quality, 1280x576, Mac M5 Max, every frame drawn. The number is the footprint (what macOS and the phone count) when it
+stops changing. The small scene is a street with 84 objects. `scripts/queue.sh` gives 2 threads.
+
+| Version | Small scene | Big open map |
+|---|---|---|
+| Before | 633 MB | 2,425 MB |
+| Letters in small sheets, models that keep only what is read again, adapted animations, lists of free space | 601 MB | 2,184 MB |
+| One Metal command buffer per frame, no second check of the draws | 527 MB | 2,087 MB |
+| Images that no material uses leave the memory | 524 MB | 2,033 MB |
+| Compressed textures (`forja textures`, and every build) | | **1,304 MB** |
+
+Who asked for the common memory of the big map (debug player, `malloc_history`):
+
+| | Before | After |
+|---|---|---|
+| Models | 245.0 MB | 127.6 MB |
+| Animations adapted to another skeleton | 101.7 MB | 6.1 MB |
+| Letters | 58.9 MB | 13.5 MB |
+| Lists of free mesh space | 40.8 MB | 0.1 MB |
+| Everything | 1,237.8 MB | 863.8 MB |
+
+- The same picture: 222 photos of the 111 test scenes are equal byte for byte before and after the command buffers. With
+  compressed textures the photo of the big map changes 0.7 levels of 255 on average (45 dB).
+- **Speed did not pay for it** (4 rounds in turns, 600 frames, no thread limit): the big map 14.5 -> 14.8 ms per frame, the
+  slowest 5% 22.1 -> 20.9 ms, opening 1.06 -> 0.98 s; the small scene 4.27 -> 4.11 ms.
+- **What is left in the big map** is mostly the video card's: textures about 260 MB, meshes about 260 MB and the two
+  points below.
+- **280 MB are the Metal driver's on this Mac**, before the first object: blocks of 8 MB, 21 to draw and 14 more for the
+  first compute pass. They do not depend on the scene. 24 command buffers in a frame cost 110 MB more.
+- **The triangles of the heaviest pass cost memory too.** An Apple card keeps the whole list of a pass before it paints: 35
+  bytes for each vertex drawn with 4 values between the shaders. 2 million triangles in one pass are about 200 MB, and the
+  driver never gives them back. `ioreg -l -w0 -c IOAccelerator` shows it as `Allocated PB Size`. The way down is fewer
+  triangles far away.
