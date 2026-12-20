@@ -351,7 +351,7 @@ def_package! {
         // Register iterators for standard types.
         #[cfg(not(feature = "no_index"))]
         {
-            lib.set_iterable::<crate::Array>();
+            super::array_basic::set_items(lib);
             lib.set_iterable::<crate::Blob>();
         }
         lib.set_iter(TypeId::of::<ImmutableString>(), |value| Box::new(

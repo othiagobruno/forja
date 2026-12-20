@@ -3,6 +3,7 @@
 
 use super::{Caches, GlobalRuntimeState, Target};
 use crate::ast::{ASTFlags, BinaryExpr, Expr, OpAssignment};
+use crate::types::dynamic::Union;
 use crate::{Dynamic, Engine, FnArgsVec, RhaiResult, RhaiResultOf, Scope, ERR};
 #[cfg(feature = "no_std")]
 use std::prelude::v1::*;
@@ -32,7 +33,145 @@ impl From<&Expr> for ChainType {
     }
 }
 
+/// Forja (`third_party/README.md`): how far a chain that only reads went.
+enum Read<'e> {
+    /// To the end: this is the value.
+    Done(Dynamic),
+    /// To something that is not a list or a map with what the chain asks for. The long way goes on from this value, at this
+    /// point of the chain.
+    Stopped(Dynamic, &'e Expr, &'e Expr),
+}
+
+/// Forja: does this chain only read? Properties and indexes only, no calls: nothing in it can change.
+#[inline]
+fn only_reads<'e>(mut parent: &'e Expr, mut rhs: &'e Expr) -> bool {
+    loop {
+        match rhs {
+            #[cfg(not(feature = "no_object"))]
+            Expr::MethodCall(..) => return !matches!(parent, Expr::Dot(..)),
+            Expr::Dot(x, ..) | Expr::Index(x, ..)
+                if !parent.options().intersects(ASTFlags::BREAK) =>
+            {
+                #[cfg(not(feature = "no_object"))]
+                if matches!((parent, &x.lhs), (Expr::Dot(..), Expr::MethodCall(..))) {
+                    return false;
+                }
+                parent = rhs;
+                rhs = &x.rhs;
+            }
+            _ => return true,
+        }
+    }
+}
+
 impl Engine {
+    /// Forja (`third_party/README.md`): a chain that only reads goes through lists and maps without taking them to be changed,
+    /// so what is shared is not copied on the way. Counts the same operations as the long way.
+    fn read_dot_index_chain<'e>(
+        &self,
+        global: &mut GlobalRuntimeState,
+        root: &Dynamic,
+        mut parent: &'e Expr,
+        mut rhs: &'e Expr,
+        idx_values: &mut FnArgsVec<Dynamic>,
+    ) -> RhaiResultOf<Read<'e>> {
+        let mut at = root;
+
+        loop {
+            // Check for existence with the Elvis operator or the null conditional operator
+            if parent.options().intersects(ASTFlags::NEGATED) && at.is_unit() {
+                return Ok(Read::Done(Dynamic::UNIT));
+            }
+
+            let next = match rhs {
+                Expr::Dot(x, ..) | Expr::Index(x, ..)
+                    if !parent.options().intersects(ASTFlags::BREAK) =>
+                {
+                    Some(&**x)
+                }
+                _ => None,
+            };
+
+            let item = match (ChainType::from(parent), &at.0) {
+                #[cfg(not(feature = "no_object"))]
+                (ChainType::Dotting, Union::Map(map, ..)) => {
+                    let Expr::Property(p, ..) = next.map_or(rhs, |x| &x.lhs) else {
+                        return Ok(Read::Stopped(at.clone(), parent, rhs));
+                    };
+                    map.get(p.2.as_str())
+                }
+                #[cfg(not(feature = "no_object"))]
+                #[cfg(not(feature = "no_index"))]
+                (ChainType::Indexing, Union::Map(map, ..)) => match idx_values.last() {
+                    Some(Dynamic(Union::Str(key, ..))) => map.get(key.as_str()),
+                    _ => None,
+                },
+                #[cfg(not(feature = "no_index"))]
+                (ChainType::Indexing, Union::Array(list, ..)) => match idx_values.last() {
+                    Some(Dynamic(Union::Int(index, ..))) => {
+                        super::calc_index(list.len(), *index, true).map(|i| &list[i])
+                    }
+                    _ => None,
+                },
+                _ => None,
+            };
+
+            let Some(item) = item else {
+                return Ok(Read::Stopped(at.clone(), parent, rhs));
+            };
+
+            self.track_operation(global, crate::Position::NONE)?;
+            #[cfg(not(feature = "no_index"))]
+            if matches!(parent, Expr::Index(..)) {
+                idx_values.pop();
+            }
+
+            #[cfg(not(feature = "no_closure"))]
+            if item.is_shared() {
+                // Nobody may be changing it
+                let mut shared = item.clone();
+                let _ = Target::try_from(&mut shared)?;
+            }
+
+            let Some(x) = next else {
+                return Ok(Read::Done(item.clone()));
+            };
+            parent = rhs;
+            rhs = &x.rhs;
+            at = item;
+        }
+    }
+    /// Forja: what an expression that only reads gives, from the value at the start of the chain.
+    fn eval_read_chain(
+        &self,
+        global: &mut GlobalRuntimeState,
+        caches: &mut Caches,
+        scope: Option<&mut Scope>,
+        this_ptr: Option<&mut Dynamic>,
+        lhs: &Expr,
+        expr: &Expr,
+        root: &Dynamic,
+        rhs: &Expr,
+        idx_values: &mut FnArgsVec<Dynamic>,
+    ) -> RhaiResult {
+        match self.read_dot_index_chain(global, root, expr, rhs, idx_values)? {
+            Read::Done(value) => Ok(value),
+            Read::Stopped(value, parent, rhs) => self
+                .eval_dot_index_chain_raw(
+                    global,
+                    caches,
+                    scope,
+                    this_ptr,
+                    lhs,
+                    parent,
+                    &mut value.into(),
+                    rhs,
+                    idx_values,
+                    None,
+                )
+                .map(|(v, ..)| v),
+        }
+    }
     /// Evaluate a dot/index chain.
     pub(crate) fn eval_dot_index_chain(
         &self,
@@ -64,6 +203,11 @@ impl Engine {
             }
             // Short-circuit for indexing with literal: {expr}[1]
             #[cfg(not(feature = "no_index"))]
+            (
+                Expr::IntegerConstant(..) | Expr::StringConstant(..) | Expr::DynamicConstant(..),
+                ChainType::Indexing,
+            ) => idx_values.push(rhs.get_literal_value(Some(global)).unwrap()),
+            #[cfg(not(feature = "no_index"))]
             (_, ChainType::Indexing) if rhs.get_literal_value(Some(global)).is_some() => {
                 idx_values.push(rhs.get_literal_value(Some(global)).unwrap())
             }
@@ -79,6 +223,8 @@ impl Engine {
             }
         }
 
+        let reads = new_val.is_none() && only_reads(expr, rhs);
+
         match (lhs, new_val) {
             // this.??? or this[???]
             (Expr::ThisPtr(var_pos), new_val) => {
@@ -90,8 +236,23 @@ impl Engine {
                 this_ptr.map_or_else(
                     || Err(ERR::ErrorUnboundThis(*var_pos).into()),
                     |this_ptr| {
-                        let target = &mut this_ptr.try_into()?;
+                        let target: &mut Target = &mut this_ptr.try_into()?;
                         let scope = Some(scope);
+                        if reads {
+                            return self
+                                .eval_read_chain(
+                                    global,
+                                    caches,
+                                    scope,
+                                    None,
+                                    lhs,
+                                    expr,
+                                    target.as_ref(),
+                                    rhs,
+                                    idx_values,
+                                )
+                                .map(|v| (v, false));
+                        }
                         self.eval_dot_index_chain_raw(
                             global, caches, scope, None, lhs, expr, target, rhs, idx_values,
                             new_val,
@@ -107,6 +268,19 @@ impl Engine {
                 self.dbg(global, caches, scope, this_ptr.as_deref_mut(), lhs)?;
 
                 let target = &mut self.search_namespace(global, caches, scope, this_ptr, lhs)?;
+                if reads {
+                    return self.eval_read_chain(
+                        global,
+                        caches,
+                        None,
+                        None,
+                        lhs,
+                        expr,
+                        target.as_ref(),
+                        rhs,
+                        idx_values,
+                    );
+                }
                 self.eval_dot_index_chain_raw(
                     global, caches, None, None, lhs, expr, target, rhs, idx_values, new_val,
                 )
@@ -118,8 +292,13 @@ impl Engine {
                 let value = self
                     .eval_expr(global, caches, scope, this_ptr.as_deref_mut(), lhs_expr)?
                     .flatten();
-                let item_ptr = &mut value.into();
                 let scope = Some(scope);
+                if reads {
+                    return self.eval_read_chain(
+                        global, caches, scope, this_ptr, lhs_expr, expr, &value, rhs, idx_values,
+                    );
+                }
+                let item_ptr = &mut value.into();
                 self.eval_dot_index_chain_raw(
                     global, caches, scope, this_ptr, lhs_expr, expr, item_ptr, rhs, idx_values,
                     None,
@@ -287,22 +466,37 @@ impl Engine {
 
                             let tp = this_ptr.as_deref_mut();
                             let new_scope = x!(s, b);
-                            let mut item = self.get_indexed_mut(
-                                global, caches, new_scope, tp, obj, idx_val, idx_pos, op_pos,
-                                false, true,
-                            )?;
+                            // Forja: what others also hold is not copied only to go through it
+                            let copy = obj.shared_item(idx_val).map(Target::item_copy);
+                            let mut item = if let Some(item) = copy {
+                                self.track_operation(global, crate::Position::NONE)?;
+                                item
+                            } else {
+                                self.get_indexed_mut(
+                                    global, caches, new_scope, tp, obj, idx_val, idx_pos, op_pos,
+                                    false, true,
+                                )?
+                            };
                             let is_item_temp_val = item.is_temp_value();
                             let item_ptr = &mut item;
 
-                            match self.eval_dot_index_chain_raw(
+                            let result = self.eval_dot_index_chain_raw(
                                 global, caches, s, this_ptr, root, rhs, item_ptr, &x.rhs,
                                 idx_values, new_val,
-                            ) {
+                            );
+
+                            match result {
                                 Ok((result, true)) if is_item_temp_val => {
                                     (Some(item.take_or_clone()), (result, true))
                                 }
-                                Ok(result) => (None, result),
-                                Err(err) => return Err(err),
+                                result => {
+                                    let changed = matches!(result, Ok((_, true)));
+                                    if let Some(changed) = item.take_changed(changed) {
+                                        drop(item);
+                                        obj.put_item(&idx_val_for_setter, changed);
+                                    }
+                                    (None, result?)
+                                }
                             }
                         };
 
@@ -625,16 +819,16 @@ impl Engine {
                     (Expr::Index(x, ..) | Expr::Dot(x, ..), new_val, true) => {
                         let _node = &x.lhs;
                         let mut _tp = this_ptr.as_deref_mut();
-                        #[cfg(not(feature = "no_closure"))]
-                        let mut target_guard;
 
-                        let item = &mut match x.lhs {
+                        match x.lhs {
                             Expr::Property(ref p, pos) => {
                                 #[cfg(feature = "debugging")]
                                 self.dbg(global, caches, x!(s, b), _tp.as_deref_mut(), _node)?;
 
                                 let obj = target.as_mut();
 
+                                #[cfg(not(feature = "no_closure"))]
+                                let mut target_guard;
                                 #[cfg(not(feature = "no_closure"))]
                                 let obj = if obj.is_shared() {
                                     target_guard = obj.write_lock::<Dynamic>().unwrap();
@@ -646,49 +840,79 @@ impl Engine {
                                 let new_scope = x!(s, b);
                                 let index = &mut p.2.clone().into();
 
-                                self.get_indexed_mut(
-                                    global, caches, new_scope, _tp, obj, index, pos, op_pos, false,
-                                    true,
-                                )?
+                                // Forja: what others also hold is not copied only to go through it
+                                let copy = obj.shared_item(index).map(Target::item_copy);
+                                let mut item = if let Some(item) = copy {
+                                    self.track_operation(global, crate::Position::NONE)?;
+                                    item
+                                } else {
+                                    self.get_indexed_mut(
+                                        global, caches, new_scope, _tp, obj, index, pos, op_pos,
+                                        false, true,
+                                    )?
+                                };
+
+                                let result = self.eval_dot_index_chain_raw(
+                                    global, caches, s, this_ptr, root, rhs, &mut item, &x.rhs,
+                                    idx_values, new_val,
+                                );
+
+                                let changed = matches!(result, Ok((_, true)));
+                                if let Some(changed) = item.take_changed(changed) {
+                                    drop(item);
+                                    obj.put_item(index, changed);
+                                }
+                                result
                             }
                             // {xxx:map}.fn_name(arg_expr_list)[expr] | {xxx:map}.fn_name(arg_expr_list).expr
-                            Expr::MethodCall(ref x, pos) => {
+                            Expr::MethodCall(ref f, pos) => {
                                 #[cfg(not(feature = "no_module"))]
                                 debug_assert!(
-                                    !x.is_qualified(),
+                                    !f.is_qualified(),
                                     "method call in dot chain should not be namespace-qualified"
                                 );
 
-                                #[cfg(feature = "debugging")]
-                                let reset = self.dbg_reset(global, caches, x!(s, b), _tp, _node)?;
-                                #[cfg(feature = "debugging")]
-                                defer! { global if Some(reset) => move |g| g.debugger_mut().reset_status(reset) }
+                                let value = {
+                                    #[cfg(feature = "debugging")]
+                                    let reset =
+                                        self.dbg_reset(global, caches, x!(s, b), _tp, _node)?;
+                                    #[cfg(feature = "debugging")]
+                                    defer! { global if Some(reset) => move |g| g.debugger_mut().reset_status(reset) }
 
-                                let crate::ast::FnCallExpr {
-                                    name, hashes, args, ..
-                                } = &**x;
+                                    let crate::ast::FnCallExpr {
+                                        name, hashes, args, ..
+                                    } = &**f;
 
-                                // Truncate the index values upon exit
-                                defer! { idx_values => truncate; let offset = idx_values.len() - args.len(); }
+                                    // Truncate the index values upon exit
+                                    defer! { idx_values => truncate; let offset = idx_values.len() - args.len(); }
 
-                                let call_args = &mut idx_values[offset..];
-                                let arg1_pos =
-                                    args.first().map_or(crate::Position::NONE, Expr::position);
+                                    let call_args = &mut idx_values[offset..];
+                                    let arg1_pos =
+                                        args.first().map_or(crate::Position::NONE, Expr::position);
 
-                                self.make_method_call(
-                                    global, caches, name, *hashes, target, call_args, arg1_pos, pos,
-                                )?
-                                .0
-                                .into()
+                                    self.make_method_call(
+                                        global, caches, name, *hashes, target, call_args, arg1_pos,
+                                        pos,
+                                    )?
+                                    .0
+                                };
+
+                                self.eval_dot_index_chain_raw(
+                                    global,
+                                    caches,
+                                    s,
+                                    this_ptr,
+                                    root,
+                                    rhs,
+                                    &mut value.into(),
+                                    &x.rhs,
+                                    idx_values,
+                                    new_val,
+                                )
                             }
                             // Others - syntax error
                             ref expr => unreachable!("invalid dot expression: {:?}", expr),
-                        };
-
-                        self.eval_dot_index_chain_raw(
-                            global, caches, s, this_ptr, root, rhs, item, &x.rhs, idx_values,
-                            new_val,
-                        )
+                        }
                     }
                     // xxx.sub_lhs[expr] | xxx.sub_lhs.expr
                     (Expr::Index(x, ..) | Expr::Dot(x, ..), new_val, ..) => {

@@ -9,6 +9,7 @@ use crate::engine::{
 #[cfg(feature = "internals")]
 use crate::eval::EvalContext;
 use crate::eval::{Caches, FnResolutionCacheEntry, GlobalRuntimeState};
+use crate::types::dynamic::AccessMode;
 use crate::types::Token;
 use crate::{
     calc_fn_hash_full, Dynamic, Engine, FnArgsVec, ImmutableString, Position, RhaiResultOf, Scope,
@@ -237,6 +238,25 @@ pub fn ensure_no_data_race(fn_name: &str, args: &FnCallArgs, is_ref_mut: bool) -
             )
             .into())
         })
+}
+
+/// Forja (`third_party/README.md`): the arguments of a native function, before the call.
+///
+/// One that the function keeps in a list or in a map can change there, also when it is the copy of a constant. And a function
+/// that gives the items of a constant to a closure, as `this`, gives them as constants.
+#[inline]
+fn ready_args(args: &mut FnCallArgs) {
+    let Some((first, others)) = args.split_first_mut() else {
+        return;
+    };
+    let mut gives_items = false;
+    for arg in others {
+        arg.set_access_mode(AccessMode::ReadWrite);
+        gives_items |= arg.is_fnptr();
+    }
+    if gives_items {
+        first.mark_items();
+    }
 }
 
 impl Engine {
@@ -602,6 +622,8 @@ impl Engine {
                 );
             }
 
+            ready_args(args);
+
             // Run external function
             let context = func
                 .has_context()
@@ -651,7 +673,7 @@ impl Engine {
 
             // Check the data size of any `&mut` object, which may be changed.
             #[cfg(not(feature = "unchecked"))]
-            if is_ref_mut && !args.is_empty() {
+            if is_ref_mut && !args.is_empty() && !func.is_pure() {
                 self.check_data_size(&*args[0], pos)?;
             }
 
@@ -840,7 +862,7 @@ impl Engine {
                 };
 
                 let fn_def = &*fn_def;
-                let env = env.as_deref();
+                let env = env.as_ref();
 
                 // Short-circuit empty script function body
                 match fn_def.body {
@@ -856,12 +878,11 @@ impl Engine {
                 }
 
                 // Make empty scope for function call
-                let mut empty_scope;
+                let mut empty_scope = None;
                 let scope = if let Some(scope) = _scope {
                     scope
                 } else {
-                    empty_scope = Scope::new();
-                    &mut empty_scope
+                    empty_scope.insert(caches.take_scope())
                 };
 
                 // Swap source
@@ -870,7 +891,7 @@ impl Engine {
                 let global = global.into();
 
                 // Execute function call
-                return if _is_method_call {
+                let result = if _is_method_call {
                     // Method call of script function - map first argument to `this`
                     let (first_arg, args) = args.split_first_mut().unwrap();
                     let this_ptr = Some(&mut **first_arg);
@@ -891,8 +912,12 @@ impl Engine {
                     defer! { args = (args) if swap => move |a| backup.restore_first_arg(a) }
 
                     self.call_script_fn(global, caches, scope, None, env, fn_def, args, true, pos)
+                };
+
+                if let Some(scope) = empty_scope {
+                    caches.give_scope(scope);
                 }
-                .map(|r| (r, false));
+                return result.map(|r| (r, false));
             }
         }
 
@@ -1030,14 +1055,18 @@ impl Engine {
         match func.as_deref() {
             #[cfg(not(feature = "no_function"))]
             Some(RhaiFunc::Script { fn_def, env }) => {
-                let env = env.as_deref();
-                let scope = &mut Scope::new();
+                let env = env.as_ref();
+                let mut scope = _caches.take_scope();
 
                 let orig_source = std::mem::replace(&mut global.source, module.id_raw().cloned());
                 defer! { global => move |g| g.source = orig_source }
                 let global = global.into();
 
-                self.call_script_fn(global, _caches, scope, None, env, fn_def, args, true, pos)
+                let result = self.call_script_fn(
+                    global, _caches, &mut scope, None, env, fn_def, args, true, pos,
+                );
+                _caches.give_scope(scope);
+                result
             }
 
             Some(f) if !f.is_pure() && args[0].is_read_only() => {
@@ -1045,6 +1074,7 @@ impl Engine {
             }
 
             Some(f @ (RhaiFunc::Plugin { .. } | RhaiFunc::StaticPlugin { .. })) => {
+                ready_args(args);
                 let func = f.get_plugin_fn().unwrap();
                 let context = func
                     .has_context()
@@ -1061,6 +1091,7 @@ impl Engine {
                     func, has_context, ..
                 },
             ) => {
+                ready_args(args);
                 let context =
                     has_context.then(|| (self, fn_name, module.id(), &*global, pos).into());
                 func(context, args).and_then(|r| self.check_data_size(r, pos))

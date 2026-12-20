@@ -134,6 +134,42 @@ impl Engine {
             })
         })
     }
+    /// Forja (`third_party/README.md`): [`call_fn_with_options`][Self::call_fn_with_options] for a script that is called again
+    /// and again, like in each frame of a game. What the first calls found out about its functions stays in `caches`.
+    ///
+    /// They can go from one script to another: the caches of the one before are thrown away. Make new ones after a function is
+    /// registered in the [`Engine`].
+    pub fn call_fn_with_caches<T: Variant + Clone>(
+        &self,
+        options: CallFnOptions,
+        caches: &mut Caches,
+        scope: &mut Scope,
+        ast: &AST,
+        fn_name: impl AsRef<str>,
+        args: impl FuncArgs,
+    ) -> RhaiResultOf<T> {
+        let mut arg_values = FnArgsVec::new_const();
+        args.parse(&mut arg_values);
+        caches.keep_for(ast.shared_lib());
+
+        self._call_fn(
+            options,
+            scope,
+            ast,
+            fn_name.as_ref(),
+            arg_values.as_mut(),
+            &mut self.new_global_runtime_state(),
+            caches,
+        )
+        .and_then(|result| {
+            result.try_cast_result().map_err(|r| {
+                let result_type = self.map_type_name(r.type_name());
+                let cast_type = self.map_type_name(type_name::<T>());
+                ERR::ErrorMismatchOutputType(cast_type.into(), result_type.into(), Position::NONE)
+                    .into()
+            })
+        })
+    }
     /// Make a function call with multiple [`Dynamic`] arguments.
     ///
     /// # Arguments

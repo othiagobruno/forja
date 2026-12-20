@@ -101,6 +101,16 @@ pub enum Target<'a> {
     },
     /// The target is a temporary [`Dynamic`] value (i.e. its mutation can cause no side effects).
     TempValue(Dynamic),
+    /// Forja (`third_party/README.md`): the target is a copy of an item of a constant list or map, or of one that others also
+    /// hold, so that reading it does not touch the rest. When the item changes, the copy goes back
+    /// ([`Target::take_changed`]).
+    #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+    ItemCopy {
+        /// Copy of the item, read-only in a constant.
+        value: Dynamic,
+        /// Where its data was.
+        was: usize,
+    },
     /// The target is a bit inside an [`INT`][crate::INT].
     /// This is necessary because directly pointing to a bit inside an [`INT`][crate::INT] is impossible.
     #[cfg(not(feature = "no_index"))]
@@ -175,6 +185,8 @@ impl<'a> Target<'a> {
             #[cfg(not(feature = "no_closure"))]
             Self::SharedValue { .. } => true,
             Self::TempValue(..) => false,
+            #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+            Self::ItemCopy { .. } => true,
             #[cfg(not(feature = "no_index"))]
             Self::Bit { .. }
             | Self::BitField { .. }
@@ -192,6 +204,8 @@ impl<'a> Target<'a> {
             #[cfg(not(feature = "no_closure"))]
             Self::SharedValue { .. } => false,
             Self::TempValue(..) => true,
+            #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+            Self::ItemCopy { .. } => false,
             #[cfg(not(feature = "no_index"))]
             Self::Bit { .. }
             | Self::BitField { .. }
@@ -210,6 +224,8 @@ impl<'a> Target<'a> {
             Self::RefMut(r) => r.is_shared(),
             Self::SharedValue { .. } => true,
             Self::TempValue(value) => value.is_shared(),
+            #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+            Self::ItemCopy { .. } => false,
             #[cfg(not(feature = "no_index"))]
             Self::Bit { .. }
             | Self::BitField { .. }
@@ -228,6 +244,12 @@ impl<'a> Target<'a> {
             #[cfg(not(feature = "no_closure"))]
             Self::SharedValue { shared_value, .. } => shared_value, // Original shared value is simply taken
             Self::TempValue(value) => value, // Owned value is simply taken
+            #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+            Self::ItemCopy { mut value, .. } => {
+                // The copy of a constant can change
+                value.set_access_mode(crate::types::dynamic::AccessMode::ReadWrite);
+                value
+            }
             #[cfg(not(feature = "no_index"))]
             Self::Bit { value, .. }
             | Self::BitField { value, .. }
@@ -254,7 +276,42 @@ impl<'a> Target<'a> {
             Self::RefMut(r) => Self::TempValue(r.clone()),
             #[cfg(not(feature = "no_closure"))]
             Self::SharedValue { shared_value, .. } => Self::TempValue(shared_value),
+            #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+            Self::ItemCopy { .. } => Self::TempValue(self.take_or_clone()),
             _ => self,
+        }
+    }
+    /// Forja: an item of a constant list or map. The item cannot be a _shared_ value.
+    #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+    #[inline]
+    pub(crate) fn constant_item(item: &Dynamic) -> Self {
+        Self::ItemCopy {
+            was: item.data_address(),
+            value: item.clone().into_read_only(),
+        }
+    }
+    /// Forja: a list or a map inside another one that others also hold, to go on along a chain.
+    #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+    #[inline]
+    pub(crate) fn item_copy(item: &Dynamic) -> Self {
+        Self::ItemCopy {
+            was: item.data_address(),
+            value: item.clone(),
+        }
+    }
+    /// Forja: the copy of an item, when it changed and has to go back. The address of its data tells that of a list or of a map;
+    /// for the others (a letter of a text, a bit of a number) `changed` says it.
+    #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+    #[inline]
+    #[must_use]
+    pub(crate) fn take_changed(&mut self, changed: bool) -> Option<Dynamic> {
+        match self {
+            Self::ItemCopy { value, was }
+                if value.data_address() != *was || (changed && *was == 0) =>
+            {
+                Some(std::mem::take(value))
+            }
+            _ => None,
         }
     }
     /// Get the source [`Dynamic`] of the [`Target`].
@@ -266,6 +323,8 @@ impl<'a> Target<'a> {
             #[cfg(not(feature = "no_closure"))]
             Self::SharedValue { guard, .. } => guard,
             Self::TempValue(value) => value,
+            #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+            Self::ItemCopy { value, .. } => value,
             #[cfg(not(feature = "no_index"))]
             Self::Bit { source, .. }
             | Self::BitField { source, .. }
@@ -282,6 +341,8 @@ impl<'a> Target<'a> {
             Self::RefMut(..) | Self::TempValue(..) => (),
             #[cfg(not(feature = "no_closure"))]
             Self::SharedValue { .. } => (),
+            #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+            Self::ItemCopy { .. } => (),
             #[cfg(not(feature = "no_index"))]
             Self::Bit { source, value, bit } => {
                 // Replace the bit at the specified index position
@@ -432,6 +493,8 @@ impl AsRef<Dynamic> for Target<'_> {
             #[cfg(not(feature = "no_closure"))]
             Self::SharedValue { guard, .. } => guard,
             Self::TempValue(ref value) => value,
+            #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+            Self::ItemCopy { ref value, .. } => value,
             #[cfg(not(feature = "no_index"))]
             Self::StringSlice { ref value, .. } => value,
             #[cfg(not(feature = "no_index"))]
@@ -458,6 +521,8 @@ impl AsMut<Dynamic> for Target<'_> {
             #[cfg(not(feature = "no_closure"))]
             Self::SharedValue { guard, .. } => &mut *guard,
             Self::TempValue(ref mut value) => value,
+            #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+            Self::ItemCopy { ref mut value, .. } => value,
             #[cfg(not(feature = "no_index"))]
             Self::StringSlice { ref mut value, .. } => value,
             #[cfg(not(feature = "no_index"))]

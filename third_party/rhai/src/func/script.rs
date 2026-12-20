@@ -4,6 +4,7 @@
 use super::func_call::FnCallArgs;
 use super::FnAccess;
 use crate::eval::{Caches, GlobalRef, GlobalRuntimeState};
+use crate::types::dynamic::AccessMode;
 use crate::{Dynamic, Engine, FnArgsVec, ImmutableString, Position, RhaiResult, Scope, ERR};
 #[cfg(feature = "no_std")]
 use std::prelude::v1::*;
@@ -287,7 +288,7 @@ impl Engine {
         caches: &mut Caches,
         scope: &mut Scope,
         mut this_ptr: Option<&mut Dynamic>,
-        _env: Option<&EncapsulatedEnviron>,
+        _env: Option<&crate::Shared<EncapsulatedEnviron>>,
         fn_def: &ScriptFuncDef,
         args: &mut FnCallArgs,
         rewind_scope: bool,
@@ -365,13 +366,12 @@ impl Engine {
         // A function resolution cache holds answers for one set of functions. Entering an
         // encapsulated environment changes that set, so the call needs a cache of its own.
         // (Forja: upstream commit 325bce42, not yet in a release; see third_party/README.md.)
+        // The same environment has the same cache each time.
         #[cfg(not(feature = "no_module"))]
-        if _env.is_some() {
-            caches.push_fn_resolution_cache();
-        }
+        let entered = _env.map_or(false, |env| caches.enter(env));
 
         #[cfg(not(feature = "no_module"))]
-        let orig_constants = _env.map(
+        let orig_constants = _env.map(|env| &**env).map(
             |EncapsulatedEnviron {
                  lib,
                  imports,
@@ -396,7 +396,9 @@ impl Engine {
             #[cfg(not(feature = "no_ast"))]
             ScriptFuncPayload::Statements(ref body) => {
                 // Put arguments into scope as variables
-                scope.extend(fn_def.params.iter().cloned().zip(arg_values));
+                for (name, value) in fn_def.params.iter().zip(arg_values) {
+                    scope.push_entry(name.clone(), AccessMode::ReadWrite, value);
+                }
                 _arg_slots = fn_def.params.len();
 
                 #[cfg(feature = "debugging")]
@@ -549,6 +551,10 @@ impl Engine {
         }
 
         // Restore state
+        #[cfg(not(feature = "no_module"))]
+        if entered {
+            caches.leave();
+        }
         caches.rewind_fn_resolution_caches(orig_fn_resolution_caches_len);
 
         _result

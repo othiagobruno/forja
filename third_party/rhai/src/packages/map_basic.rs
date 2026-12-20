@@ -16,7 +16,38 @@ def_package! {
         lib.set_standard_lib(true);
 
         combine_with_exported_manifest!(lib, "map", map_functions);
+
+        // Forja (third_party/README.md): the ones that only look at the map
+        set_readers(lib);
     }
+}
+
+/// Forja: see `reader` in `array_basic.rs`.
+fn set_readers(lib: &mut Module) {
+    use super::array_basic::reader;
+
+    let text = TypeId::of::<ImmutableString>();
+    let name = |arg: &Dynamic| arg.read_lock::<ImmutableString>().unwrap().clone();
+
+    reader::<Map>(lib, "len", &[], |_, map, _| {
+        Ok(INT::try_from(map.len()).unwrap_or(INT::MAX).into())
+    });
+    reader::<Map>(lib, "is_empty", &[], |_, map, _| Ok(map.is_empty().into()));
+    reader::<Map>(lib, "contains", &[text], move |_, map, args| {
+        Ok(map.contains_key(name(args[0]).as_str()).into())
+    });
+    reader::<Map>(lib, "get", &[text], move |_, map, args| {
+        let value = map.get(name(args[0]).as_str());
+        Ok(value.cloned().unwrap_or(Dynamic::UNIT))
+    });
+    #[cfg(not(feature = "no_index"))]
+    reader::<Map>(lib, "keys", &[], |_, map, _| {
+        Ok(map.keys().cloned().map(Into::into).collect::<Array>().into())
+    });
+    #[cfg(not(feature = "no_index"))]
+    reader::<Map>(lib, "values", &[], |_, map, _| {
+        Ok(map.values().cloned().collect::<Array>().into())
+    });
 }
 
 #[export_module(manifest)]

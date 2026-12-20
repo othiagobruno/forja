@@ -392,7 +392,10 @@ pub use ast::CustomExpr;
 #[cfg(not(feature = "no_function"))]
 pub use eval::GlobalRef;
 #[cfg(feature = "internals")]
-pub use eval::{Caches, GlobalRuntimeState, RangeCase, Target};
+pub use eval::{GlobalRuntimeState, RangeCase, Target};
+
+/// Forja (`third_party/README.md`): see `Engine::call_fn_with_caches`.
+pub use eval::Caches;
 #[cfg(not(feature = "no_ast"))]
 pub use eval::{FnResolutionCache, FnResolutionCacheEntry};
 

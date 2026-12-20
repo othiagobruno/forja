@@ -2,7 +2,9 @@
 
 use crate::func::{RhaiFunc, StraightHashMap};
 use crate::types::BloomFilterU64;
-use crate::{ImmutableString, StaticVec};
+use crate::{ImmutableString, Scope, StaticVec};
+#[cfg(not(feature = "no_function"))]
+use crate::{func::EncapsulatedEnviron, Shared};
 #[cfg(feature = "no_std")]
 use std::prelude::v1::*;
 
@@ -29,6 +31,12 @@ pub struct FnResolutionCache {
     ///
     /// Default to 64 bytes (512 bits) which hopefully is enough for different function calls in a script.
     pub bloom_filter: BloomFilterU64<64>,
+    /// Forja (`third_party/README.md`): the environment that this cache is for, when it is the one of a function of a module.
+    #[cfg(not(feature = "no_function"))]
+    environ: Option<Shared<EncapsulatedEnviron>>,
+    /// Forja: the caches of the environments that were entered from here, for the next time.
+    #[cfg(not(feature = "no_function"))]
+    entered: Vec<FnResolutionCache>,
 }
 
 impl FnResolutionCache {
@@ -38,6 +46,16 @@ impl FnResolutionCache {
     pub fn clear(&mut self) {
         self.dict.clear();
         self.bloom_filter.clear();
+        #[cfg(not(feature = "no_function"))]
+        self.entered.clear();
+    }
+    /// Where the cache of this environment is, if it was entered from here before.
+    #[cfg(not(feature = "no_function"))]
+    #[inline]
+    fn place(&self, environ: &Shared<EncapsulatedEnviron>) -> Option<usize> {
+        self.entered
+            .iter()
+            .position(|c| c.environ.as_ref().map_or(false, |e| Shared::ptr_eq(e, environ)))
     }
 }
 
@@ -49,6 +67,11 @@ impl FnResolutionCache {
 #[derive(Debug, Clone, Default)]
 pub struct Caches {
     fn_resolution: StaticVec<FnResolutionCache>,
+    /// Forja: empty spaces for variables, so that each call of a script function does not ask for memory.
+    scopes: Vec<Scope<'static>>,
+    /// Forja: the script that the caches are for. See [`Caches::keep_for`].
+    #[cfg(not(feature = "no_function"))]
+    script: Option<crate::SharedModule>,
 }
 
 impl Caches {
@@ -58,7 +81,66 @@ impl Caches {
     pub const fn new() -> Self {
         Self {
             fn_resolution: StaticVec::new_const(),
+            scopes: Vec::new(),
+            #[cfg(not(feature = "no_function"))]
+            script: None,
         }
+    }
+    /// Forja: these caches go through several calls of one script. Its functions, all together, say which script it is: after
+    /// the script was read again, nothing from before counts.
+    #[cfg(not(feature = "no_function"))]
+    pub(crate) fn keep_for(&mut self, script: &crate::SharedModule) {
+        if self.script.as_ref().map_or(false, |s| Shared::ptr_eq(s, script)) {
+            self.rewind_fn_resolution_caches(1);
+        } else {
+            self.rewind_fn_resolution_caches(0);
+            self.script = Some(script.clone());
+        }
+    }
+    /// Forja: enter the environment of a function of a module. The answers of a cache are for one set of functions, so it has
+    /// its own, the same one each time that it is entered from the same place.
+    ///
+    /// Gives back whether [`leave`][Self::leave] has to come after: a function that calls one of the same module goes on with
+    /// the same set.
+    #[cfg(not(feature = "no_function"))]
+    #[must_use]
+    pub(crate) fn enter(&mut self, environ: &Shared<EncapsulatedEnviron>) -> bool {
+        let from = self.fn_resolution_cache_mut();
+        if from.environ.as_ref().map_or(false, |e| Shared::ptr_eq(e, environ)) {
+            return false;
+        }
+        let mut cache = match from.place(environ) {
+            Some(i) => from.entered.swap_remove(i),
+            None => FnResolutionCache::default(),
+        };
+        cache.environ = Some(environ.clone());
+        self.fn_resolution.push(cache);
+        true
+    }
+    /// Forja: leave the environment that [`enter`][Self::enter] entered. Its cache stays for the next time.
+    #[cfg(not(feature = "no_function"))]
+    pub(crate) fn leave(&mut self) {
+        /// More modules than this, called from one place: a script that was read again and again.
+        const MOST: usize = 64;
+
+        if let Some(cache) = self.fn_resolution.pop() {
+            let from = self.fn_resolution_cache_mut();
+            if from.entered.len() >= MOST {
+                from.entered.clear();
+            }
+            from.entered.push(cache);
+        }
+    }
+    /// Forja: an empty space for the variables of a function.
+    #[inline(always)]
+    #[must_use]
+    pub(crate) fn take_scope(&mut self) -> Scope<'static> {
+        self.scopes.pop().unwrap_or_default()
+    }
+    /// Forja: the function ended, the next one uses its space.
+    #[inline(always)]
+    pub(crate) fn give_scope(&mut self, scope: Scope) {
+        self.scopes.push(scope.into_empty());
     }
     /// Get the number of function resolution cache(s) in the stack.
     #[inline(always)]

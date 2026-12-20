@@ -3,7 +3,7 @@
 
 use super::{Caches, GlobalRuntimeState, Target};
 use crate::engine::{FN_IDX_GET, FN_IDX_SET};
-use crate::types::dynamic::Union;
+use crate::types::dynamic::{AccessMode, Union};
 use crate::{calc_fn_hash, Dynamic, Engine, OnceCell, Position, RhaiResultOf, Scope, ERR};
 use std::convert::TryInto;
 #[cfg(feature = "no_std")]
@@ -51,7 +51,7 @@ impl Engine {
 
         match target {
             #[cfg(not(feature = "no_index"))]
-            Dynamic(Union::Array(arr, ..)) => {
+            Dynamic(Union::Array(arr, _, access)) => {
                 // val_array[idx]
                 let index = idx
                     .as_int()
@@ -75,7 +75,24 @@ impl Engine {
                     }
                 };
 
-                arr.get_mut(arr_idx).unwrap().try_into()
+                // Forja (third_party/README.md): the items of a constant are constant too, but only the list has the mark.
+                if *access == AccessMode::ReadOnly && !arr.own_marks() {
+                    let item = &arr[arr_idx];
+                    #[cfg(not(feature = "no_closure"))]
+                    let is_shared = item.is_shared();
+                    #[cfg(feature = "no_closure")]
+                    let is_shared = false;
+                    if !is_shared {
+                        return Ok(Target::constant_item(item));
+                    }
+                }
+
+                let item = arr.get_mut(arr_idx).unwrap();
+                if *access == AccessMode::ReadWrite && item.access_mode() == AccessMode::ReadOnly {
+                    // A copy of a constant that a function put here
+                    item.set_access_mode(AccessMode::ReadWrite);
+                }
+                item.try_into()
             }
 
             #[cfg(not(feature = "no_index"))]
@@ -98,7 +115,7 @@ impl Engine {
             }
 
             #[cfg(not(feature = "no_object"))]
-            Dynamic(Union::Map(map, ..)) => {
+            Dynamic(Union::Map(map, _, access)) => {
                 // val_map[idx]
                 let index = idx.read_lock::<crate::ImmutableString>().ok_or_else(|| {
                     self.make_type_mismatch_err::<crate::ImmutableString>(idx.type_name(), idx_pos)
@@ -115,11 +132,29 @@ impl Engine {
                     }
                 }
 
+                // Forja (third_party/README.md): the items of a constant are constant too, but only the map has the mark.
+                if *access == AccessMode::ReadOnly && !map.own_marks() {
+                    match map.get(index.as_str()) {
+                        #[cfg(not(feature = "no_closure"))]
+                        Some(item) if item.is_shared() => (),
+                        Some(item) => return Ok(Target::constant_item(item)),
+                        // A new property in a constant: it is the only one that can change.
+                        None if _add_if_not_found => map.mark_items(),
+                        None => (),
+                    }
+                }
+
                 if _add_if_not_found && (map.is_empty() || !map.contains_key(index.as_str())) {
                     map.insert(index.clone().into(), Dynamic::UNIT);
                 }
 
                 if let Some(value) = map.get_mut(index.as_str()) {
+                    if *access == AccessMode::ReadWrite
+                        && value.access_mode() == AccessMode::ReadOnly
+                    {
+                        // A copy of a constant that a function put here
+                        value.set_access_mode(AccessMode::ReadWrite);
+                    }
                     value.try_into()
                 } else if self.fail_on_invalid_map_property() {
                     Err(ERR::ErrorPropertyNotFound(index.to_string(), idx_pos).into())

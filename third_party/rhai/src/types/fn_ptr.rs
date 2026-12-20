@@ -1,6 +1,7 @@
 //! The `FnPtr` type.
 
 use crate::func::{is_valid_function_name, FnCallArgs};
+use crate::types::dynamic::AccessMode;
 use crate::types::Token;
 use crate::types::{
     dynamic::Variant,
@@ -432,6 +433,11 @@ impl FnPtr {
         arg_values: impl AsMut<[Dynamic]>,
     ) -> RhaiResult {
         self._call_raw(context, &mut Scope::new(), this_ptr, arg_values)
+            .map(|mut value| {
+                // Forja (third_party/README.md): the copy of a constant can change where the function puts it
+                value.set_access_mode(AccessMode::ReadWrite);
+                value
+            })
     }
     #[inline]
     pub(crate) fn _call_raw(
@@ -470,7 +476,7 @@ impl FnPtr {
                     &mut crate::eval::Caches::new(),
                     scope,
                     this_ptr,
-                    env.map(|e| &**e),
+                    env,
                     fn_def,
                     &mut arg_values.iter_mut().collect::<FnArgsVec<_>>(),
                     true,

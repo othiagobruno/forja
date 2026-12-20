@@ -2,6 +2,7 @@
 
 pub mod bloom_filter;
 pub mod custom_types;
+pub(crate) mod cow;
 pub mod dynamic;
 pub mod error;
 pub mod float;

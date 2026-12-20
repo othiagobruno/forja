@@ -224,6 +224,18 @@ impl Scope<'_> {
         self.aliases.clear();
         self
     }
+    /// Forja (`third_party/README.md`): the same [`Scope`] without its entries, for another function call.
+    #[inline]
+    #[must_use]
+    pub(crate) fn into_empty(mut self) -> Scope<'static> {
+        self.clear();
+        Scope {
+            values: self.values,
+            names: self.names,
+            aliases: self.aliases,
+            dummy: PhantomData,
+        }
+    }
     /// Get the number of entries inside the [`Scope`].
     ///
     /// # Example

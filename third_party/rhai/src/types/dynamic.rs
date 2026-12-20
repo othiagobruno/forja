@@ -1,5 +1,7 @@
 //! Helper module which defines the [`Dynamic`] data type.
 
+#[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+use super::cow::CopyOnWrite;
 use crate::{ExclusiveRange, FnPtr, ImmutableString, InclusiveRange, INT};
 #[cfg(feature = "no_std")]
 use std::prelude::v1::*;
@@ -76,15 +78,15 @@ pub enum Union {
     /// Exported under the `decimal` feature only.
     #[cfg(feature = "decimal")]
     Decimal(Box<rust_decimal::Decimal>, Tag, AccessMode),
-    /// An array value.
+    /// An array value. Forja (`third_party/README.md`): copied only when somebody changes it.
     #[cfg(not(feature = "no_index"))]
-    Array(Box<Array>, Tag, AccessMode),
+    Array(CopyOnWrite<Array>, Tag, AccessMode),
     /// An blob (byte array).
     #[cfg(not(feature = "no_index"))]
     Blob(Box<Blob>, Tag, AccessMode),
-    /// An object map value.
+    /// An object map value. Forja: copied only when somebody changes it.
     #[cfg(not(feature = "no_object"))]
-    Map(Box<Map>, Tag, AccessMode),
+    Map(CopyOnWrite<Map>, Tag, AccessMode),
     /// A function pointer.
     FnPtr(Box<FnPtr>, Tag, AccessMode),
     /// A timestamp value.
@@ -409,11 +411,11 @@ impl Hash for Dynamic {
             #[cfg(feature = "decimal")]
             Union::Decimal(ref d, ..) => d.hash(state),
             #[cfg(not(feature = "no_index"))]
-            Union::Array(ref a, ..) => a.hash(state),
+            Union::Array(ref a, ..) => (**a).hash(state),
             #[cfg(not(feature = "no_index"))]
             Union::Blob(ref a, ..) => a.hash(state),
             #[cfg(not(feature = "no_object"))]
-            Union::Map(ref m, ..) => m.hash(state),
+            Union::Map(ref m, ..) => (**m).hash(state),
             Union::FnPtr(ref f, ..) => {
                 f.fn_name().hash(state);
                 f.curry().hash(state);
@@ -834,11 +836,11 @@ impl Clone for Dynamic {
             #[cfg(feature = "decimal")]
             Union::Decimal(ref v, tag, ..) => Self(Union::Decimal(v.clone(), tag, ReadWrite)),
             #[cfg(not(feature = "no_index"))]
-            Union::Array(ref v, tag, ..) => Self(Union::Array(v.clone(), tag, ReadWrite)),
+            Union::Array(ref v, tag, ..) => Self(Union::Array(v.copy(), tag, ReadWrite)),
             #[cfg(not(feature = "no_index"))]
             Union::Blob(ref v, tag, ..) => Self(Union::Blob(v.clone(), tag, ReadWrite)),
             #[cfg(not(feature = "no_object"))]
-            Union::Map(ref v, tag, ..) => Self(Union::Map(v.clone(), tag, ReadWrite)),
+            Union::Map(ref v, tag, ..) => Self(Union::Map(v.copy(), tag, ReadWrite)),
             Union::FnPtr(ref v, tag, ..) => Self(Union::FnPtr(v.clone(), tag, ReadWrite)),
             #[cfg(not(feature = "no_time"))]
             Union::TimeStamp(ref v, tag, ..) => Self(Union::TimeStamp(v.clone(), tag, ReadWrite)),
@@ -1122,19 +1124,16 @@ impl Dynamic {
             Union::Decimal(.., ref mut access) => *access = typ,
             #[cfg(not(feature = "no_index"))]
             Union::Array(ref mut a, _, ref mut access) => {
+                // Forja: this mark is also the one of the items, without going through them.
                 *access = typ;
-                for v in a.as_mut() {
-                    v.set_access_mode(typ);
-                }
+                a.unmark_items();
             }
             #[cfg(not(feature = "no_index"))]
             Union::Blob(.., ref mut access) => *access = typ,
             #[cfg(not(feature = "no_object"))]
             Union::Map(ref mut m, _, ref mut access) => {
                 *access = typ;
-                for v in m.values_mut() {
-                    v.set_access_mode(typ);
-                }
+                m.unmark_items();
             }
             #[cfg(not(feature = "no_time"))]
             Union::TimeStamp(.., ref mut access) => *access = typ,
@@ -1142,6 +1141,68 @@ impl Dynamic {
             Union::Shared(.., ref mut access) => *access = typ,
         }
         self
+    }
+    /// Forja (`third_party/README.md`): where the data of a list or of a map is, zero for the other values.
+    #[must_use]
+    pub(crate) fn data_address(&self) -> usize {
+        match self.0 {
+            #[cfg(not(feature = "no_index"))]
+            Union::Array(ref a, ..) => a.address(),
+            #[cfg(not(feature = "no_object"))]
+            Union::Map(ref m, ..) => m.address(),
+            _ => 0,
+        }
+    }
+    /// Forja: from here on each item of this constant list or map says by itself whether it can change.
+    pub(crate) fn mark_items(&mut self) {
+        match self.0 {
+            #[cfg(not(feature = "no_index"))]
+            Union::Array(ref mut a, .., ReadOnly) => a.mark_items(),
+            #[cfg(not(feature = "no_object"))]
+            Union::Map(ref mut m, .., ReadOnly) => m.mark_items(),
+            _ => (),
+        }
+    }
+    /// Forja: the list or the map at this place, when others also hold this one: taking it to be changed would copy all of it.
+    #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+    #[inline]
+    #[must_use]
+    pub(crate) fn shared_item(&self, idx: &Self) -> Option<&Self> {
+        let item = match (&self.0, &idx.0) {
+            #[cfg(not(feature = "no_index"))]
+            (Union::Array(a, .., ReadWrite), Union::Int(index, ..)) if !a.is_only_owner() => {
+                crate::eval::calc_index(a.len(), *index, true).map(|i| &a[i])
+            }
+            #[cfg(not(feature = "no_object"))]
+            (Union::Map(m, .., ReadWrite), Union::Str(key, ..)) if !m.is_only_owner() => {
+                m.get(key.as_str())
+            }
+            _ => None,
+        };
+        item.filter(|i| i.data_address() != 0)
+    }
+    /// Forja: an item of this list or map, that was read as a copy, changed: the copy takes its place.
+    #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
+    pub(crate) fn put_item(&mut self, idx: &Self, item: Self) {
+        self.mark_items();
+
+        match self.0 {
+            #[cfg(not(feature = "no_index"))]
+            Union::Array(ref mut a, ..) => {
+                let index = idx.as_int().unwrap_or(INT::MAX);
+                if let Some(index) = crate::eval::calc_index(a.len(), index, true) {
+                    a[index] = item;
+                }
+            }
+            #[cfg(not(feature = "no_object"))]
+            Union::Map(ref mut m, ..) => {
+                if let Ok(Some(old)) = idx.as_immutable_string_ref().map(|k| m.get_mut(k.as_str()))
+                {
+                    *old = item;
+                }
+            }
+            _ => (),
+        }
     }
     /// Make this [`Dynamic`] read-only (i.e. a constant).
     #[inline(always)]
@@ -1561,7 +1622,7 @@ impl Dynamic {
         #[cfg(not(feature = "no_index"))]
         if TypeId::of::<T>() == TypeId::of::<Array>() {
             return match self.0 {
-                Union::Array(a, ..) => Ok(reify! { *a => !!! T }),
+                Union::Array(a, ..) => Ok(reify! { a.into_inner() => !!! T }),
                 _ => Err(self),
             };
         }
@@ -1575,7 +1636,7 @@ impl Dynamic {
         #[cfg(not(feature = "no_object"))]
         if TypeId::of::<T>() == TypeId::of::<Map>() {
             return match self.0 {
-                Union::Map(m, ..) => Ok(reify! { *m => !!! T }),
+                Union::Map(m, ..) => Ok(reify! { m.into_inner() => !!! T }),
                 _ => Err(self),
             };
         }
@@ -1771,9 +1832,13 @@ impl Dynamic {
         #[cfg(not(feature = "no_closure"))]
         match self.0 {
             #[cfg(not(feature = "no_index"))]
-            Union::Array(ref arr, ..) => return arr.iter().any(Self::is_locked),
+            Union::Array(ref arr, ..) => {
+                return arr.inside().functions && arr.iter().any(Self::is_locked)
+            }
             #[cfg(not(feature = "no_object"))]
-            Union::Map(ref map, ..) => return map.values().any(Self::is_locked),
+            Union::Map(ref map, ..) => {
+                return map.inside().functions && map.values().any(Self::is_locked)
+            }
             Union::FnPtr(ref f, ..) => return f.curry().iter().any(Self::is_locked),
             Union::Shared(ref _cell, ..) => {
                 #[cfg(not(feature = "sync"))]
@@ -1917,7 +1982,7 @@ impl Dynamic {
         #[cfg(not(feature = "no_index"))]
         if TypeId::of::<T>() == TypeId::of::<Array>() {
             return match self.0 {
-                Union::Array(ref v, ..) => v.as_ref().as_any().downcast_ref::<T>(),
+                Union::Array(ref v, ..) => (**v).as_any().downcast_ref::<T>(),
                 _ => None,
             };
         }
@@ -1931,7 +1996,7 @@ impl Dynamic {
         #[cfg(not(feature = "no_object"))]
         if TypeId::of::<T>() == TypeId::of::<Map>() {
             return match self.0 {
-                Union::Map(ref v, ..) => v.as_ref().as_any().downcast_ref::<T>(),
+                Union::Map(ref v, ..) => (**v).as_any().downcast_ref::<T>(),
                 _ => None,
             };
         }
@@ -2020,7 +2085,7 @@ impl Dynamic {
         #[cfg(not(feature = "no_index"))]
         if TypeId::of::<T>() == TypeId::of::<Array>() {
             return match self.0 {
-                Union::Array(ref mut v, ..) => v.as_mut().as_any_mut().downcast_mut::<T>(),
+                Union::Array(ref mut v, ..) => (**v).as_any_mut().downcast_mut::<T>(),
                 _ => None,
             };
         }
@@ -2034,7 +2099,7 @@ impl Dynamic {
         #[cfg(not(feature = "no_object"))]
         if TypeId::of::<T>() == TypeId::of::<Map>() {
             return match self.0 {
-                Union::Map(ref mut v, ..) => v.as_mut().as_any_mut().downcast_mut::<T>(),
+                Union::Map(ref mut v, ..) => (**v).as_any_mut().downcast_mut::<T>(),
                 _ => None,
             };
         }
@@ -2765,11 +2830,11 @@ impl Dynamic {
     #[inline(always)]
     pub fn into_array(self) -> Result<Array, &'static str> {
         match self.0 {
-            Union::Array(a, ..) => Ok(*a),
+            Union::Array(a, ..) => Ok(a.into_inner()),
             #[cfg(not(feature = "no_closure"))]
             Union::Shared(ref cell, ..) => crate::func::locked_read(cell)
                 .and_then(|guard| match guard.0 {
-                    Union::Array(ref a, ..) => Some(a.as_ref().clone()),
+                    Union::Array(ref a, ..) => Some(Array::clone(a)),
                     _ => None,
                 })
                 .ok_or_else(|| cell.type_name()),
@@ -2797,6 +2862,7 @@ impl Dynamic {
     pub fn into_typed_array<T: Variant + Clone>(self) -> Result<Vec<T>, &'static str> {
         match self.0 {
             Union::Array(a, ..) => a
+                .into_inner()
                 .into_iter()
                 .map(|v| {
                     #[cfg(not(feature = "no_closure"))]
@@ -2952,7 +3018,7 @@ impl<T: Variant + Clone> From<Vec<T>> for Dynamic {
     #[inline]
     fn from(value: Vec<T>) -> Self {
         Self(Union::Array(
-            Box::new(value.into_iter().map(Self::from).collect()),
+            value.into_iter().map(Self::from).collect::<Array>().into(),
             DEFAULT_TAG_VALUE,
             ReadWrite,
         ))
@@ -2963,7 +3029,7 @@ impl<T: Variant + Clone> From<&[T]> for Dynamic {
     #[inline]
     fn from(value: &[T]) -> Self {
         Self(Union::Array(
-            Box::new(value.iter().cloned().map(Self::from).collect()),
+            value.iter().cloned().map(Self::from).collect::<Array>().into(),
             DEFAULT_TAG_VALUE,
             ReadWrite,
         ))
@@ -2974,7 +3040,7 @@ impl<T: Variant + Clone> std::iter::FromIterator<T> for Dynamic {
     #[inline]
     fn from_iter<X: IntoIterator<Item = T>>(iter: X) -> Self {
         Self(Union::Array(
-            Box::new(iter.into_iter().map(Self::from).collect()),
+            iter.into_iter().map(Self::from).collect::<Array>().into(),
             DEFAULT_TAG_VALUE,
             ReadWrite,
         ))
@@ -2988,12 +3054,11 @@ impl<K: Into<crate::Identifier>, T: Variant + Clone> From<std::collections::Hash
     #[inline]
     fn from(value: std::collections::HashMap<K, T>) -> Self {
         Self(Union::Map(
-            Box::new(
-                value
-                    .into_iter()
-                    .map(|(k, v)| (k.into(), Self::from(v)))
-                    .collect(),
-            ),
+            value
+                .into_iter()
+                .map(|(k, v)| (k.into(), Self::from(v)))
+                .collect::<Map>()
+                .into(),
             DEFAULT_TAG_VALUE,
             ReadWrite,
         ))
@@ -3005,7 +3070,11 @@ impl<K: Into<crate::Identifier>> From<std::collections::HashSet<K>> for Dynamic 
     #[inline]
     fn from(value: std::collections::HashSet<K>) -> Self {
         Self(Union::Map(
-            Box::new(value.into_iter().map(|k| (k.into(), Self::UNIT)).collect()),
+            value
+                .into_iter()
+                .map(|k| (k.into(), Self::UNIT))
+                .collect::<Map>()
+                .into(),
             DEFAULT_TAG_VALUE,
             ReadWrite,
         ))
@@ -3018,12 +3087,11 @@ impl<K: Into<crate::Identifier>, T: Variant + Clone> From<std::collections::BTre
     #[inline]
     fn from(value: std::collections::BTreeMap<K, T>) -> Self {
         Self(Union::Map(
-            Box::new(
-                value
-                    .into_iter()
-                    .map(|(k, v)| (k.into(), Self::from(v)))
-                    .collect(),
-            ),
+            value
+                .into_iter()
+                .map(|(k, v)| (k.into(), Self::from(v)))
+                .collect::<Map>()
+                .into(),
             DEFAULT_TAG_VALUE,
             ReadWrite,
         ))
@@ -3034,7 +3102,11 @@ impl<K: Into<crate::Identifier>> From<std::collections::BTreeSet<K>> for Dynamic
     #[inline]
     fn from(value: std::collections::BTreeSet<K>) -> Self {
         Self(Union::Map(
-            Box::new(value.into_iter().map(|k| (k.into(), Self::UNIT)).collect()),
+            value
+                .into_iter()
+                .map(|k| (k.into(), Self::UNIT))
+                .collect::<Map>()
+                .into(),
             DEFAULT_TAG_VALUE,
             ReadWrite,
         ))

@@ -2,13 +2,15 @@
 
 #[cfg(not(feature = "no_ast"))]
 use crate::api::deprecated::deprecated_array_functions;
-use crate::engine::OP_EQUALS;
+use crate::engine::{make_getter, OP_EQUALS};
 use crate::eval::{calc_index, calc_offset_len};
+use crate::func::{FnCallArgs, SendSync};
 use crate::plugin::*;
+use crate::types::dynamic::Union;
 use crate::types::fn_ptr::FnPtrType;
 use crate::{
-    def_package, Array, Dynamic, ExclusiveRange, FnPtr, ImmutableString, InclusiveRange,
-    NativeCallContext, Position, RhaiResultOf, ERR, INT,
+    def_package, Array, Dynamic, ExclusiveRange, FnPtr, Identifier, ImmutableString,
+    InclusiveRange, NativeCallContext, Position, RhaiResult, RhaiResultOf, Shared, ERR, INT,
 };
 #[cfg(feature = "no_std")]
 use std::prelude::v1::*;
@@ -23,9 +25,125 @@ def_package! {
         #[cfg(not(feature = "no_ast"))]
         combine_with_exported_manifest!(lib, "deprecated_array", deprecated_array_functions);
 
+        // Forja (third_party/README.md): the ones that only look at the list
+        set_readers(lib);
+
         // Register array iterator
-        lib.set_iterable::<Array>();
+        set_items(lib);
     }
+}
+
+/// Forja (`third_party/README.md`): the items of a list for a `for` loop, without copying the list first.
+pub(super) fn set_items(lib: &mut Module) {
+    lib.set_iter(TypeId::of::<Array>(), |list| match list.0 {
+        Union::Array(list, ..) => Box::new(list.into_items()),
+        _ => Box::new(std::iter::empty()),
+    });
+}
+
+/// Forja: a function of a list or of a map that only looks at it. The ones of the package take it to be changed, and what
+/// others also hold would be copied whole first.
+pub(super) fn reader<T: std::any::Any + Clone>(
+    lib: &mut Module,
+    name: impl Into<Identifier>,
+    others: &[TypeId],
+    func: impl Fn(&NativeCallContext, &T, &mut FnCallArgs) -> RhaiResult + SendSync + 'static,
+) {
+    let types = std::iter::once(TypeId::of::<T>())
+        .chain(others.iter().copied())
+        .collect::<crate::StaticVec<_>>();
+
+    FuncRegistration::new(name).set_into_module_raw(
+        lib,
+        types,
+        RhaiFunc::Method {
+            func: Shared::new(move |ctx: Option<NativeCallContext>, args: &mut FnCallArgs| {
+                let (first, others) = args.split_first_mut().unwrap();
+                func(&ctx.unwrap(), &*first.read_lock::<T>().unwrap(), others)
+            }),
+            has_context: true,
+            is_pure: true,
+            is_volatile: false,
+        },
+    );
+}
+
+/// Forja: where a value is in a list, from one place on.
+fn find(
+    ctx: &NativeCallContext,
+    list: &Array,
+    value: &Dynamic,
+    start: usize,
+) -> RhaiResultOf<Option<usize>> {
+    let built_in = ctx.engine().fast_operators();
+
+    for (i, item) in list.iter().enumerate().skip(start) {
+        let same = match (&item.0, &value.0) {
+            (Union::Str(a, ..), Union::Str(b, ..)) if built_in => a == b,
+            (Union::Int(a, ..), Union::Int(b, ..)) if built_in => a == b,
+            (Union::Bool(a, ..), Union::Bool(b, ..)) if built_in => a == b,
+            (Union::Char(a, ..), Union::Char(b, ..)) if built_in => a == b,
+            _ => ctx
+                .call_native_fn_raw(OP_EQUALS, true, &mut [&mut item.clone(), &mut value.clone()])
+                .or_else(|err| match *err {
+                    ERR::ErrorFunctionNotFound(ref fn_sig, ..) if fn_sig.starts_with(OP_EQUALS) => {
+                        if item.type_id() == value.type_id() {
+                            // No default when comparing same type
+                            Err(err)
+                        } else {
+                            Ok(Dynamic::FALSE)
+                        }
+                    }
+                    _ => Err(err),
+                })?
+                .as_bool()
+                .unwrap_or(false),
+        };
+
+        if same {
+            return Ok(Some(i));
+        }
+    }
+
+    Ok(None)
+}
+
+fn set_readers(lib: &mut Module) {
+    let (int, any) = (TypeId::of::<INT>(), TypeId::of::<Dynamic>());
+    let number = |n: usize| -> RhaiResult { Ok(INT::try_from(n).unwrap_or(INT::MAX).into()) };
+    let place = |at: Option<usize>| -> Dynamic {
+        at.map_or(-1 as INT, |i| INT::try_from(i).unwrap_or(INT::MAX))
+            .into()
+    };
+
+    for name in ["len".into(), make_getter("len")] {
+        reader::<Array>(lib, name, &[], move |_, list, _| number(list.len()));
+    }
+    for name in ["is_empty".into(), make_getter("is_empty")] {
+        reader::<Array>(lib, name, &[], |_, list, _| Ok(list.is_empty().into()));
+    }
+    reader::<Array>(lib, "get", &[int], |_, list, args| {
+        let index = args[0].as_int().unwrap_or(0);
+        Ok(if list.is_empty() {
+            Dynamic::UNIT
+        } else {
+            let (index, ..) = calc_offset_len(list.len(), index, 0);
+            list.get(index).cloned().unwrap_or(Dynamic::UNIT)
+        })
+    });
+    reader::<Array>(lib, "contains", &[any], |ctx, list, args| {
+        Ok(find(ctx, list, args[0], 0)?.is_some().into())
+    });
+    reader::<Array>(lib, "index_of", &[any], move |ctx, list, args| {
+        find(ctx, list, args[0], 0).map(place)
+    });
+    reader::<Array>(lib, "index_of", &[any, int], move |ctx, list, args| {
+        if list.is_empty() {
+            return Ok(place(None));
+        }
+        let (start, ..) = calc_offset_len(list.len(), args[1].as_int().unwrap_or(0), 0);
+        find(ctx, list, args[0], start).map(place)
+    });
 }
 
 /// Temporary helper function supporting deprecated `index_of_by_fn_name*` functions.

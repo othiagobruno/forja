@@ -326,12 +326,18 @@ impl Shared {
 }
 
 /// Script compilado e os nomes das funcoes dele: perguntar ao Rhai a cada chamada monta a lista inteira de novo.
-pub struct Code { ast: AST, fns: HashMap<String, Vec<usize>> }
+pub struct Code {
+    ast: AST,
+    fns: HashMap<String, Vec<usize>>,
+    /// What the calls of this script found out about its functions and the ones of its modules, for the next call. Without it,
+    /// each call of each frame looks all of them up again.
+    found: Mutex<rhai::Caches>,
+}
 impl Code {
     fn new(ast: AST) -> Arc<Self> {
         let mut fns: HashMap<String, Vec<usize>> = default();
         for f in ast.iter_functions() { fns.entry(f.name.into()).or_default().push(f.params.len()); }
-        Arc::new(Self { ast, fns })
+        Arc::new(Self { ast, fns, found: default() })
     }
     fn has(&self, name: &str, args: usize) -> bool { self.fns.get(name).is_some_and(|v| v.contains(&args)) }
 }
@@ -1767,7 +1773,10 @@ pub fn run(world: &mut World) {
             if !ast.has(f, args.len()) { return; }
             let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
             let t = clock.as_ref().map(|_| bevy::platform::time::Instant::now());
-            if let Err(e) = engine.call_fn_with_options::<Dynamic>(opt, &mut Scope::new(), &ast.ast, f, args) {
+            let mut found = std::mem::take(&mut *ast.found.lock().unwrap());
+            let r = engine.call_fn_with_caches::<Dynamic>(opt, &mut found, &mut Scope::new(), &ast.ast, f, args);
+            *ast.found.lock().unwrap() = found;
+            if let Err(e) = r {
                 let e = core::validate::runtime_error(&e);
                 sh.lock().unwrap().error(format!("{} ({}) in {f}: {e}", inst.path, inst.id));
             }

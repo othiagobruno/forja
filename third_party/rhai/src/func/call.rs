@@ -94,7 +94,7 @@ impl Engine {
                         let Some((fn_def, env)) = linked_script else {
                             unreachable!()
                         };
-                        let env = env.as_deref();
+                        let env = env.as_ref();
                         let scope = &mut Scope::new();
 
                         defer! { let orig_level = global.level; global.level += 1 }
@@ -189,7 +189,7 @@ impl Engine {
                         #[cfg(not(feature = "unchecked"))]
                         super::ensure_no_data_race(&fn_def.name, args, false)?;
 
-                        let env = env.as_deref();
+                        let env = env.as_ref();
                         let scope = &mut Scope::new();
                         let this_ptr = Some(target.as_mut());
 
@@ -365,7 +365,7 @@ impl Engine {
                     Some((Some(fn_def), None, env)) => {
                         let scope = &mut Scope::new();
                         let env = env.cloned();
-                        let env = env.as_deref();
+                        let env = env.as_ref();
                         let this_ptr = Some(target.as_mut());
                         let args = &mut call_args.iter_mut().collect::<FnArgsVec<_>>();
 
@@ -496,7 +496,7 @@ impl Engine {
                         }
                         let args = &mut arg_values.iter_mut().collect::<FnArgsVec<_>>();
                         let scope = &mut Scope::new();
-                        let env = env.as_deref();
+                        let env = env.as_ref();
 
                         defer! { let orig_level = global.level; global.level += 1 }
                         let global = global.into();

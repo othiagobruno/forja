@@ -285,9 +285,11 @@ impl Engine {
                 let mut total_data_sizes = (0, 0, 0);
 
                 for item_expr in &**x {
-                    let value = self
+                    let mut value = self
                         .eval_expr(global, caches, scope, this_ptr.as_deref_mut(), item_expr)?
                         .flatten();
+                    // Forja (third_party/README.md): the copy of a constant can change here
+                    value.set_access_mode(AccessMode::ReadWrite);
 
                     #[cfg(not(feature = "unchecked"))]
                     if self.has_data_size_limit() {
@@ -316,9 +318,11 @@ impl Engine {
                 let mut total_data_sizes = (0, 0, 0);
 
                 for (key, value_expr) in &x.0 {
-                    let value = self
+                    let mut value = self
                         .eval_expr(global, caches, scope, this_ptr.as_deref_mut(), value_expr)?
                         .flatten();
+                    // Forja (third_party/README.md): the copy of a constant can change here
+                    value.set_access_mode(AccessMode::ReadWrite);
 
                     #[cfg(not(feature = "unchecked"))]
                     if self.has_data_size_limit() {
