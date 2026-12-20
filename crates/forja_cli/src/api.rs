@@ -44,6 +44,7 @@ pub fn guide(topic: &str) -> Res {
         "store_capture" | "capture" => json!({"doc": include_str!("store_capture.md"), "file": schema(schemars::schema_for!(forja_core::capture::StoreCapture)),
             "devices": forja_core::capture::DEVICES.iter().map(|d| json!({"id": d.id, "store": d.store, "portrait": d.size, "label": d.label, "required": d.required, "default": d.default})).collect::<Vec<_>>()}),
         "mixamo" | "models" => json!(include_str!("mixamo.md")),
+        "animation" | "animations" => json!(include_str!("animation.md")),
         // Formato dos arquivos de estilo e tema de tela (styles/), com a descricao de cada campo.
         "styles" | "style" => json!({"style_file": schema(schemars::schema_for!(forja_core::style::Style)), "theme_file": schema(schemars::schema_for!(forja_core::style::Theme)), "doc": "styles/<name>.style.json and styles/<name>.theme.json; see style_list"}),
         // Mesmo texto das skills do repositorio (skills/): configurar, gerar e montar o pipeline do app.
@@ -63,7 +64,7 @@ pub fn guide(topic: &str) -> Res {
 /// Esquema de um componente, com os tipos que ele cita.
 fn component(one: &str) -> Res {
     let all = serde_json::to_value(schemars::schema_for!(Components)).unwrap();
-    let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, prefab, store, video, store_capture, shader, mixamo, styles, app, build, ci, game or a component: {}",
+    let p = all["properties"].get(one).ok_or_else(|| format!("topic '{one}' does not exist. Use overview, script, components, object, settings, run, prefab, store, video, store_capture, shader, mixamo, animation, styles, app, build, ci, game or a component: {}",
         all["properties"].as_object().unwrap().keys().cloned().collect::<Vec<_>>().join(", ")))?;
     let name = p.to_string().split("$defs/").nth(1).and_then(|s| s.split('"').next()).unwrap_or("").to_string();
     let mut d = all["$defs"][&name].clone();
@@ -91,7 +92,7 @@ pub fn create(root: &Path, name: &str, bundle: &str) -> Res {
 pub fn info(root: &Path) -> Res {
     let p = ops::load_project(root)?;
     let mut files = vec![];
-    for d in ["scripts", "models", "images", "sounds"] { walk(root, &root.join(d), &mut files); }
+    for d in ["scripts", "models", "animations", "images", "sounds"] { walk(root, &root.join(d), &mut files); }
     files.sort();
     Ok(json!({"root": root, "project": p, "scenes": ops::list_scenes(root), "files": files}))
 }
@@ -485,8 +486,9 @@ fn run_with(root: &Path, mut plan: RunPlan, bake_probes: bool) -> Res {
         if let Some(n) = &v.name && (n.is_empty() || n.len() > 64 || !n.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '-'))) { return Err("video.name: use letters, digits, _ or -".into()); }
         if v.frames(plan.frames).count() > 3600 { return Err("video of at most 1 minute at 60 frames per second, or 2 minutes at 30".into()); }
     }
-    // The game stops itself at the plan's limit and writes the report; this one only catches a game that froze.
-    let (plan_video, plan_screen, stuck) = (plan.video.clone(), plan.screen, plan.timeout() as u64 + 60);
+    // The game stops itself at the plan's limit and writes the report; this one only catches a game that froze. Twice
+    // the limit: a run that starts over with the video card (forja_runtime::auto::run) has it again.
+    let (plan_video, plan_screen, stuck) = (plan.video.clone(), plan.screen, plan.timeout() as u64 * 2 + 60);
     let (out, _alone) = run_dir(&root)?;
     let _ = std::fs::remove_dir_all(&out);
     let file = out.join("plan.json");

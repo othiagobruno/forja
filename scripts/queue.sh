@@ -121,8 +121,16 @@ case "$*" in *cargo*|*gradle*|*check.sh*|*make-app.sh*) tipo=build ;; *) tipo=ga
 # (docs/BENCH.md, "Agents' builds and tests"). Measurements keep every core. FORJA_THREADS=0 turns the limit off.
 case "$*" in *bench*|*lightweight*) ;; *) export FORJA_THREADS="${FORJA_THREADS:-2}" ;; esac
 
+# The process that holds this slot, or the build that it started, is alive. Only shell built-ins: looking costs nothing.
+ocupada() {
+    p=""; f=""
+    { read -r p < "$1/pid"; read -r f < "$1/filho"; } 2>/dev/null
+    { [ -n "$p" ] && kill -0 "$p" 2>/dev/null; } || { [ -n "$f" ] && kill -0 "$f" 2>/dev/null; }
+}
+
 quem="$(basename "$PWD"): $*"
 esperou=0
+aviso=0
 # First come, first served: each one waiting has a ticket, and only the oldest of its kind (build or game) looks for a
 # slot. Before, a build that had just arrived could pass others waiting for 10 minutes.
 senha="$D/espera-$tipo/$(date +%s)-$$"
@@ -134,8 +142,21 @@ while :; do
         na_fila "$f" && break
         rm -f "$f"
     done
+    # The first in line looks every second, so a short game does not leave the slot empty for long.
+    n=0
+    passo=3
+    if [ "$f" = "$senha" ]; then
+        passo=1
+        [ $tipo = build ] && { i=1; fim=$B; } || { i=$((B + 1)); fim=$N; }
+        livre=1
+        while [ $i -le "$fim" ]; do
+            ocupada "$D/vaga$i" || { livre=1; break; }
+            livre=""
+            i=$((i + 1))
+        done
+        [ -z "$livre" ] || n=$(vagas)
+    fi
     i=1
-    if [ "$f" = "$senha" ]; then n=$(vagas); else n=0; fi
     fim=$n
     if [ "$n" -gt "$B" ]; then
         [ $tipo = build ] && fim=$B || i=$((B + 1))
@@ -166,10 +187,11 @@ while :; do
         fi
         i=$((i + 1))
     done
-    if [ $((esperou % 120)) -eq 0 ]; then
+    if [ $esperou -ge $aviso ]; then
+        aviso=$((esperou + 120))
         echo "fila: esperando vaga de $tipo (1 build por vez; emulador e Unity contam) para: $*" >&2
         ver >&2
     fi
-    sleep 3
-    esperou=$((esperou + 3))
+    sleep $passo
+    esperou=$((esperou + passo))
 done

@@ -1,0 +1,13 @@
+{
+ "seconds": 1.0, "loop": true, "unit": "leg",
+ "tracks": [
+  {"part": "pelvis", "field": "move", "keys": [{"time": 0, "value": [0, -0.003, 0]}]},
+  {"part": "foot_left", "field": "reach", "mirror": 0, "keys": [{"time": 0, "value": [0, 0, 0]}]},
+  {"part": "chest", "field": "turn", "keys": [{"time": 0, "value": [0, 0, 2]}, {"time": 0.5, "value": [0, 0, 4]}]},
+  {"part": "head", "field": "turn", "keys": [{"time": 0, "value": [3, -4, -2]}, {"time": 0.5, "value": [3, -4, 2]}]},
+  {"part": "upper_arm_left", "field": "point", "keys": [{"time": 0, "value": [-0.17, -1, 0.03]}]},
+  {"part": "forearm_left", "field": "point", "keys": [{"time": 0, "value": [-0.07, -1, -0.18]}]},
+  {"part": "upper_arm_right", "field": "point", "keys": [{"time": 0, "value": [0.9, 0.3, -0.2]}]},
+  {"part": "forearm_right", "field": "point", "keys": [{"time": 0, "value": [0.6, 0.9, -0.15]}, {"time": 0.5, "value": [-0.25, 1, -0.15]}]}
+ ]
+}

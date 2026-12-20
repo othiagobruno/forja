@@ -73,7 +73,7 @@ fn ferramentas_listadas() {
     let mut m = Mcp::open(&t.0);
     let r = m.request("tools/list", json!({}));
     let names: Vec<&str> = r["result"]["tools"].as_array().expect("sem lista de ferramentas").iter().filter_map(|t| t["name"].as_str()).collect();
-    for n in ["guide", "project_create", "project_info", "scene_get", "scene_edit", "script_write", "history", "undo", "validate", "run", "build"] {
+    for n in ["guide", "project_create", "project_info", "scene_get", "scene_edit", "script_write", "history", "undo", "validate", "run", "build", "animation"] {
         assert!(names.contains(&n), "falta a ferramenta {n}: {names:?}");
     }
     for t in r["result"]["tools"].as_array().unwrap() {
@@ -139,6 +139,53 @@ fn prefab_tool() {
     m.ok("prefab", json!({"action": "place", "scene": "main", "id": "caixa2", "name": "box", "position": [3, 0, 0]}));
     assert_eq!(m.ok("prefab", json!({"action": "list"}))["prefabs"][0]["used_in"], json!([{"in": "scenes/main", "copies": 2}]));
     m.fails("prefab", json!({"action": "open", "name": "nothing"}), "not found");
+}
+
+#[test]
+fn animation_tool() {
+    let t = Tmp::new("animation");
+    let mut m = Mcp::open(&t.0);
+    m.ok("project_create", json!({"name": "Test", "bundle_id": "com.test.game"}));
+    let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/animation/models");
+    std::fs::create_dir_all(t.0.join("models")).unwrap();
+    for f in ["figure.glb", "figure_tall.glb"] { std::fs::copy(models.join(f), t.0.join("models").join(f)).unwrap(); }
+    m.ok("scene_edit", json!({"scene": "main", "upsert": [{"id": "figure", "components": {"model": {"path": "models/figure_tall.glb"}}},
+        {"id": "gate", "position": [2, 1, 0], "components": {"mesh": {"shape": "box"}}}, {"id": "handle", "parent": "gate", "components": {"mesh": {"shape": "box"}}}]}));
+
+    let parts = m.ok("animation", json!({"action": "inspect", "model": "models/figure.glb"}));
+    assert!(parts["parts"].as_array().unwrap().iter().any(|p| p["part"] == "shin_left" && p["points"] == json!([0.0, -1.0, 0.0])), "{parts}");
+    assert!(m.ok("animation", json!({"action": "library"})).to_string().contains("walk"));
+
+    // A walk from the library, on the object, ready to play.
+    let r = m.ok("animation", json!({"action": "create", "scene": "main", "object": "figure", "name": "walk", "from": "walk", "play": true}));
+    assert_eq!(r["file"], "animations/walk.glb");
+    assert!(r["ground_speed"].as_f64().unwrap() > 0.5 && r["warnings"].is_null() && r["skipped"].is_null(), "{r}");
+    assert_eq!(forja_core::glb::animations(&t.0.join("animations/walk.glb")).unwrap(), ["walk"]);
+    let o = &m.ok("scene_get", json!({"scene": "main", "ids": ["figure"]}))[0];
+    assert_eq!((&o["components"]["model"]["animation"], &o["components"]["model"]["animations_from"]), (&json!("walk"), &json!(["animations/walk.glb"])));
+    assert!(m.ok("project_info", json!({}))["files"].to_string().contains("animations/walk.glb"));
+
+    // Changed by hand from the one that exists; the old file goes to the trash.
+    let r = m.ok("animation", json!({"action": "create", "model": "models/figure.glb", "name": "walk", "from": "walk", "seconds": 2,
+        "tracks": [{"part": "Head", "field": "turn", "keys": [{"time": 0, "value": [0, 40, 0]}]}]}));
+    assert!(r["old_in_trash"].is_string(), "{r}");
+    let g = m.ok("animation", json!({"action": "get", "name": "walk"}));
+    assert_eq!((g["seconds"].as_f64(), g["loop"].as_bool()), (Some(2.0), Some(true)));
+    assert_eq!(g["tracks"].as_array().unwrap().iter().filter(|t| t["part"] == "head" || t["part"] == "Head").count(), 1, "{g}");
+
+    // An object without a model: the movement goes in the timelines, counted from where it is.
+    m.ok("animation", json!({"action": "create", "scene": "main", "object": "gate", "name": "open", "seconds": 1, "tracks": [
+        {"part": "", "field": "move", "keys": [{"time": 0, "value": [0, 0, 0]}, {"time": 1, "value": [0, 2, 0]}]},
+        {"part": "handle", "field": "turn", "keys": [{"time": 0, "value": [0, 0, 0]}, {"time": 0.3, "value": [0, 0, 90]}]}]}));
+    let o = m.ok("scene_get", json!({"scene": "main", "ids": ["gate", "handle"]}));
+    assert_eq!(o[0]["components"]["timeline"]["tracks"][0]["keys"][1]["value"], json!([2.0, 3.0, 0.0]), "{o}");
+    assert_eq!(o[1]["components"]["timeline"]["tracks"][0]["field"], "rotation");
+
+    let k = json!([{"time": 0, "value": [0, 0, 0]}]);
+    m.fails("animation", json!({"action": "create", "model": "models/figure.glb", "name": "x", "seconds": 1, "tracks": [{"part": "tail", "field": "turn", "keys": k}]}), "no part 'tail'");
+    m.fails("animation", json!({"action": "create", "model": "models/figure.glb", "name": "../x", "from": "walk"}), "invalid name");
+    m.fails("animation", json!({"action": "create", "scene": "main", "object": "gate", "name": "x", "from": "walk"}), "from is for models");
+    m.fails("animation", json!({"action": "dance"}), "Use inspect");
 }
 
 #[test]

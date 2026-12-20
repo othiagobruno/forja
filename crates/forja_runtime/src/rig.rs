@@ -588,6 +588,7 @@ fn capture(world: &mut World) {
         ph.queue = wait;
         now.into_iter().map(|q| q.0).collect()
     };
+    if !due.is_empty() && auto::start_over(world) { return; }
     for path in due {
         if let Some(d) = path.parent() && let Err(e) = std::fs::create_dir_all(d) { script::error(world, format!("screenshot: couldn't create {}: {e}", d.display())); continue; }
         let shot = match world.get_resource::<OffscreenTarget>() { Some(t) => Screenshot::image(t.image.clone()), None => Screenshot::primary_window() };

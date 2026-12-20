@@ -9,6 +9,9 @@ description = "Importa modelos 3D (FBX, Mixamo, OBJ, STL e, com o Blender instal
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+schemars.workspace = true
+# Bone names, curves: the same ones the game uses.
+forja_core.workspace = true
 # Aprovadas pelo CTO (MIT): ufbx le FBX (esqueleto, animacao) e tambem OBJ com .mtl; stl_io le STL.
 ufbx = "0.11"
 stl_io = "0.11"

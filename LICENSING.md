@@ -8,7 +8,7 @@ licenses that allow it. The tools you make the game with stay under the GPL.
 | Part | License |
 |---|---|
 | **Goes inside the game:** `crates/forja_core`, `crates/forja_runtime`, `crates/forja_player`, `templates/`, and the default game icon (`assets/icon-mobile.png`, `assets/icon.png`) | `MIT OR Apache-2.0`, you choose ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)) |
-| **Library copied into a project:** `crates/forja_core/library/` (materials, particles, styles, shaders) and the images in `crates/forja_editor/assets/` folders `2d/`, `materials/`, `particles/` and `terrain/` | `CC0-1.0`: free use, no credit needed ([LICENSE-CC0](LICENSE-CC0)) |
+| **Library copied into a project:** `crates/forja_core/library/` (materials, particles, styles, shaders, animations) and the images in `crates/forja_editor/assets/` folders `2d/`, `materials/`, `particles/` and `terrain/` | `CC0-1.0`: free use, no credit needed ([LICENSE-CC0](LICENSE-CC0)) |
 | **Tools:** `crates/forja_editor`, `crates/forja_cli`, `crates/forja_import`, and everything else in this repository not listed here | `GPL-3.0-or-later` ([LICENSE](LICENSE)) |
 | Fonts | SIL Open Font License 1.1 (text next to each font) |
 | `third_party/` | the license of each copy, inside its folder |

@@ -12,7 +12,9 @@ struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant,
     pace: Option<(Instant, u32)>, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32,
     /// The game was running at the start of this frame, so its scripts ran: the frame counts even when a script
     /// asked for another scene in it (the change starts before `step` looks).
-    live: bool }
+    live: bool,
+    /// Playing without the video card (see `run`).
+    blind: bool }
 type Map = serde_json::Map<String, Value>;
 
 /// Medidas de desempenho do relatorio (`forja bench` e `forja run`). Sem placa de video: so motor, sem desenho.
@@ -64,7 +66,32 @@ impl Timing {
 }
 fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
 
-pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool { run_with(project, plan, out, |_| {}) }
+/// How a run ends when it plays without the video card and the game asks for a picture.
+const WANTS_CARD: u8 = 77;
+
+/// A plan with no pictures plays without the video card: every texture and model of the scene stays out of its memory
+/// (a large scene: 1.9 GB -> 0.4 GB, docs/BENCH.md). The game's scripts can still take one (`screenshot()`): the run
+/// then starts over with the card. Same seed and same steps, so it gets to the same place.
+pub fn run(project: &Path, plan: RunPlan, out: &Path) -> bool {
+    if !pictures(&plan) {
+        let end = play(project, plan.clone(), out, false, |_| {});
+        if end != AppExit::from_code(WANTS_CARD) { return end.is_success(); }
+    }
+    play(project, plan, out, true, |_| {}).is_success()
+}
+
+/// The plan itself needs the video card. `profile` measures the whole frame, drawing included: it draws every frame
+/// (off screen), as the real game does. `inspect` does not need the card.
+fn pictures(p: &RunPlan) -> bool {
+    p.profile || !p.screenshots.is_empty() || !p.closeups.is_empty() || p.video.is_some() || p.bot.as_deref().is_some_and(|b| b.contains("screenshot("))
+}
+
+/// The game asks for a picture. Without the video card there is none: true, and this run ends for `run` to start over.
+pub fn start_over(world: &mut World) -> bool {
+    let blind = world.get_resource::<Auto>().is_some_and(|a| a.blind);
+    if blind { world.write_message(AppExit::from_code(WANTS_CARD)); }
+    blind
+}
 
 /// Codigo de quem chamou, no fim do run, com o mundo ainda inteiro (assador da luz: le as malhas ja carregadas).
 #[derive(Resource)]
@@ -77,14 +104,17 @@ fn threads() -> TaskPoolPlugin {
     n.map_or_else(default, |n| TaskPoolPlugin { task_pool_options: TaskPoolOptions::with_num_threads(n) })
 }
 
-/// Como `run`, com `setup` mexendo no App antes de rodar (recursos extras, Hook).
-pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnce(&mut App)) -> bool {
+/// Como `run`, com `setup` mexendo no App antes de rodar (recursos extras, Hook). `setup` only works once, so this run
+/// does not start over: a script that mentions `screenshot(` already gets the video card.
+pub fn run_with(project: &Path, plan: RunPlan, out: &Path, setup: impl FnOnce(&mut App)) -> bool {
+    let draw = pictures(&plan) || mentions(&project.join("scripts"), "screenshot(", 4);
+    play(project, plan, out, draw, setup).is_success()
+}
+
+fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl FnOnce(&mut App)) -> AppExit {
     let mut app = App::new();
-    // Foto de perto sai da captura do quadro. inspect nao precisa da placa de video.
+    // Foto de perto sai da captura do quadro.
     for c in &plan.closeups { if !plan.screenshots.contains(&c.frame) { plan.screenshots.push(c.frame); } }
-    // screenshot() no jogo ou no bot tambem precisa da placa de video.
-    // profile mede o quadro inteiro, desenho incluido: desenha todo quadro (fora da tela), como o jogo de verdade.
-    let draw = plan.profile || !plan.screenshots.is_empty() || plan.video.is_some() || plan.bot.as_deref().is_some_and(|b| b.contains("screenshot(")) || mentions(&project.join("scripts"), "screenshot(", 4);
     let film = plan.video.as_ref().map(|v| v.frames(plan.frames).collect()).unwrap_or_default();
     if plan.video.is_some() { let _ = std::fs::create_dir_all(out.join("video")); }
     let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..default() };
@@ -121,7 +151,7 @@ pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnc
         if let Err(e) = app.world_mut().resource_mut::<sound::Sounds>().record(&out.join("audio.wav")) { script::error(app.world(), format!("audio.wav: {e}")); }
     }
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
-        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, pace: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0, live: false })
+        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, pace: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0, live: false, blind: !draw })
         .add_systems(First, inject)
         .insert_resource(Timing { series: std::env::var("FORJA_SERIE").is_ok_and(|v| v == "1"), ..default() })
         .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run),
@@ -130,7 +160,7 @@ pub fn run_with(project: &Path, mut plan: RunPlan, out: &Path, setup: impl FnOnc
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
         .add_systems(Last, step.after(sound::tend).before(crate::thrift::cascades));
     setup(&mut app);
-    app.run().is_success()
+    app.run()
 }
 
 /// Algum script da pasta (ate `depth` niveis) usa esta palavra.
@@ -358,7 +388,7 @@ fn finish(world: &mut World) {
         let ok = s.errors.is_empty() && a.tick >= a.plan.frames && checks.iter().all(|c| c["pass"] == true);
         json!({"ok": ok, "scene": scene, "frames": a.tick, "simulate_ms": sim, "errors": s.errors, "expect": checks, "vars": vars, "contacts": s.contacts,
             "sounds": s.sounds, "logs": s.logs, "screenshots": a.shots, "track": a.track, "inspect": a.looks, "closeups": a.close, "video_frames": a.filmed,
-            "sound_log": s.sound_log.iter().map(|(t, p, v, l)| json!([r(*t), p, r(*v), l])).collect::<Vec<_>>(), "moved_or_created": objs, "destroyed": gone, "animations": anims, "timing": timing})
+            "sound_log": s.sound_log.iter().map(|(t, p, v, l)| json!([r(*t), p, r(*v), l])).collect::<Vec<_>>(), "moved_or_created": objs, "destroyed": gone, "animations": anims, "timing": timing, "video_card": !a.blind})
     });
     let mut rep = rep;
     if let Some(n) = net { rep["net"] = n; }

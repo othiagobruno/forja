@@ -1,6 +1,7 @@
 //! Traz modelos 3D para o projeto: FBX (inclusive o fluxo do Mixamo), OBJ com .mtl e STL viram um .glb,
 //! o unico formato que o jogo le. Com o Blender instalado, .blend, .dae, .3ds e .ply passam por ele.
 //! So no computador (CLI e editor): o player do celular nao depende disto.
+pub mod animate;
 pub mod gltf;
 mod fbx;
 

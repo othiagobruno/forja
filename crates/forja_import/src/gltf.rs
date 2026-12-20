@@ -124,9 +124,12 @@ pub fn apply(m: &[f32; 16], v: [f32; 3]) -> [f32; 3] {
 }
 
 /// Bytes do .glb.
-pub fn write(m: &Model) -> Vec<u8> {
+pub fn write(m: &Model) -> Vec<u8> { write_with(m, |_| {}) }
+/// Like [`write`], with a last change to the index (extras).
+pub fn write_with(m: &Model, change: impl FnOnce(&mut Value)) -> Vec<u8> {
     let mut w = Writer::default();
-    let json = w.build(m);
+    let mut json = w.build(m);
+    change(&mut json);
     let mut js = serde_json::to_vec(&json).expect("json valido");
     while !js.len().is_multiple_of(4) { js.push(b' '); }
     while !w.bin.len().is_multiple_of(4) { w.bin.push(0); }

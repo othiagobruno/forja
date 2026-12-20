@@ -58,8 +58,9 @@ macro_rules! text_loader {
 }
 text_loader!(StyleLoader, "style.json");
 text_loader!(ThemeLoader, "theme.json");
+/// The pack's styles/ folder on its way, with the theme that the game already asked for.
 #[derive(Resource)]
-struct Pending(Handle<LoadedFolder>);
+struct Pending { folder: Handle<LoadedFolder>, theme: Option<String> }
 /// Erros de estilo para o Console, cada um uma vez.
 #[derive(Resource, Default)]
 struct Errors { new: Vec<String>, seen: std::collections::HashSet<String> }
@@ -82,7 +83,12 @@ fn forget(mut c: Commands) { c.remove_resource::<Styles>(); c.remove_resource::<
 /// Primeiro item com estilo: le styles/ do disco (editor e `forja run`) ou comeca a ler do pacote.
 fn start(world: &mut World) {
     if let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) { reload(world, &root); }
-    else { let h = world.resource::<AssetServer>().load_folder(core::style::DIR); world.insert_resource(Pending(h)); }
+    else { let folder = world.resource::<AssetServer>().load_folder(core::style::DIR); world.insert_resource(Pending { folder, theme: None }); }
+}
+/// The styles on their way, if they did not land yet. The first call of the game starts the reading.
+fn arriving(world: &mut World) -> Option<Mut<'_, Pending>> {
+    if !world.contains_resource::<Styles>() && !world.contains_resource::<Pending>() { start(world); }
+    world.get_resource_mut::<Pending>()
 }
 /// Le styles/ do disco de novo (arquivo salvo com o jogo rodando). O tema atual continua, se ainda existir.
 pub fn reload(world: &mut World, root: &std::path::Path) {
@@ -97,9 +103,8 @@ fn set_book(world: &mut World, book: Book, bad: Vec<String>, packed: Option<std:
 }
 fn land(world: &mut World) {
     let server = world.resource::<AssetServer>().clone();
-    let h = world.resource::<Pending>().0.clone();
-    if !crate::settled(&server, h.id()) { return; }
-    world.remove_resource::<Pending>();
+    if !crate::settled(&server, world.resource::<Pending>().folder.id()) { return; }
+    let Some(Pending { folder: h, theme }) = world.remove_resource::<Pending>() else { return };
     // Sem pasta styles/ no pacote: so a biblioteca.
     let handles = world.resource::<Assets<LoadedFolder>>().get(&h).map(|f| f.handles.clone()).unwrap_or_default();
     // A pasta traz tambem as imagens (styles/images/): so os .json viram estilo e tema.
@@ -110,6 +115,7 @@ fn land(world: &mut World) {
     }).collect();
     let (book, bad) = Book::with_files(files);
     set_book(world, book, bad, Some(packed));
+    if let Some(t) = theme && let Err(m) = set_theme(world, &t) { world.resource_mut::<Errors>().new.push(m); }
 }
 fn report(world: &mut World) {
     let new = std::mem::take(&mut world.resource_mut::<Errors>().new);
@@ -118,8 +124,8 @@ fn report(world: &mut World) {
 
 /// Troca o tema. Erro explica e sugere o nome parecido.
 pub fn set_theme(world: &mut World, name: &str) -> Result<(), String> {
-    if !world.contains_resource::<Styles>() { start(world); }
-    let Some(mut s) = world.get_resource_mut::<Styles>() else { return Err("the pack styles are still arriving".into()) };
+    if let Some(mut p) = arriving(world) { p.theme = Some(name.into()); return Ok(()); }
+    let Some(mut s) = world.get_resource_mut::<Styles>() else { return Ok(()) };
     let key = match s.book.find_theme(name) {
         Some((k, _)) => k.to_string(),
         None => return Err(match s.book.closest_theme(name) { Some(c) => format!("set_theme: theme '{name}' doesn't exist; did you mean '{c}'?"), None => format!("set_theme: theme '{name}' doesn't exist; use {}", s.book.themes.keys().cloned().collect::<Vec<_>>().join(", ")) }),
@@ -127,10 +133,11 @@ pub fn set_theme(world: &mut World, name: &str) -> Result<(), String> {
     if s.theme.as_deref() != Some(&key) { s.theme = Some(key); }
     Ok(())
 }
-/// Nome do estilo de verdade (aceita o nome na tela), ou o erro com sugestao.
-pub fn check_style(world: &World, name: &str) -> Result<String, String> {
-    let lib;
-    let book = match world.get_resource::<Styles>() { Some(s) => &s.book, None => { lib = Book::library(); &lib } };
+/// Nome do estilo de verdade (aceita o nome na tela), ou o erro com sugestao. While the pack's styles are on their way
+/// the name stays as typed: `paint` paints the item, or shows the error, when they land.
+pub fn check_style(world: &mut World, name: &str) -> Result<String, String> {
+    if arriving(world).is_some() { return Ok(name.into()); }
+    let Some(book) = world.get_resource::<Styles>().map(|s| &s.book) else { return Ok(name.into()) };
     if let Some((k, _)) = book.find(name) { return Ok(k.to_string()); }
     let disk = world.get_resource::<DiskRoot>().map(|d| Book::load(&d.0).0);
     if let Some((k, _)) = disk.as_ref().and_then(|b| b.find(name)) { return Ok(k.to_string()); }
@@ -282,6 +289,33 @@ mod tests {
         app.world_mut().get_mut::<BackgroundColor>(b).unwrap().0 = Color::WHITE;
         for _ in 0..3 { app.update(); }
         assert_eq!(bg(&app, b), Color::WHITE, "sem mudanca de estilo, tema, estado ou tela, nada e pintado de novo");
+    }
+    /// The styles of a pack land a few frames after the game starts: what the game asks for in between waits for them.
+    #[test]
+    fn what_the_game_asks_before_the_styles_land_waits_for_them() {
+        let dir = std::env::temp_dir().join(format!("forja-style-late-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("styles")).unwrap();
+        std::fs::write(dir.join("styles/mine.style.json"), r##"{"background": "$back"}"##).unwrap();
+        std::fs::write(dir.join("styles/night.theme.json"), r##"{"colors": {"back": "#112233"}}"##).unwrap();
+        std::fs::write(dir.join("styles/noon.theme.json"), r##"{"default": true, "colors": {"back": "#ddeeff"}}"##).unwrap();
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, bevy::asset::AssetPlugin { file_path: dir.to_string_lossy().into(), ..default() })).init_asset::<Image>().init_asset::<Font>()
+            .init_asset::<StyleText>().init_asset_loader::<StyleLoader>().init_asset_loader::<ThemeLoader>()
+            .insert_resource(Screen(Vec2::new(390.0, 844.0))).init_resource::<Input>().init_resource::<Errors>()
+            .add_systems(Update, (land.run_if(resource_exists::<Pending>), paint).chain());
+        let w = app.world_mut();
+        let [b, _] = ["mine", "mine_typo"].map(|n| {
+            let name = check_style(w, n).expect("still on their way: not an error");
+            w.spawn((Node::default(), BackgroundColor(Color::BLACK), Styled { name, ..default() })).id()
+        });
+        set_theme(w, "night").expect("the theme waits too");
+        for _ in 0..2000 { app.update(); if app.world().contains_resource::<Styles>() { break; } std::thread::sleep(std::time::Duration::from_millis(2)); }
+        app.update();
+        assert_eq!(bg(&app, b), rgb("#112233"), "the style and the theme asked for at the start");
+        let e = app.world().resource::<Errors>().new.clone();
+        assert!(e.len() == 1 && e[0].contains("mine_typo"), "only the name that does not exist: {e:?}");
+        assert!(check_style(app.world_mut(), "mine_typo").is_err() && set_theme(app.world_mut(), "nigth").is_err(), "after they land the error comes at once");
+        let _ = std::fs::remove_dir_all(&dir);
     }
     #[test]
     fn estilo_que_nao_existe_vai_para_o_console_uma_vez() {
