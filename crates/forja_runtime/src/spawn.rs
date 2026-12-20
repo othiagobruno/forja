@@ -304,6 +304,7 @@ pub fn object_with(world: &mut World, o: Def, script: bool) -> Entity {
     if let Some(b) = &c.bone_attachment { crate::bone_attachment::attach(world, e, b); }
     if let Some(a) = &c.animator && c.model.is_some() { crate::animator::attach(world, e, a); }
     if let Some(a) = &c.audio { sound::start(world, e, a); }
+    if let Some(z) = &c.reverb_zone { world.entity_mut(e).insert(sound::EchoZone(z.clone())); }
     fx::ui(world, e, c);
     if let Some(s) = &c.script && script { script::attach(world, &id, s); }
     // No shadow and render layer (render_layers.rs): only objects that use them.

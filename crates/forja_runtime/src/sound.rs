@@ -32,18 +32,20 @@ pub struct Mute(pub bool);
 
 /// Como um som toca.
 #[derive(Clone, Debug)]
-pub struct Spec { pub path: String, pub volume: f32, pub pitch: f32, pub looped: bool, pub channel: String, pub place: Place, pub near: f32, pub far: f32, pub falloff: f32, pub muffle: f32, pub far_muffle: f32, pub bpm: Option<f32>, pub fade: f32, pub start: f32 }
+pub struct Spec { pub path: String, pub volume: f32, pub pitch: f32, pub looped: bool, pub channel: String, pub place: Place, pub near: f32, pub far: f32, pub falloff: f32, pub muffle: f32, pub far_muffle: f32, pub bpm: Option<f32>, pub fade: f32, pub start: f32,
+    /// Doppler (0 = none, 1 = as in real life) and how much goes into the echo of the place (None = all with a place)
+    pub doppler: f32, pub reverb: Option<f32> }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum Place { #[default] Everywhere, Object(Entity), Point(Vec3) }
 impl Spec {
-    pub fn new(path: &str) -> Spec { Spec { path: path.into(), volume: 1.0, pitch: 1.0, looped: false, channel: "effects".into(), place: Place::Everywhere, near: 1.0, far: 0.0, falloff: 1.0, muffle: 0.0, far_muffle: 0.0, bpm: None, fade: 0.0, start: 0.0 } }
+    pub fn new(path: &str) -> Spec { Spec { path: path.into(), volume: 1.0, pitch: 1.0, looped: false, channel: "effects".into(), place: Place::Everywhere, near: 1.0, far: 0.0, falloff: 1.0, muffle: 0.0, far_muffle: 0.0, bpm: None, fade: 0.0, start: 0.0, doppler: 0.0, reverb: None } }
     fn patch(&mut self, c: &Change) {
         self.volume = c.volume.unwrap_or(self.volume);
         self.pitch = c.pitch.unwrap_or(self.pitch);
         self.muffle = c.muffle.unwrap_or(self.muffle);
     }
     pub fn of(a: &core::Audio, e: Entity) -> Spec {
-        Spec { path: a.path.clone(), volume: a.volume, pitch: a.pitch, looped: a.looped, channel: channel_name(&a.channel), place: Place::Object(e), near: a.near, far: a.far, falloff: a.falloff, muffle: 0.0, far_muffle: a.far_muffle, bpm: a.bpm, fade: a.fade_in, start: 0.0 }
+        Spec { path: a.path.clone(), volume: a.volume, pitch: a.pitch, looped: a.looped, channel: channel_name(&a.channel), place: Place::Object(e), near: a.near, far: a.far, falloff: a.falloff, muffle: 0.0, far_muffle: a.far_muffle, bpm: a.bpm, fade: a.fade_in, start: 0.0, doppler: a.doppler, reverb: a.reverb }
     }
 }
 /// Mudanca num som que ja toca; None = fica como esta.
@@ -244,19 +246,83 @@ struct Voice {
     /// Quadro do arquivo (Clip) ou da fila (Stream) que toca agora
     pos: f64,
     volume: Ramp, pitch: Ramp, muffle: Ramp, space: Ramp, pan: Ramp, fade: Ramp, hold: Ramp, cull: Ramp,
+    /// Doppler: the pitch times this, by how the sound and the ear move
+    shift: Ramp,
     bus: usize,
+    /// How much of it goes into the echo of the place
+    send: f32,
     /// Parar quando o fade chegar a zero
     ending: bool,
     low: [[f32; 2]; 2], energy: f32, status: Arc<Status>,
 }
 enum Order {
-    Add(Box<Voice>), Change(i64, Change), Space(i64, f32, f32, f32), Stop(i64, f32), Bus(usize, f32, f32), Master(f32), Pause(bool),
+    Add(Box<Voice>), Change(i64, Change), Space(i64, f32, f32, f32, f32), Stop(i64, f32), Bus(usize, f32, f32), Master(f32), Pause(bool),
+    /// The echo of the place where the ear is: room size, damping and volume (0 = none)
+    Echo(f32, f32, f32),
 }
 /// Resultado geral da mistura, para o relatorio.
 #[derive(Default)]
-struct Meter { peak: AtomicU32, voices: AtomicU32, starved: AtomicU32 }
+struct Meter { peak: AtomicU32, voices: AtomicU32, starved: AtomicU32, /// The echo still sounds after the last voice
+    ringing: AtomicBool }
 struct Mixer { rx: Receiver<Order>, voices: Vec<Voice>, buses: Vec<Ramp>, master: Ramp, pause: Ramp, meter: Arc<Meter>, /// Espera o arquivo em vez de pular (sem caixa de som)
-    patient: bool, out: Vec<f32>, next: usize, gains: Vec<(f32, usize)> }
+    patient: bool, out: Vec<f32>, next: usize, gains: Vec<(f32, usize)>,
+    /// The echo of the place, only while it is heard, with its room size, damping and volume, and what the voices send to it
+    echo: Option<Box<Echo>>, room: Ramp, damp: Ramp, wet: Ramp, sends: Vec<f32> }
+
+/// The echo of a place: Jezar's Freeverb (public domain), 8 combs and 4 all-passes on each side. About 110 KB, only while
+/// the ear is in a `reverb_zone`.
+struct Echo { combs: [[Comb; 8]; 2], passes: [[Pass; 4]; 2], /// Nothing comes in and the tail has died out
+    quiet: bool }
+struct Comb { buf: Vec<f32>, at: usize, store: f32 }
+struct Pass { buf: Vec<f32>, at: usize }
+impl Echo {
+    fn new() -> Echo {
+        // Freeverb's lengths at 44.1 kHz, longer at 48 kHz; the right side is 23 samples longer, so the two sides differ.
+        let len = |l: usize, side: usize| (l + side * 23) * RATE as usize / 44_100;
+        let combs = [0, 1].map(|s| [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617].map(|l| Comb { buf: vec![0.0; len(l, s)], at: 0, store: 0.0 }));
+        let passes = [0, 1].map(|s| [556, 441, 341, 225].map(|l| Pass { buf: vec![0.0; len(l, s)], at: 0 }));
+        Echo { combs, passes, quiet: true }
+    }
+    /// Adds the echo of `input` (one channel) to `out` (stereo), at a volume going from `wet.0` to `wet.1`.
+    fn run(&mut self, input: &[f32], out: &mut [f32], wet: (f32, f32), room: f32, damp: f32) {
+        let (feedback, damp) = (0.7 + 0.28 * room.clamp(0.0, 1.0), 0.4 * damp.clamp(0.0, 1.0));
+        let k = 1.0 / input.len().max(1) as f32;
+        let (mut sum, mut fed) = (0.0, false);
+        for (i, x) in input.iter().enumerate() {
+            let x = x * 0.015;
+            fed |= x != 0.0;
+            let mut side = [0.0f32; 2];
+            for (s, v) in side.iter_mut().enumerate() {
+                for c in &mut self.combs[s] { *v += c.run(x, feedback, damp); }
+                for p in &mut self.passes[s] { *v = p.run(*v); }
+            }
+            let w = wet.0 + (wet.1 - wet.0) * i as f32 * k;
+            out[i * 2] += side[0] * w;
+            out[i * 2 + 1] += side[1] * w;
+            sum += side[0] * side[0] + side[1] * side[1];
+        }
+        self.quiet = !fed && sum < 1e-9;
+    }
+}
+impl Comb {
+    fn run(&mut self, x: f32, feedback: f32, damp: f32) -> f32 {
+        let y = self.buf[self.at];
+        self.store = y * (1.0 - damp) + self.store * damp;
+        // Numbers too small to hear are slow on some processors.
+        if self.store.abs() < 1e-20 { self.store = 0.0; }
+        self.buf[self.at] = x + self.store * feedback;
+        self.at = if self.at + 1 == self.buf.len() { 0 } else { self.at + 1 };
+        y
+    }
+}
+impl Pass {
+    fn run(&mut self, x: f32) -> f32 {
+        let b = self.buf[self.at];
+        self.buf[self.at] = x + b * 0.5;
+        self.at = if self.at + 1 == self.buf.len() { 0 } else { self.at + 1 };
+        b - x
+    }
+}
 
 fn cubic(a: f32, b: f32, c: f32, d: f32, t: f32) -> f32 { b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a))) }
 /// Perto do limite a onda encosta em curva, em vez de cortar e chiar.
@@ -265,12 +331,12 @@ fn soft(x: f32) -> f32 { let a = x.abs(); if a <= 0.85 { x } else { x.signum() *
 impl Voice {
     fn rate(&self) -> f32 { match &self.input { Input::Clip(c) => c.pcm.rate as f32, Input::Stream { rate, .. } => *rate as f32 } }
     /// Soma `n` quadros em out (estereo), ou so anda no tempo. Devolve false quando acabou.
-    fn mix(&mut self, out: &mut [f32], bus: (f32, f32), patient: bool, meter: &Meter) -> bool {
+    fn mix(&mut self, out: &mut [f32], echo: Option<&mut [f32]>, bus: (f32, f32), patient: bool, meter: &Meter) -> bool {
         let n = out.len() / 2;
         if self.hold.now == 0.0 && self.hold.idle() { return true; }
         // Som lido do arquivo que ainda nao chegou: espera sem gastar o fade.
         if let Input::Stream { rx, buf, marks, channels, rate, ended, gone } = &mut self.input {
-            let need = ((self.pitch.now.max(self.pitch.to) * *rate as f32 / RATE as f32 * n as f32) as usize + 8) * *channels;
+            let need = ((self.pitch.now.max(self.pitch.to) * self.shift.now.max(self.shift.to) * *rate as f32 / RATE as f32 * n as f32) as usize + 8) * *channels;
             let from = self.pos as usize * *channels;
             while !*ended && buf.len() < from + need {
                 let got = if patient { rx.recv().map_err(|_| TryRecvError::Disconnected) } else { rx.try_recv() };
@@ -283,9 +349,12 @@ impl Voice {
         }
         self.status.started.store(true, Relaxed);
         let gain = |v: &Voice, b: f32| v.volume.now * v.space.now * (v.fade.now * std::f32::consts::FRAC_PI_2).sin() * v.hold.now * v.cull.now * b;
-        let (g0, s0, m0, p0) = (gain(self, bus.0), self.pitch.now, self.muffle.now, self.pan.now);
-        for r in [&mut self.volume, &mut self.pitch, &mut self.muffle, &mut self.space, &mut self.pan, &mut self.fade, &mut self.hold, &mut self.cull] { r.step(n); }
-        let (g1, s1, m1, p1) = (gain(self, bus.1), self.pitch.now, self.muffle.now, self.pan.now);
+        let (g0, s0, m0, p0) = (gain(self, bus.0), self.pitch.now * self.shift.now, self.muffle.now, self.pan.now);
+        for r in [&mut self.volume, &mut self.pitch, &mut self.muffle, &mut self.space, &mut self.pan, &mut self.fade, &mut self.hold, &mut self.cull, &mut self.shift] { r.step(n); }
+        let (g1, s1, m1, p1) = (gain(self, bus.1), self.pitch.now * self.shift.now, self.muffle.now, self.pan.now);
+        // The echo gets both sides together, without the side the sound comes from.
+        let sent = 0.5 * self.send;
+        let mut echo = echo.filter(|_| sent > 0.0);
         let step = self.rate() / RATE as f32;
         let deaf = g0.max(g1) < 1e-4;
         // Abafado: 20 kHz abertos ate 500 Hz.
@@ -324,6 +393,7 @@ impl Voice {
                 let g = g0 + (g1 - g0) * t;
                 out[i * 2] += f[0] * g * (l0[0] + (l1[0] - l0[0]) * t);
                 out[i * 2 + 1] += f[1] * g * (l0[1] + (l1[1] - l0[1]) * t);
+                if let Some(e) = echo.as_deref_mut() { e[i] += (f[0] + f[1]) * sent * g; }
                 self.pos += ((s0 + (s1 - s0) * t) * step) as f64;
             }
         }}; }
@@ -348,7 +418,10 @@ impl Voice {
     }
 }
 impl Mixer {
-    fn new(rx: Receiver<Order>, patient: bool) -> Mixer { Mixer { rx, voices: vec![], buses: vec![], master: Ramp::at(1.0), pause: Ramp::at(1.0), meter: default(), patient, out: vec![], next: 0, gains: vec![] } }
+    fn new(rx: Receiver<Order>, patient: bool) -> Mixer {
+        Mixer { rx, voices: vec![], buses: vec![], master: Ramp::at(1.0), pause: Ramp::at(1.0), meter: default(), patient, out: vec![], next: 0, gains: vec![],
+            echo: None, room: Ramp::at(0.5), damp: Ramp::at(0.5), wet: Ramp::at(0.0), sends: vec![] }
+    }
     fn orders(&mut self) {
         while let Ok(o) = self.rx.try_recv() {
             let find = |v: &mut Vec<Voice>, id: i64| v.iter().position(|v| v.id == id);
@@ -361,7 +434,11 @@ impl Mixer {
                     if let Some(x) = c.muffle { v.muffle.go(x, c.secs); }
                     if let Some(p) = c.paused { v.hold.go(if p { 0.0 } else { 1.0 }, c.secs); }
                 },
-                Order::Space(id, g, p, m) => if let Some(i) = find(&mut self.voices, id) { let v = &mut self.voices[i]; v.space.go(g, 0.05); v.pan.go(p, 0.05); v.muffle.go(m, 0.05); },
+                Order::Space(id, g, p, m, d) => if let Some(i) = find(&mut self.voices, id) { let v = &mut self.voices[i]; v.space.go(g, 0.05); v.pan.go(p, 0.05); v.muffle.go(m, 0.05); v.shift.go(d, 0.05); },
+                Order::Echo(room, damp, level) => {
+                    if level > 0.0 && self.echo.is_none() { self.echo = Some(Box::new(Echo::new())); }
+                    self.room.go(room, 0.3); self.damp.go(damp, 0.3); self.wet.go(level, 0.3);
+                }
                 Order::Stop(id, secs) => if let Some(i) = find(&mut self.voices, id) {
                     let v = &mut self.voices[i];
                     // Parado na pausa ou antes de comecar: nao ha o que baixar.
@@ -378,9 +455,15 @@ impl Mixer {
         out.fill(0.0);
         self.orders();
         self.meter.voices.fetch_max(self.voices.len() as u32, Relaxed);
-        if self.voices.is_empty() || (self.pause.now == 0.0 && self.pause.idle()) {
-            for b in &mut self.buses { b.step(out.len() / 2); }
-            self.master.step(out.len() / 2);
+        // The echo of the place keeps sounding a little after the last voice.
+        let ringing = self.echo.as_ref().is_some_and(|e| !e.quiet) && (self.wet.now > 0.0 || self.wet.to > 0.0);
+        self.meter.ringing.store(ringing, Relaxed);
+        if (self.voices.is_empty() && !ringing) || (self.pause.now == 0.0 && self.pause.idle()) {
+            let n = out.len() / 2;
+            for b in &mut self.buses { b.step(n); }
+            self.master.step(n);
+            for r in [&mut self.wet, &mut self.room, &mut self.damp] { r.step(n); }
+            if self.wet.now == 0.0 && self.wet.idle() { self.echo = None; }
             return;
         }
         // Limite de vozes: calam as mais baixas.
@@ -391,17 +474,25 @@ impl Mixer {
             for (k, (_, i)) in self.gains.iter().enumerate() { let to = if k < VOICES { 1.0 } else { 0.0 }; let c = &mut self.voices[*i].cull; if c.to != to { c.go(to, 0.03); } }
         } else { for v in &mut self.voices { if v.cull.to != 1.0 { v.cull.go(1.0, 0.03); } } }
         let mut levels: [(f32, f32); 16] = [(1.0, 1.0); 16];
+        let mut sends = std::mem::take(&mut self.sends);
         for part in out.chunks_mut(STEP * 2) {
             let n = part.len() / 2;
             for (i, b) in self.buses.iter_mut().enumerate() { let a = b.now; b.step(n); levels[i.min(15)] = (a, b.now); }
             let (m0, p0) = (self.master.now, self.pause.now);
             let (g0, g1) = (m0 * p0, self.master.step(n) * self.pause.step(n));
             let (patient, meter) = (self.patient, self.meter.clone());
-            self.voices.retain_mut(|v| { let on = v.mix(part, levels[v.bus.min(15)], patient, &meter); if !on { v.status.done.store(true, Relaxed); } on });
+            let heard = self.echo.is_some() && (self.wet.now > 0.0 || self.wet.to > 0.0);
+            if heard { sends.clear(); sends.resize(n, 0.0); }
+            self.voices.retain_mut(|v| { let on = v.mix(part, heard.then_some(&mut sends[..]), levels[v.bus.min(15)], patient, &meter); if !on { v.status.done.store(true, Relaxed); } on });
+            let (w0, r0, d0) = (self.wet.now, self.room.now, self.damp.now);
+            let (w1, r1, d1) = (self.wet.step(n), self.room.step(n), self.damp.step(n));
+            if heard && let Some(e) = &mut self.echo { e.run(&sends, part, (w0, w1), (r0 + r1) * 0.5, (d0 + d1) * 0.5); }
+            if w1 == 0.0 && self.wet.idle() { self.echo = None; }
             let mut peak = 0f32;
             for (i, f) in part.iter_mut().enumerate() { let t = (i / 2) as f32 / n as f32; *f *= g0 + (g1 - g0) * t; peak = peak.max(f.abs()); *f = soft(*f); }
             if peak > Status::get(&self.meter.peak) { Status::set(&self.meter.peak, peak); }
         }
+        self.sends = sends;
     }
 }
 impl Iterator for Mixer {
@@ -430,8 +521,57 @@ struct Output;
 
 // ---------------------------------------------------------------- lado do jogo
 
-struct Live { spec: Spec, status: Arc<Status>, /// Ultimo lugar mandado: ganho, lado e abafado
-    sent: Option<(f32, f32, f32)>, length: Option<f32>, bpm: Option<f32>, music: bool, stopping: bool }
+struct Live { spec: Spec, status: Arc<Status>, /// Ultimo lugar mandado: ganho, lado, abafado e Doppler
+    sent: Option<(f32, f32, f32, f32)>, length: Option<f32>, bpm: Option<f32>, music: bool, stopping: bool,
+    /// Doppler: where it was last frame and how fast it goes (smoothed)
+    moving: Option<(Vec3, Vec3)> }
+
+/// The echo of a `reverb_zone` in the game.
+#[derive(Component)]
+pub struct EchoZone(pub core::ReverbZone);
+
+/// Speed of sound in the air, in m/s.
+const SOUND_SPEED: f32 = 343.0;
+/// Faster than this in one frame is a jump (a cut of the camera, a teleport), not a movement.
+const JUMP: f32 = 200.0;
+/// Seconds over which the speed of a sound is smoothed: objects that move in the physics steps go in little jerks.
+const SMOOTH: f32 = 0.1;
+
+/// A speed smoothed from where something was last frame; a jump keeps the speed it had.
+fn speed(was: Option<(Vec3, Vec3)>, at: Vec3, dt: f32) -> Vec3 {
+    match was {
+        Some((p, v)) if dt > 0.0 => { let raw = (at - p) / dt; if raw.length() > JUMP { v } else { v + (raw - v) * (1.0 - (-dt / SMOOTH).exp()) } }
+        Some((_, v)) => v,
+        None => Vec3::ZERO,
+    }
+}
+
+/// How much the pitch changes for a sound at `at` going at `v`, heard by an ear at `ear` going at `ear_v`: higher while
+/// they come closer, lower while they go apart. `k` = 1 as in real life.
+fn doppler(at: Vec3, v: Vec3, ear: Vec3, ear_v: Vec3, k: f32) -> f32 {
+    let u = (at - ear).normalize_or_zero();
+    let half = 0.5 * SOUND_SPEED;
+    let (toward, away) = ((ear_v.dot(u) * k).clamp(-half, half), (v.dot(u) * k).clamp(-half, half));
+    ((SOUND_SPEED + toward) / (SOUND_SPEED + away)).clamp(0.5, 2.0)
+}
+
+/// The echo of the place where the ear is: room size, damping and volume. Where zones meet, each one counts by how far
+/// inside it the ear is; the volume is the strongest one's.
+fn place_echo(world: &mut World, ear: Vec3) -> (f32, f32, f32) {
+    let (mut sum, mut room, mut damp, mut level, mut most) = (0.0, 0.0, 0.0, 0.0, 0.0f32);
+    for (z, t) in world.query::<(&EchoZone, &GlobalTransform)>().iter(world) {
+        let z = &z.0;
+        let out = match z.area {
+            Some(a) => { let p = t.affine().inverse().transform_point3(ear); (p.abs() - Vec3::from(a) * 0.5).max(Vec3::ZERO).length() }
+            None => (ear - t.translation()).length() - z.radius,
+        };
+        let w = if out <= 0.0 { 1.0 } else if z.fade > 0.0 { (1.0 - out / z.fade).max(0.0) } else { 0.0 };
+        if w <= 0.0 { continue; }
+        (sum, room, damp, level, most) = (sum + w, room + w * z.room, damp + w * z.damping, level + w * z.level, most.max(w));
+    }
+    if sum == 0.0 { return (0.5, 0.5, 0.0); }
+    (room / sum, damp / sum, level / sum * most)
+}
 enum Out { /// Nenhum som tocou ainda
     Off(Option<Receiver<Order>>), Speaker(Handle<Speaker>, Instant), /// Sem caixa de som: o jogo anda o misturador
     Silent(Box<Mixer>, u64) }
@@ -453,12 +593,14 @@ pub struct Sounds {
     /// Som da partida gravado para o video (`forja run`).
     tape: Option<hound::WavWriter<std::io::BufWriter<std::fs::File>>>,
     cost: Duration,
+    /// The ear (the camera): where it was last frame and how fast it goes. The echo of the place last sent.
+    ear: Option<(Vec3, Vec3)>, echo: (f32, f32, f32),
 }
 impl Default for Sounds {
     fn default() -> Self {
         let (tx, rx) = channel();
         let (a, b) = channel();
-        Sounds { tx, out: Mutex::new(Out::Off(Some(rx))), meter: default(), live: default(), cache: default(), waiting: vec![], loading: default(), loads: (a, Mutex::new(b)), channels: default(), buses: vec![], music: None, tick: 0, muted: 1.0, paused: (false, false), idle: 0.0, rested: true, tape: None, cost: Duration::ZERO }
+        Sounds { tx, out: Mutex::new(Out::Off(Some(rx))), meter: default(), live: default(), cache: default(), waiting: vec![], loading: default(), loads: (a, Mutex::new(b)), channels: default(), buses: vec![], music: None, tick: 0, muted: 1.0, paused: (false, false), idle: 0.0, rested: true, tape: None, cost: Duration::ZERO, ear: None, echo: (0.5, 0.5, 0.0) }
     }
 }
 
@@ -550,9 +692,11 @@ impl Sounds {
         // Som com lugar comeca mudo ate o primeiro calculo da distancia, no mesmo quadro.
         let space = if spec.far > 0.0 && spec.place != Place::Everywhere { 0.0 } else { 1.0 };
         let one = Ramp::at(1.0);
-        let v = Voice { id, input, looped: spec.looped, pos, volume: Ramp::at(spec.volume), pitch: Ramp::at(spec.pitch), muffle: Ramp::at(spec.muffle), space: Ramp::at(space), pan: Ramp::at(0.0), fade, hold: one, cull: one, bus, ending: false, low: [[0.0; 2]; 2], energy: 0.0, status: status.clone() };
+        // A sound in the world echoes in the place; music and screens do not, unless asked.
+        let send = spec.reverb.unwrap_or(if space == 0.0 { 1.0 } else { 0.0 }).clamp(0.0, 1.0);
+        let v = Voice { id, input, looped: spec.looped, pos, volume: Ramp::at(spec.volume), pitch: Ramp::at(spec.pitch), muffle: Ramp::at(spec.muffle), space: Ramp::at(space), pan: Ramp::at(0.0), fade, hold: one, cull: one, shift: one, bus, send, ending: false, low: [[0.0; 2]; 2], energy: 0.0, status: status.clone() };
         let bpm = spec.bpm.or(own);
-        self.live.insert(id, Live { spec, status, sent: None, length, bpm, music, stopping: false });
+        self.live.insert(id, Live { spec, status, sent: None, length, bpm, music, stopping: false, moving: None });
         let _ = self.tx.send(Order::Add(Box::new(v)));
         (self.idle, self.rested) = (0.0, false);
         Ok(())
@@ -570,11 +714,11 @@ impl Sounds {
     pub fn of(&self, e: Entity) -> Option<i64> { self.live.iter().filter(|(_, l)| l.spec.place == Place::Object(e) && !l.stopping).map(|(i, _)| *i).min() }
     pub fn music(&self) -> Option<(i64, String)> { self.music.and_then(|i| self.live.get(&i).map(|l| (i, l.spec.path.clone()))) }
     pub fn info(&self, id: i64) -> Option<Info> {
-        if let Some((_, s, _)) = self.waiting.iter().find(|w| w.0 == id) { return Some(Info { file: s.path.clone(), playing: true, volume: s.volume, pitch: s.pitch, ..default() }); }
+        if let Some((_, s, _)) = self.waiting.iter().find(|w| w.0 == id) { return Some(Info { file: s.path.clone(), playing: true, volume: s.volume, pitch: s.pitch, doppler: 1.0, ..default() }); }
         let l = self.live.get(&id)?;
         let position = Status::get(&l.status.pos);
         let beat = l.bpm.map_or(0.0, |b| position * b / 60.0);
-        Some(Info { file: l.spec.path.clone(), playing: !l.stopping && !l.status.done.load(Relaxed), position, length: l.length.unwrap_or(0.0), volume: l.spec.volume, pitch: l.spec.pitch, level: Status::get(&l.status.level), beat })
+        Some(Info { file: l.spec.path.clone(), playing: !l.stopping && !l.status.done.load(Relaxed), position, length: l.length.unwrap_or(0.0), volume: l.spec.volume, pitch: l.spec.pitch, level: Status::get(&l.status.level), beat, doppler: l.sent.map_or(1.0, |s| s.3) })
     }
     pub fn change(&mut self, id: i64, c: Change) {
         if let Some(w) = self.waiting.iter_mut().find(|w| w.0 == id) { w.1.patch(&c); return; }
@@ -584,7 +728,7 @@ impl Sounds {
         // Repetir o mesmo a cada quadro nao custa nada.
         if was == (l.spec.volume, l.spec.pitch, l.spec.muffle) && c.paused.is_none() { return; }
         // Com distancia, o abafado final sai do calculo do lugar.
-        let c = if l.sent.is_some() { l.sent = Some((-1.0, 0.0, 0.0)); Change { muffle: None, ..c } } else { c };
+        let c = if l.sent.is_some() { l.sent = Some((-1.0, 0.0, 0.0, 1.0)); Change { muffle: None, ..c } } else { c };
         let _ = self.tx.send(Order::Change(id, c));
     }
     pub fn stop(&mut self, id: i64, secs: f32) {
@@ -607,11 +751,13 @@ impl Sounds {
         if let Some(t) = self.tape.take() { let _ = t.finalize(); }
         let (voices, peak) = (self.meter.voices.load(Relaxed), Status::get(&self.meter.peak));
         (voices > 0).then(|| serde_json::json!({"peak": (peak * 100.0).round() / 100.0, "voices_max": voices, "playing": self.live.values().filter(|l| !l.stopping).count(), "music": self.music().map(|m| m.1), "music_volume": (self.music.and_then(|i| self.live.get(&i)).map_or(0.0, |l| l.spec.volume * self.loudness(&l.spec.channel)) * 100.0).round() / 100.0,
-            "memory_kb": self.cache.values().filter_map(|c| c.1.as_ref()).map(|c| c.bytes()).sum::<usize>() / 1024, "mix_ms_total": (self.cost.as_secs_f64() * 1e4).round() / 10.0}))
+            "memory_kb": self.cache.values().filter_map(|c| c.1.as_ref()).map(|c| c.bytes()).sum::<usize>() / 1024, "mix_ms_total": (self.cost.as_secs_f64() * 1e4).round() / 10.0,
+            "echo": (self.echo.2 * 100.0).round() / 100.0}))
     }
 }
 #[derive(Default)]
-pub struct Info { pub file: String, pub playing: bool, pub position: f32, pub length: f32, pub volume: f32, pub pitch: f32, pub level: f32, pub beat: f32 }
+pub struct Info { pub file: String, pub playing: bool, pub position: f32, pub length: f32, pub volume: f32, pub pitch: f32, pub level: f32, pub beat: f32, /// Pitch from the Doppler now (1 = none)
+    pub doppler: f32 }
 
 /// Som do componente `audio`.
 pub fn start(world: &mut World, e: Entity, a: &core::Audio) {
@@ -675,7 +821,11 @@ fn heard(spec: &Spec, ear: &GlobalTransform, at: Vec3) -> (f32, f32, f32) {
 pub(crate) fn tend(world: &mut World) {
     // Sem som nenhum o custo e so esta conta.
     let s = world.resource::<Sounds>();
-    if s.live.is_empty() && s.waiting.is_empty() && s.rested && s.tape.is_none() && !world.contains_resource::<Sandbox>() { return; }
+    if s.live.is_empty() && s.waiting.is_empty() && s.rested && s.tape.is_none() && !world.contains_resource::<Sandbox>() {
+        // Where the ear was before the silence does not say how fast it goes after it.
+        if s.ear.is_some() { world.resource_mut::<Sounds>().ear = None; }
+        return;
+    }
     let dt = world.resource::<Time<Real>>().delta_secs();
     let disk = Disk::of(world);
     let done: Vec<_> = { let s = world.resource::<Sounds>(); let r = s.loads.1.lock().unwrap_or_else(|e| e.into_inner()); r.try_iter().collect() };
@@ -685,9 +835,20 @@ pub(crate) fn tend(world: &mut World) {
 
     let mute = world.resource::<Mute>().0;
     let frozen = matches!(*world.resource::<Flow>(), Flow::Running) && world.resource::<Time<Virtual>>().is_paused();
-    let ear = world.query_filtered::<(&GlobalTransform, &Camera), With<IsDefaultUiCamera>>().iter(world).find(|c| c.1.is_active).map(|c| *c.0);
+    // The camera that hears: the one in use. `forja run` turns the cameras off on the frames it does not draw (auto.rs); the
+    // sounds still move, fade and echo there, as the game would play them.
+    let mut cams = world.query_filtered::<(&GlobalTransform, &Camera), With<IsDefaultUiCamera>>();
+    let active = cams.iter(world).find(|c| c.1.is_active).map(|c| *c.0);
+    let ear = active.or_else(|| world.contains_resource::<Sandbox>().then(|| cams.iter(world).next().map(|c| *c.0)).flatten());
+    // Movement counts in the time of the game: paused, nothing moves.
+    let step = world.resource::<Time<Virtual>>().delta_secs();
     world.resource_scope(|world, mut s: Mut<Sounds>| {
         let s = &mut *s;
+        let ear_v = ear.map_or(Vec3::ZERO, |e| speed(s.ear, e.translation(), step));
+        s.ear = ear.map(|e| (e.translation(), ear_v));
+        // The echo of the place where the ear is.
+        let echo = ear.map_or((0.5, 0.5, 0.0), |e| place_echo(world, e.translation()));
+        if (s.echo.0 - echo.0).abs() > 0.002 || (s.echo.1 - echo.1).abs() > 0.002 || (s.echo.2 - echo.2).abs() > 0.002 { s.echo = echo; let _ = s.tx.send(Order::Echo(echo.0, echo.1, echo.2)); }
         let muted = if mute { 0.0 } else { 1.0 };
         if s.muted != muted { s.muted = muted; let _ = s.tx.send(Order::Master(s.volume("master") * muted)); }
         // Anuncio ou outra tela por cima do jogo no celular (device::away): a musica pausa e volta igual.
@@ -702,11 +863,16 @@ pub(crate) fn tend(world: &mut World) {
             let (g, p, t) = heard(&l.spec, ear, at);
             // O abafado do script e o da distancia se somam sem passar de 1.
             let m = 1.0 - (1.0 - l.spec.muffle) * (1.0 - l.spec.far_muffle * t);
+            let d = if l.spec.doppler > 0.0 {
+                let v = speed(l.moving, at, step);
+                l.moving = Some((at, v));
+                doppler(at, v, ear.translation(), ear_v, l.spec.doppler)
+            } else { 1.0 };
             let near = |a: f32, b: f32| (a - b).abs() < 0.004;
-            if l.sent.is_none_or(|o| !near(o.0, g) || !near(o.1, p) || !near(o.2, m)) { l.sent = Some((g, p, m)); let _ = s.tx.send(Order::Space(*id, g, p, m)); }
+            if l.sent.is_none_or(|o| !near(o.0, g) || !near(o.1, p) || !near(o.2, m) || !near(o.3, d)) { l.sent = Some((g, p, m, d)); let _ = s.tx.send(Order::Space(*id, g, p, m, d)); }
         }
         for (id, over) in gone { if over { s.live.remove(&id); if s.music == Some(id) { s.music = None; } } else { s.stop(id, 0.05); } }
-        s.idle = if s.live.is_empty() { s.idle + dt } else { 0.0 };
+        s.idle = if s.live.is_empty() && !s.meter.ringing.load(Relaxed) { s.idle + dt } else { 0.0 };
 
         // Liga a saida no primeiro som.
         let sandbox = world.contains_resource::<Sandbox>();
@@ -761,7 +927,7 @@ mod tests {
     }
     fn voice(id: i64, input: Input, looped: bool) -> Box<Voice> {
         let one = Ramp::at(1.0);
-        Box::new(Voice { id, input, looped, pos: 0.0, volume: one, pitch: one, muffle: Ramp::at(0.0), space: one, pan: Ramp::at(0.0), fade: one, hold: one, cull: one, bus: 0, ending: false, low: [[0.0; 2]; 2], energy: 0.0, status: default() })
+        Box::new(Voice { id, input, looped, pos: 0.0, volume: one, pitch: one, muffle: Ramp::at(0.0), space: one, pan: Ramp::at(0.0), fade: one, hold: one, cull: one, shift: one, bus: 0, send: 0.0, ending: false, low: [[0.0; 2]; 2], energy: 0.0, status: default() })
     }
     fn mixer() -> (Sender<Order>, Mixer) { let (tx, rx) = channel(); (tx, Mixer::new(rx, true)) }
     /// Canal esquerdo de `blocks` blocos, chamando `each` antes de cada um.
@@ -898,5 +1064,66 @@ mod tests {
         let s = app.world().resource::<Sounds>();
         println!("andou {c} e {d} s em 1 s; faltou musica {} vezes", s.meter.starved.load(Relaxed));
         assert!((c - 1.0).abs() < 0.15 && (d - 1.0).abs() < 0.15 && s.meter.starved.load(Relaxed) == 0);
+    }
+
+    /// Doppler: higher while the sound and the ear come closer, lower while they go apart, nothing sideways or at 0.
+    #[test]
+    fn doppler_rises_coming_closer_and_drops_going_away() {
+        let (at, ear, v) = (Vec3::new(10.0, 0.0, 0.0), Vec3::ZERO, Vec3::new(34.3, 0.0, 0.0));
+        assert!((doppler(at, -v, ear, Vec3::ZERO, 1.0) - 343.0 / 308.7).abs() < 1e-4);
+        assert!((doppler(at, v, ear, Vec3::ZERO, 1.0) - 343.0 / 377.3).abs() < 1e-4);
+        assert!((doppler(at, Vec3::ZERO, ear, v, 1.0) - 377.3 / 343.0).abs() < 1e-4);
+        assert_eq!(doppler(at, Vec3::new(0.0, 0.0, 50.0), ear, Vec3::ZERO, 1.0), 1.0);
+        assert_eq!(doppler(at, -v, ear, Vec3::ZERO, 0.0), 1.0);
+        // Faster than sound: a limit, not a jump to the infinite.
+        assert_eq!(doppler(at, Vec3::new(-1000.0, 0.0, 0.0), ear, Vec3::ZERO, 1.0), 2.0);
+        // The speed is smoothed; a jump of the camera keeps the speed it had.
+        let mut s = None;
+        for k in 0..60 { let p = Vec3::new(k as f32 * 0.5, 0.0, 0.0); let v = speed(s, p, 1.0 / 60.0); s = Some((p, v)); }
+        let v = s.unwrap().1;
+        assert!((v.x - 30.0).abs() < 0.1, "{v}");
+        assert_eq!(speed(s, Vec3::new(500.0, 0.0, 0.0), 1.0 / 60.0), v);
+    }
+
+    /// The echo of the place sounds after a short sound, only with a zone; it dies out by itself and leaves the memory.
+    #[test]
+    fn the_echo_sounds_after_the_sound_and_dies_out() {
+        let run = |level: f32| {
+            let (tx, mut m) = mixer();
+            let mut v = voice(1, Input::Clip(wave(300.0, 0.05)), false);
+            v.send = 1.0;
+            tx.send(Order::Echo(0.8, 0.3, level)).unwrap();
+            tx.send(Order::Add(v)).unwrap();
+            let x = listen(&mut m, 40, |_| {});
+            // From 0.1 s to 0.4 s: the sound ended at 0.05 s.
+            let after = &x[(0.1 * RATE as f32) as usize..(0.4 * RATE as f32) as usize];
+            ((after.iter().map(|v| v * v).sum::<f32>() / after.len() as f32).sqrt(), tx, m)
+        };
+        assert_eq!(run(0.0).0, 0.0);
+        let (wet, tx, mut m) = run(0.5);
+        assert!(wet > 0.001, "{wet}");
+        assert!(m.echo.is_some() && m.meter.ringing.load(Relaxed));
+        listen(&mut m, 600, |_| {});
+        assert!(!m.meter.ringing.load(Relaxed) && m.echo.is_some());
+        tx.send(Order::Echo(0.8, 0.3, 0.0)).unwrap();
+        listen(&mut m, 40, |_| {});
+        assert!(m.echo.is_none());
+    }
+
+    /// The echo of the place: whole inside a zone, half in the middle of its edge, none past it; a box turns with its object.
+    #[test]
+    fn zones_blend_by_how_far_inside_the_ear_is() {
+        let mut w = World::new();
+        w.spawn((EchoZone(core::ReverbZone { radius: 5.0, fade: 2.0, level: 0.4, room: 0.9, ..default() }), GlobalTransform::default()));
+        let turned = Transform::from_xyz(20.0, 0.0, 0.0).with_rotation(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2));
+        w.spawn((EchoZone(core::ReverbZone { area: Some([10.0, 4.0, 2.0]), fade: 2.0, level: 0.6, damping: 0.1, ..default() }), GlobalTransform::from(turned)));
+        let mut at = |x: f32, z: f32| place_echo(&mut w, Vec3::new(x, 0.0, z));
+        assert_eq!(at(0.0, 0.0), (0.9, 0.5, 0.4));
+        let (room, _, level) = at(6.0, 0.0);
+        assert!((room - 0.9).abs() < 1e-5 && (level - 0.2).abs() < 1e-5, "{room} {level}");
+        assert_eq!(at(8.0, 0.0).2, 0.0);
+        // After the turn the box is 10 m long along z: 4 m along z is inside, 4 m along x is 3 m out.
+        assert_eq!(at(20.0, 4.0), (0.5, 0.1, 0.6));
+        assert_eq!(at(24.0, 0.0).2, 0.0);
     }
 }

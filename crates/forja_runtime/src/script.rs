@@ -588,8 +588,9 @@ fn sound_spec(path: &str, opts: &Map, music: bool) -> R<(sound::Spec, Place)> {
             "secs" => s.fade = num(v)?.max(0.0), "start" => s.start = num(v)?.max(0.0), "channel" => s.channel = sound::channel_name(&v.to_string()), "muffle" => s.muffle = num(v)?.clamp(0.0, 1.0),
             "at" if !music => { at = match v.clone().into_string() { Ok(id) => Place::Object(id), Err(_) => Place::Point(point(v)?) }; if s.far == 0.0 { s.far = 40.0; } }
             "near" if !music => s.near = num(v)?.max(0.0), "far" if !music => s.far = num(v)?.max(0.0), "falloff" if !music => s.falloff = num(v)?.max(0.05), "far_muffle" if !music => s.far_muffle = num(v)?.clamp(0.0, 1.0),
+            "doppler" if !music => s.doppler = num(v)?.clamp(0.0, 5.0), "reverb" if !music => s.reverb = Some(num(v)?.clamp(0.0, 1.0)),
             _ if music => return Err(format!("option '{k}' doesn't exist; use secs, volume, pitch, looped, start, bpm, channel and muffle").into()),
-            _ => return Err(format!("option '{k}' doesn't exist; use volume, pitch, looped, channel, secs, start, bpm, muffle, at, near, far, falloff and far_muffle").into()),
+            _ => return Err(format!("option '{k}' doesn't exist; use volume, pitch, looped, channel, secs, start, bpm, muffle, at, near, far, falloff, far_muffle, doppler and reverb").into()),
         }
     }
     Ok((s, at))
@@ -2102,7 +2103,7 @@ fn voice(world: &World, v: &Voice) -> Option<i64> {
 fn sound_map(i: Option<sound::Info>) -> Map {
     let i = i.unwrap_or_default();
     Map::from([("file".into(), i.file.into()), ("playing".into(), i.playing.into()), ("position".into(), i.position.into()), ("length".into(), i.length.into()), ("volume".into(), i.volume.into()), ("pitch".into(), i.pitch.into()),
-        ("level".into(), i.level.into()), ("beat".into(), (i.beat as rhai::INT).into()), ("beat_phase".into(), i.beat.fract().into())])
+        ("level".into(), i.level.into()), ("beat".into(), (i.beat as rhai::INT).into()), ("beat_phase".into(), i.beat.fract().into()), ("doppler".into(), i.doppler.into())])
 }
 fn ui_parts(world: &World, e: Entity) -> Vec<Entity> {
     let Some(o) = world.get::<fx::Owns>(e) else { return vec![] };

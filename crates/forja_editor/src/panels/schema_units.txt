@@ -1,8 +1,10 @@
 AnimEvent.time s
+Audio.doppler 0-1
 Audio.fade_in s
 Audio.far m
 Audio.far_muffle 0-1
 Audio.near m
+Audio.reverb 0-1
 Bar.value 0-1
 BoneAttachment.offset m
 BoneAttachment.rotation °
@@ -91,6 +93,12 @@ ReflectionProbe.blend 0-1
 ReflectionProbe.size m
 Regions.load m
 Regions.size m
+ReverbZone.area m
+ReverbZone.damping 0-1
+ReverbZone.fade m
+ReverbZone.level 0-1
+ReverbZone.radius m
+ReverbZone.room 0-1
 Rigidbody.center_of_mass m
 Scatter.area m
 Scatter.distance m

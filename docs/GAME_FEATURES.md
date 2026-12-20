@@ -343,6 +343,10 @@ Items marked **(gap)** are needs I found that the first plan did not have, alrea
       game, light that pulses with the music).
 - [x] Proof (`test_scenes/sound`): a generic engine with 3 loops mixed by the value of a slider switches without a click; a
       song list switches with a fade; a sound moves away and gets muffled.
+- [x] **Sound of the place** (20/12): `doppler` in `audio` and in `play_sound` (the pitch rises while a sound comes
+      closer and drops while it goes away) and `reverb_zone` (a ball or a turned box where the sounds of the world echo, from
+      a small room to a huge cave, blending at the edges). Proof: the scene `place`, an engine that passes by the camera at
+      30 m/s inside a zone that echoes (`docs/EFFECTS.md`).
 
 ## T10. Terrain, LOD and large scenery (André) — completes §7
 - [ ] Everything in §7 above.

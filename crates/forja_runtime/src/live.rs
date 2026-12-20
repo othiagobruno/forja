@@ -22,7 +22,7 @@ pub struct Applied {
 }
 
 /// Componentes que mudam no lugar. Qualquer outro pede remontar o objeto.
-const IN_PLACE: [&str; 16] = ["tilemap", "terrain", "lod", "scatter", "nav_agent", "mesh", "materials", "shader", "light", "text", "button", "joystick", "bar", "timeline", "spring_bones", "bone_attachment"];
+const IN_PLACE: [&str; 17] = ["tilemap", "terrain", "lod", "scatter", "nav_agent", "mesh", "materials", "shader", "light", "text", "button", "joystick", "bar", "timeline", "spring_bones", "bone_attachment", "reverb_zone"];
 
 /// O que esta montado e a cena parada do editor, sem nada que o jogo tenha mexido.
 #[derive(Resource, Default)]
@@ -208,6 +208,7 @@ fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
     if changed.iter().any(|c| *c == "scatter") { match &c.scatter { Some(s) => crate::scatter::attach(world, e, s), None => crate::scatter::detach(world, e) } }
     if changed.iter().any(|c| *c == "spring_bones") { match &c.spring_bones { Some(s) => crate::springs::attach(world, e, s), None => crate::springs::detach(world, e) } }
     if changed.iter().any(|c| *c == "bone_attachment") { match &c.bone_attachment { Some(b) => crate::bone_attachment::attach(world, e, b), None => crate::bone_attachment::detach(world, e) } }
+    if changed.iter().any(|c| *c == "reverb_zone") { match &c.reverb_zone { Some(z) => { world.entity_mut(e).insert(sound::EchoZone(z.clone())); } None => { world.entity_mut(e).remove::<sound::EchoZone>(); } } }
     if changed.iter().any(|c| *c == "timeline") {
         match &c.timeline { Some(t) => timeline::refit(world, e, t), None => timeline::detach(world, e) }
     }

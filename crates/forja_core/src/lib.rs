@@ -425,6 +425,9 @@ components! {
     crowd: Crowd,
     script: Script,
     audio: Audio,
+    /// The echo of a place (a cave, a hall, a bathroom, a forest): the sounds heard while the camera is inside it echo.
+    /// A ball of `radius`, or a box of `area`, with an edge where it fades out
+    reverb_zone: ReverbZone,
     particles: Particles,
     /// Ribbon left where the object went: tire, sword, projectile
     trail: Trail,
@@ -1424,8 +1427,49 @@ pub struct Audio {
     /// Beats per minute, so sound_info counts the beat. Empty = the BPM tag of the .ogg, if any
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bpm: Option<f32>,
+    /// How much the pitch rises while it comes closer and drops while it goes away (Doppler): 0 = never, 1 = as in real
+    /// life. Needs `far`
+    #[serde(default, skip_serializing_if = "is_zero_f")]
+    pub doppler: f32,
+    /// How much of it goes into the echo of the place (`reverb_zone`): 0 = none, 1 = all. Empty = all for a sound in the
+    /// world (with `far`), none for the others (music, screens)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reverb: Option<f32>,
 }
 fn effects() -> String { "effects".into() }
+
+/// The echo of a place. Where zones meet, their echoes blend by how far inside each one the camera is.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ReverbZone {
+    /// Meters around the object where the echo is whole (a ball). Not used with `area`
+    #[serde(default = "ten", skip_serializing_if = "is_ten")]
+    pub radius: f32,
+    /// Size of the place as a box, in meters (width, height, depth), turning with the object. Empty = a ball of `radius`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area: Option<V3>,
+    /// Meters past the edge where the echo fades out
+    #[serde(default = "three", skip_serializing_if = "is_three")]
+    pub fade: f32,
+    /// How big the place sounds: 0 = a small room, 1 = a huge cave
+    #[serde(default = "half", skip_serializing_if = "is_half")]
+    pub room: f32,
+    /// How much the walls swallow the highs: 0 = stone and tiles, 1 = curtains, plants and snow
+    #[serde(default = "half", skip_serializing_if = "is_half")]
+    pub damping: f32,
+    /// Volume of the echo: 0 = none, 1 = as loud as the sound
+    #[serde(default = "reverb_level", skip_serializing_if = "is_reverb_level")]
+    pub level: f32,
+}
+impl Default for ReverbZone {
+    fn default() -> Self { ReverbZone { radius: 10.0, area: None, fade: 3.0, room: 0.5, damping: 0.5, level: 0.3 } }
+}
+fn ten() -> f32 { 10.0 }
+fn is_ten(v: &f32) -> bool { *v == 10.0 }
+fn three() -> f32 { 3.0 }
+fn is_three(v: &f32) -> bool { *v == 3.0 }
+fn reverb_level() -> f32 { 0.3 }
+fn is_reverb_level(v: &f32) -> bool { *v == 0.3 }
 fn is_effects(v: &String) -> bool { v == "effects" }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]

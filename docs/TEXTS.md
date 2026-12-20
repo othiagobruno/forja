@@ -780,7 +780,7 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `problema.audio_format` | O som de "{objeto}" não é .ogg nem .wav. |
 | `conserto.audio_format` | Converta o som para .ogg (música) ou .wav. |
 | `problema.audio_value` | Há um valor inválido no som de "{objeto}". |
-| `conserto.audio_value` | Use tom, queda e batidas por minuto maiores que zero, abafado de 0 a 1 e nada negativo. |
+| `conserto.audio_value` | Use tom, queda e batidas por minuto maiores que zero, abafado e eco de 0 a 1, Doppler de 0 a 5 e nada negativo. |
 | `problema.camera_view_value` | Há um valor inválido na Câmera na tela de "{objeto}". |
 | `conserto.camera_view_value` | Use tamanho maior que zero, quadros por segundo sem número negativo e resolução de 16 a 2048. |
 | `problema.crowd_templates` | A Multidão de "{objeto}" não tem moldes. |
@@ -2793,6 +2793,23 @@ Warning tips when a frame goes over a phone limit (`over_phone_limits` in the `r
 | `comp.bone_attachment` | Preso a um osso | sword in the hand, hat on the head; Godot "BoneAttachment3D", Unreal "socket" |
 | `problema.bone_attachment_without_model` | {objeto} segue um osso, mas o objeto pai não tem Modelo 3D. | |
 | `conserto.bone_attachment_without_model` | Coloque este objeto dentro do objeto que tem o modelo. | |
+
+## Sound of the place (`reverb_zone`, `doppler`)
+
+| Key | Text | Notes |
+|---|---|---|
+| `comp.reverb_zone` | Zona de eco | cave, hall, bathroom, forest; Unity "Audio Reverb Zone" |
+| `campo.doppler` | Doppler | Sound: the pitch rises while it comes closer and drops while it goes away; 0 = never, 1 = as in real life |
+| `campo.reverb` | Eco | Sound: how much of it echoes in a Zona de eco, 0 to 1 |
+| `campo.level` | Nível | general name of a level from 0 to 1 |
+| `campo.fade_zone` | Borda | Zona de eco: meters past the edge where the echo fades out |
+| `campo.room_eco` | Tamanho do lugar | Zona de eco: 0 = a small room, 1 = a huge cave |
+| `campo.damping_eco` | Abafamento | Zona de eco: 0 = stone and tiles, 1 = curtains, plants and snow |
+| `campo.level_eco` | Volume do eco | Zona de eco: 0 = none, 1 = as loud as the sound |
+| `problema.reverb_value` | {objeto} tem um valor fora da faixa na Zona de eco. |  |
+| `conserto.reverb_value` | Use raio e lados da área maiores que 0, borda de 0 ou mais, e tamanho do lugar, abafamento e volume do eco de 0 a 1. |  |
+| `problema.doppler_without_far` | O som de {objeto} tem Doppler, mas não tem lugar (a distância em que some é 0). |  |
+| `conserto.doppler_without_far` | Dê ao som uma distância em que ele some, como 40. |  |
 
 ## U8 Copies spread over an area (`scatter`)
 

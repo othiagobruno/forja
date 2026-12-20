@@ -1,0 +1,94 @@
+{
+ "settings": {
+  "sky_color": "#1b2230",
+  "ambient_brightness": 300
+ },
+ "objects": [
+  {
+   "id": "camera",
+   "position": [
+    0,
+    1.6,
+    0
+   ],
+   "components": {
+    "camera": {
+     "fov": 60
+    }
+   }
+  },
+  {
+   "id": "sol",
+   "rotation": [
+    -50,
+    35,
+    0
+   ],
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 5000
+    }
+   }
+  },
+  {
+   "id": "chao",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      60,
+      1,
+      60
+     ],
+     "color": "#4a4e55"
+    }
+   }
+  },
+  {
+   "id": "passing",
+   "position": [
+    3,
+    0.6,
+    -60
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      1.6,
+      1.2,
+      3.6
+     ],
+     "color": "#c9452b"
+    },
+    "audio": {
+     "path": "sounds/engine_fast.ogg",
+     "looped": true,
+     "near": 2,
+     "far": 80,
+     "doppler": 1
+    },
+    "script": {
+     "path": "scripts/pass_by.rhai"
+    }
+   }
+  },
+  {
+   "id": "cave",
+   "position": [
+    0,
+    1.6,
+    0
+   ],
+   "components": {
+    "reverb_zone": {
+     "radius": 8,
+     "room": 0.85,
+     "damping": 0.3,
+     "level": 0.5
+    }
+   }
+  }
+ ]
+}

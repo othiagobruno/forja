@@ -283,7 +283,17 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
                 add("error", "audio_value", id, "invalid value in audio".into(), "pitch, falloff and bpm greater than 0; far_muffle from 0 to 1; the others cannot be negative");
             }
             if a.far > 0.0 && a.near >= a.far { add("error", "audio_distance", id, "audio.near must be less than audio.far".into(), "near = where it still plays at full volume; far = where it fades out"); }
+            if !(0.0..=5.0).contains(&a.doppler) || a.reverb.is_some_and(|r| !(0.0..=1.0).contains(&r)) {
+                add("error", "audio_value", id, "invalid value in audio".into(), "doppler from 0 to 5 (1 = as in real life); reverb from 0 to 1");
+            }
+            if a.doppler > 0.0 && a.far <= 0.0 { add("warning", "doppler_without_far", id, "audio.doppler changes the pitch by how the sound moves around the camera, and this sound has no place (far = 0)".into(), "give it a far, like 40"); }
             if !a.path.is_empty() && !["ogg", "oga", "wav"].contains(&a.path.rsplit('.').next().unwrap_or("").to_lowercase().as_str()) { add("error", "audio_format", id, format!("'{}' is not .ogg or .wav", a.path), "convert the sound to .ogg (music) or .wav"); }
+        }
+        if let Some(z) = &c.reverb_zone {
+            let sized = z.area.map_or(z.radius > 0.0, |a| a.iter().all(|v| *v > 0.0));
+            if !sized || z.fade < 0.0 || [z.room, z.damping, z.level].iter().any(|v| !(0.0..=1.0).contains(v)) {
+                add("error", "reverb_value", id, "invalid value in reverb_zone".into(), "radius and the sides of area greater than 0; fade 0 or more; room, damping and level from 0 to 1");
+            }
         }
         if let Some(p) = &c.model_part {
             match by_id.get(p.of.as_str()) {

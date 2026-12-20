@@ -1047,6 +1047,20 @@ pub mod campo {
     pub const DAMPING: Txt = Txt(["Amortecimento", "Damping"]);
     /// `campo.max_angle`
     pub const MAX_ANGLE: Txt = Txt(["Ângulo máximo", "Max angle"]);
+    /// `campo.doppler`
+    pub const DOPPLER: Txt = Txt(["Doppler", "Doppler"]);
+    /// `campo.reverb`
+    pub const REVERB: Txt = Txt(["Eco", "Echo"]);
+    /// `campo.level`
+    pub const LEVEL: Txt = Txt(["Nível", "Level"]);
+    /// `campo.fade_zone`
+    pub const FADE_ZONE: Txt = Txt(["Borda", "Fade edge"]);
+    /// `campo.room_eco`
+    pub const ROOM_ECO: Txt = Txt(["Tamanho do lugar", "Room size"]);
+    /// `campo.damping_eco`
+    pub const DAMPING_ECO: Txt = Txt(["Abafamento", "Damping"]);
+    /// `campo.level_eco`
+    pub const LEVEL_ECO: Txt = Txt(["Volume do eco", "Echo volume"]);
     /// `campo.random_turn`
     pub const RANDOM_TURN: Txt = Txt(["Giro ao acaso", "Random turn"]);
     /// `campo.tilt`
@@ -2619,6 +2633,8 @@ pub mod comp {
     pub const SPRING_BONES: Txt = Txt(["Ossos que balançam", "Spring bones"]);
     /// `comp.bone_attachment`
     pub const BONE_ATTACHMENT: Txt = Txt(["Preso a um osso", "Bone attachment"]);
+    /// `comp.reverb_zone`
+    pub const REVERB_ZONE: Txt = Txt(["Zona de eco", "Reverb zone"]);
     /// `comp.scatter`
     pub const SCATTER: Txt = Txt(["Espalhar cópias", "Scatter copies"]);
 }
@@ -2748,7 +2764,7 @@ pub mod conserto {
     /// `conserto.audio_format`
     pub const AUDIO_FORMAT: Txt = Txt(["Converta o som para .ogg (música) ou .wav.", "Convert the sound to .ogg (music) or .wav."]);
     /// `conserto.audio_value`
-    pub const AUDIO_VALUE: Txt = Txt(["Use tom, queda e batidas por minuto maiores que zero, abafado de 0 a 1 e nada negativo.", "Use pitch, falloff and beats per minute above zero, muffle from 0 to 1, and no negative numbers."]);
+    pub const AUDIO_VALUE: Txt = Txt(["Use tom, queda e batidas por minuto maiores que zero, abafado e eco de 0 a 1, Doppler de 0 a 5 e nada negativo.", "Use pitch, falloff and beats per minute above zero, muffle and echo from 0 to 1, Doppler from 0 to 5, and no negative numbers."]);
     /// `conserto.camera_view_value`
     pub const CAMERA_VIEW_VALUE: Txt = Txt(["Use tamanho maior que zero, quadros por segundo sem número negativo e resolução de 16 a 2048.", "Use a size above zero, frames per second that are not negative, and a resolution from 16 to 2048."]);
     /// `conserto.crowd_templates`
@@ -2905,6 +2921,10 @@ pub mod conserto {
     pub const SPRING_VALUE: Txt = Txt(["Use Firmeza e Amortecimento de 0 a 1, Ângulo máximo até 180 e raio maior que 0.", "Use Stiffness and Damping from 0 to 1, Max angle up to 180 and a radius above 0."]);
     /// `conserto.bone_attachment_without_model`
     pub const BONE_ATTACHMENT_WITHOUT_MODEL: Txt = Txt(["Coloque este objeto dentro do objeto que tem o modelo.", "Put this object inside the object that has the model."]);
+    /// `conserto.reverb_value`
+    pub const REVERB_VALUE: Txt = Txt(["Use raio e lados da área maiores que 0, borda de 0 ou mais, e tamanho do lugar, abafamento e volume do eco de 0 a 1.", "Use a radius and sides of the area above 0, a fade edge of 0 or more, and room size, damping and echo volume from 0 to 1."]);
+    /// `conserto.doppler_without_far`
+    pub const DOPPLER_WITHOUT_FAR: Txt = Txt(["Dê ao som uma distância em que ele some, como 40.", "Give the sound a distance where it fades out, like 40."]);
     /// `conserto.scatter_value`
     pub const SCATTER_VALUE: Txt = Txt(["Corrija o valor mostrado.", "Fix the value shown."]);
     /// `conserto.scatter_source`
@@ -4567,6 +4587,10 @@ pub mod problema {
     pub const SPRING_VALUE: Txt = Txt(["{objeto} tem um valor fora da faixa em Ossos que balançam.", "{objeto} has a value out of range in Spring bones."]);
     /// `problema.bone_attachment_without_model`
     pub const BONE_ATTACHMENT_WITHOUT_MODEL: Txt = Txt(["{objeto} segue um osso, mas o objeto pai não tem Modelo 3D.", "{objeto} follows a bone, but its parent object has no 3D Model."]);
+    /// `problema.reverb_value`
+    pub const REVERB_VALUE: Txt = Txt(["{objeto} tem um valor fora da faixa na Zona de eco.", "{objeto} has a value out of range in Reverb zone."]);
+    /// `problema.doppler_without_far`
+    pub const DOPPLER_WITHOUT_FAR: Txt = Txt(["O som de {objeto} tem Doppler, mas não tem lugar (a distância em que some é 0).", "The sound of {objeto} has Doppler but no place (the distance where it fades out is 0)."]);
     /// `problema.scatter_value`
     pub const SCATTER_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Espalhar cópias.", "{objeto} has an invalid value in Scatter copies."]);
     /// `problema.scatter_source`
@@ -7611,6 +7635,18 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("comp.bone_attachment", comp::BONE_ATTACHMENT),
     ("problema.bone_attachment_without_model", problema::BONE_ATTACHMENT_WITHOUT_MODEL),
     ("conserto.bone_attachment_without_model", conserto::BONE_ATTACHMENT_WITHOUT_MODEL),
+    ("comp.reverb_zone", comp::REVERB_ZONE),
+    ("campo.doppler", campo::DOPPLER),
+    ("campo.reverb", campo::REVERB),
+    ("campo.level", campo::LEVEL),
+    ("campo.fade_zone", campo::FADE_ZONE),
+    ("campo.room_eco", campo::ROOM_ECO),
+    ("campo.damping_eco", campo::DAMPING_ECO),
+    ("campo.level_eco", campo::LEVEL_ECO),
+    ("problema.reverb_value", problema::REVERB_VALUE),
+    ("conserto.reverb_value", conserto::REVERB_VALUE),
+    ("problema.doppler_without_far", problema::DOPPLER_WITHOUT_FAR),
+    ("conserto.doppler_without_far", conserto::DOPPLER_WITHOUT_FAR),
     ("comp.scatter", comp::SCATTER),
     ("campo.random_turn", campo::RANDOM_TURN),
     ("campo.tilt", campo::TILT),

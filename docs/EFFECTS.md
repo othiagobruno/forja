@@ -1308,6 +1308,37 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   hips that the nod moves); with the mask ["Neck"] only the head nods; with the layer at weight 0 it stands like the one that
   only looks.
 
+## Sound of the place: Doppler and zones that echo, 20/12
+- **Problem:** a car that passed by the camera kept the same pitch, and a cave sounded like an open field. Unity has the
+  Doppler level of an Audio Source and the Audio Reverb Zone; Unreal has the same in its attenuation and reverb volumes.
+- **Use:** `"doppler": 1` in `audio` (or `doppler` in the options of `play_sound`): the pitch rises while the sound and
+  the camera come closer and drops while they go apart; 0 = never (the default), 1 = as in real life, more = stronger
+  (validate takes up to 5). It needs a place (`far`). An object with `reverb_zone` makes the sounds in the world echo while
+  the camera is inside it: `radius` (a ball) or `area` (a box that turns with the object), `fade` (meters past the edge where
+  the echo fades out), `room` (0 = a small room, 1 = a huge cave), `damping` (0 = stone and tiles, 1 = curtains, plants and
+  snow) and `level` (0 to 1). `reverb` in `audio` says how much of each sound echoes: empty = all for a sound with `far`,
+  none for music and sounds without a place. `sound_info(n).doppler` reads the pitch the Doppler gives now.
+- **How (`crates/forja_runtime/src/sound.rs`):** each frame the game works out how fast each sound with Doppler and the
+  camera go (from where they were, smoothed over 0.1 s, because objects of the physics move in little jerks; a jump faster
+  than 200 m/s is a cut of the camera, not a movement) and sends the mixer `(343 + camera toward) / (343 + sound away)`,
+  between 0.5 and 2; the mixer changes the pitch in a ramp, without clicks. The zones blend by how far inside each one the
+  camera is. The echo is Jezar's Freeverb (public domain): 8 combs and 4 all-passes on each side, fed by each voice by its
+  `reverb`. It exists only while a zone is heard (about 110 KB), keeps sounding after the last voice until it dies out, and
+  is let go when the camera leaves the zones.
+- **Good to know:** the echo is the same for every sound in the place, by where the camera is (like Unity); a sound in a
+  cave heard from outside does not echo. The pitch of a sound with Doppler follows its speed toward the camera, so a sound
+  on the camera (the engine of the player's car with a following camera) does not change. `forja run` turns the cameras
+  off on the frames that take no picture; the sounds are still heard from the camera in use there (before, a sound that
+  moved kept the volume and muffle of the first frames, and `audio.wav` did not have them).
+- **Time:** the echo costs about 24 small filters per sample of sound while a zone is heard; nothing without zones. Doppler
+  is a few multiplications per sound and frame. Release, M5 Max, the scene `place` for 10 s, middle of 5 interleaved rounds,
+  time of the mixer per second of sound: 0.23 ms without the zone and 0.93 ms with it for one sound; 3.68 and 4.58 ms for 32
+  sounds that pass at the same time. Under 0.1% of one core, also with 32 voices.
+- **Tests:** `sound::tests::doppler_rises_coming_closer_and_drops_going_away` (head on, apart, the camera moving, sideways,
+  faster than sound, the smoothed speed and the jump), `sound::tests::the_echo_sounds_after_the_sound_and_dies_out`,
+  `sound::tests::zones_blend_by_how_far_inside_the_ear_is` (a ball and a turned box), and `sound::` with the scene `place`
+  (an engine that passes by the camera at 30 m/s: higher while it comes, lower while it goes, inside a zone that echoes).
+
 ## Characters seen small pose less often, 20/12
 - **Problem:** every animated character wrote the pose of all its bones every frame, also a person 60 m away who is 30
   pixels tall on the screen. Each written bone is propagated again and sent to the video card as skin. Unreal calls the

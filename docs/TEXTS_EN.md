@@ -937,7 +937,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `problema.audio_format` | The sound in "{objeto}" is not .ogg or .wav. | |
 | `conserto.audio_format` | Convert the sound to .ogg (music) or .wav. | |
 | `problema.audio_value` | There is an invalid value in the sound of "{objeto}". | |
-| `conserto.audio_value` | Use pitch, falloff and beats per minute above zero, muffle from 0 to 1, and no negative numbers. | |
+| `conserto.audio_value` | Use pitch, falloff and beats per minute above zero, muffle and echo from 0 to 1, Doppler from 0 to 5, and no negative numbers. | |
 | `problema.camera_view_value` | There is an invalid value in the Screen camera of "{objeto}". | |
 | `conserto.camera_view_value` | Use a size above zero, frames per second that are not negative, and a resolution from 16 to 2048. | |
 | `problema.virtual_camera_kind` | The Virtual camera of {objeto} has a type that does not exist, or no target. | |
@@ -1784,6 +1784,23 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `comp.bone_attachment` | Bone attachment | |
 | `problema.bone_attachment_without_model` | {objeto} follows a bone, but its parent object has no 3D Model. | |
 | `conserto.bone_attachment_without_model` | Put this object inside the object that has the model. | |
+
+## Sound of the place (`reverb_zone`, `doppler`)
+
+| Key | Text | Notes |
+|---|---|---|
+| `comp.reverb_zone` | Reverb zone | |
+| `campo.doppler` | Doppler | |
+| `campo.reverb` | Echo | |
+| `campo.level` | Level | |
+| `campo.fade_zone` | Fade edge | |
+| `campo.room_eco` | Room size | |
+| `campo.damping_eco` | Damping | |
+| `campo.level_eco` | Echo volume | |
+| `problema.reverb_value` | {objeto} has a value out of range in Reverb zone. | |
+| `conserto.reverb_value` | Use a radius and sides of the area above 0, a fade edge of 0 or more, and room size, damping and echo volume from 0 to 1. | |
+| `problema.doppler_without_far` | The sound of {objeto} has Doppler but no place (the distance where it fades out is 0). | |
+| `conserto.doppler_without_far` | Give the sound a distance where it fades out, like 40. | |
 
 ## U8 Copies spread over an area (`scatter`)
 
