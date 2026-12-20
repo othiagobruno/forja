@@ -10,11 +10,6 @@
 //! distance, even when each bar is far less than a pixel: how much of the picture the version covers also counts (`Views`).
 use std::collections::{BinaryHeap, HashMap};
 
-/// Name of the light versions in a model file. On a primitive: `{"versions": [{"error": 0.01, "indices": 57}]}`, lighter and
-/// lighter. `indices` is an accessor with triangles over the points of that primitive, and `error` is in the units of the
-/// mesh (`Version::error`). Who does not know the name shows the whole mesh.
-pub const EXTENSION: &str = "FORJA_auto_lod";
-
 /// The triangles of one material. The parts of a mesh are made lighter together, so no gap opens between them.
 pub struct Part<'a> {
     pub points: &'a [[f32; 3]],

@@ -460,7 +460,7 @@ pub fn textures(root: &Path) -> Res {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     let want = ops::load_project(&root)?.build;
     if !want.ready() {
-        return Ok(json!({"ok": true, "textures": 0, "summary": "off: build.compress_textures and build.auto_lod are false in forja.json, so the game reads the images and the models as they are"}));
+        return Ok(json!({"ok": true, "textures": 0, "summary": "off: build.compress_textures and build.compress_models are false in forja.json, so the game reads the images and the models as they are"}));
     }
     let (_, r) = crate::textures::prepare(&root, Card::Computer, &want, &mut crate::textures::progress(|l| eprintln!("{l}")))?;
     let mut v = r.json();

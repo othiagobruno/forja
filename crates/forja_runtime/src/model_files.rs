@@ -1,16 +1,18 @@
-//! Models with images in files of their own: a .gltf with its images next to it, and every model that `forja textures` or
-//! the phone build wrote again.
+//! What the engine does with a model while Bevy loads it.
+//!
+//! - **Compact geometry:** `forja textures` and the builds write the points and the triangles of each mesh in about a quarter
+//!   of their size (forja_core::compact). Here they open, and Bevy goes on as if it had read them from a common file.
+//! - **Sizes and light versions:** how big the nodes of the file make each mesh in the world (vertices.rs needs it), and the
+//!   shorter lists of triangles for far away (auto_lod.rs), which come in the same block.
+//! - **Images in files of their own:** a .gltf with its images next to it, and every model that was written again.
 //!
 //! Bevy loads all the textures of a model, and the model is ready when all of them are. But only its materials keep an
 //! image alive: one that no material uses was dropped while it was still loading, and the model waited for it forever, with
 //! the game stopped before the first frame. Here the images of a model stay until the model is ready, and then the ones
 //! that nobody uses leave the memory.
-//!
-//! It also measures the meshes as the nodes of the file put them in the world (vertices.rs needs the real size), and reads
-//! the light versions that the file has for each one (auto_lod.rs).
-use crate::*;
-use bevy::{asset::{AssetPath, LoadContext}, gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf}, mesh::MeshVertexAttribute,
-    platform::collections::HashMap as BevyMap, render::RenderApp, tasks::ConditionalSendFuture};
+use crate::{core::compact::{EXTENSION, Geometry}, *};
+use bevy::{asset::{AssetPath, LoadContext, RenderAssetUsages}, gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf},
+    mesh::{Indices, MeshVertexAttribute, PrimitiveTopology, VertexAttributeValues}, platform::collections::HashMap as BevyMap, render::RenderApp, tasks::ConditionalSendFuture};
 use std::{collections::HashMap, sync::{Arc, Mutex}};
 
 pub fn plugin(app: &mut App) {
@@ -36,6 +38,8 @@ pub(crate) struct Held {
     all: Arc<Mutex<HashMap<AssetPath<'static>, Loading>>>,
     /// The model that this copy follows: each load has its own copy.
     model: Option<AssetPath<'static>>,
+    /// Where Bevy wants the meshes of that model.
+    usage: RenderAssetUsages,
     /// There is a video card: somebody sees the light versions.
     light: bool,
 }
@@ -49,19 +53,50 @@ struct Loading {
 }
 impl GltfExtensionHandler for Held {
     fn dyn_clone(&self) -> Box<dyn ErasedGltfExtensionHandler> { Box::new(self.clone()) }
-    fn on_root(&mut self, cx: &mut LoadContext<'_>, file: &gltf::Gltf, _: &GltfLoaderSettings) {
+    fn on_root(&mut self, cx: &mut LoadContext<'_>, file: &gltf::Gltf, settings: &GltfLoaderSettings) {
         self.all.lock().unwrap().insert(cx.path().clone(), Loading { sizes: sizes(file), ..default() });
-        self.model = Some(cx.path().clone());
+        (self.model, self.usage) = (Some(cx.path().clone()), settings.load_meshes);
     }
     fn on_texture(&mut self, _: &gltf::Texture, image: Handle<Image>) {
         if let Some(m) = &self.model { self.all.lock().unwrap().entry(m.clone()).or_default().images.push(image); }
     }
-    fn on_gltf_primitive(&mut self, _: &mut LoadContext<'_>, file: &gltf::Gltf, mesh: &gltf::Mesh, part: &gltf::Primitive, data: &[Vec<u8>], _: &BevyMap<Box<str>, MeshVertexAttribute>,
-        _: bool, _: bool, _: &mut Option<Mesh>) -> impl ConditionalSendFuture<Output = ()> {
-        let v = if self.light { auto_lod::lists(file, part, data) } else { vec![] };
-        if let Some(m) = self.model.as_ref().filter(|_| !v.is_empty()) { self.all.lock().unwrap().entry(m.clone()).or_default().light.insert((mesh.index(), part.index()), v); }
+    fn on_gltf_primitive(&mut self, cx: &mut LoadContext<'_>, file: &gltf::Gltf, mesh: &gltf::Mesh, part: &gltf::Primitive, data: &[Vec<u8>], _: &BevyMap<Box<str>, MeshVertexAttribute>,
+        bones: bool, _: bool, out: &mut Option<Mesh>) -> impl ConditionalSendFuture<Output = ()> {
+        if let Some(v) = part.extension_value(EXTENSION) {
+            let view = v["bufferView"].as_u64().and_then(|i| file.views().nth(i as usize));
+            match view.and_then(|v| Geometry::read(data.get(v.buffer().index())?.get(v.offset()..v.offset() + v.length())?)) {
+                Some(mut g) => {
+                    let light = std::mem::take(&mut g.light);
+                    // Without normals Bevy gives each triangle points of its own, and the lists no longer match.
+                    if let Some(m) = self.model.as_ref().filter(|_| self.light && !light.is_empty() && !g.normals.is_empty()) {
+                        self.all.lock().unwrap().entry(m.clone()).or_default().light.insert((mesh.index(), part.index()), light);
+                    }
+                    *out = Some(open(g, self.usage, bones));
+                }
+                None => {
+                    error!("{}: a mesh of the ready copy of this model is damaged and does not show. Delete the .forja/textures folder of the project and run `forja textures` again", cx.path());
+                    // A triangle without area in its place: the rest of the model is there.
+                    let nothing = Geometry { points: vec![[0.0; 3]; 3], normals: vec![[0.0, 1.0, 0.0]; 3], uvs: [vec![[0.0; 2]; 3], vec![]], triangles: vec![0, 1, 2], ..Geometry::default() };
+                    *out = Some(open(nothing, self.usage, bones));
+                }
+            }
+        }
         async {}
     }
+}
+/// The mesh that a common file would give. `bones`: a node with a skeleton shows it.
+fn open(g: Geometry, usage: RenderAssetUsages, bones: bool) -> Mesh {
+    let mut m = Mesh::new(PrimitiveTopology::TriangleList, usage);
+    let short = g.points.len() <= u16::MAX as usize;
+    m.insert_indices(if short { Indices::U16(g.triangles.iter().map(|v| *v as u16).collect()) } else { Indices::U32(g.triangles) });
+    m.insert_attribute(Mesh::ATTRIBUTE_POSITION, g.points);
+    if !g.normals.is_empty() { m.insert_attribute(Mesh::ATTRIBUTE_NORMAL, g.normals); }
+    if !g.tangents.is_empty() { m.insert_attribute(Mesh::ATTRIBUTE_TANGENT, g.tangents); }
+    for (a, uv) in [Mesh::ATTRIBUTE_UV_0, Mesh::ATTRIBUTE_UV_1].into_iter().zip(g.uvs) { if !uv.is_empty() { m.insert_attribute(a, uv); } }
+    if !g.colors.is_empty() { m.insert_attribute(Mesh::ATTRIBUTE_COLOR, g.colors); }
+    if bones && !g.joints.is_empty() { m.insert_attribute(Mesh::ATTRIBUTE_JOINT_INDEX, VertexAttributeValues::Uint16x4(g.joints)); }
+    if bones && !g.weights.is_empty() { m.insert_attribute(Mesh::ATTRIBUTE_JOINT_WEIGHT, g.weights); }
+    m
 }
 impl Held {
     /// About a mesh that just arrived: how many times bigger it is in the world than in the file, and its light versions.
@@ -99,7 +134,8 @@ fn release(held: Res<Held>, server: Res<AssetServer>) {
 mod tests {
     use super::*;
     use bevy::{asset::{AssetPlugin, RenderAssetUsages, io::{AssetReader, AssetReaderError, AssetSourceBuilder, AssetSourceId, PathStream, Reader, file::FileAssetReader}},
-        gltf::{Gltf, GltfPlugin}, image::{CompressedImageFormats, ImageLoader, ImagePlugin}, render::render_resource::{Extent3d, TextureDimension, TextureFormat}, tasks::futures_lite::future::yield_now};
+        gltf::{Gltf, GltfPlugin}, image::{CompressedImageFormats, ImageLoader, ImagePlugin}, mesh::MeshPlugin, render::render_resource::{Extent3d, TextureDimension, TextureFormat}, tasks::futures_lite::future::yield_now,
+        world_serialization::WorldSerializationPlugin};
     use std::{path::Path, sync::atomic::{AtomicBool, Ordering}, time::Duration};
 
     /// A disk where the images only come when `open` says so.
@@ -128,6 +164,56 @@ mod tests {
         // A node inside itself.
         let file = gltf::Gltf::from_slice_without_validation(br#"{"asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "nodes": [{"children": [0]}]}"#).unwrap();
         assert!(sizes(&file).is_empty());
+    }
+
+    /// A compact model gives Bevy the mesh that a common one gives, with its light versions; a damaged one gives none.
+    #[test]
+    fn a_compact_model_loads_like_a_common_one() {
+        let dir = std::env::temp_dir().join(format!("forja-compact-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let points: Vec<[f32; 3]> = (0..9).map(|i| [(i % 3) as f32, 0.0, (i / 3) as f32]).collect();
+        let g = Geometry {
+            normals: vec![[0.0, 1.0, 0.0]; 9], uvs: [points.iter().map(|p| [p[0] / 2.0, p[2] / 2.0]).collect(), vec![]], joints: vec![[0, 0, 0, 0]; 9], weights: vec![[1.0, 0.0, 0.0, 0.0]; 9],
+            triangles: [0, 1, 3, 4].iter().flat_map(|q| [*q, q + 3, q + 1, q + 1, q + 3, q + 4]).collect(), light: vec![(0.25, vec![0, 6, 2, 2, 6, 8])], points, ..default()
+        };
+        let save = |name: &str, change: &dyn Fn(&mut Vec<u8>)| {
+            let mut b = g.write(1.0, false).unwrap();
+            let [lo, hi] = Geometry::bounds(&b).unwrap();
+            change(&mut b);
+            let doc = serde_json::json!({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}], "extensionsUsed": [EXTENSION], "buffers": [{"uri": format!("{name}.bin"), "byteLength": b.len()}],
+                "bufferViews": [{"buffer": 0, "byteLength": b.len()}], "accessors": [{"bufferView": 0, "componentType": 5126, "count": 2, "type": "VEC3", "min": lo, "max": hi}],
+                "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "extensions": {EXTENSION: {"bufferView": 0}}}]}]});
+            std::fs::write(dir.join(format!("{name}.gltf")), doc.to_string()).unwrap();
+            std::fs::write(dir.join(format!("{name}.bin")), b).unwrap();
+        };
+        save("floor", &|_| {});
+        save("cut", &|b| b.truncate(b.len() / 2));
+        let root = dir.clone();
+        let mut app = App::new();
+        app.register_asset_source(AssetSourceId::Default, AssetSourceBuilder::new(move || Box::new(FileAssetReader::new(&root))))
+            .add_plugins((MinimalPlugins, AssetPlugin::default(), ImagePlugin::default(), WorldSerializationPlugin, MeshPlugin, GltfPlugin::default()))
+            .register_asset_loader(ImageLoader::new(CompressedImageFormats::NONE));
+        // Without the plugin, which gives back what it holds as soon as the model is ready.
+        let held = Held { light: true, ..Held::default() };
+        listen(&mut app, held.clone());
+        app.finish();
+        app.cleanup();
+        let mut load = |name: &str| {
+            let h: Handle<Mesh> = app.world().resource::<AssetServer>().load(format!("{name}.gltf#Mesh0/Primitive0"));
+            assert!((0..2000).any(|_| { app.update(); std::thread::sleep(Duration::from_millis(1)); app.world().resource::<Assets<Mesh>>().get(&h).is_some() }), "{name} loads");
+            (app.world().resource::<Assets<Mesh>>().get(&h).unwrap().clone(), held.mesh(&AssetPath::parse(&format!("{name}.gltf#Mesh0/Primitive0"))).1)
+        };
+        let (m, light) = load("floor");
+        assert_eq!((m.count_vertices(), m.indices().unwrap().len(), m.asset_usage), (9, 24, RenderAssetUsages::default()));
+        assert!(matches!(m.indices(), Some(Indices::U16(_))) && !m.contains_attribute(Mesh::ATTRIBUTE_JOINT_INDEX), "no node with a skeleton shows it");
+        let (Some(VertexAttributeValues::Float32x3(p)), Some(VertexAttributeValues::Float32x2(uv))) = (m.attribute(Mesh::ATTRIBUTE_POSITION), m.attribute(Mesh::ATTRIBUTE_UV_0)) else { panic!("{m:?}") };
+        for (p, uv) in p.iter().zip(uv) { assert!((p[0] / 2.0 - uv[0]).abs() < 1e-4 && (p[2] / 2.0 - uv[1]).abs() < 1e-4 && p[1] == 0.0, "{p:?} {uv:?}"); }
+        let up = m.indices().unwrap().iter().collect::<Vec<_>>().as_chunks::<3>().0.iter().all(|t| { let [a, b, c] = t.map(|v| Vec3::from(p[v])); (b - a).cross(c - a).y > 0.0 });
+        assert!(up && light.len() == 1 && light[0].0 == 0.25 && light[0].1.len() == 6, "{light:?}");
+        let (m, light) = load("cut");
+        assert!(matches!(m.attribute(Mesh::ATTRIBUTE_POSITION), Some(VertexAttributeValues::Float32x3(p)) if *p == [[0.0; 3]; 3]) && light.is_empty(), "nothing shows, and the game goes on");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A model whose second texture is of no material, with images that arrive after the model was read.

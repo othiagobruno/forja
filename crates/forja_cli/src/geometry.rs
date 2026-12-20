@@ -1,56 +1,61 @@
-//! Light versions of the meshes of a model, written in its ready copy (textures.rs): far away the game draws fewer
-//! triangles, and nobody can tell. forja_core::simplify makes them, and the game picks one for each object in each frame
-//! (auto_lod.rs of the runtime).
+//! The geometry of a model in its ready copy (textures.rs): compact, and with light versions for when it is far away.
 //!
-//! - **Which meshes:** the ones with `LEAST` triangles or more, with normals and without blend shapes. All the materials of
-//!   a mesh go together, so no gap opens between them.
-//! - **What is written:** only lists of triangles, over the same points. Points, images, bones and the rest of the model
-//!   stay as they are, and a program that does not know the lists (`simplify::EXTENSION`) shows the model as always.
+//! - **Compact** (forja_core::compact): each part of a mesh becomes one block of bytes with its points and its triangles, in
+//!   about a quarter of the size. The game opens it while the model loads (model_files.rs of the runtime).
+//! - **Light versions** (forja_core::simplify): the meshes with `LEAST` triangles or more get shorter lists of triangles
+//!   over the same points. Far away the game draws one of them, and nobody can tell (auto_lod.rs of the runtime). All the
+//!   materials of a mesh go together, so no gap opens between them.
 //! - **Repeated triangles:** many models have the same triangle two or three times in the same place. All of them are drawn
 //!   and only the last one shows: the others leave the list. Not in glass, where each layer counts, nor in meshes with
 //!   bones, which can take them apart. Where the image cuts holes (leaves), only with the same piece of image.
+//!
+//! What stays as it is: blend shapes, lines, what another program already packed, and what Bevy would not read either.
 use crate::textures::{list, views};
-use forja_core::simplify::{self, EXTENSION, Part};
+use forja_core::{compact::{EXTENSION, Geometry}, simplify::{self, Part}};
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::{collections::{BTreeSet, HashMap, HashSet}, fmt::Write, rc::Rc};
 
 /// A mesh with fewer triangles than this costs almost nothing, and each version of it is one more thing to draw.
-const LEAST: u64 = 1000;
-/// Goes up when the lists change, here or in forja_core::simplify: the ready models are written again.
+const LEAST: usize = 1000;
+/// Goes up when the blocks change, here or in forja_core (compact, simplify): the ready models are written again.
 pub const RULE: u32 = 1;
+/// Extensions that say nothing about the numbers of the geometry. With any other, the model stays as it is.
+const KNOWN: [&str; 5] = ["KHR_materials_", "KHR_texture_", "KHR_lights_", "EXT_texture_", "KHR_mesh_quantization"];
 
-/// The light versions of a part of a mesh: the error of each one, and its list.
-struct Light { mesh: usize, part: usize, versions: Vec<(f32, usize)> }
-/// The new lists of triangles of a model.
-#[derive(Default)]
-pub struct Lists {
-    /// Each list, and whether its numbers need 4 bytes instead of 2.
-    all: Vec<(Vec<u32>, bool)>,
-    /// Accessors that get another list.
-    whole: BTreeMap<usize, usize>,
-    light: Vec<Light>,
+/// The geometry of a model, ready to be written.
+pub struct Compact {
+    /// The index of the model without what went into the blocks.
+    pub json: Value,
     /// Pieces of data (bufferViews) that nobody reads any more.
     pub gone: BTreeSet<usize>,
+    /// Some mesh has light versions.
+    pub light: bool,
+    /// Mesh, part of the mesh, and its block.
+    parts: Vec<(usize, usize, Rc<[u8]>)>,
+}
+/// The block of each part of a mesh, and whether it has light versions. None = the part stays as it is.
+type Blocks = Vec<Option<(Rc<[u8]>, bool)>>;
+/// What the models of a group already made. The ones that share a data file have many meshes that are the same: each is made
+/// once, and goes into the file once.
+#[derive(Default)]
+pub struct Made(HashMap<String, Blocks>);
+/// Where the blocks of a `Made` already are in a file.
+pub type Placed = HashMap<*const u8, usize>;
+
+/// This code can do something with a part of a mesh. Only looks at the index of the model.
+fn fine(p: &Value) -> bool { p["mode"].as_u64().unwrap_or(4) == 4 && p["targets"].is_null() && p["extensions"]["KHR_draco_mesh_compression"].is_null() }
+/// Some mesh of this model can be compact.
+pub fn worth(j: &Value) -> bool {
+    list(j, "extensionsUsed").iter().all(|e| e.as_str().is_some_and(|e| KNOWN.iter().any(|k| e.starts_with(k))))
+        && list(j, "meshes").iter().flat_map(|m| list(m, "primitives")).any(fine)
 }
 
-/// The meshes that get light versions, and their parts. Only looks at the index of the model.
-fn meshes(j: &Value) -> impl Iterator<Item = (usize, Vec<usize>)> {
-    list(j, "meshes").iter().enumerate().filter_map(move |(m, mesh)| {
-        let all: Vec<(usize, &Value)> = list(mesh, "primitives").iter().enumerate().filter(|(_, p)| p["mode"].as_u64().unwrap_or(4) == 4).collect();
-        let fine = |p: &Value| p["attributes"]["NORMAL"].is_u64() && p["targets"].is_null() && p["extensions"]["KHR_draco_mesh_compression"].is_null();
-        let count = |p: &Value| Some(j["accessors"].get(p["indices"].as_u64()? as usize)?["count"].as_u64()? / 3);
-        let total = all.iter().map(|(_, p)| count(p).filter(|_| fine(p))).sum::<Option<u64>>()?;
-        (total >= LEAST).then(|| (m, all.into_iter().map(|(i, _)| i).collect()))
-    })
-}
-/// Some mesh of this model gets light versions.
-pub fn worth(j: &Value) -> bool { meshes(j).next().is_some() }
-
-/// A part of a mesh, as the file has it.
-struct Shape { points: Vec<[f32; 3]>, normals: Vec<[f32; 3]>, uvs: Vec<[f32; 2]>, colors: Vec<[f32; 4]>, triangles: Vec<u32>, see_through: bool, holes: bool, list: usize, shorter: bool }
+/// A part of a mesh, as the file has it. `set`: the UVs that the color of the material uses.
+struct Shape { g: Geometry, set: usize, glass: bool, holes: bool }
 impl Shape {
-    fn part(&self) -> Part<'_> { Part { points: &self.points, normals: &self.normals, uvs: &self.uvs, colors: &self.colors, triangles: &self.triangles, see_through: self.see_through, holes: self.holes } }
-    fn wide(&self) -> bool { self.points.len() > u16::MAX as usize }
+    fn part(&self) -> Part<'_> {
+        Part { points: &self.g.points, normals: &self.g.normals, uvs: self.g.uvs.get(self.set).map_or(&[], Vec::as_slice), colors: &self.g.colors, triangles: &self.g.triangles, see_through: self.glass || self.holes, holes: self.holes }
+    }
 }
 
 /// Reads the numbers of a model. `bytes` gives a piece of its data (bufferView).
@@ -65,47 +70,85 @@ impl<'a> Reader<'a> {
         let end = from.checked_add(count.checked_sub(1)?.checked_mul(step)?)?.checked_add(size)?;
         (step >= size && end <= b.len()).then(|| (0..count).map(move |i| &b[from + i * step..][..size]))
     }
-    /// Places, directions, UVs or colors: whole numbers of 8 or 16 bits too, when they stand for 0 to 1 (or -1 to 1).
-    fn floats<const N: usize>(&self, a: usize) -> Option<Vec<[f32; N]>> {
-        let x = self.j["accessors"].get(a)?;
-        if x["type"].as_str()? != ["SCALAR", "VEC2", "VEC3", "VEC4"][N - 1] { return None; }
-        let (kind, whole) = (x["componentType"].as_u64()?, x["normalized"] == true);
-        let read: (usize, fn(&[u8]) -> f32) = match kind {
-            5126 => (4, |b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])),
-            5121 if whole => (1, |b| b[0] as f32 / 255.0),
-            5123 if whole => (2, |b| u16::from_le_bytes([b[0], b[1]]) as f32 / 65535.0),
-            5120 if whole => (1, |b| (b[0] as i8 as f32 / 127.0).max(-1.0)),
-            5122 if whole => (2, |b| (i16::from_le_bytes([b[0], b[1]]) as f32 / 32767.0).max(-1.0)),
+    /// What an accessor has: the kind of number, and whether it stands for 0 to 1.
+    fn kind(&self, a: usize, shape: &str) -> Option<(u64, bool)> {
+        let a = self.j["accessors"].get(a).filter(|a| a["type"] == shape)?;
+        Some((a["componentType"].as_u64()?, a["normalized"] == true))
+    }
+    /// `N` numbers of each point. UVs, colors and weights may also be whole numbers of 8 or 16 bits, which stand for 0 to 1.
+    fn floats<const N: usize>(&self, a: usize, whole: bool) -> Option<Vec<[f32; N]>> {
+        let read: (usize, fn(&[u8]) -> f32) = match self.kind(a, ["SCALAR", "VEC2", "VEC3", "VEC4"][N - 1])? {
+            (5126, _) => (4, |b| f32::from_le_bytes([b[0], b[1], b[2], b[3]])),
+            (5121, true) if whole => (1, |b| b[0] as f32 / 255.0),
+            (5123, true) if whole => (2, |b| u16::from_le_bytes([b[0], b[1]]) as f32 / 65535.0),
             _ => return None,
         };
         Some(self.rows(a, read.0 * N)?.map(|r| std::array::from_fn(|k| read.1(&r[k * read.0..]))).collect())
     }
-    /// A list of triangles, and whether its numbers have 4 bytes.
-    fn numbers(&self, a: usize) -> Option<(Vec<u32>, bool)> {
-        Some(match self.j["accessors"].get(a)?["componentType"].as_u64()? {
-            5121 => (self.rows(a, 1)?.map(|b| b[0] as u32).collect(), false),
-            5123 => (self.rows(a, 2)?.map(|b| u16::from_le_bytes([b[0], b[1]]) as u32).collect(), false),
-            5125 => (self.rows(a, 4)?.map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect(), true),
+    fn triangles(&self, a: usize) -> Option<Vec<u32>> {
+        Some(match self.kind(a, "SCALAR")?.0 {
+            5121 => self.rows(a, 1)?.map(|b| b[0] as u32).collect(),
+            5123 => self.rows(a, 2)?.map(|b| u16::from_le_bytes([b[0], b[1]]) as u32).collect(),
+            5125 => self.rows(a, 4)?.map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect(),
             _ => return None,
         })
     }
+    fn bones(&self, a: usize) -> Option<Vec<[u16; 4]>> {
+        Some(match self.kind(a, "VEC4")? {
+            (5121, false) => self.rows(a, 4)?.map(|b| std::array::from_fn(|k| b[k] as u16)).collect(),
+            (5123, false) => self.rows(a, 8)?.map(|b| std::array::from_fn(|k| u16::from_le_bytes([b[2 * k], b[2 * k + 1]]))).collect(),
+            _ => return None,
+        })
+    }
+    /// What is behind may show: glass, or a hole in the image. And the UVs that its image uses.
+    fn material(&self, p: &Value) -> (bool, bool, usize) {
+        let m = p["material"].as_u64().and_then(|i| self.j["materials"].get(i as usize)).unwrap_or(&Value::Null);
+        (m["alphaMode"] == "BLEND", m["alphaMode"] == "MASK", m["pbrMetallicRoughness"]["baseColorTexture"]["texCoord"].as_u64().unwrap_or(0) as usize)
+    }
+    /// What tells a mesh from any other: where its numbers are, how they are read, and what else `make` looks at.
+    fn mark(&self, parts: &[Value], size: f32) -> String {
+        let mut s = size.to_string();
+        for p in parts {
+            let _ = write!(s, "|{} {} {:?}", p["mode"], fine(p), self.material(p));
+            for (k, a) in p["attributes"].as_object().into_iter().flatten().map(|(k, a)| (k.as_str(), a)).chain([("", &p["indices"])]) {
+                let a = a.as_u64().and_then(|a| self.j["accessors"].get(a as usize)).unwrap_or(&Value::Null);
+                let view = a["bufferView"].as_u64().map_or(usize::MAX, |v| v as usize);
+                let place = (self.bytes)(view).map(|b| (b.as_ptr(), b.len()));
+                let _ = write!(s, " {k} {place:?} {}", self.j["bufferViews"][view]["byteStride"]);
+                for k in ["byteOffset", "count", "componentType", "type", "normalized", "sparse"] { let _ = write!(s, " {}", a[k]); }
+            }
+        }
+        s
+    }
+    /// The blocks of a mesh, with light versions when `light`.
+    fn make(&self, parts: &[Value], size: f32, light: bool) -> Blocks {
+        let mut shapes: Vec<Option<Shape>> = parts.iter().map(|p| self.shape(p)).collect();
+        // A part that stays as it is keeps the others whole too: far away a gap would open between them.
+        if light && parts.iter().zip(&shapes).all(|(p, s)| s.is_some() || p["mode"].as_u64().unwrap_or(4) != 4) { lighter(&mut shapes.iter_mut().flatten().collect::<Vec<_>>()); }
+        shapes.into_iter().map(|s| { let s = s?; Some((s.g.write(size, s.glass)?.into(), !s.g.light.is_empty())) }).collect()
+    }
     fn shape(&self, p: &Value) -> Option<Shape> {
+        if !fine(p) { return None; }
         let a = |k: &str| p["attributes"][k].as_u64().map(|i| i as usize);
-        let material = p["material"].as_u64().and_then(|i| self.j["materials"].get(i as usize)).unwrap_or(&Value::Null);
-        // The UVs that the color of the material uses.
-        let set = material["pbrMetallicRoughness"]["baseColorTexture"]["texCoord"].as_u64().unwrap_or(0);
-        let points = self.floats::<3>(a("POSITION")?)?;
-        let uvs = match a(&format!("TEXCOORD_{set}")) { Some(a) => self.floats::<2>(a)?, None => vec![] };
-        let colors = match a("COLOR_0") { Some(a) => self.floats::<4>(a).or_else(|| Some(self.floats::<3>(a)?.into_iter().map(|[r, g, b]| [r, g, b, 1.0]).collect()))?, None => vec![] };
-        let (bones, list) = (a("JOINTS_0").is_some(), p["indices"].as_u64()? as usize);
-        // What is behind may show: glass, or a hole in the image.
-        let (glass, holes) = (material["alphaMode"] == "BLEND", material["alphaMode"] == "MASK");
-        let (mut triangles, long) = self.numbers(list)?;
-        if triangles.len() % 3 != 0 || triangles.iter().any(|v| *v as usize >= points.len()) { return None; }
-        let before = triangles.len();
-        if !glass && !bones && !(holes && !colors.is_empty()) { triangles = once(&triangles, &points, if holes { &uvs } else { &[] }); }
-        let shorter = triangles.len() < before || long && points.len() <= u16::MAX as usize;
-        (!triangles.is_empty()).then_some(Shape { normals: self.floats::<3>(a("NORMAL")?)?, points, uvs, colors, triangles, see_through: glass || holes, holes, list, shorter })
+        let (glass, holes, set) = self.material(p);
+        let uvs = |k: &str| match a(k) { Some(a) => self.floats::<2>(a, true), None => Some(vec![]) };
+        let mut g = Geometry {
+            points: self.floats(a("POSITION")?, false)?,
+            normals: match a("NORMAL") { Some(a) => self.floats(a, false)?, None => vec![] },
+            tangents: match a("TANGENT") { Some(a) => self.floats(a, false)?, None => vec![] },
+            uvs: [uvs("TEXCOORD_0")?, uvs("TEXCOORD_1")?],
+            colors: match a("COLOR_0") { Some(a) => self.floats::<4>(a, true).or_else(|| Some(self.floats::<3>(a, true)?.into_iter().map(|[r, g, b]| [r, g, b, 1.0]).collect()))?, None => vec![] },
+            joints: match a("JOINTS_0") { Some(a) => self.bones(a)?, None => vec![] },
+            weights: match a("WEIGHTS_0") { Some(a) => self.floats(a, true)?, None => vec![] },
+            ..Geometry::default()
+        };
+        g.triangles = match p["indices"].as_u64() { Some(a) => self.triangles(a as usize)?, None => (0..g.points.len() as u32).collect() };
+        if !g.triangles.len().is_multiple_of(3) || g.triangles.iter().any(|v| *v as usize >= g.points.len()) { return None; }
+        if !glass && g.joints.is_empty() && !(holes && !g.colors.is_empty()) {
+            let image = g.uvs.get(set).filter(|_| holes).map_or(&[][..], Vec::as_slice);
+            g.triangles = once(&g.triangles, &g.points, image);
+        }
+        (!g.triangles.is_empty()).then_some(Shape { g, set, glass, holes })
     }
 }
 /// The triangles without the ones that have no area and the ones that another covers: same places and same side (and same
@@ -124,64 +167,107 @@ fn once(all: &[u32], points: &[[f32; 3]], uvs: &[[f32; 2]]) -> Vec<u32> {
     stay.into_iter().flatten().copied().collect()
 }
 
-impl Lists {
-    /// Makes the lists of a model. A mesh that cannot be read gets none: it stays as it is.
-    pub fn of<'a>(j: &'a Value, bytes: &'a dyn Fn(usize) -> Option<&'a [u8]>) -> Self {
-        let (mut out, read) = (Self::default(), Reader { j, bytes });
-        let lists: Vec<u64> = list(j, "meshes").iter().flat_map(|m| list(m, "primitives")).filter_map(|p| p["indices"].as_u64()).collect();
-        for (m, parts) in meshes(j) {
-            let Some(shapes) = parts.iter().map(|p| read.shape(&j["meshes"][m]["primitives"][*p])).collect::<Option<Vec<_>>>() else { continue };
-            let versions = simplify::versions(&shapes.iter().map(Shape::part).collect::<Vec<_>>());
-            for (i, (p, s)) in parts.iter().zip(&shapes).enumerate() {
-                // The list of the whole mesh stays when another mesh reads it too.
-                if s.shorter && lists.iter().filter(|l| **l == s.list as u64).count() == 1 { let l = out.add(s.triangles.clone(), s.wide()); out.whole.insert(s.list, l); }
-                let (mut light, mut last) = (vec![], &s.triangles);
-                for v in &versions {
-                    let l = &v.parts[i];
-                    if l == last { continue; }
-                    last = l;
-                    // This part left the mesh: one triangle without area, because a list cannot be empty.
-                    light.push((v.error, out.add(if l.is_empty() { vec![s.triangles[0]; 3] } else { l.clone() }, s.wide())));
-                }
-                if !light.is_empty() { out.light.push(Light { mesh: m, part: *p, versions: light }); }
+/// The light versions of a mesh, in each of its parts.
+fn lighter(all: &mut [&mut Shape]) {
+    if all.iter().map(|s| s.g.triangles.len() / 3).sum::<usize>() < LEAST || all.iter().any(|s| s.g.normals.is_empty()) { return; }
+    let versions = simplify::versions(&all.iter().map(|s| s.part()).collect::<Vec<_>>());
+    for (i, s) in all.iter_mut().enumerate() {
+        for v in &versions {
+            // A part that left the mesh: one triangle without area, because a list cannot be empty.
+            let l = if v.parts[i].is_empty() { vec![s.g.triangles[0]; 3] } else { v.parts[i].clone() };
+            if *s.g.light.last().map_or(&s.g.triangles, |x| &x.1) != l { s.g.light.push((v.error, l)); }
+        }
+    }
+}
+/// How much the nodes enlarge each mesh, at most. 1 = no node shows it, or only with bones.
+fn sizes(j: &Value) -> Vec<f32> {
+    let (nodes, mut out) = (list(j, "nodes"), vec![0.0f32; list(j, "meshes").len()]);
+    let numbers = |v: &Value| v.as_array().map(|v| v.iter().map(|x| x.as_f64().unwrap_or(0.0) as f32).collect::<Vec<_>>());
+    let below: BTreeSet<u64> = nodes.iter().flat_map(|n| list(n, "children")).filter_map(Value::as_u64).collect();
+    let mut todo: Vec<(u64, f32)> = (0..nodes.len() as u64).filter(|n| !below.contains(n)).map(|n| (n, 1.0)).collect();
+    // A broken file may have a node inside itself: here it only must not turn forever.
+    for _ in 0..nodes.len() {
+        let Some((n, above)) = todo.pop() else { break };
+        let Some(n) = nodes.get(n as usize) else { continue };
+        let own = match (numbers(&n["matrix"]).filter(|m| m.len() == 16), numbers(&n["scale"])) {
+            (Some(m), _) => (0..3).map(|c| m[c * 4..][..3].iter().map(|x| x * x).sum::<f32>().sqrt()).fold(0.0, f32::max),
+            (_, Some(s)) => s.iter().fold(0.0, |a: f32, x| a.max(x.abs())),
+            _ => 1.0,
+        };
+        if let Some(m) = n["mesh"].as_u64().and_then(|m| out.get_mut(m as usize)).filter(|_| n["skin"].is_null()) { *m = m.max(above * own); }
+        todo.extend(list(n, "children").iter().filter_map(Value::as_u64).map(|c| (c, above * own)));
+    }
+    out.into_iter().map(|s| if s > 0.0 { s } else { 1.0 }).collect()
+}
+/// Every accessor that the index of a model names, in the places where the format has them.
+fn accessors(j: &mut Value, f: &mut dyn FnMut(&mut Value)) {
+    fn each<'a>(v: &'a mut Value, k: &str) -> impl Iterator<Item = &'a mut Value> { v.get_mut(k).and_then(Value::as_array_mut).into_iter().flatten() }
+    fn inside(v: &mut Value) -> impl Iterator<Item = &mut Value> { v.as_object_mut().into_iter().flat_map(|o| o.values_mut()) }
+    for p in each(j, "meshes").flat_map(|m| each(m, "primitives")) {
+        if let Some(a) = p.get_mut("attributes") { inside(a).for_each(&mut *f); }
+        if let Some(a) = p.get_mut("indices") { f(a); }
+        for t in each(p, "targets") { inside(t).for_each(&mut *f); }
+    }
+    for s in each(j, "animations").flat_map(|a| each(a, "samplers")) { for k in ["input", "output"] { if let Some(a) = s.get_mut(k) { f(a); } } }
+    for s in each(j, "skins") { if let Some(a) = s.get_mut("inverseBindMatrices") { f(a); } }
+}
+
+impl Compact {
+    /// Makes the blocks of a model, with light versions when `light` (the same for all the models of a `Made`). None = it stays
+    /// as it is.
+    pub fn of<'a>(j: &'a Value, bytes: &'a dyn Fn(usize) -> Option<&'a [u8]>, light: bool, made: &mut Made) -> Option<Self> {
+        if !worth(j) { return None; }
+        let (read, sizes) = (Reader { j, bytes }, sizes(j));
+        let mut out = Self { json: j.clone(), gone: BTreeSet::new(), light: false, parts: vec![] };
+        for (m, mesh) in list(j, "meshes").iter().enumerate() {
+            let all = list(mesh, "primitives");
+            let blocks = made.0.entry(read.mark(all, sizes[m])).or_insert_with(|| read.make(all, sizes[m], light));
+            for (p, b) in blocks.iter().enumerate() {
+                let Some((b, light)) = b else { continue };
+                out.light |= light;
+                out.parts.push((m, p, b.clone()));
+                let p = &mut out.json["meshes"][m]["primitives"][p];
+                p["attributes"] = json!({});
+                if let Some(p) = p.as_object_mut() { p.shift_remove("indices"); }
             }
         }
-        // The pieces of data where only the old lists were.
-        let mut readers: BTreeMap<usize, usize> = BTreeMap::new();
-        views(j, &mut |v| *readers.entry(v).or_default() += 1);
-        let old = |a: &usize| j["accessors"][*a]["bufferView"].as_u64().map(|v| v as usize);
-        for v in out.whole.keys().filter_map(old) { if let Some(n) = readers.get_mut(&v) { *n -= 1; } }
-        out.gone = out.whole.keys().filter_map(old).filter(|v| readers.get(v) == Some(&0)).collect();
-        out
+        if out.parts.is_empty() { return None; }
+        // The numbers that nobody names any more leave the index, and then the pieces of data that only they read.
+        let mut named = BTreeSet::new();
+        accessors(&mut out.json, &mut |a| named.extend(a.as_u64()));
+        let (mut stay, mut place) = (vec![], vec![None; list(j, "accessors").len()]);
+        for (i, a) in list(j, "accessors").iter().enumerate().filter(|(i, _)| named.contains(&(*i as u64))) { place[i] = Some(stay.len()); stay.push(a.clone()); }
+        out.json["accessors"] = stay.into();
+        accessors(&mut out.json, &mut |a| if let Some(n) = a.as_u64().and_then(|i| place.get(i as usize).copied().flatten()) { *a = n.into(); });
+        let read = |j: &Value| { let mut all = BTreeSet::new(); views(j, &mut |v| { all.insert(v); }); all };
+        out.gone = &read(j) - &read(&out.json);
+        Some(out)
     }
-    fn add(&mut self, l: Vec<u32>, wide: bool) -> usize { self.all.push((l, wide)); self.all.len() - 1 }
-    /// Some mesh has light versions. Without them the model stays as it is.
-    pub fn any(&self) -> bool { !self.light.is_empty() }
-    /// The lists go to the end of a block of data of the model, and into its index.
-    pub fn write(self, j: &mut Value, buffer: usize, block: &mut Vec<u8>) {
-        if self.all.is_empty() { return; }
-        let add = |j: &mut Value, k: &str, v: Value| -> usize {
+    /// The blocks go to the end of a block of data of the model, and into its index. The ones that another model of the group
+    /// put there are not written again.
+    pub fn write(self, j: &mut Value, buffer: usize, data: &mut Vec<u8>, placed: &mut Placed) {
+        fn add(j: &mut Value, k: &str, v: Value) -> usize {
             if !j[k].is_array() { j[k] = json!([]); }
             let all = j[k].as_array_mut().expect("it is a list");
             all.push(v);
             all.len() - 1
-        };
-        let mut lists: Vec<Value> = vec![];
-        for (l, wide) in self.all {
-            block.resize(block.len().next_multiple_of(4), 0);
-            let from = block.len();
-            if wide { block.extend(l.iter().flat_map(|v| v.to_le_bytes())); } else { block.extend(l.iter().flat_map(|v| (*v as u16).to_le_bytes())); }
-            // 34963 = a list of triangles.
-            let view = add(j, "bufferViews", json!({"buffer": buffer, "byteOffset": from, "byteLength": block.len() - from, "target": 34963}));
-            lists.push(json!({"bufferView": view, "componentType": if wide { 5125 } else { 5123 }, "count": l.len(), "type": "SCALAR"}));
         }
-        block.resize(block.len().next_multiple_of(4), 0);
-        for (a, l) in self.whole { j["accessors"][a] = lists[l].clone(); }
-        for Light { mesh, part, versions } in self.light {
-            let versions: Vec<Value> = versions.into_iter().map(|(e, l)| { let a = add(j, "accessors", lists[l].clone()); json!({"error": e, "indices": a}) }).collect();
-            j["meshes"][mesh]["primitives"][part]["extensions"][EXTENSION] = json!({"versions": versions});
+        for (m, p, b) in self.parts {
+            let from = *placed.entry(b.as_ptr()).or_insert_with(|| {
+                data.resize(data.len().next_multiple_of(4), 0);
+                data.extend_from_slice(&b);
+                data.len() - b.len()
+            });
+            let [lo, hi] = Geometry::bounds(&b).expect("it was written now");
+            let view = add(j, "bufferViews", json!({"buffer": buffer, "byteOffset": from, "byteLength": b.len()}));
+            // Who loads the model asks for the box of each part. It is also what the block starts with: two points.
+            let points = add(j, "accessors", json!({"bufferView": view, "componentType": 5126, "count": 2, "type": "VEC3", "min": lo, "max": hi}));
+            let p = &mut j["meshes"][m]["primitives"][p];
+            p["attributes"]["POSITION"] = points.into();
+            p["extensions"][EXTENSION] = json!({"bufferView": view});
         }
-        if !list(j, "extensionsUsed").iter().any(|x| x == EXTENSION) { add(j, "extensionsUsed", EXTENSION.into()); }
+        data.resize(data.len().next_multiple_of(4), 0);
+        add(j, "extensionsUsed", EXTENSION.into());
     }
 }
 
@@ -220,27 +306,29 @@ pub(crate) mod tests {
     }
     /// How many triangles the first part of the first mesh has, and each of its versions. Every number has to be a point.
     pub(crate) fn triangles<'a>(j: &'a Value, bytes: &'a dyn Fn(usize) -> Option<&'a [u8]>) -> Vec<usize> {
-        let (read, p) = (Reader { j, bytes }, &j["meshes"][0]["primitives"][0]);
-        let points = j["accessors"][p["attributes"]["POSITION"].as_u64().unwrap() as usize]["count"].as_u64().unwrap() as u32;
-        let versions = list(&p["extensions"][EXTENSION], "versions");
-        assert!(versions.windows(2).all(|v| v[0]["error"].as_f64() <= v[1]["error"].as_f64()), "{versions:?}");
-        std::iter::once(&p["indices"]).chain(versions.iter().map(|v| &v["indices"])).map(|a| {
-            let l = read.numbers(a.as_u64().unwrap() as usize).unwrap().0;
-            assert!(l.iter().all(|v| *v < points) && l.len() % 3 == 0);
-            l.len() / 3
-        }).collect()
+        let p = &j["meshes"][0]["primitives"][0];
+        if let Some(g) = open(p, bytes) { return std::iter::once(&g.triangles).chain(g.light.iter().map(|l| &l.1)).map(|l| l.len() / 3).collect(); }
+        let (read, points) = (Reader { j, bytes }, j["accessors"][p["attributes"]["POSITION"].as_u64().unwrap() as usize]["count"].as_u64().unwrap() as u32);
+        let l = read.triangles(p["indices"].as_u64().unwrap() as usize).unwrap();
+        assert!(l.iter().all(|v| *v < points) && l.len().is_multiple_of(3));
+        vec![l.len() / 3]
     }
-    /// The lists of a model with its data in one block, written there.
-    fn lighter(j: &Value, bin: &[u8]) -> Option<(Value, Vec<u8>, BTreeSet<usize>)> {
-        let l = Lists::of(j, &|i| { let v = &j["bufferViews"][i]; bin.get(v["byteOffset"].as_u64()? as usize..)?.get(..v["byteLength"].as_u64()? as usize) });
-        if !l.any() { return None; }
-        let (mut j, mut bin, gone) = (j.clone(), bin.to_vec(), l.gone.clone());
-        l.write(&mut j, 0, &mut bin);
+    /// The block of a part of a mesh.
+    fn open<'a>(p: &Value, bytes: &'a dyn Fn(usize) -> Option<&'a [u8]>) -> Option<Geometry> {
+        let b = bytes(p["extensions"][EXTENSION]["bufferView"].as_u64()? as usize).expect("the data of the block");
+        Some(Geometry::read(b).expect("a whole block"))
+    }
+    /// A piece of data of a model that has all of it in one block.
+    fn piece<'a>(j: &Value, bin: &'a [u8], i: usize) -> Option<&'a [u8]> { let v = &j["bufferViews"][i]; bin.get(v["byteOffset"].as_u64()? as usize..)?.get(..v["byteLength"].as_u64()? as usize) }
+    /// The model with its blocks, which go after all it had, and the pieces of data that nobody reads any more.
+    fn compact(j: &Value, bin: &[u8], light: bool) -> Option<(Value, Vec<u8>, BTreeSet<usize>)> {
+        let mut c = Compact::of(j, &|i| piece(j, bin, i), light, &mut Made::default())?;
+        let (mut j, mut bin, gone) = (std::mem::take(&mut c.json), bin.to_vec(), c.gone.clone());
+        assert_eq!(c.light, light && c.parts.iter().any(|p| !Geometry::read(&p.2).unwrap().light.is_empty()));
+        c.write(&mut j, 0, &mut bin, &mut Placed::new());
         Some((j, bin, gone))
     }
-    fn count(j: &Value, bin: &[u8]) -> Vec<usize> {
-        triangles(j, &|i| { let v = &j["bufferViews"][i]; bin.get(v["byteOffset"].as_u64()? as usize..)?.get(..v["byteLength"].as_u64()? as usize) })
-    }
+    fn count(j: &Value, bin: &[u8]) -> Vec<usize> { triangles(j, &|i| piece(j, bin, i)) }
     /// The hill with its triangles twice: the first time with the points of `other`.
     fn twice(change: impl Fn(&mut Value, &mut Vec<u8>)) -> (Value, Vec<u8>) {
         let (mut j, mut bin) = hill(32);
@@ -254,31 +342,71 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_heavy_mesh_gets_lighter_versions() {
+    fn a_mesh_becomes_one_block_with_lighter_versions() {
         let (j, bin) = hill(32);
         assert!(worth(&j));
-        let (new, block, gone) = lighter(&j, &bin).expect("2048 triangles");
-        let n = count(&new, &block);
+        let (new, all, gone) = compact(&j, &bin, true).expect("2048 triangles");
+        let n = count(&new, &all);
         assert!(n[0] == 2048 && n.len() >= 3 && n.windows(2).all(|w| w[1] * 10 <= w[0] * 7), "{n:?}");
-        assert!(block.starts_with(&bin) && new["extensionsUsed"] == json!([EXTENSION]));
-        // 1089 points: numbers of 16 bits are enough, and the old list is of no use.
-        assert_eq!((&new["accessors"][3]["componentType"], gone), (&json!(5123), BTreeSet::from([3])));
-        // Another mesh reads the same list: it stays for both.
-        let mut two = j.clone();
-        two["meshes"].as_array_mut().unwrap().push(j["meshes"][0].clone());
-        let (new, _, gone) = lighter(&two, &bin).unwrap();
-        assert!(gone.is_empty() && new["accessors"][3] == j["accessors"][3]);
+        assert_eq!((&new["extensionsUsed"], gone.len(), list(&new, "accessors").len()), (&json!([EXTENSION]), 4, 1), "only the box is left");
+        // The whole hill and its versions in less than half of what it alone took.
+        assert!((all.len() - bin.len()) * 2 < bin.len(), "{} of {} bytes", all.len() - bin.len(), bin.len());
+        let p = &new["meshes"][0]["primitives"][0];
+        assert_eq!((p["indices"].is_null(), &p["attributes"], &p["material"]), (true, &json!({"POSITION": 0}), &json!(0)));
+        // The same hill: each triangle, with the light and the image of its corners.
+        let (g, was) = (open(p, &|i| piece(&new, &all, i)).unwrap(), Reader { j: &j, bytes: &|i| piece(&j, &bin, i) }.shape(&j["meshes"][0]["primitives"][0]).unwrap().g);
+        assert_eq!(g.points.len(), was.points.len());
+        let corners = |g: &Geometry| -> Vec<Vec<[i32; 4]>> {
+            let mut v: Vec<_> = g.triangles.as_chunks::<3>().0.iter().map(|t| {
+                let c = t.map(|v| { let (p, n) = (g.points[v as usize], g.normals[v as usize]); let [a, b] = g.uvs[0][v as usize].map(|x| (x * 1000.0).round() as i32); [a, b, (p[1] * 500.0).round() as i32, (n[1] * 100.0).round() as i32] });
+                let k = (0..3).min_by_key(|k| c[*k]).unwrap();
+                vec![c[k], c[(k + 1) % 3], c[(k + 2) % 3]]
+            }).collect();
+            v.sort();
+            v
+        };
+        let far = corners(&g).iter().zip(&corners(&was)).flat_map(|(a, b)| a.iter().flatten().zip(b.iter().flatten())).map(|(a, b)| (a - b).abs()).max();
+        assert!(far <= Some(1), "{far:?}");
+        let [lo, hi] = [f32::min, f32::max].map(|f: fn(f32, f32) -> f32| [0, 1, 2].map(|k| was.points.iter().map(|p| p[k]).reduce(f).unwrap()));
+        assert_eq!((&new["accessors"][0]["min"], &new["accessors"][0]["max"]), (&json!(lo), &json!(hi)));
+        // Without the lighter versions, and a mesh that does not need them.
+        assert_eq!(count_of(compact(&j, &bin, false)), [2048]);
         let (mut small, bin) = hill(16);
-        assert!(!worth(&small) && lighter(&small, &bin).is_none(), "512 triangles");
+        assert_eq!(count_of(compact(&small, &bin, true)), [512]);
         // Two materials of one mesh count together.
         let part = small["meshes"][0]["primitives"][0].clone();
         small["meshes"][0]["primitives"] = json!([part, part]);
-        assert!(worth(&small));
+        assert!(count_of(compact(&small, &bin, true)).len() > 1);
+    }
+    fn count_of(m: Option<(Value, Vec<u8>, BTreeSet<usize>)>) -> Vec<usize> { let (j, bin, _) = m.unwrap(); count(&j, &bin) }
+    /// Two models with the same data: what is the same is made once, and is in the file once.
+    #[test]
+    fn models_that_share_a_mesh_share_its_block() {
+        let (one, bin) = hill(32);
+        let (mut made, mut placed, mut all) = (Made::default(), Placed::new(), vec![]);
+        let mut add = |j: &Value| {
+            let mut c = Compact::of(j, &|i| piece(j, &bin, i), true, &mut made).unwrap();
+            let (mut new, before) = (std::mem::take(&mut c.json), all.len());
+            new["bufferViews"] = json!([]);
+            c.write(&mut new, 0, &mut all, &mut placed);
+            (open(&new["meshes"][0]["primitives"][0], &|i| piece(&new, &all, i)).unwrap(), new, all.len() - before)
+        };
+        let (a, first, size) = add(&one);
+        assert!(size > 0 && !a.light.is_empty());
+        // Another name and another color, and nothing else.
+        let mut other = one.clone();
+        (other["meshes"][0]["name"], other["materials"][0]["pbrMetallicRoughness"]) = ("other".into(), json!({"baseColorFactor": [1, 0, 0, 1]}));
+        let (b, second, size) = add(&other);
+        assert_eq!((size, &first["bufferViews"][0]["byteOffset"]), (0, &second["bufferViews"][0]["byteOffset"]), "it is there already");
+        assert_eq!((a.triangles, a.light), (b.triangles, b.light));
+        // Glass, another size in the world, or fewer triangles of the same data: not the same mesh.
+        let changes: [&dyn Fn(&mut Value); 3] = [&|j| j["materials"][0]["alphaMode"] = "BLEND".into(), &|j| j["nodes"] = json!([{"mesh": 0, "scale": [9, 9, 9]}]), &|j| j["accessors"][3]["count"] = 3072.into()];
+        for change in changes { let mut j = one.clone(); change(&mut j); assert!(add(&j).2 > 0); }
     }
     /// The same triangle in the same place is drawn once, unless what is behind it may show.
     #[test]
     fn repeated_triangles_leave() {
-        let whole = |(j, bin): (Value, Vec<u8>)| { let (j, bin, _) = lighter(&j, &bin).unwrap(); count(&j, &bin)[0] };
+        let whole = |(j, bin): (Value, Vec<u8>)| count_of(compact(&j, &bin, false))[0];
         assert_eq!(whole(twice(|_, _| {})), 2048);
         assert_eq!(whole(twice(|j, _| j["materials"][0]["alphaMode"] = "BLEND".into())), 4096, "glass");
         assert_eq!(whole(twice(|j, _| j["materials"][0]["alphaMode"] = "MASK".into())), 2048, "leaves with the same image");
@@ -307,8 +435,7 @@ pub(crate) mod tests {
     }
     #[test]
     fn what_it_cannot_read_stays_as_it_is() {
-        let no = |why: &str, change: &dyn Fn(&mut Value)| { let (mut j, bin) = hill(32); change(&mut j); assert!(lighter(&j, &bin).is_none(), "{why}"); };
-        no("no normals", &|j| { j["meshes"][0]["primitives"][0]["attributes"].as_object_mut().unwrap().shift_remove("NORMAL"); });
+        let no = |why: &str, change: &dyn Fn(&mut Value)| { let (mut j, bin) = hill(32); change(&mut j); assert!(compact(&j, &bin, true).is_none(), "{why}"); };
         no("blend shapes", &|j| j["meshes"][0]["primitives"][0]["targets"] = json!([{"POSITION": 0}]));
         no("lines", &|j| j["meshes"][0]["primitives"][0]["mode"] = 1.into());
         no("packed", &|j| j["meshes"][0]["primitives"][0]["extensions"] = json!({"KHR_draco_mesh_compression": {"bufferView": 0}}));
@@ -318,5 +445,47 @@ pub(crate) mod tests {
         no("a triangle of a point that does not exist", &|j| for i in 0..3 { j["accessors"][i]["count"] = 1000.into(); });
         no("a list that does not exist", &|j| j["meshes"][0]["primitives"][0]["indices"] = 99.into());
         no("no data", &|j| { j["accessors"][0].as_object_mut().unwrap().shift_remove("bufferView"); });
+        no("an extension that may name numbers of its own", &|j| j["extensionsUsed"] = json!(["KHR_materials_unlit", "EXT_mesh_gpu_instancing"]));
+        // Without normals the engine gives each triangle points of its own: compact, with no lighter versions.
+        let (mut j, bin) = hill(32);
+        j["meshes"][0]["primitives"][0]["attributes"].as_object_mut().unwrap().shift_remove("NORMAL");
+        assert_eq!(count_of(compact(&j, &bin, true)), [2048]);
+    }
+    /// The rest of the model still finds its numbers: a part with blend shapes, the animations and the bones.
+    #[test]
+    fn what_stays_keeps_its_numbers() {
+        let (mut j, mut bin) = hill(32);
+        for k in 0..3u8 {
+            let from = bin.len();
+            bin.extend([k + 1; 64]);
+            let view = j["bufferViews"].as_array().unwrap().len();
+            j["bufferViews"].as_array_mut().unwrap().push(json!({"buffer": 0, "byteOffset": from, "byteLength": 64}));
+            j["accessors"].as_array_mut().unwrap().push(json!({"name": format!("stays{k}"), "bufferView": view, "componentType": 5126, "count": 4, "type": "VEC4"}));
+        }
+        let part = j["meshes"][0]["primitives"][0].clone();
+        j["meshes"][0]["primitives"] = json!([part, part]);
+        j["meshes"][0]["primitives"][1]["targets"] = json!([{"POSITION": 0}]);
+        j["skins"] = json!([{"joints": [0], "inverseBindMatrices": 4}]);
+        j["animations"] = json!([{"samplers": [{"input": 5, "output": 6}], "channels": []}]);
+        let (new, all, gone) = compact(&j, &bin, true).unwrap();
+        assert!(gone.is_empty(), "the second part reads them all: {gone:?}");
+        assert_eq!((count(&new, &all), &new["meshes"][0]["primitives"][1]), (vec![2048], &j["meshes"][0]["primitives"][1]), "and the first one has no lighter versions");
+        // Without that part, only the three of the skin and the animation stay.
+        j["meshes"][0]["primitives"].as_array_mut().unwrap().pop();
+        let (new, _, gone) = compact(&j, &bin, true).unwrap();
+        assert_eq!(gone, BTreeSet::from([0, 1, 2, 3]));
+        let name = |a: &Value| new["accessors"][a.as_u64().unwrap() as usize]["name"].as_str().unwrap().to_string();
+        let s = &new["animations"][0]["samplers"][0];
+        assert_eq!([name(&new["skins"][0]["inverseBindMatrices"]), name(&s["input"]), name(&s["output"])], ["stays0", "stays1", "stays2"]);
+        assert_eq!(new["meshes"][0]["primitives"][0]["attributes"]["POSITION"], 3);
+    }
+    #[test]
+    fn a_mesh_is_as_big_as_its_nodes_make_it() {
+        let j = json!({"meshes": [{}, {}, {}, {}], "nodes": [{"scale": [0.01, 0.01, 0.01], "children": [1, 2]}, {"mesh": 0}, {"mesh": 0, "scale": [1, -4, 2]}, {"mesh": 1, "translation": [900, 0, 0]}, {"mesh": 2, "skin": 0, "scale": [9, 9, 9]},
+            {"mesh": 1, "matrix": [50,0,0,0, 0,3,0,0, 0,0,0,0, 0,0,0,1]}]});
+        let v = sizes(&j);
+        assert!(v.iter().zip([0.04, 50.0, 1.0, 1.0]).all(|(a, b)| (a - b).abs() < 1e-5) && v.len() == 4, "{v:?}");
+        // A node inside itself, and one that does not exist.
+        assert_eq!(sizes(&json!({"meshes": [{}], "nodes": [{"children": [1, 7]}, {"mesh": 0, "children": [1]}]})), [1.0]);
     }
 }

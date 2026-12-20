@@ -34,7 +34,7 @@ fn photo(name: &str, light: bool) -> (Image, u64) {
     std::fs::create_dir_all(root.join("models")).unwrap();
     let (mesh, versions) = stone();
     assert!(versions.len() >= 3, "{} versions of a stone of 12 thousand triangles", versions.len());
-    save(&root, "stone", &mesh, if light { &versions } else { &[] });
+    save(&root, "stone", &mesh, light.then_some(&versions));
     paint(&root);
     let mut objects = vec![json!({"id": "camera", "position": [0, 2.2, 0], "rotation": [-6, 0, 0], "components": {"camera": {}}}),
         json!({"id": "sun", "rotation": [-50, 30, 0], "components": {"light": {"kind": "directional", "intensity": 6000, "shadows": true}}}),

@@ -4,6 +4,7 @@ pub mod animator;
 pub mod bc7;
 pub mod bench;
 pub mod capture;
+pub mod compact;
 pub mod curve;
 pub mod data;
 pub mod files;
@@ -124,15 +125,19 @@ pub struct BuildSettings {
     /// ios.compress_textures)
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub compress_textures: bool,
+    /// The models go into the app in about a quarter of their size, with the same look, and load faster. On phones and
+    /// computers. false = as they are, and without lighter versions (auto_lod)
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub compress_models: bool,
     /// The engine makes lighter versions of the models, and shows them when an object is so far away that nobody can tell.
-    /// On phones and computers. false = every object is drawn with all its triangles at any distance
+    /// Goes with compress_models. false = every object is drawn with all its triangles at any distance
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub auto_lod: bool,
 }
-impl Default for BuildSettings { fn default() -> Self { Self { exclude: vec![], compress_textures: true, auto_lod: true } } }
+impl Default for BuildSettings { fn default() -> Self { Self { exclude: vec![], compress_textures: true, compress_models: true, auto_lod: true } } }
 impl BuildSettings {
     /// On a computer, the game reads some files in a version made ready for it (forja_core::ready).
-    pub fn ready(&self) -> bool { self.compress_textures || self.auto_lod }
+    pub fn ready(&self) -> bool { self.compress_textures || self.compress_models }
     /// The project file (path from the project folder, with /) is left out by `exclude`.
     pub fn excludes(&self, rel: &str) -> bool {
         self.exclude.iter().any(|e| {

@@ -736,7 +736,28 @@ changes; never while the game plays or a build runs.
 - **Speed:** that map opens in 0.98 s instead of 1.03, and a frame takes the same: 14.8 against 14.7 ms (the slowest 5%: 20.9
   against 21.7).
 
-### 17.2 Lighter versions of the models (20/12)
+### 17.2 Compact models (20/12)
+Without their images, models are points and triangles. The ready copy of each model (`.glb`, `.gltf`), for phones and
+computers, has them in a compact form, and each mesh only once in models that share it:
+
+| 769 models of a game, without their images | In the app |
+|---|---|
+| As they are | 662 MB |
+| Compact | **308 MB** |
+| Compact, with the lighter versions (17.3) | **342 MB** |
+
+- **The same look:** the numbers are the ones that the video card uses anyway (`vertices.rs`). The farthest point of those
+  769 models moved 0.19 mm. 213 of the 232 photos of the test scenes are equal byte for byte to the ones with the
+  originals; in the others, 3 in 10,000 pixels or fewer changed enough to be noticed in the numbers (over 8 of 255).
+- **How** (`forja_core::compact`): points that repeat become one; triangles that touch come one after the other, which also
+  saves the video card from working on the same point again; each number is stored as the difference to the one before.
+- **What nothing in the file uses stays out.** Some programs leave the old triangles there when they cut a model in pieces.
+- **Time:** making them takes 2.4 s for the 769 models with 2 cores, once. The game opens the same scene in the same time.
+- **What stays as it is:** blend shapes, lines, and models with extensions that the engine does not know.
+- The project's own files do not change. Only the engine reads the ready copies: another program shows an empty model.
+- **Turn it off:** `"build": { "compress_models": false }` in `forja.json`. The lighter versions go with it.
+
+### 17.3 Lighter versions of the models (20/12)
 Like the mesh LODs of Unity and the automatic LODs of Unreal: `forja textures` and every build (not the Web) also make
 versions of each model with fewer triangles, and far away the game draws the lightest one that looks the same. Nothing to
 set up: it works in every scene, for copies, characters with bones and shadows too.
@@ -764,8 +785,9 @@ set up: it works in every scene, for copies, characters with bones and shadows t
 
 Code: `crates/forja_core/src/texture.rs` (levels, KTX2), `bc7.rs` (encoder), `ready.rs` (list of ready files);
 `crates/forja_cli/src/textures.rs` (which images, quality, cache); `crates/forja_runtime/src/ready.rs` (opens the ready
-file); `crates/forja_editor/src/textures.rs` (background work). Lighter versions: `crates/forja_core/src/simplify.rs`,
+file); `crates/forja_editor/src/textures.rs` (background work). Compact models: `crates/forja_core/src/compact.rs`,
+`crates/forja_runtime/src/model_files.rs` (opens them). Lighter versions: `crates/forja_core/src/simplify.rs`,
 `crates/forja_cli/src/geometry.rs`, `crates/forja_runtime/src/auto_lod.rs`. Tests: `textures::tests::*`, `bc7::tests::*`,
-`simplify::tests::*`, `geometry::tests::*`, `auto_lod::*` in the engine tests,
+`simplify::tests::*`, `compact::tests::*`, `geometry::tests::*`, `auto_lod::*` in the engine tests,
 `ready::tests::*` and `texture::*` in the engine tests. To measure a real game:
 `FORJA_PACK=<a copy of it> scripts/queue.sh cargo test -p forja_cli a_real_project -- --ignored --nocapture`.

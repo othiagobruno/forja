@@ -156,7 +156,7 @@ mod tests {
         assert!(ed.textures.run.is_none() && ed.textures.due.is_some(), "after the game");
         ed.mode = Mode::Edit;
         let build = &mut ed.doc.as_mut().unwrap().project.build;
-        (build.compress_textures, build.auto_lod) = (false, false);
+        (build.compress_textures, build.compress_models) = (false, false);
         poll(&mut ed, &files);
         assert!(ed.textures.run.is_none() && ed.textures.due.is_none(), "turned off");
         let _ = std::fs::remove_dir_all(&d);

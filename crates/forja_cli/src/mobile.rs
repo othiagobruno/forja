@@ -289,8 +289,8 @@ fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::S
     fs::write(g.join("settings.gradle"), settings).map_err(|e| e.to_string())
 }
 
-/// Textures in ASTC (crate::textures), unless forja.json turns it off (android.compress_textures), and the lighter versions
-/// of the models (build.auto_lod).
+/// Textures in ASTC (crate::textures), unless forja.json turns it off (android.compress_textures), and compact models
+/// (build.compress_models, build.auto_lod).
 fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::Swap, String> { textures_if(root, Card::Phone, p, p.android.compress_textures, f) }
 /// O mesmo para o iPhone (ios.compress_textures): a GPU de todo iPhone (Apple A8 em diante) le ASTC direto. E para o
 /// computador (build.compress_textures), em BC7.

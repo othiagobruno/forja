@@ -106,8 +106,8 @@ fn clean_except(dir: &Path, keep: &[&str]) {
         let _ = if e.path().is_dir() { fs::remove_dir_all(e.path()) } else { fs::remove_file(e.path()) };
     }
 }
-/// `card`: computers get the textures ready for their video card (build.compress_textures) and the lighter versions of the
-/// models (build.auto_lod). A browser can be on a phone, and everything is downloaded: there they stay as they are.
+/// `card`: computers get the textures ready for their video card (build.compress_textures) and compact models
+/// (build.compress_models, build.auto_lod). A browser can be on a phone, and everything is downloaded: there they stay as they are.
 fn game_files(root: &Path, p: &Project, card: Option<Card>, to: &Path, f: &mut Feed) -> Result<(), String> {
     let swap = match card { Some(c) => mobile::textures_if(root, c, p, p.build.compress_textures, f)?, None => Default::default() };
     let a = mobile::assets(root, to, &swap)?;

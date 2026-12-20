@@ -1,6 +1,6 @@
 //! Project files in a version ready for the video card of this computer, made by `forja textures`: compressed images, and
-//! models with lighter versions of themselves and without the images that became files of their own. They live in a folder of the project that nobody edits, and
-//! `ready.json` there says which file takes the place of which.
+//! compact models, with lighter versions of themselves and without the images that became files of their own. They live in
+//! a folder of the project that nobody edits, and `ready.json` there says which file takes the place of which.
 //!
 //! A ready file is only used while the original is the one it was made from (same size and date). After a change, the
 //! original goes in, until the next `forja textures`.
@@ -30,6 +30,8 @@ pub struct Ready {
     #[serde(default = "yes")]
     compress_textures: bool,
     #[serde(default)]
+    compress_models: bool,
+    #[serde(default)]
     auto_lod: bool,
     /// Files that only work together (models that share their data): all of them from here, or none.
     pub groups: Vec<Vec<File>>,
@@ -47,11 +49,11 @@ fn yes() -> bool { true }
 
 impl Ready {
     pub fn new(groups: Vec<Vec<File>>, images: BTreeMap<String, String>, build: &BuildSettings) -> Self {
-        Self { version: VERSION, compress_textures: build.compress_textures, auto_lod: build.auto_lod, groups, images, place: HashMap::new() }
+        Self { version: VERSION, compress_textures: build.compress_textures, compress_models: build.compress_models, auto_lod: build.auto_lod, groups, images, place: HashMap::new() }
     }
-    /// The project still asks for what these files have. A list without the lighter models is still good: the game only
-    /// draws more triangles, until the next `forja textures`.
-    pub fn suits(&self, build: &BuildSettings) -> bool { self.compress_textures == build.compress_textures && self.auto_lod <= build.auto_lod }
+    /// The project still asks for what these files have. A list without compact models is still good: they only load a
+    /// little slower and draw more triangles, until the next `forja textures`.
+    pub fn suits(&self, build: &BuildSettings) -> bool { self.compress_textures == build.compress_textures && self.compress_models <= build.compress_models && self.auto_lod <= build.auto_lod }
     /// The list of a project. `None` = nothing ready.
     pub fn open(root: &Path) -> Option<Self> {
         let mut r: Self = serde_json::from_slice(&std::fs::read(root.join(FOLDER).join(LIST)).ok()?).ok()?;
@@ -106,8 +108,9 @@ mod tests {
         // The project changes its mind.
         let want = |compress_textures, auto_lod| BuildSettings { compress_textures, auto_lod, ..BuildSettings::default() };
         assert_eq!([want(true, true), want(false, true), want(true, false), want(false, false)].map(|b| r.suits(&b)), [true, false, false, false]);
+        assert!(!r.suits(&BuildSettings { compress_models: false, ..BuildSettings::default() }));
         let old: Ready = serde_json::from_str(r#"{"version": 1, "groups": [], "images": {}}"#).unwrap();
-        assert_eq!([want(true, true), want(false, true), want(true, false)].map(|b| old.suits(&b)), [true, false, true], "from before the lighter models");
+        assert_eq!([want(true, true), want(false, true), want(true, false)].map(|b| old.suits(&b)), [true, false, true], "from before the compact models");
         // A list of another version of the tool says nothing.
         std::fs::write(d.join(FOLDER).join(LIST), r#"{"version": 99, "groups": [], "images": {}}"#).unwrap();
         assert!(Ready::open(&d).is_none());

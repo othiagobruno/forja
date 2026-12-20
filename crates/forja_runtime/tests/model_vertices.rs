@@ -2,14 +2,15 @@
 //! shape made by the engine, whose vertices are whole: in its place, with its size, its light and its image.
 //! To look at the photos: FORJA_FOTOS=/some/folder scripts/queue.sh cargo test -p forja_runtime --test all model_vertices::
 use bevy::{asset::RenderAssetUsages, image::Image, mesh::{Indices, VertexAttributeValues}, prelude::*, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
-use forja_core::{RunPlan, ops, simplify::{EXTENSION, Version}};
+use forja_core::{RunPlan, compact::{EXTENSION, Geometry}, ops, simplify::Version};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 const SCREEN: [u32; 2] = [640, 360];
 
-/// The same points, normals, UVs and triangles, as a model with an image, and with these light versions.
-pub(crate) fn save(root: &Path, name: &str, m: &Mesh, light: &[Version]) {
+/// The same points, normals, UVs and triangles, as a model with an image. `compact`: as `forja textures` writes it, with
+/// these light versions.
+pub(crate) fn save(root: &Path, name: &str, m: &Mesh, compact: Option<&[Version]>) {
     let (Some(VertexAttributeValues::Float32x3(p)), Some(VertexAttributeValues::Float32x3(n)), Some(VertexAttributeValues::Float32x2(uv)), Some(Indices::U32(ix))) =
         (m.attribute(Mesh::ATTRIBUTE_POSITION), m.attribute(Mesh::ATTRIBUTE_NORMAL), m.attribute(Mesh::ATTRIBUTE_UV_0), m.indices()) else { panic!("the shape of the engine changed") };
     let mut bin: Vec<u8> = vec![];
@@ -26,15 +27,13 @@ pub(crate) fn save(root: &Path, name: &str, m: &Mesh, light: &[Version]) {
         "accessors": [{"bufferView": 0, "componentType": 5126, "count": c, "type": "VEC3", "min": side(f32::min), "max": side(f32::max)},
             {"bufferView": 1, "componentType": 5126, "count": c, "type": "VEC3"}, {"bufferView": 2, "componentType": 5126, "count": c, "type": "VEC2"}, {"bufferView": 3, "componentType": 5125, "count": ix.len(), "type": "SCALAR"}],
         "bufferViews": [view(0, c * 12), view(c * 12, c * 12), view(c * 24, c * 8), view(c * 32, ix.len() * 4)], "buffers": [{"uri": format!("{name}.bin")}]});
-    let mut versions = vec![];
-    for (k, v) in light.iter().enumerate() {
-        let list = &v.parts[0];
-        doc["bufferViews"].as_array_mut().unwrap().push(view(bin.len(), list.len() * 4));
-        doc["accessors"].as_array_mut().unwrap().push(json!({"bufferView": 4 + k, "componentType": 5125, "count": list.len(), "type": "SCALAR"}));
-        versions.push(json!({"error": v.error, "indices": 4 + k}));
-        bin.extend(list.iter().flat_map(|i| i.to_le_bytes()));
+    if let Some(light) = compact {
+        let g = Geometry { points: p.clone(), normals: n.clone(), uvs: [uv.clone(), vec![]], triangles: ix.clone(), light: light.iter().map(|v| (v.error, v.parts[0].clone())).collect(), ..Geometry::default() };
+        bin = g.write(1.0, false).unwrap();
+        (doc["bufferViews"], doc["accessors"], doc["extensionsUsed"]) = (json!([view(0, bin.len())]), json!([doc["accessors"][0]]), json!([EXTENSION]));
+        doc["accessors"][0]["count"] = 2.into();
+        doc["meshes"][0]["primitives"][0] = json!({"attributes": {"POSITION": 0}, "material": 0, "extensions": {EXTENSION: {"bufferView": 0}}});
     }
-    if !versions.is_empty() { doc["meshes"][0]["primitives"][0]["extensions"][EXTENSION] = json!({"versions": versions}); }
     doc["buffers"][0]["byteLength"] = bin.len().into();
     std::fs::write(root.join(format!("models/{name}.gltf")), doc.to_string()).unwrap();
     std::fs::write(root.join(format!("models/{name}.bin")), bin).unwrap();
@@ -64,13 +63,13 @@ pub(crate) fn changed(a: &Image, b: &Image) -> (u32, f32) {
     (0..a.width() * a.height()).map(|k| (k % a.width(), k / a.width())).map(|(x, y)| (color(a, x, y) - color(b, x, y)).abs().max_element()).fold((0, 0.0), |(n, w), d| (n + (d > 6.0) as u32, w.max(d)))
 }
 
-fn photo(name: &str, ball: Value, block: Value) -> Image {
+fn photo(name: &str, ball: Value, block: Value, compact: bool) -> Image {
     let root = std::env::temp_dir().join(format!("forja-vertices-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Vertices", "com.test.vertices").unwrap();
     std::fs::create_dir_all(root.join("models")).unwrap();
-    save(&root, "ball", &Sphere::new(1.0).mesh().uv(32, 18), &[]);
-    save(&root, "block", &Cuboid::new(1.6, 1.6, 1.6).into(), &[]);
+    save(&root, "ball", &Sphere::new(1.0).mesh().uv(32, 18), compact.then_some(&[]));
+    save(&root, "block", &Cuboid::new(1.6, 1.6, 1.6).into(), compact.then_some(&[]));
     paint(&root);
     let objects = json!([
         {"id": "camera", "position": [0, 2.6, 5.2], "rotation": [-18, 0, 0], "components": {"camera": {}}},
@@ -87,13 +86,15 @@ fn photo(name: &str, ball: Value, block: Value) -> Image {
 fn a_model_looks_the_same_as_the_shape_of_the_engine() {
     let shape = |shape: &str, size: f32| json!({"mesh": {"shape": shape, "size": [size, size, size], "texture": "models/paint.png"}});
     let model = |name: &str| json!({"model": {"path": format!("models/{name}.gltf")}});
-    let (whole, short) = (photo("shape", shape("sphere", 2.0), shape("box", 1.6)), photo("model", model("ball"), model("block")));
+    let whole = photo("shape", shape("sphere", 2.0), shape("box", 1.6), false);
     let color = |i: &Image, x: u32, y: u32| i.get_color_at(x, y).unwrap().to_srgba().to_vec3() * 255.0;
     let all = || (0..SCREEN[0] * SCREEN[1]).map(|k| (k % SCREEN[0], k / SCREEN[0]));
     // The shapes are there, in colors.
     let paint = all().filter(|&(x, y)| { let c = color(&whole, x, y); c.max_element() - c.min_element() > 80.0 }).count();
     assert!(paint > 15_000, "only {paint} pixels with color");
     // Pixels on the edge of a color may change; a point, a normal or an image out of its place changes thousands.
-    let (off, worst) = changed(&whole, &short);
-    assert!(off < 400, "{off} pixels changed, the worst by {worst}");
+    for (name, compact) in [("model", false), ("compact", true)] {
+        let (off, worst) = changed(&whole, &photo(name, model("ball"), model("block"), compact));
+        assert!(off < 400, "{name}: {off} pixels changed, the worst by {worst}");
+    }
 }

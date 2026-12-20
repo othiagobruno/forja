@@ -1,17 +1,17 @@
 //! Light versions of the models, made by the engine: far away an object is drawn with fewer triangles, and nobody can tell.
 //!
 //! `forja textures` and the builds write them in the ready copy of each model (forja_core::simplify does the work): for
-//! each mesh, shorter lists of triangles and how far each one is from the original. Here each list becomes a mesh of its
-//! own when the model arrives (thrift.rs), with only the points that it uses. Every frame, each object shows the lightest
-//! one whose error is under a pixel at its distance (a little more on the lower qualities). When a shader of the project moves
-//! the points (wind, waves), only from where that movement is under a pixel too.
+//! each mesh, shorter lists of triangles and how far each one is from the original. They come with the geometry of the mesh
+//! (model_files.rs). Here each list becomes a mesh of its own when the model arrives (thrift.rs), with only the points that it
+//! uses. Every frame, each object shows the lightest one whose error is under a pixel at its distance (a little more on the
+//! lower qualities). When a shader of the project moves the points (wind, waves), only from where that movement is under a
+//! pixel too.
 //!
 //! Colliders, decals and baked light go on with the whole mesh. The `lod` component, where a person gives the versions by
 //! hand, is another thing (lod.rs), and both work together.
 use crate::{render_scale::RenderScale, thrift::Slim, visual::QualityLevel, wgsl::Reach, *};
-use bevy::{asset::RenderAssetUsages, camera::{primitives::Aabb, visibility::VisibilitySystems}, gltf::gltf, pbr::Lightmap,
+use bevy::{asset::RenderAssetUsages, camera::{primitives::Aabb, visibility::VisibilitySystems}, pbr::Lightmap,
     mesh::{Indices, PrimitiveTopology, VertexAttributeValues, mark_3d_meshes_as_changed_if_their_assets_changed, skinning::SkinnedMesh}, transform::TransformSystems};
-use serde_json::Value;
 
 /// A light version, as the file of the model has it: its error, in the units of the mesh, and its triangles.
 pub(crate) type List = (f32, Vec<u32>);
@@ -45,23 +45,6 @@ pub fn plugin(app: &mut App) {
     // Before the systems of Bevy that look for changed meshes: the new one goes to the video card in this same frame.
     app.init_resource::<AutoLods>().add_systems(PostUpdate, (attach, choose).chain().after(TransformSystems::Propagate).before(VisibilitySystems::CalculateBounds)
         .before(mark_3d_meshes_as_changed_if_their_assets_changed).run_if(|l: Res<AutoLods>| l.is_changed() || !l.0.is_empty()));
-}
-
-/// The lists of a primitive, as they are in the file. Anything out of place = none: the object shows the whole mesh.
-pub(crate) fn lists(file: &gltf::Document, p: &gltf::Primitive, data: &[Vec<u8>]) -> Vec<List> {
-    // Without normals Bevy gives each triangle points of its own, and the lists no longer match. Blend shapes are read whole.
-    if p.get(&gltf::Semantic::Normals).is_none() || p.morph_targets().next().is_some() { return vec![]; }
-    let Some(v) = p.extension_value(core::simplify::EXTENSION) else { return vec![] };
-    let read = |v: &Value| -> Option<List> {
-        let a = file.accessors().nth(v["indices"].as_u64()? as usize)?;
-        let view = a.view()?;
-        let wide = match a.data_type() { gltf::accessor::DataType::U32 => 4, gltf::accessor::DataType::U16 => 2, _ => return None };
-        let from = view.offset() + a.offset();
-        let b = data.get(view.buffer().index())?.get(from..from + a.count() * wide)?;
-        let list: Vec<u32> = if wide == 4 { b.as_chunks::<4>().0.iter().map(|x| u32::from_le_bytes(*x)).collect() } else { b.as_chunks::<2>().0.iter().map(|x| u16::from_le_bytes(*x) as u32).collect() };
-        Some((v["error"].as_f64()? as f32, list)).filter(|x| x.0.is_finite() && x.1.len() % 3 == 0)
-    };
-    v["versions"].as_array().and_then(|l| l.iter().map(read).collect()).unwrap_or_default()
 }
 
 impl AutoLods {
