@@ -1,7 +1,8 @@
 #!/bin/sh
 # Fila de compilacao: no maximo 2 compilacoes ao mesmo tempo no Mac, de qualquer pasta, copia ou worktree
 # (pedido do usuario, 17/12/2026: "devemos rodar apenas 2 build por vez, nunca consumir tudo dos recursos do Mac").
-# Cada compilacao ja usa no maximo 6 dos 18 nucleos (.cargo/config.toml), entao 2 juntas deixam 6 livres.
+# One build at a time, with 2 cores (user, 19/12: "todo build ta consumindo muita RAM", fan on). The other slot is for
+# games and measurements, so a long build does not hold them. FORJA_FILA_BUILDS=2 allows two builds again.
 #
 #   scripts/queue.sh cargo test -p forja_core      espera uma vaga, roda e solta a vaga ao terminar (ou ao cair)
 #   scripts/queue.sh --ver                         mostra quem esta com as vagas
@@ -32,14 +33,21 @@ ver() {
 vagas() {
     n=$N
     pgrep -q qemu-system && n=$((n - 1))
-    pgrep -qf 'Unity.app/Contents/MacOS/Unity' && n=$((n - 1))
+    # [U]: without it, this search finds the same search of another queue running now, and a slot is lost.
+    pgrep -qf '[U]nity.app/Contents/MacOS/Unity' && n=$((n - 1))
     [ $n -lt 1 ] && n=1
     echo $n
 }
 
 [ "$1" = "--ver" ] && { ver; echo "vagas agora: $(vagas) de $N (emulador e Unity abertos ocupam uma cada)"; exit 0; }
 [ $# -gt 0 ] || { echo "uso: scripts/queue.sh comando... | scripts/queue.sh --ver" >&2; exit 2; }
+# Cores of each build, also for a build inside a script. CARGO_BUILD_JOBS=4 before the command asks for more.
+export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
 [ -n "$FORJA_FILA_VAGA" ] && exec "$@"
+
+# Builds use only the first slot(s); everything else uses the ones after it. With 1 slot left, both share it.
+B=${FORJA_FILA_BUILDS:-1}
+case "$*" in *cargo*|*gradle*|*check.sh*|*make-app.sh*) tipo=build ;; *) tipo=game ;; esac
 
 # Games without a window (`forja run` and the engine tests) use 2 threads: same report, less CPU and not slower
 # (docs/BENCH.md, "Agents' builds and tests"). Measurements keep every core. FORJA_THREADS=0 turns the limit off.
@@ -50,7 +58,11 @@ esperou=0
 while :; do
     i=1
     n=$(vagas)
-    while [ $i -le "$n" ]; do
+    fim=$n
+    if [ "$n" -gt "$B" ]; then
+        [ $tipo = build ] && fim=$B || i=$((B + 1))
+    fi
+    while [ $i -le "$fim" ]; do
         v="$D/vaga$i"
         if mkdir "$v" 2>/dev/null; then
             echo $$ > "$v/pid"; echo "$quem" > "$v/quem"; date +%s > "$v/desde"
@@ -73,7 +85,7 @@ while :; do
         i=$((i + 1))
     done
     if [ $((esperou % 120)) -eq 0 ]; then
-        echo "fila: $n vaga(s) ocupada(s) (emulador e Unity contam), esperando vaga para: $*" >&2
+        echo "fila: esperando vaga de $tipo (1 build por vez; emulador e Unity contam) para: $*" >&2
         ver >&2
     fi
     sleep 3

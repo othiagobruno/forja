@@ -1,8 +1,8 @@
-# Muitos bots compilam ao mesmo tempo na mesma pasta: cada cargo usa no maximo 4 nucleos e cada teste
+# Muitos bots compilam ao mesmo tempo na mesma pasta: cada cargo usa no maximo 2 nucleos (era 4 ate 19/12) e cada teste
 # no maximo 2 threads (18/12: "a ram e cpu ta no talo"), para o Mac continuar usavel (pedido do usuario: "nossa cpu ta 100%").
 # Para uma compilacao sozinha mais rapida: CARGO_BUILD_JOBS=16 cargo build ...
 [build]
-jobs = 4
+jobs = 2
 
 [env]
 RUST_TEST_THREADS = "2"
