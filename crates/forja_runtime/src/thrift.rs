@@ -34,7 +34,8 @@ pub enum Need {
 pub(crate) struct Needs { pub(crate) sharp: HashSet<String>, repeat: HashSet<String>, pub(crate) mips: HashSet<String> }
 /// O jogo roda sem placa de video (testes): os pontos das imagens nao servem para nada.
 #[derive(Resource)]
-struct Blind(bool);
+pub(crate) struct Blind(pub(crate) bool);
+pub(crate) fn blind(world: &World) -> bool { world.get_resource::<Blind>().is_some_and(|b| b.0) }
 
 /// Sombra do sol no jogo.
 const SHADOW: usize = 2048;
