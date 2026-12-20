@@ -5,6 +5,8 @@
 //! image alive: one that no material uses was dropped while it was still loading, and the model waited for it forever, with
 //! the game stopped before the first frame. Here the images of a model stay until the model is ready, and then the ones
 //! that nobody uses leave the memory.
+//!
+//! It also measures the meshes as the nodes of the file put them in the world: vertices.rs needs the real size.
 use crate::*;
 use bevy::{asset::{AssetPath, LoadContext}, gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf}};
 use std::{collections::HashMap, sync::{Arc, Mutex}};
@@ -12,7 +14,7 @@ use std::{collections::HashMap, sync::{Arc, Mutex}};
 pub fn plugin(app: &mut App) {
     let held = Held::default();
     listen(app, held.clone());
-    app.insert_resource(held).add_systems(PostUpdate, release);
+    app.insert_resource(held).add_systems(Last, release);
 }
 
 /// `h` sees every model that loads from now on.
@@ -25,19 +27,49 @@ pub(crate) fn listen(app: &mut App, h: impl ErasedGltfExtensionHandler) {
     bevy::tasks::block_on(async { all.0.write().await.push(Box::new(h)) });
 }
 
-/// The images of each model that is loading.
+/// What stays of each model while it is loading.
 #[derive(Resource, Clone, Default)]
-struct Held {
-    all: Arc<Mutex<HashMap<AssetPath<'static>, Vec<Handle<Image>>>>>,
+pub(crate) struct Held {
+    all: Arc<Mutex<HashMap<AssetPath<'static>, Loading>>>,
     /// The model that this copy follows: each load has its own copy.
     model: Option<AssetPath<'static>>,
 }
+#[derive(Default)]
+struct Loading {
+    images: Vec<Handle<Image>>,
+    /// How much the nodes enlarge each mesh.
+    sizes: Vec<f32>,
+}
 impl GltfExtensionHandler for Held {
     fn dyn_clone(&self) -> Box<dyn ErasedGltfExtensionHandler> { Box::new(self.clone()) }
-    fn on_root(&mut self, cx: &mut LoadContext<'_>, _: &gltf::Gltf, _: &GltfLoaderSettings) { self.model = Some(cx.path().clone()); }
-    fn on_texture(&mut self, _: &gltf::Texture, image: Handle<Image>) {
-        if let Some(m) = &self.model { self.all.lock().unwrap().entry(m.clone()).or_default().push(image); }
+    fn on_root(&mut self, cx: &mut LoadContext<'_>, file: &gltf::Gltf, _: &GltfLoaderSettings) {
+        self.all.lock().unwrap().insert(cx.path().clone(), Loading { sizes: sizes(file), ..default() });
+        self.model = Some(cx.path().clone());
     }
+    fn on_texture(&mut self, _: &gltf::Texture, image: Handle<Image>) {
+        if let Some(m) = &self.model { self.all.lock().unwrap().entry(m.clone()).or_default().images.push(image); }
+    }
+}
+impl Held {
+    /// How many times bigger a mesh that just arrived is in the world than in the file.
+    pub(crate) fn size(&self, mesh: &AssetPath<'_>) -> f32 {
+        let n = mesh.label().and_then(|l| l.strip_prefix("Mesh")?.split('/').next()?.parse::<usize>().ok());
+        let all = self.all.lock().unwrap();
+        n.and_then(|n| all.get(&mesh.without_label().into_owned())?.sizes.get(n).copied()).filter(|s| *s > 0.0).unwrap_or(1.0)
+    }
+}
+/// The biggest scale of each mesh, with all the nodes above it. 0 = no node shows it, or only with bones.
+fn sizes(file: &gltf::Document) -> Vec<f32> {
+    let mut v = vec![0.0f32; file.meshes().len()];
+    let mut todo: Vec<(gltf::Node, Mat4)> = file.scenes().flat_map(|s| s.nodes()).map(|n| (n, Mat4::IDENTITY)).collect();
+    // A broken file may have a node inside itself: Bevy refuses it later, here it only must not turn forever.
+    for _ in 0..file.nodes().len() * file.scenes().len() {
+        let Some((n, above)) = todo.pop() else { break };
+        let here = above * Mat4::from_cols_array_2d(&n.transform().matrix());
+        if let Some(m) = n.mesh() && n.skin().is_none() { v[m.index()] = [here.x_axis, here.y_axis, here.z_axis].iter().map(|a| a.length()).fold(v[m.index()], f32::max); }
+        todo.extend(n.children().map(|c| (c, here)));
+    }
+    v
 }
 fn release(held: Res<Held>, server: Res<AssetServer>) {
     let mut all = held.all.lock().unwrap();
@@ -62,6 +94,21 @@ mod tests {
         async fn read_meta<'a>(&'a self, p: &'a Path) -> Result<impl Reader + 'a, AssetReaderError> { self.disk.read_meta(p).await }
         async fn read_directory<'a>(&'a self, p: &'a Path) -> Result<Box<PathStream>, AssetReaderError> { self.disk.read_directory(p).await }
         async fn is_directory<'a>(&'a self, p: &'a Path) -> Result<bool, AssetReaderError> { self.disk.is_directory(p).await }
+    }
+
+    #[test]
+    fn a_mesh_has_the_size_that_its_nodes_give() {
+        let file = gltf::Gltf::from_slice_without_validation(br#"{"asset": {"version": "2.0"}, "scenes": [{"nodes": [0, 3, 5]}], "meshes": [{"primitives": []}, {"primitives": []}, {"primitives": []}, {"primitives": []}],
+            "nodes": [{"scale": [0.01, 0.01, 0.01], "children": [1, 2]}, {"mesh": 0}, {"mesh": 0, "scale": [1, 4, 2], "rotation": [0, 0.7071068, 0, 0.7071068]}, {"mesh": 1, "translation": [900, 0, 0]}, {"mesh": 2}, {"mesh": 1, "matrix": [50,0,0,0, 0,50,0,0, 0,0,50,0, 0,0,0,1]}]}"#).unwrap();
+        let v = sizes(&file);
+        assert!(v.iter().zip([0.04, 50.0, 0.0, 0.0]).all(|(a, b)| (a - b).abs() < 1e-5) && v.len() == 4, "{v:?}");
+        let held = Held::default();
+        held.all.lock().unwrap().insert("models/a.glb".into(), Loading { sizes: v, ..default() });
+        let of = |p: &str| held.size(&AssetPath::parse(p));
+        assert_eq!((of("models/a.glb#Mesh1/Primitive3"), of("models/a.glb#Mesh2/Primitive0"), of("models/a.glb#Mesh9/Primitive0"), of("models/b.glb#Mesh1/Primitive0"), of("models/a.glb")), (50.0, 1.0, 1.0, 1.0, 1.0));
+        // A node inside itself.
+        let file = gltf::Gltf::from_slice_without_validation(br#"{"asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "nodes": [{"children": [0]}]}"#).unwrap();
+        assert!(sizes(&file).is_empty());
     }
 
     /// A model whose second texture is of no material, with images that arrive after the model was read.

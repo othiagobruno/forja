@@ -43,6 +43,7 @@ mod spawn;
 pub mod sound;
 mod missing_image;
 mod model_files;
+mod vertices;
 pub mod modules;
 pub mod style;
 pub mod thrift;

@@ -22,6 +22,7 @@ mod live_edit;
 mod look;
 mod model_collider;
 mod model_missing_texture;
+mod model_vertices;
 mod nav;
 mod paths;
 mod phone;
