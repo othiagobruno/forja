@@ -1727,7 +1727,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | Key | Text | Notes |
 |---|---|---|
 | `desempenho.limite.draw_calls` | Too many draw calls for a phone: {n} (the limit is {max}). Group objects that share a material. | |
-| `desempenho.limite.triangles` | Too many triangles for a phone: {n} (the limit is {max}). Use lighter versions of far-away models (LOD). | |
+| `desempenho.limite.triangles` | Too many triangles for a phone: {n} (the limit is {max}). Use simpler models near the camera, or hide the ones far away (LOD). | |
 | `desempenho.limite.objects` | Too many objects drawn at once: {n} (the limit is {max}). Hide what is far away or merge still scenery. | |
 | `desempenho.limite.shadow_lights` | More than one light with shadows: {n} (the limit is {max}). Keep shadows only on the main light. | |
 | `desempenho.limite.memory_mb` | High memory for a phone: {n} MB (the limit is {max} MB). Shrink big images and long sounds. | |
