@@ -1530,7 +1530,7 @@ and `campo.value` (Valor), which are already in the catalog.
 | `problema.visual_no_camera` | {objeto} tem Visual, mas não é uma câmera. | |
 | `conserto.visual_no_camera` | Mova o Visual para a Câmera. | |
 | `problema.visual_value` | {objeto} tem um valor inválido em Visual. | `validate` code `visual_value` |
-| `conserto.visual_value` | Use de 0,25 a 1 em Escala de resolução, menos que ela em Menor escala automática, de 0 a 1 em Sombra nos cantos e mais que 0 em Alcance nos cantos. | 0.75 = 75% of the screen |
+| `conserto.visual_value` | Use de 0,25 a 1 em Escala de resolução, menos que ela em Menor escala automática, de 0 a 1 em Sombra nos cantos e em Borrão de movimento, e mais que 0 em Alcance nos cantos. | 0.75 = 75% of the screen |
 | `problema.mesh_divisions` | {objeto} tem um valor inválido em Divisões. | `validate` code `mesh_divisions` |
 | `conserto.mesh_divisions` | Use Divisões só no plano, de 1 a 256. Nas outras formas, apague o valor. | 64 is enough for most waves |
 
@@ -1642,6 +1642,7 @@ Fields reused: blend (Mistura).
 | `campo.render_scale_min` | Menor escala automática | Camera visual (Advanced): how low the game takes the render scale by itself when the graphics card can't keep 60 frames per second, 0.25 to 1; empty = never |
 | `campo.ambient_occlusion` | Sombra nos cantos | Camera visual (Advanced): soft shade in corners and where things touch (ambient occlusion), 0 to 1; 0 or empty = off |
 | `campo.ambient_occlusion_radius` | Alcance nos cantos | Camera visual (Advanced): how far that shade reaches, in meters; empty = 0.5 |
+| `campo.motion_blur` | Borrão de movimento | Camera visual (Advanced): what moves fast leaves a trail, as on a real camera (motion blur), 0 to 1; 0 or empty = off |
 
 ## 22. Bring in files by dragging (3D models, Mixamo, images and sounds)
 

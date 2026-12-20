@@ -46,7 +46,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
   `sky_light` (light that comes from the sky; section "Light of the sky").
 - **Camera visual** (`visual` component): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
   neutral) and fields on top (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
-  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, render_scale_min, ambient_occlusion). Without the component,
+  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, render_scale_min, ambient_occlusion, motion_blur). Without the component,
   the camera stays as it was.
 - **Script**: `set_visual(name)` (the sun moves to the style's time too), `set_time_of_day(h)`,
   `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`, `set_render_scale(scale)`,
@@ -59,6 +59,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 |---|---|---|---|
 | Bloom, vignette, colored edge | — | ✓ (bloom at 256) | ✓ |
 | Blur (depth of field) | — | fast (gaussian) | lens (bokeh) |
+| Motion blur | — | 9 readings | 16 readings |
 | Sun shadow | 1024, 1 cascade | 1024 | 2048 |
 | Sun shadow distance (`shadow_distance` in the scene changes it) | 30 m | 45 m | 60 m |
 | Spot shadow | — | ✓ | ✓ |
@@ -1105,6 +1106,29 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   `ambient_occlusion::low_quality_and_thick_fog_go_without_it`.
 
 ![The same place on high: without it, and with strength 1](img/effects/ambient_occlusion.jpg)
+
+## Motion blur: what moves fast leaves a trail, 20/12
+- **Problem:** at 60 frames per second a car that goes fast jumps from place to place, 20 pixels at a time. A film at 24
+  looks smoother, because its camera keeps the shutter open while things move.
+- **Use:** `visual.motion_blur` on the camera, 0 to 1 (empty = off): how long the shutter stays open, where 1 is 1/30 of a
+  second. 0.3 to 0.5 looks natural. Medium and high quality; low, the Web and the editor's scene go without it.
+- **How:** the depth of the picture tells where each pixel was on the last frame, when only the camera moves
+  (`crates/forja_runtime/src/motion.rs`). The objects that moved on their own are drawn once more in a small pass, where they
+  are and where they were, bones included; the ones that stand still cost nothing. Then one pass over the 3D picture, before the
+  glow and the colors (`motion_blur.rs`), reads along the way of each pixel: 9 readings on medium, 16 on high. It knows the
+  fastest thing around each place, so the trail goes over the road behind the car too, not only inside the car.
+- **Good to know:** the trail has the same length at 30 and at 120 frames per second. What goes along with the camera (the car
+  that it follows) stays sharp. A camera that jumps to another place, or a new shot, has no trail in that frame. Water, flags
+  and shaders that move the points by themselves follow the camera.
+- **Time** (Mac, release, high, 4096x2304 so that the card always works at full speed, 300 frames, middle of 4 interleaved rounds, ms per
+  frame): a street where the camera walks and turns, 3.53 → 6.21, so 0.28 ms for each million pixels when all of them move; a big open
+  map, where the processor decides, 9.50 → 9.69. Not measured on a phone yet.
+- **Memory:** on the screen of a phone (1080x2400, high), the whole game goes from 670 to 681 MB: 4 bytes for each pixel.
+- **Without the field, nothing of this runs.**
+- **Tests:** `motion_blur::*` (what moves leaves a trail, what stands still does not, and neither does a jump of the camera) and
+  `motion::tests`.
+
+![A camera that goes along a street at 65 km/h: without it, and with strength 0.5](img/effects/motion_blur.jpg)
 
 ## Project shader that moves the surface: wind and waves, 20/12
 - **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on

@@ -414,8 +414,9 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.render_scale_min` | Lowest automatic scale | |
 | `campo.ambient_occlusion` | Ambient occlusion | |
 | `campo.ambient_occlusion_radius` | Occlusion radius | |
+| `campo.motion_blur` | Motion blur | |
 | `problema.visual_value` | {objeto} has an invalid value in Visual. | |
-| `conserto.visual_value` | Use 0.25 to 1 in Render scale, less than that in Lowest automatic scale, 0 to 1 in Ambient occlusion and more than 0 in Occlusion radius. | |
+| `conserto.visual_value` | Use 0.25 to 1 in Render scale, less than that in Lowest automatic scale, 0 to 1 in Ambient occlusion and in Motion blur, and more than 0 in Occlusion radius. | |
 | `problema.mesh_divisions` | {objeto} has an invalid value in Divisions. | |
 | `conserto.mesh_divisions` | Use Divisions only on the plane, from 1 to 256. On other shapes, clear the value. | |
 | `campo.fog_density` | Fog density | |

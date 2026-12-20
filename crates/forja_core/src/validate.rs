@@ -329,6 +329,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         if let Some(a) = c.visual.as_ref().and_then(|v| v.ambient_occlusion) && !(0.0..=1.0).contains(&a) { add("warning", "visual_value", id, format!("visual.ambient_occlusion {a} is outside 0 to 1"), "use 0 to 1: 0 = off, 1 = the darkest corners"); }
         if let Some(r) = c.visual.as_ref().and_then(|v| v.ambient_occlusion_radius) && !(r > 0.0 && r <= 50.0) { add("warning", "visual_value", id, format!("visual.ambient_occlusion_radius {r} is outside 0 to 50 meters"), "use the distance in meters that the shade reaches: 0.5 works for most scenes"); }
+        if let Some(b) = c.visual.as_ref().and_then(|v| v.motion_blur) && !(0.0..=1.0).contains(&b) { add("warning", "visual_value", id, format!("visual.motion_blur {b} is outside 0 to 1"), "use 0 to 1: 0 = off, 0.5 = like a film"); }
         if let Some(l) = &c.light && l.kind != LightKind::Directional && (l.time_of_day.is_some() || l.target.is_some()) {
             add("warning", "light_sun_only", id, "time_of_day and target only work on a directional light".into(), "use kind directional or remove these fields");
         }
@@ -803,11 +804,12 @@ mod tests {
             json!({"id":"sozinho","components":{"camera":{},"visual":{"render_scale_min":0.6}}}), json!({"id":"baixo","components":{"camera":{},"visual":{"render_scale_min":0.1}}}),
             json!({"id":"parado","components":{"camera":{},"visual":{"render_scale":0.7,"render_scale_min":0.7}}}),
             json!({"id":"cantos","components":{"camera":{},"visual":{"ambient_occlusion":0.6,"ambient_occlusion_radius":1.5}}}),
-            json!({"id":"forte","components":{"camera":{},"visual":{"ambient_occlusion":6}}}), json!({"id":"alcance","components":{"camera":{},"visual":{"ambient_occlusion_radius":0}}})]).unwrap();
+            json!({"id":"forte","components":{"camera":{},"visual":{"ambient_occlusion":6}}}), json!({"id":"alcance","components":{"camera":{},"visual":{"ambient_occlusion_radius":0}}}),
+            json!({"id":"trail","components":{"camera":{},"visual":{"motion_blur":0.5}}}), json!({"id":"too_long","components":{"camera":{},"visual":{"motion_blur":50}}})]).unwrap();
         let issues = validate(Path::new("/"), &s);
         let of = |c: &str| issues.iter().filter(|i| i.code == c).map(|i| i.object.as_str()).collect::<Vec<_>>();
         assert_eq!(of("visual_no_camera"), ["solto"]);
-        assert_eq!(of("visual_value"), ["erro", "baixo", "parado", "forte", "alcance"]);
+        assert_eq!(of("visual_value"), ["erro", "baixo", "parado", "forte", "alcance", "too_long"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
     }
     #[test]

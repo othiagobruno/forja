@@ -543,6 +543,7 @@
 "Weight of the whole body in kg, split among the parts by their size": "Peso do corpo todo em kg, dividido entre as partes pelo tamanho delas",
 "Weight of the whole cloth in kg (heavier = less pushed by the wind)": "Peso do tecido todo em kg (mais pesado = o vento empurra menos)",
 "What an animation changes on the object. Used by `tween` and by the timeline.": "O que uma animação muda no objeto. Vale para `tween` e para a linha do tempo.",
+"What moves fast leaves a trail, as on a real camera (motion blur), from 0 to 1: how long the shutter stays open. 0 or empty = off; 0.5 = like a film; 1 = twice as long. Medium and high quality only": "O que se mexe rápido deixa um rastro, como numa câmera de verdade (borrão de movimento), de 0 a 1: quanto tempo o obturador fica aberto. 0 ou vazio = desligado; 0.5 = como no cinema; 1 = o dobro do tempo. Só nas qualidades média e alta",
 "Wheels: child objects without a collider, where they sit with the car standing still": "Rodas: objetos filhos sem colisor, na posição em que ficam com o carro parado",
 "When two agents meet, the bigger one keeps its way and the other steps aside more (0 up to 100)": "Quando dois agentes se cruzam, o de valor maior segue reto e o outro desvia mais (de 0 a 100)",
 "Where particles are born.": "Onde as partículas nascem.",

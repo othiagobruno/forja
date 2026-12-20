@@ -217,6 +217,10 @@ pub struct Visual {
     /// How far the shade of ambient_occlusion reaches, in meters. Empty = 0.5
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ambient_occlusion_radius: Option<f32>,
+    /// What moves fast leaves a trail, as on a real camera (motion blur), from 0 to 1: how long the shutter stays open.
+    /// 0 or empty = off; 0.5 = like a film; 1 = twice as long. Medium and high quality only
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub motion_blur: Option<f32>,
 }
 
 /// Valores finais de um visual, ja com o estilo aplicado.
@@ -258,7 +262,7 @@ impl Visual {
     }
     /// Algum campo mudado por cima do estilo: o editor mostra "Do meu jeito".
     pub fn customized(&self) -> bool {
-        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, render_scale_min: _, ambient_occlusion: _, ambient_occlusion_radius: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
+        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, render_scale_min: _, ambient_occlusion: _, ambient_occlusion_radius: _, motion_blur: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
             chromatic_aberration, depth_of_field, focus_distance } = self;
         tonemapping.is_some() || [exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette, chromatic_aberration,
             depth_of_field, focus_distance].iter().any(|v| v.is_some())

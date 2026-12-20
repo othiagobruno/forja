@@ -489,7 +489,7 @@ fn choices(s: &Value, field: &str) -> Vec<String> {
 }
 
 /// Fields of the camera's visual that are not part of a style: picking a style keeps them.
-const NOT_STYLE: [&str; 7] = ["quality", "antialias", "sharpen", "render_scale", "render_scale_min", "ambient_occlusion", "ambient_occlusion_radius"];
+const NOT_STYLE: [&str; 8] = ["quality", "antialias", "sharpen", "render_scale", "render_scale_min", "ambient_occlusion", "ambient_occlusion_radius", "motion_blur"];
 
 /// Campo numerico do visual: nome, valor no Look, faixa e se e barra deslizante.
 type Knob = (&'static str, fn(&forja_core::visual::Look) -> f32, f64, f64, bool);

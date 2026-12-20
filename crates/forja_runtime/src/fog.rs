@@ -114,10 +114,10 @@ fn update(mut cams: Query<(Entity, &Camera, &GlobalTransform, &FogSettings, Opti
 }
 
 #[derive(Resource)]
-struct Pipe { layouts: [BindGroupLayoutDescriptor; 2], sampler: Sampler }
+pub(crate) struct Pipe { layouts: [BindGroupLayoutDescriptor; 2], sampler: Sampler }
 /// Pipeline of each camera: by its image format and whether the depth has MSAA.
 #[derive(Component)]
-struct PipeId(CachedRenderPipelineId, bool);
+pub(crate) struct PipeId(CachedRenderPipelineId, bool);
 
 fn layout(msaa: bool) -> BindGroupLayoutDescriptor {
     BindGroupLayoutDescriptor::new("forja_fog_layout", &BindGroupLayoutEntries::sequential(ShaderStages::FRAGMENT, (
@@ -152,7 +152,7 @@ fn prepare(mut cmd: Commands, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>
     }
 }
 
-fn pass(view: ViewQuery<(&ViewTarget, &ViewDepthStencilTexture, &DynamicUniformIndex<HeightFog>, &PipeId)>, cache: Res<PipelineCache>, pipe: Res<Pipe>,
+pub(crate) fn pass(view: ViewQuery<(&ViewTarget, &ViewDepthStencilTexture, &DynamicUniformIndex<HeightFog>, &PipeId)>, cache: Res<PipelineCache>, pipe: Res<Pipe>,
     uniforms: Res<ComponentUniforms<HeightFog>>, device: Res<RenderDevice>, mut ctx: RenderContext) {
     let (target, depth, index, id) = view.into_inner();
     let (Some(pipeline), Some(binding)) = (cache.get_render_pipeline(id.0), uniforms.uniforms().binding()) else { return };

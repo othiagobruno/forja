@@ -127,6 +127,7 @@ Visual.bloom_threshold 0-1
 Visual.chromatic_aberration 0-1
 Visual.depth_of_field 0-1
 Visual.focus_distance m
+Visual.motion_blur 0-1
 Visual.saturation 0-1
 Visual.sharpen 0-1
 Visual.vignette 0-1

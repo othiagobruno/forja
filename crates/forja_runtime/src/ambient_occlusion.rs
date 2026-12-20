@@ -104,7 +104,7 @@ fn follow(mut cams: Query<(&Camera, &mut AmbientOcclusion, Option<&DistanceFog>)
 
 /// `lens` and `line` of a camera matrix, and whether it is a perspective. From the corners of the picture, so a shifted
 /// lens works too.
-fn optics(clip_from_view: Mat4) -> (Vec4, Vec4, bool) {
+pub(crate) fn optics(clip_from_view: Mat4) -> (Vec4, Vec4, bool) {
     let (back, perspective) = (clip_from_view.inverse(), clip_from_view.w_axis.w != 1.0);
     let corner = |x: f32, y: f32| { let v = back.project_point3(vec3(x, y, 0.5)); if perspective { v.xy() / -v.z } else { v.xy() } };
     let (first, last) = (corner(-1.0, 1.0), corner(1.0, -1.0));
