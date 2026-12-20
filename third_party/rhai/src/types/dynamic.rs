@@ -2,6 +2,8 @@
 
 #[cfg(any(not(feature = "no_index"), not(feature = "no_object")))]
 use super::cow::CopyOnWrite;
+#[cfg(not(feature = "no_object"))]
+use super::map::Place;
 use crate::{ExclusiveRange, FnPtr, ImmutableString, InclusiveRange, INT};
 #[cfg(feature = "no_std")]
 use std::prelude::v1::*;
@@ -1177,6 +1179,17 @@ impl Dynamic {
             (Union::Map(m, .., ReadWrite), Union::Str(key, ..)) if !m.is_only_owner() => {
                 m.get(key.as_str())
             }
+            _ => None,
+        };
+        item.filter(|i| i.data_address() != 0)
+    }
+    /// Forja: the same for a property in the code, that remembers its place.
+    #[cfg(not(feature = "no_object"))]
+    #[inline]
+    #[must_use]
+    pub(crate) fn shared_property(&self, name: &ImmutableString, place: &Place) -> Option<&Self> {
+        let item = match self.0 {
+            Union::Map(ref m, .., ReadWrite) if !m.is_only_owner() => m.get_at(name, place),
             _ => None,
         };
         item.filter(|i| i.data_address() != 0)
@@ -3078,6 +3091,13 @@ impl<K: Into<crate::Identifier>> From<std::collections::HashSet<K>> for Dynamic 
             DEFAULT_TAG_VALUE,
             ReadWrite,
         ))
+    }
+}
+#[cfg(not(feature = "no_object"))]
+impl From<Map> for Dynamic {
+    #[inline(always)]
+    fn from(value: Map) -> Self {
+        Self::from_map(value)
     }
 }
 #[cfg(not(feature = "no_object"))]

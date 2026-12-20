@@ -223,7 +223,9 @@ mod map_functions {
         }
 
         for (key, value) in map2 {
-            map.entry(key).or_insert(value);
+            if !map.contains_key(&key) {
+                map.insert(key, value);
+            }
         }
     }
     /// Return `true` if two object maps are equal (i.e. all property values are equal).

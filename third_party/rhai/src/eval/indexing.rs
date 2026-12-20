@@ -27,6 +27,53 @@ fn hash_idx() -> (u64, u64) {
 }
 
 impl Engine {
+    /// Forja (`third_party/README.md`): the value of a property of a map. Like [`get_indexed_mut`][Self::get_indexed_mut], but
+    /// the code remembers where the last map had it.
+    #[cfg(not(feature = "no_object"))]
+    pub(crate) fn get_property_mut<'t>(
+        &self,
+        global: &mut GlobalRuntimeState,
+        caches: &mut Caches,
+        scope: &mut Scope,
+        this_ptr: Option<&mut Dynamic>,
+        target: &'t mut Dynamic,
+        name: &crate::ImmutableString,
+        place: &crate::types::map::Place,
+        pos: Position,
+        op_pos: Position,
+        add_if_not_found: bool,
+        use_indexers: bool,
+    ) -> RhaiResultOf<Target<'t>> {
+        let found = match target {
+            Dynamic(Union::Map(map, _, AccessMode::ReadWrite)) => map.get_at(name, place).is_some(),
+            _ => false,
+        };
+        if found {
+            let Dynamic(Union::Map(map, ..)) = target else {
+                unreachable!("it was a map");
+            };
+            self.track_operation(global, Position::NONE)?;
+            let value = map.get_mut_at(name, place).unwrap();
+            if value.access_mode() == AccessMode::ReadOnly {
+                // A copy of a constant that a function put here
+                value.set_access_mode(AccessMode::ReadWrite);
+            }
+            return value.try_into();
+        }
+        let idx = &mut name.clone().into();
+        self.get_indexed_mut(
+            global,
+            caches,
+            scope,
+            this_ptr,
+            target,
+            idx,
+            pos,
+            op_pos,
+            add_if_not_found,
+            use_indexers,
+        )
+    }
     /// Get the value at the indexed position of a base type.
     ///
     /// # Panics

@@ -317,7 +317,7 @@ impl Engine {
                 #[cfg(not(feature = "unchecked"))]
                 let mut total_data_sizes = (0, 0, 0);
 
-                for (key, value_expr) in &x.0 {
+                for (i, (key, value_expr)) in x.0.iter().enumerate() {
                     let mut value = self
                         .eval_expr(global, caches, scope, this_ptr.as_deref_mut(), value_expr)?
                         .flatten();
@@ -336,7 +336,9 @@ impl Engine {
                             .map_err(|err| err.fill_position(value_expr.position()))?;
                     }
 
-                    *map.get_mut(key.as_str()).unwrap() = value;
+                    // Most maps are written in the order of their keys
+                    let place = crate::types::map::Place::at(i);
+                    *map.get_mut_at(&key.name, &place).unwrap() = value;
                 }
 
                 Ok(Dynamic::from_map(map))

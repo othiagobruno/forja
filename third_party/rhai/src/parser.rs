@@ -574,7 +574,7 @@ impl Engine {
                 let hash_set = calc_fn_hash(None, &setter, 2);
 
                 Expr::Property(
-                    Box::new(((getter, hash_get), (setter, hash_set), ident)),
+                    Box::new(((getter, hash_get), (setter, hash_set), ident, <_>::default())),
                     pos,
                 )
             }
@@ -984,7 +984,7 @@ impl Engine {
         settings.pos = eat_token(state.input, &Token::MapStart);
 
         let mut map = StaticVec::<(Ident, Expr)>::new();
-        let mut template = std::collections::BTreeMap::<crate::Identifier, crate::Dynamic>::new();
+        let mut template = crate::Map::new();
 
         loop {
             const MISSING_RBRACE: &str = "to end this object map literal";

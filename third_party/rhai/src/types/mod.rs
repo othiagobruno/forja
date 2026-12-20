@@ -10,6 +10,7 @@ pub mod fn_ptr;
 pub mod ident;
 pub mod immutable_string;
 pub mod interner;
+pub mod map;
 pub mod parse_error;
 pub mod position;
 pub mod position_none;

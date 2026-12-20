@@ -49,6 +49,14 @@ use std::{
 #[derive(Clone, Eq, Ord, Hash, Default)]
 pub struct ImmutableString(Shared<SmartString>);
 
+impl ImmutableString {
+    /// Forja (`third_party/README.md`): the text like the key of a map.
+    #[inline(always)]
+    pub(crate) fn text(&self) -> &SmartString {
+        &self.0
+    }
+}
+
 impl Deref for ImmutableString {
     type Target = str;
 

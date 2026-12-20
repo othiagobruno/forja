@@ -98,7 +98,7 @@ impl Engine {
                     let Expr::Property(p, ..) = next.map_or(rhs, |x| &x.lhs) else {
                         return Ok(Read::Stopped(at.clone(), parent, rhs));
                     };
-                    map.get(p.2.as_str())
+                    map.get_at(&p.2, &p.3)
                 }
                 #[cfg(not(feature = "no_object"))]
                 #[cfg(not(feature = "no_index"))]
@@ -659,7 +659,6 @@ impl Engine {
                         #[cfg(feature = "debugging")]
                         self.dbg(global, caches, x!(s, b), this_ptr.as_deref_mut(), rhs)?;
 
-                        let index = &mut x.2.clone().into();
                         // Forja (third_party/README.md): does what went in have a size of its own?
                         #[cfg(not(feature = "unchecked"))]
                         let sized;
@@ -678,9 +677,9 @@ impl Engine {
 
                             let new_scope = x!(s, b);
 
-                            let item = &mut self.get_indexed_mut(
-                                global, caches, new_scope, this_ptr, obj, index, *pos, op_pos,
-                                true, false,
+                            let item = &mut self.get_property_mut(
+                                global, caches, new_scope, this_ptr, obj, &x.2, &x.3, *pos,
+                                op_pos, true, false,
                             )?;
                             self.eval_op_assignment(global, caches, op_info, root, item, new_val)?;
                             #[cfg(not(feature = "unchecked"))]
@@ -709,12 +708,11 @@ impl Engine {
                             obj
                         };
 
-                        let index = &mut x.2.clone().into();
                         let new_scope = x!(s, b);
 
-                        let item = self.get_indexed_mut(
-                            global, caches, new_scope, this_ptr, obj, index, *pos, op_pos, false,
-                            false,
+                        let item = self.get_property_mut(
+                            global, caches, new_scope, this_ptr, obj, &x.2, &x.3, *pos, op_pos,
+                            false, false,
                         )?;
                         Ok((item.take_or_clone(), false))
                     }
@@ -723,7 +721,7 @@ impl Engine {
                         #[cfg(feature = "debugging")]
                         self.dbg(global, caches, x!(s, b), this_ptr, rhs)?;
 
-                        let ((getter, hash_get), (setter, hash_set), name) = &**x;
+                        let ((getter, hash_get), (setter, hash_set), name, _) = &**x;
 
                         if op_info.is_op_assignment() {
                             let args = &mut [target.as_mut()];
@@ -790,7 +788,7 @@ impl Engine {
                         #[cfg(feature = "debugging")]
                         self.dbg(global, caches, x!(s, b), this_ptr, rhs)?;
 
-                        let ((getter, hash_get), _, name) = &**x;
+                        let ((getter, hash_get), _, name, _) = &**x;
                         let args = &mut [target.as_mut()];
 
                         self.exec_native_fn_call(
@@ -838,17 +836,16 @@ impl Engine {
                                 };
 
                                 let new_scope = x!(s, b);
-                                let index = &mut p.2.clone().into();
 
                                 // Forja: what others also hold is not copied only to go through it
-                                let copy = obj.shared_item(index).map(Target::item_copy);
+                                let copy = obj.shared_property(&p.2, &p.3).map(Target::item_copy);
                                 let mut item = if let Some(item) = copy {
                                     self.track_operation(global, crate::Position::NONE)?;
                                     item
                                 } else {
-                                    self.get_indexed_mut(
-                                        global, caches, new_scope, _tp, obj, index, pos, op_pos,
-                                        false, true,
+                                    self.get_property_mut(
+                                        global, caches, new_scope, _tp, obj, &p.2, &p.3, pos,
+                                        op_pos, false, true,
                                     )?
                                 };
 
@@ -860,7 +857,7 @@ impl Engine {
                                 let changed = matches!(result, Ok((_, true)));
                                 if let Some(changed) = item.take_changed(changed) {
                                     drop(item);
-                                    obj.put_item(index, changed);
+                                    obj.put_item(&p.2.clone().into(), changed);
                                 }
                                 result
                             }
@@ -926,7 +923,7 @@ impl Engine {
                                 #[cfg(feature = "debugging")]
                                 self.dbg(global, caches, x!(s, b), _tp, _node)?;
 
-                                let ((getter, hash_get), (setter, hash_set), name) = &**p;
+                                let ((getter, hash_get), (setter, hash_set), name, _) = &**p;
                                 let args = &mut [target.as_mut()];
 
                                 // Assume getters are always pure

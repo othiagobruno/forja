@@ -317,15 +317,8 @@ pub type Array = Vec<Dynamic>;
 #[cfg(not(feature = "no_index"))]
 pub type Blob = Vec<u8>;
 
-/// A dictionary of [`Dynamic`] values with string keys.
-///
-/// Not available under `no_object`.
-///
-/// A small-string type is used as the key type because most property names are ASCII and short,
-/// so they can be stored inline: [`SmartString`](https://crates.io/crates/smartstring) by default,
-/// or [`CompactString`](https://crates.io/crates/compact_str) under the `compact_str` feature.
 #[cfg(not(feature = "no_object"))]
-pub type Map = std::collections::BTreeMap<Identifier, Dynamic>;
+pub use types::map::Map;
 
 #[cfg(not(feature = "no_object"))]
 pub use api::json::format_map_as_json;

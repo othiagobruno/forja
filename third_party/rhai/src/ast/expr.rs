@@ -6,13 +6,12 @@ use crate::eval::GlobalRuntimeState;
 use crate::func::FnCallHashes;
 use crate::types::{dynamic::Union, Ident, Token};
 use crate::{
-    calc_fn_hash, Dynamic, FnArgsVec, FnPtr, Identifier, ImmutableString, Position, StaticVec,
+    calc_fn_hash, Dynamic, FnArgsVec, FnPtr, ImmutableString, Position, StaticVec,
     ThinVec, INT,
 };
 #[cfg(feature = "no_std")]
 use std::prelude::v1::*;
 use std::{
-    collections::BTreeMap,
     fmt,
     fmt::Write,
     hash::Hash,
@@ -164,7 +163,7 @@ pub enum Expr {
     Array(ThinVec<Self>, Position),
     /// #{ name:expr, ... }
     Map(
-        Box<(StaticVec<(Ident, Self)>, BTreeMap<Identifier, Dynamic>)>,
+        Box<(StaticVec<(Ident, Self)>, crate::types::map::Map)>,
         Position,
     ),
     /// ()
@@ -188,12 +187,13 @@ pub enum Expr {
     ),
     /// `this`.
     ThisPtr(Position),
-    /// Property access - ((getter, hash), (setter, hash), prop)
+    /// Property access - ((getter, hash), (setter, hash), prop, where a map had it the last time)
     Property(
         Box<(
             (ImmutableString, u64),
             (ImmutableString, u64),
             ImmutableString,
+            crate::types::map::Place,
         )>,
         Position,
     ),
@@ -379,8 +379,9 @@ impl Expr {
             Self::Map(x, ..) if self.is_constant() => {
                 let mut map = x.1.clone();
 
-                for (k, v) in &x.0 {
-                    *map.get_mut(k.as_str()).unwrap() = v.get_literal_value(global).unwrap();
+                for (i, (k, v)) in x.0.iter().enumerate() {
+                    let place = crate::types::map::Place::at(i);
+                    *map.get_mut_at(&k.name, &place).unwrap() = v.get_literal_value(global).unwrap();
                 }
 
                 Dynamic::from_map(map)
