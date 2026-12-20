@@ -6,10 +6,12 @@
 //! - **Which images:** any image used by a 3D material (models' .glb/.gltf textures, the `texture` of shapes and
 //!   materials, project shaders, cloth, decals); the terrain makes its own (terrain.rs). Not UI images, particles or
 //!   `pixel_art` images. A shader texture used as a table (palette, ramp) is read with `tex_<name>_level(uv, 0.0)`,
-//!   which always reads the full image.
+//!   which always reads the full image. An image in a file next to its model arrives on its own, often before the
+//!   materials: `OfModels` knows its name from the start.
 //! - **How:** made once when the image arrives (2 x 2 average in linear light, level by level; normal maps average the
 //!   directions and renormalize), then go to the video card with the image; the copy in RAM is dropped as for any
-//!   image (thrift.rs). Images that already have levels (KTX2 made by the phone build) keep theirs.
+//!   image (thrift.rs). The rule lives in `core::texture`: the phone build makes the same levels, and an image that
+//!   already has them (KTX2 from that build) keeps its own.
 //! - **Angled filter (anisotropic):** 4x on medium, 8x on high, off on low: without it, mipmaps blur a floor seen
 //!   almost from the side (the street ahead of the car). Read by the video card.
 //! - **Cost:** about a third more video memory for these textures; the cores share the work when the images arrive, and
@@ -17,20 +19,50 @@
 //! - `FORJA_X_SEM_MIPS=1` leaves the textures as before and `FORJA_X_SEM_ANISO=1` turns the angled filter off, only to
 //!   measure and photograph the difference;
 //!   `FORJA_X_MIPS_TEMPO=1` writes the time spent on stderr.
-use crate::*;
+use crate::{core::texture::{How, fill_levels, grow_levels, half, shrink}, *};
 use bevy::{
-    asset::AssetEventSystems,
+    asset::{AssetEventSystems, LoadContext},
+    gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf},
     image::{ImageFilterMode, ImageSampler, ImageSamplerDescriptor},
     render::render_resource::TextureFormat,
     tasks::ComputeTaskPool,
 };
-use std::{collections::HashSet, sync::OnceLock};
+use std::{collections::{HashMap, HashSet}, path::Path, sync::{Arc, Mutex, OnceLock}};
 
-pub fn plugin(app: &mut App) { app.add_systems(PostUpdate, made.after(AssetEventSystems)); }
+pub fn plugin(app: &mut App) {
+    let files = OfModels::default();
+    if let Some(all) = app.world().get_resource::<GltfExtensionHandlers>() {
+        // The browser has one thread: nothing can wait for a lock there, and at this point nobody holds it.
+        #[cfg(not(target_arch = "wasm32"))]
+        all.0.write_blocking().push(Box::new(files.clone()));
+        #[cfg(target_arch = "wasm32")]
+        bevy::tasks::block_on(async { all.0.write().await.push(Box::new(files.clone())) });
+    }
+    app.insert_resource(files).add_systems(PostUpdate, made.after(AssetEventSystems));
+}
+
+/// Image files that models name (a .gltf with its images next to it, any model of the phone build), and which of them
+/// are normal maps. Filled when a model starts to load, before any of its images does.
+#[derive(Resource, Clone, Default)]
+struct OfModels(Arc<Mutex<HashMap<String, bool>>>);
+impl GltfExtensionHandler for OfModels {
+    fn dyn_clone(&self) -> Box<dyn ErasedGltfExtensionHandler> { Box::new(self.clone()) }
+    fn on_root(&mut self, cx: &mut LoadContext<'_>, model: &gltf::Gltf, _: &GltfLoaderSettings) {
+        let normal: HashSet<usize> = model.materials().filter_map(|m| Some(m.normal_texture()?.texture().source().index())).collect();
+        let mut files = self.0.lock().unwrap();
+        for i in model.images() {
+            let gltf::image::Source::Uri { uri, .. } = i.source() else { continue };
+            if uri.starts_with("data:") { continue; }
+            let Ok(p) = cx.path().resolve_embed_str(&core::glb::percent_decode(uri)) else { continue };
+            *files.entry(name(p.path())).or_default() |= normal.contains(&i.index());
+        }
+    }
+}
+fn name(p: &Path) -> String { p.to_string_lossy().replace('\\', "/") }
 
 #[allow(clippy::too_many_arguments)] // Bevy system: each parameter is a resource
 fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mats: Res<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>,
-        needs: Res<crate::thrift::Needs>, q: Option<Res<visual::QualityLevel>>, off: Local<OnceLock<(bool, bool)>>) {
+        needs: Res<crate::thrift::Needs>, files: Res<OfModels>, q: Option<Res<visual::QualityLevel>>, off: Local<OnceLock<(bool, bool)>>) {
     if ev.is_empty() { return; }
     let Some(server) = server else { ev.clear(); return };
     let (no_mips, no_aniso) = *off.get_or_init(|| (std::env::var_os("FORJA_X_SEM_MIPS").is_some(), std::env::var_os("FORJA_X_SEM_ANISO").is_some()));
@@ -43,20 +75,23 @@ fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>
         for t in [&m.base_color_texture, &m.emissive_texture, &m.metallic_roughness_texture, &m.occlusion_texture].into_iter().flatten() { used.insert(t.id()); }
         if let Some(t) = &m.normal_map_texture { used.insert(t.id()); normal.insert(t.id()); }
     }
+    let files = files.0.lock().unwrap();
     let (start, mut n) = (std::time::Instant::now(), 0);
     let mut work = vec![];
     for id in ids {
         let Some(path) = server.get_path(id) else { continue };
-        let file = path.path().to_string_lossy().replace('\\', "/");
+        let file = name(path.path());
         let model = path.label().is_some() && (file.ends_with(".glb") || file.ends_with(".gltf"));
-        let asked = path.label().is_none() && needs.mips.contains(&file);
+        let beside = files.get(&file).filter(|_| path.label().is_none());
+        let asked = beside.is_some() || path.label().is_none() && needs.mips.contains(&file);
         if !(model || asked || used.contains(&id)) || (path.label().is_none() && needs.sharp.contains(&file)) { continue; }
         // Without an event: it still goes to the video card in this frame.
         let Some(i) = all.get_mut_untracked(id) else { continue };
         // A model that asks for hard pixels (nearest) stays as it is.
         if let ImageSampler::Descriptor(d) = &i.sampler && d.mag_filter == ImageFilterMode::Nearest { continue; }
-        work.push((id, Pixels::take(i, normal.contains(&id))));
+        work.push((id, Pixels::take(i, normal.contains(&id) || beside == Some(&true))));
     }
+    drop(files);
     fill(work.iter_mut().filter_map(|w| w.1.as_mut()).collect());
     for (id, p) in work {
         let Some(i) = all.get_mut_untracked(id) else { continue };
@@ -86,38 +121,6 @@ fn smooth(s: &ImageSampler, aniso: u16) -> ImageSampler {
     })
 }
 
-/// sRGB byte -> linear light in 65536 steps, and back.
-fn tables() -> &'static ([u16; 256], Box<[u8]>) {
-    static T: OnceLock<([u16; 256], Box<[u8]>)> = OnceLock::new();
-    T.get_or_init(|| {
-        let lin = std::array::from_fn(|v| {
-            let c = v as f32 / 255.0;
-            ((if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }) * 65535.0).round() as u16
-        });
-        let back = (0..65536).map(|v| {
-            let x = v as f32 / 65535.0;
-            let c = if x <= 0.0031308 { x * 12.92 } else { 1.055 * x.powf(1.0 / 2.4) - 0.055 };
-            (c * 255.0).round().clamp(0.0, 255.0) as u8
-        }).collect();
-        (lin, back)
-    })
-}
-
-/// How 4 pixels turn into 1.
-#[derive(Clone, Copy)]
-enum How {
-    /// sRGB color: average in linear light.
-    Color,
-    /// Linear values: plain average.
-    Data,
-    /// Normal map (linear RGB = direction): the 4 directions are averaged and made length 1 again, so a bumpy surface
-    /// far away does not turn into short normals (dark dots in the shine).
-    Normal,
-}
-
-/// Side of the next level.
-fn half(v: usize) -> usize { (v / 2).max(1) }
-
 /// Pixels of an image (RGBA, 8 bits), out of it while the cores make the smaller versions.
 struct Pixels { data: Vec<u8>, w: usize, h: usize, how: How }
 impl Pixels {
@@ -137,23 +140,6 @@ impl Pixels {
         i.texture_descriptor.mip_level_count = core::texture::mip_count(self.w as u32, self.h as u32);
         i.data = Some(self.data);
     }
-    /// Room for every level, down to 1 pixel.
-    fn grow(&mut self) {
-        let (mut w, mut h, mut bytes) = (self.w, self.h, self.w * self.h * 4);
-        self.data.truncate(bytes);
-        while w > 1 || h > 1 { (w, h) = (half(w), half(h)); bytes += w * h * 4; }
-        self.data.resize(bytes, 0);
-    }
-    /// The third level and the next ones, each from the one before.
-    fn rest(&mut self) {
-        let (mut at, mut w, mut h) = (self.w * self.h * 4, half(self.w), half(self.h));
-        while w > 1 || h > 1 {
-            let next = at + w * h * 4;
-            let (from, to) = self.data.split_at_mut(next);
-            shrink(&from[at..], (w, h), &mut to[..half(w) * half(h) * 4], 0, self.how);
-            (at, w, h) = (next, half(w), half(h));
-        }
-    }
 }
 
 /// Rows of the second level that each core takes at a time.
@@ -162,14 +148,14 @@ const BAND: usize = 64;
 /// Makes the smaller versions of all these images. The second level is 3/4 of the work, so it is cut in bands: one big
 /// image does not wait for a single core.
 fn fill(mut all: Vec<&mut Pixels>) {
-    for p in &mut all { p.grow(); }
+    for p in &mut all { grow_levels(&mut p.data, p.w, p.h); }
     share(all.iter_mut().flat_map(|p| {
         let (w, h, how) = (p.w, p.h, p.how);
         let (full, small) = p.data.split_at_mut(w * h * 4);
         let full = &*full;
         small[..half(w) * half(h) * 4].chunks_mut(BAND * half(w) * 4).enumerate().map(move |(n, out)| move || shrink(full, (w, h), out, n * BAND, how))
     }));
-    share(all.iter_mut().map(|p| || p.rest()));
+    share(all.iter_mut().map(|p| || fill_levels(&mut p.data, p.w, p.h, p.how, 1)));
 }
 
 /// Runs everything on the engine's cores and waits. Without them (a test with no engine), one after the other.
@@ -177,34 +163,6 @@ fn share<'a>(work: impl Iterator<Item = impl FnOnce() + Send + 'a>) {
     match ComputeTaskPool::try_get() {
         Some(pool) => { pool.scope(|s| for f in work { s.spawn(async move { f() }); }); }
         None => for f in work { f(); },
-    }
-}
-
-/// Each 2 x 2 block of `from` (a level of w x h) becomes 1 pixel of `out`, which holds rows of the next level from
-/// `first` on. With an odd side the last column or row is left out, as video cards do.
-fn shrink(from: &[u8], (w, h): (usize, usize), out: &mut [u8], first: usize, how: How) {
-    for (y, row) in out.chunks_exact_mut(half(w) * 4).enumerate() {
-        let y = (first + y) * 2;
-        let (a, b) = (&from[y * w * 4..][..w * 4], &from[(y + 1).min(h - 1) * w * 4..][..w * 4]);
-        // 1 pixel wide: the column counts twice.
-        if w == 1 { line(&[a, a].concat(), &[b, b].concat(), row, how); } else { line(a, b, row, how); }
-    }
-}
-fn line(a: &[u8], b: &[u8], out: &mut [u8], how: How) {
-    let (lin, back) = tables();
-    for ((a, b), o) in a.as_chunks::<8>().0.iter().zip(b.as_chunks::<8>().0).zip(out.as_chunks_mut::<4>().0) {
-        let four = |c: usize| [a[c], a[c + 4], b[c], b[c + 4]];
-        let plain = |c: usize| ((four(c).map(u32::from).iter().sum::<u32>() + 2) / 4) as u8;
-        let light = |c: usize| back[((four(c).map(|v| lin[v as usize] as u32).iter().sum::<u32>() + 2) / 4) as usize];
-        *o = match how {
-            How::Color => [light(0), light(1), light(2), plain(3)],
-            How::Data => [plain(0), plain(1), plain(2), plain(3)],
-            How::Normal => {
-                let v = Vec3::from_array(std::array::from_fn(|c| four(c).map(f32::from).iter().sum::<f32>() / 127.5 - 4.0)).try_normalize().unwrap_or(Vec3::Z);
-                let [x, y, z] = v.to_array().map(|v| ((v + 1.0) * 127.5).round().clamp(0.0, 255.0) as u8);
-                [x, y, z, plain(3)]
-            }
-        };
     }
 }
 
@@ -268,6 +226,45 @@ mod tests {
         let p = &n.data.as_ref().unwrap()[16..20];
         let v = Vec3::new(p[0] as f32, p[1] as f32, p[2] as f32) / 127.5 - 1.0;
         assert!((v.length() - 1.0).abs() < 0.02 && v.z > 0.98, "{v}");
+    }
+
+    /// Images in files next to their model arrive on their own. Here no material ever comes (the same as one that comes
+    /// later): they get their levels anyway, and the normal map is averaged as directions.
+    #[test]
+    fn images_next_to_a_model_do_not_wait_for_its_materials() {
+        use bevy::{asset::AssetPlugin, gltf::GltfPlugin, image::{CompressedImageFormats, ImageLoader, ImagePlugin}};
+        let dir = std::env::temp_dir().join(format!("forja-mips-beside-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("models")).unwrap();
+        let tilt = |x: u32| if x.is_multiple_of(2) { [218, 128, 218, 255] } else { [37, 128, 218, 255] };
+        img(4, 4, |x, _| tilt(x), TextureFormat::Rgba8UnormSrgb).try_into_dynamic().unwrap().save(dir.join("models/my bumps.png")).unwrap();
+        img(4, 4, |_, _| [200, 100, 50, 255], TextureFormat::Rgba8UnormSrgb).try_into_dynamic().unwrap().save(dir.join("models/paint.png")).unwrap();
+        std::fs::write(dir.join("models/lamp.gltf"), r#"{"asset": {"version": "2.0"}, "images": [{"uri": "paint.png"}, {"uri": "my%20bumps.png"}],
+            "textures": [{"source": 0}, {"source": 1}], "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}, "normalTexture": {"index": 1}}]}"#).unwrap();
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin { file_path: dir.to_string_lossy().into(), ..default() }, ImagePlugin::default(), GltfPlugin::default()))
+            .register_asset_loader(ImageLoader::new(CompressedImageFormats::NONE)) // the render plugin does it in a game
+            .init_asset::<StandardMaterial>().init_resource::<crate::thrift::Needs>().add_plugins(plugin);
+        app.finish();
+        app.cleanup();
+        let model: Handle<bevy::gltf::Gltf> = app.world().resource::<AssetServer>().load("models/lamp.gltf");
+        let found = |app: &App, f: &str| -> Option<(u32, Vec<u8>)> {
+            let (server, all) = (app.world().resource::<AssetServer>(), app.world().resource::<Assets<Image>>());
+            all.iter().find(|(id, _)| server.get_path(*id).is_some_and(|p| p.to_string() == f)).map(|(_, i)| (i.texture_descriptor.mip_level_count, i.data.clone().unwrap_or_default()))
+        };
+        for _ in 0..1000 {
+            app.update();
+            let s = app.world().resource::<AssetServer>().load_state(model.id());
+            assert!(!s.is_failed(), "{s:?}");
+            if found(&app, "models/paint.png").is_some() && found(&app, "models/my bumps.png").is_some() { break; }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(found(&app, "models/paint.png").expect("loaded").0, 3);
+        let (levels, data) = found(&app, "models/my bumps.png").expect("loaded");
+        assert_eq!(levels, 3);
+        // Two directions tilted to opposite sides: straight up (z = 255). As plain values it would stay at 218.
+        assert!(data[64 + 2] > 250, "{:?}", &data[64..68]);
     }
 
     /// The same levels whether one core makes them or several share bands and images: sizes that do not fill a band,
