@@ -49,7 +49,7 @@ pub fn poll(ed: &mut Ed, files: &ProjectFiles) {
     }
     if t.run.is_some() || ed.build.run.is_some() { return; }
     t.due = None;
-    let Some(d) = ed.doc.as_ref().filter(|d| d.project.build.compress_textures && files.on()) else { return };
+    let Some(d) = ed.doc.as_ref().filter(|d| d.project.build.ready() && files.on()) else { return };
     t.run = Some((d.root.clone(), start(&d.root).into()));
 }
 
@@ -110,7 +110,7 @@ mod tests {
         crate::ds::texts::trocar_idioma(1);
         let d = project("enter");
         let (mut ed, files) = open(&d);
-        let ready = || Ready::new(vec![vec![File { path: "wall.png".into(), stamp: stamp(&d.join("wall.png")).unwrap(), ready: "wall.ktx2".into() }]], Default::default()).save(&d).unwrap();
+        let ready = || Ready::new(vec![vec![File { path: "wall.png".into(), stamp: stamp(&d.join("wall.png")).unwrap(), ready: "wall.ktx2".into() }]], Default::default(), &ops::load_project(&d).unwrap().build).save(&d).unwrap();
         ready();
         let v = json!({"ok": true, "textures": 3, "encoded": 2, "gpu_bytes_before": 40 << 20, "gpu_bytes_after": 10 << 20, "warnings": ["models/a.glb: image 0 can't be read"]});
         arrives(&mut ed, Path::new("/another/project"), v.clone());
@@ -155,7 +155,8 @@ mod tests {
         poll(&mut ed, &files);
         assert!(ed.textures.run.is_none() && ed.textures.due.is_some(), "after the game");
         ed.mode = Mode::Edit;
-        ed.doc.as_mut().unwrap().project.build.compress_textures = false;
+        let build = &mut ed.doc.as_mut().unwrap().project.build;
+        (build.compress_textures, build.auto_lod) = (false, false);
         poll(&mut ed, &files);
         assert!(ed.textures.run.is_none() && ed.textures.due.is_none(), "turned off");
         let _ = std::fs::remove_dir_all(&d);

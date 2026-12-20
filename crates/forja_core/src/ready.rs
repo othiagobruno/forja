@@ -1,9 +1,10 @@
 //! Project files in a version ready for the video card of this computer, made by `forja textures`: compressed images, and
-//! models without the images that became files of their own. They live in a folder of the project that nobody edits, and
+//! models with lighter versions of themselves and without the images that became files of their own. They live in a folder of the project that nobody edits, and
 //! `ready.json` there says which file takes the place of which.
 //!
 //! A ready file is only used while the original is the one it was made from (same size and date). After a change, the
 //! original goes in, until the next `forja textures`.
+use crate::BuildSettings;
 use serde::{Deserialize, Serialize};
 use std::{collections::{BTreeMap, HashMap}, path::Path, time::UNIX_EPOCH};
 
@@ -25,6 +26,11 @@ pub fn image_name(key: &str, way: &str) -> String { format!("{key}-{way}.ktx2") 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 pub struct Ready {
     version: u32,
+    /// What the project asked for when these were made (`build` in forja.json).
+    #[serde(default = "yes")]
+    compress_textures: bool,
+    #[serde(default)]
+    auto_lod: bool,
     /// Files that only work together (models that share their data): all of them from here, or none.
     pub groups: Vec<Vec<File>>,
     /// Images taken out of models, by key, and the first model that has each one.
@@ -37,8 +43,15 @@ pub struct Ready {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct File { pub path: String, pub stamp: String, pub ready: String }
 
+fn yes() -> bool { true }
+
 impl Ready {
-    pub fn new(groups: Vec<Vec<File>>, images: BTreeMap<String, String>) -> Self { Self { version: VERSION, groups, images, place: HashMap::new() } }
+    pub fn new(groups: Vec<Vec<File>>, images: BTreeMap<String, String>, build: &BuildSettings) -> Self {
+        Self { version: VERSION, compress_textures: build.compress_textures, auto_lod: build.auto_lod, groups, images, place: HashMap::new() }
+    }
+    /// The project still asks for what these files have. A list without the lighter models is still good: the game only
+    /// draws more triangles, until the next `forja textures`.
+    pub fn suits(&self, build: &BuildSettings) -> bool { self.compress_textures == build.compress_textures && self.auto_lod <= build.auto_lod }
     /// The list of a project. `None` = nothing ready.
     pub fn open(root: &Path) -> Option<Self> {
         let mut r: Self = serde_json::from_slice(&std::fs::read(root.join(FOLDER).join(LIST)).ok()?).ok()?;
@@ -77,7 +90,7 @@ mod tests {
         assert!(Ready::open(&d).is_none(), "nothing ready");
         for f in ["models/a.gltf", "models/b.gltf", "models/both.bin", "wall.png"] { std::fs::write(d.join(f), f).unwrap(); }
         let of = |p: &str| File { path: p.into(), stamp: stamp(&d.join(p)).unwrap(), ready: format!("ready of {p}") };
-        Ready::new(vec![vec![of("models/a.gltf"), of("models/b.gltf"), of("models/both.bin")], vec![of("wall.png")]], [("12ab-c".to_string(), "models/a.gltf".to_string())].into()).save(&d).unwrap();
+        Ready::new(vec![vec![of("models/a.gltf"), of("models/b.gltf"), of("models/both.bin")], vec![of("wall.png")]], [("12ab-c".to_string(), "models/a.gltf".to_string())].into(), &BuildSettings::default()).save(&d).unwrap();
         let r = Ready::open(&d).unwrap();
         for f in ["models/a.gltf", "models/both.bin", "wall.png"] { assert_eq!(r.find(&d, f), Some(format!("ready of {f}"))); }
         assert_eq!(r.find(&d, "other.png"), None);
@@ -90,6 +103,11 @@ mod tests {
         assert!(r.find(&d, "wall.png").is_some());
         std::fs::remove_file(d.join("wall.png")).unwrap();
         assert_eq!(r.find(&d, "wall.png"), None);
+        // The project changes its mind.
+        let want = |compress_textures, auto_lod| BuildSettings { compress_textures, auto_lod, ..BuildSettings::default() };
+        assert_eq!([want(true, true), want(false, true), want(true, false), want(false, false)].map(|b| r.suits(&b)), [true, false, false, false]);
+        let old: Ready = serde_json::from_str(r#"{"version": 1, "groups": [], "images": {}}"#).unwrap();
+        assert_eq!([want(true, true), want(false, true), want(true, false)].map(|b| old.suits(&b)), [true, false, true], "from before the lighter models");
         // A list of another version of the tool says nothing.
         std::fs::write(d.join(FOLDER).join(LIST), r#"{"version": 99, "groups": [], "images": {}}"#).unwrap();
         assert!(Ready::open(&d).is_none());

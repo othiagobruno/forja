@@ -140,7 +140,8 @@ tiles that I paint in the editor."
 - [ ] Terrain with at least 2 textures (e.g. grass and dirt) blended by a paint image.
 - [ ] Car (`vehicle`) and character move on the terrain with the right collision.
 - [ ] 1 km × 1 km terrain at 60 fps in `forja run` and in the editor.
-- [ ] **LOD**: a model can have lighter versions; far from the camera, it switches by itself, with no visible jump.
+- [x] **LOD**: a model can have lighter versions; far from the camera, it switches by itself, with no visible jump. (20/12:
+  the engine also makes them by itself, `docs/BUILD_PIPELINE.md`, 17.2.)
 - [ ] The city stress scene (defined by Thaís) shows in `forja bench` the drop in triangles with LOD on.
 
 **v1:** terrain from an image, 2 to 4 textures, collision, LOD by versions. **Phase 2:** sculpt the terrain in the editor, baked light, load map chunks on demand.

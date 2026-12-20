@@ -240,7 +240,7 @@ fn sorted<P: SortedPhaseItem>(world: &World) -> usize {
 
 /// Visible meshes of this frame: objects, triangles and lights that cast shadows.
 #[allow(clippy::type_complexity)]
-fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, shown: Query<(&Mesh3d, &ViewVisibility)>,
+fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, slim: Option<Res<crate::thrift::Slim>>, shown: Query<(&Mesh3d, &ViewVisibility)>,
     lights: Query<(Option<&PointLight>, Option<&SpotLight>, Option<&DirectionalLight>, &ViewVisibility), Or<(With<PointLight>, With<SpotLight>, With<DirectionalLight>)>>) {
     let mut d = Drawing::default();
     for (m, v) in &shown {
@@ -248,8 +248,8 @@ fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, shown: Query<(&Me
         d.objects += 1;
         let id = m.id();
         let t = match p.triangles.get(&id) { Some(t) => *t, None => {
-            let Some(mesh) = meshes.get(id) else { continue };
-            let t = triangles(mesh);
+            // The triangles of a model are on the video card: `slim` remembers how many.
+            let Some(t) = slim.as_ref().and_then(|s| s.triangles(id)).or_else(|| meshes.get(id).map(triangles)) else { continue };
             p.triangles.insert(id, t);
             t
         } };
@@ -262,7 +262,7 @@ fn drawing(mut p: ResMut<Profiler>, meshes: Res<Assets<Mesh>>, shown: Query<(&Me
     p.drawing = d;
 }
 
-fn triangles(m: &Mesh) -> u64 {
+pub(crate) fn triangles(m: &Mesh) -> u64 {
     if m.primitive_topology() != bevy::mesh::PrimitiveTopology::TriangleList { return 0; }
     match m.try_indices_option() {
         Ok(Some(i)) => i.len() as u64 / 3,

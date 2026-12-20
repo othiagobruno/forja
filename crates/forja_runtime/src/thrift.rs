@@ -56,7 +56,7 @@ pub fn plugin(app: &mut App) {
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
         r.insert_resource(vertices::buffers()).add_systems(ExtractSchedule, boxes.after(AssetExtractionSystems)).add_systems(Render, shader_code.in_set(RenderSystems::Cleanup));
     }
-    app.init_resource::<Needs>().init_resource::<Slim>().insert_resource(Blind(blind))
+    app.init_resource::<Needs>().init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
         .add_systems(PostUpdate, ((images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
@@ -190,10 +190,19 @@ pub(crate) struct Slim {
     whole: HashMap<AssetId<Mesh>, Whole>,
     /// Models that new meshes are made out of: up to how many points their meshes stay whole, and since when (`keep_whole`).
     kept: HashMap<String, (usize, Instant)>,
+    /// This program is the editor: its mouse reads the points of everything that shows.
+    editor: bool,
 }
 /// What a mesh had when it was whole.
-struct Whole { bytes: u64, uv1: bool }
+struct Whole { bytes: u64, triangles: u64, uv1: bool }
+impl Whole {
+    fn of(m: &Mesh) -> Self { Whole { bytes: profiler::mesh_bytes(m), triangles: profiler::triangles(m), uv1: m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false) } }
+}
 impl Slim {
+    /// Triangles on the video card of a mesh that is slim in common memory.
+    pub(crate) fn triangles(&self, id: AssetId<Mesh>) -> Option<u64> { self.whole.get(&id).map(|w| w.triangles) }
+    /// It did not arrive at the video card yet.
+    pub(crate) fn on_its_way(&self, id: AssetId<Mesh>) -> bool { self.leaving.iter().any(|l| l.0 == id) }
     /// Bytes on the video card of a mesh that is slim in common memory.
     pub(crate) fn bytes(&self, id: AssetId<Mesh>) -> u64 { self.whole.get(&id).map_or(0, |w| w.bytes) }
     /// Only the points and the triangles of this mesh are in common memory.
@@ -231,14 +240,33 @@ pub(crate) fn points_of(m: &Mesh) -> usize { m.try_attribute(Mesh::ATTRIBUTE_POS
 fn file_of(server: &AssetServer, id: AssetId<Mesh>) -> Option<String> { Some(name_of(&server.get_path(id)?)) }
 fn name_of(p: &bevy::asset::AssetPath<'_>) -> String { p.path().to_string_lossy().replace('\\', "/") }
 
+/// A mesh that arrived: itself, what stays of it, how many times bigger it is in the world than in its file, and its light
+/// versions (the error, the mesh, what stays of it).
+struct New { id: AssetId<Mesh>, mesh: Mesh, slim: Mesh, size: f32, lists: Vec<auto_lod::List>, light: Vec<(f32, Mesh, Mesh)> }
+impl New {
+    /// Everything that the video card gets, in the bytes it needs.
+    fn ready(&mut self, editor: bool) {
+        // The light versions first: they come out of the points as the file has them.
+        let light = auto_lod::parts(&self.mesh, &std::mem::take(&mut self.lists)).unwrap_or_default();
+        self.light = light.into_iter().filter_map(|(error, mut m)| {
+            // Outside the editor nobody reads their points again, only their size.
+            let s = if editor { points(&m)? } else { size_only(&m) };
+            vertices::shrink(&mut m, self.size);
+            Some((error, m, s))
+        }).collect();
+        vertices::shrink(&mut self.mesh, self.size);
+    }
+}
 /// A mesh from a file arrived: in this same frame it goes to the video card, without leaving a copy behind.
-fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>, server: Option<Res<AssetServer>>, held: Option<Res<model_files::Held>>, whole: Option<Res<WholeMeshes>>, blind: Res<Blind>) {
+fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>, mut lods: ResMut<auto_lod::AutoLods>, server: Option<Res<AssetServer>>, held: Option<Res<model_files::Held>>,
+    (edit, whole, blind): (Option<Res<EditMode>>, Option<Res<WholeMeshes>>, Res<Blind>)) {
+    if edit.is_some() && !slim.editor { slim.editor = true; }
     let Some(server) = server.filter(|_| whole.is_none()) else { ev.clear(); return };
     let mut new = vec![];
     for e in ev.read() {
         let id = match e {
             AssetEvent::Added { id } | AssetEvent::Modified { id } => *id,
-            AssetEvent::Removed { id } => { slim.whole.remove(id); continue }
+            AssetEvent::Removed { id } => { slim.whole.remove(id); if lods.has(*id) { lods.leave(*id); } continue }
             _ => continue,
         };
         // Meshes made by the engine (shapes, terrain, cloth) say by themselves where they live.
@@ -246,20 +274,41 @@ fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>
         // Nothing changed for the game: no event.
         let Some(m) = all.bypass_change_detection().get_mut_untracked(id).filter(|m| m.asset_usage == RenderAssetUsages::default()) else { continue };
         // New meshes are made out of this one: it stays as the file has it.
-        if slim.kept.get(&name_of(&path)).is_some_and(|k| points_of(m) <= k.0) { slim.whole.remove(&id); slim.leaving.retain(|l| l.0 != id); continue; }
+        if slim.kept.get(&name_of(&path)).is_some_and(|k| points_of(m) <= k.0) { slim.whole.remove(&id); slim.leaving.retain(|l| l.0 != id); if lods.has(id) { lods.leave(id); } continue; }
         let Some(s) = points(m) else { continue };
         let empty = Mesh::new(m.primitive_topology(), RenderAssetUsages::RENDER_WORLD);
-        new.push((id, std::mem::replace(m, empty), s, held.as_ref().map_or(1.0, |h| h.size(&path))));
+        let (size, lists) = held.as_ref().map_or((1.0, vec![]), |h| h.mesh(&path));
+        new.push(New { id, mesh: std::mem::replace(m, empty), slim: s, size, lists, light: vec![] });
     }
-    // The points above stay as the file has them. Without a video card nobody sees the rest.
-    if !blind.0 { vertices::shrink(&mut new.iter_mut().map(|(_, m, _, size)| (m, *size)).collect::<Vec<_>>()); }
-    for (id, mut m, mut s, _) in new {
-        slim.whole.insert(id, Whole { bytes: profiler::mesh_bytes(&m), uv1: m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false) });
+    // The points of `slim` stay as the file has them. Without a video card nobody sees the rest.
+    let editor = slim.editor;
+    if !blind.0 { vertices::each(&mut new, |n| n.mesh.count_vertices(), |n| n.ready(editor)); }
+    for New { id, mesh: mut m, slim: mut s, light, .. } in new {
+        // Read again: the versions that came before are not of this mesh.
+        if lods.has(id) { lods.leave(id); }
+        if !light.is_empty() {
+            let list = light.into_iter().map(|(error, mut m, mut s)| {
+                let was = Whole::of(&m);
+                (m.asset_usage, s.final_aabb) = (RenderAssetUsages::RENDER_WORLD, m.final_aabb);
+                let h = all.add(m);
+                slim.whole.insert(h.id(), was);
+                slim.leaving.push((h.id(), s));
+                (error, h)
+            }).collect();
+            lods.arrive(id, &s, list);
+        }
+        slim.whole.insert(id, Whole::of(&m));
         s.final_aabb = m.final_aabb;
         slim.leaving.retain(|l| l.0 != id);
         if blind.0 { let _ = m.take_gpu_data(); trade(&mut m, &mut s); } else { m.asset_usage = RenderAssetUsages::RENDER_WORLD; slim.leaving.push((id, s)); }
         if let Some(place) = all.bypass_change_detection().get_mut_untracked(id) { *place = m; }
     }
+}
+/// What stays of a mesh that nobody reads again: its size, which it gets on the way out.
+fn size_only(m: &Mesh) -> Mesh {
+    let mut s = Mesh::new(m.primitive_topology(), RenderAssetUsages::MAIN_WORLD);
+    s.set_skinned_mesh_bounds(m.skinned_mesh_bounds().cloned());
+    s
 }
 /// What stays in common memory, with the exact size.
 fn points(m: &Mesh) -> Option<Mesh> {
@@ -407,7 +456,7 @@ mod tests {
         std::fs::write(dir.join("a.ball"), "").unwrap();
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, AssetPlugin { file_path: dir.to_string_lossy().into(), ..default() })).init_asset::<Mesh>().init_asset_loader::<Balls>()
-            .init_resource::<Slim>().insert_resource(Blind(false)).add_systems(First, slim_down).add_systems(PostUpdate, models.after(AssetEventSystems));
+            .init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().insert_resource(Blind(false)).add_systems(First, slim_down).add_systems(PostUpdate, models.after(AssetEventSystems));
         let h: Handle<Mesh> = app.world().resource::<AssetServer>().load("a.ball");
         let id = h.id();
         let kind = |app: &App| app.world().resource::<Assets<Mesh>>().get(id).map(|m| m.asset_usage);

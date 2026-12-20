@@ -449,7 +449,7 @@ fn blow(world: &mut World) {
 /// How far the file's `displace` can take the points: the box that tells if the object is on the screen grows by it.
 /// `of` = the box Bevy made and the one that grew from it.
 #[derive(Component)]
-struct Reach { meters: f32, of: Option<(Aabb, Aabb)> }
+pub(crate) struct Reach { pub(crate) meters: f32, pub(crate) of: Option<(Aabb, Aabb)> }
 #[allow(clippy::type_complexity)]
 fn grow(mut q: Query<(&mut Reach, &GlobalTransform, &mut Aabb), Or<(Changed<Reach>, Changed<Aabb>, Changed<GlobalTransform>)>>) {
     for (mut r, at, mut now) in &mut q {

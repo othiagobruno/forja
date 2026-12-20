@@ -2,14 +2,14 @@
 //! shape made by the engine, whose vertices are whole: in its place, with its size, its light and its image.
 //! To look at the photos: FORJA_FOTOS=/some/folder scripts/queue.sh cargo test -p forja_runtime --test all model_vertices::
 use bevy::{asset::RenderAssetUsages, image::Image, mesh::{Indices, VertexAttributeValues}, prelude::*, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
-use forja_core::{RunPlan, ops};
+use forja_core::{RunPlan, ops, simplify::{EXTENSION, Version}};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 const SCREEN: [u32; 2] = [640, 360];
 
-/// The same points, normals, UVs and triangles, as a model with an image (`paint`).
-pub fn save(root: &Path, name: &str, m: &Mesh) {
+/// The same points, normals, UVs and triangles, as a model with an image, and with these light versions.
+pub(crate) fn save(root: &Path, name: &str, m: &Mesh, light: &[Version]) {
     let (Some(VertexAttributeValues::Float32x3(p)), Some(VertexAttributeValues::Float32x3(n)), Some(VertexAttributeValues::Float32x2(uv)), Some(Indices::U32(ix))) =
         (m.attribute(Mesh::ATTRIBUTE_POSITION), m.attribute(Mesh::ATTRIBUTE_NORMAL), m.attribute(Mesh::ATTRIBUTE_UV_0), m.indices()) else { panic!("the shape of the engine changed") };
     let mut bin: Vec<u8> = vec![];
@@ -18,22 +18,50 @@ pub fn save(root: &Path, name: &str, m: &Mesh) {
     let c = p.len();
     let side = |f: fn(f32, f32) -> f32| [0, 1, 2].map(|k| p.iter().map(|p| p[k]).reduce(f).unwrap());
     let view = |from: usize, len: usize| json!({"buffer": 0, "byteOffset": from, "byteLength": len});
-    let doc = json!({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
+    let mut doc = json!({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
         "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3, "material": 0}]}],
         "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0, "roughnessFactor": 0.7}}],
         // Past its edge the image stretches (33071), as on the shapes of the engine: by itself a model repeats it.
         "textures": [{"source": 0, "sampler": 0}], "samplers": [{"wrapS": 33071, "wrapT": 33071}], "images": [{"uri": "paint.png"}],
         "accessors": [{"bufferView": 0, "componentType": 5126, "count": c, "type": "VEC3", "min": side(f32::min), "max": side(f32::max)},
             {"bufferView": 1, "componentType": 5126, "count": c, "type": "VEC3"}, {"bufferView": 2, "componentType": 5126, "count": c, "type": "VEC2"}, {"bufferView": 3, "componentType": 5125, "count": ix.len(), "type": "SCALAR"}],
-        "bufferViews": [view(0, c * 12), view(c * 12, c * 12), view(c * 24, c * 8), view(c * 32, ix.len() * 4)], "buffers": [{"uri": format!("{name}.bin"), "byteLength": bin.len()}]});
+        "bufferViews": [view(0, c * 12), view(c * 12, c * 12), view(c * 24, c * 8), view(c * 32, ix.len() * 4)], "buffers": [{"uri": format!("{name}.bin")}]});
+    let mut versions = vec![];
+    for (k, v) in light.iter().enumerate() {
+        let list = &v.parts[0];
+        doc["bufferViews"].as_array_mut().unwrap().push(view(bin.len(), list.len() * 4));
+        doc["accessors"].as_array_mut().unwrap().push(json!({"bufferView": 4 + k, "componentType": 5125, "count": list.len(), "type": "SCALAR"}));
+        versions.push(json!({"error": v.error, "indices": 4 + k}));
+        bin.extend(list.iter().flat_map(|i| i.to_le_bytes()));
+    }
+    if !versions.is_empty() { doc["meshes"][0]["primitives"][0]["extensions"][EXTENSION] = json!({"versions": versions}); }
+    doc["buffers"][0]["byteLength"] = bin.len().into();
     std::fs::write(root.join(format!("models/{name}.gltf")), doc.to_string()).unwrap();
     std::fs::write(root.join(format!("models/{name}.bin")), bin).unwrap();
 }
 
-/// Four colors: an image turned, moved or squeezed shows at once.
-pub fn paint(root: &Path) {
+/// The image of the models, in four colors: turned, moved or squeezed, it shows at once.
+pub(crate) fn paint(root: &Path) {
     let paint: Vec<u8> = (0..64 * 64).flat_map(|i| match (i % 64 < 32, i / 64 < 32) { (true, true) => [230, 60, 50, 255], (false, true) => [60, 200, 70, 255], (true, false) => [60, 90, 230, 255], _ => [240, 220, 60, 255] }).collect();
     Image::new(Extent3d { width: 64, height: 64, depth_or_array_layers: 1 }, TextureDimension::D2, paint, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::all()).try_into_dynamic().unwrap().save(root.join("models/paint.png")).unwrap();
+}
+/// Plays the project for a moment at high quality: the photo of frame 20 and the report.
+pub(crate) fn play(root: &Path, name: &str, screen: [u32; 2]) -> (Image, Value) {
+    let plan: RunPlan = serde_json::from_value(json!({"frames": 22, "screen": screen, "quality": "high", "screenshots": [20], "profile": true})).unwrap();
+    let out = root.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    forja_runtime::auto::run(root, plan, &out);
+    let report: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).expect("the game closed without report.json")).unwrap();
+    let bytes = std::fs::read(out.join("frame_00020.png")).unwrap_or_else(|e| panic!("{name}: no photo ({e}): {report:#}"));
+    if let Some(keep) = std::env::var_os("FORJA_FOTOS") { let _ = std::fs::write(PathBuf::from(keep).join(format!("{name}.png")), &bytes); }
+    assert_eq!(report["errors"], json!([]), "{name}");
+    (Image::from_buffer(&bytes, bevy::image::ImageType::Extension("png"), bevy::image::CompressedImageFormats::NONE, true, bevy::image::ImageSampler::Default, RenderAssetUsages::all()).unwrap(), report)
+}
+/// Pixels that changed by more than 6 levels of 255, and the biggest change.
+pub(crate) fn changed(a: &Image, b: &Image) -> (u32, f32) {
+    assert_eq!(a.size(), b.size());
+    let color = |i: &Image, x: u32, y: u32| i.get_color_at(x, y).unwrap().to_srgba().to_vec3() * 255.0;
+    (0..a.width() * a.height()).map(|k| (k % a.width(), k / a.width())).map(|(x, y)| (color(a, x, y) - color(b, x, y)).abs().max_element()).fold((0, 0.0), |(n, w), d| (n + (d > 6.0) as u32, w.max(d)))
 }
 
 fn photo(name: &str, ball: Value, block: Value) -> Image {
@@ -41,8 +69,8 @@ fn photo(name: &str, ball: Value, block: Value) -> Image {
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Vertices", "com.test.vertices").unwrap();
     std::fs::create_dir_all(root.join("models")).unwrap();
-    save(&root, "ball", &Sphere::new(1.0).mesh().uv(32, 18));
-    save(&root, "block", &Cuboid::new(1.6, 1.6, 1.6).into());
+    save(&root, "ball", &Sphere::new(1.0).mesh().uv(32, 18), &[]);
+    save(&root, "block", &Cuboid::new(1.6, 1.6, 1.6).into(), &[]);
     paint(&root);
     let objects = json!([
         {"id": "camera", "position": [0, 2.6, 5.2], "rotation": [-18, 0, 0], "components": {"camera": {}}},
@@ -50,16 +78,9 @@ fn photo(name: &str, ball: Value, block: Value) -> Image {
         {"id": "floor", "components": {"mesh": {"shape": "plane", "size": [40, 1, 40], "color": "#909090"}}},
         {"id": "ball", "position": [-1.5, 1.0, 0], "rotation": [20, 40, 0], "components": ball}, {"id": "block", "position": [1.5, 0.8, 0], "rotation": [0, 30, 0], "components": block}]);
     ops::write(&root.join("scenes/main.scene.json"), &json!({"settings": {"sky": "gradient", "ambient_brightness": 120}, "objects": objects}).to_string()).unwrap();
-    let plan: RunPlan = serde_json::from_value(json!({"frames": 12, "screen": SCREEN, "quality": "high", "screenshots": [10]})).unwrap();
-    let out = root.join("out");
-    std::fs::create_dir_all(&out).unwrap();
-    forja_runtime::auto::run(&root, plan, &out);
-    let report: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).expect("the game closed without report.json")).unwrap();
-    let bytes = std::fs::read(out.join("frame_00010.png")).unwrap_or_else(|e| panic!("{name}: no photo ({e}): {report:#}"));
-    if let Some(keep) = std::env::var_os("FORJA_FOTOS") { let _ = std::fs::write(PathBuf::from(keep).join(format!("vertices_{name}.png")), &bytes); }
+    let (image, _) = play(&root, &format!("vertices_{name}"), SCREEN);
     let _ = std::fs::remove_dir_all(&root);
-    assert_eq!(report["errors"], json!([]), "{name}");
-    Image::from_buffer(&bytes, bevy::image::ImageType::Extension("png"), bevy::image::CompressedImageFormats::NONE, true, bevy::image::ImageSampler::Default, RenderAssetUsages::all()).unwrap()
+    image
 }
 
 #[test]
@@ -73,6 +94,6 @@ fn a_model_looks_the_same_as_the_shape_of_the_engine() {
     let paint = all().filter(|&(x, y)| { let c = color(&whole, x, y); c.max_element() - c.min_element() > 80.0 }).count();
     assert!(paint > 15_000, "only {paint} pixels with color");
     // Pixels on the edge of a color may change; a point, a normal or an image out of its place changes thousands.
-    let (off, worst) = all().map(|(x, y)| (color(&whole, x, y) - color(&short, x, y)).abs().max_element()).fold((0, 0.0f32), |(n, w), d| (n + (d > 6.0) as u32, w.max(d)));
+    let (off, worst) = changed(&whole, &short);
     assert!(off < 400, "{off} pixels changed, the worst by {worst}");
 }

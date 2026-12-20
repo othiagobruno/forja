@@ -6,13 +6,16 @@
 //! the game stopped before the first frame. Here the images of a model stay until the model is ready, and then the ones
 //! that nobody uses leave the memory.
 //!
-//! It also measures the meshes as the nodes of the file put them in the world: vertices.rs needs the real size.
+//! It also measures the meshes as the nodes of the file put them in the world (vertices.rs needs the real size), and reads
+//! the light versions that the file has for each one (auto_lod.rs).
 use crate::*;
-use bevy::{asset::{AssetPath, LoadContext}, gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf}};
+use bevy::{asset::{AssetPath, LoadContext}, gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf}, mesh::MeshVertexAttribute,
+    platform::collections::HashMap as BevyMap, render::RenderApp, tasks::ConditionalSendFuture};
 use std::{collections::HashMap, sync::{Arc, Mutex}};
 
 pub fn plugin(app: &mut App) {
-    let held = Held::default();
+    // Without a video card nobody sees the light versions.
+    let held = Held { light: app.get_sub_app(RenderApp).is_some(), ..Held::default() };
     listen(app, held.clone());
     app.insert_resource(held).add_systems(Last, release);
 }
@@ -33,12 +36,16 @@ pub(crate) struct Held {
     all: Arc<Mutex<HashMap<AssetPath<'static>, Loading>>>,
     /// The model that this copy follows: each load has its own copy.
     model: Option<AssetPath<'static>>,
+    /// There is a video card: somebody sees the light versions.
+    light: bool,
 }
 #[derive(Default)]
 struct Loading {
     images: Vec<Handle<Image>>,
     /// How much the nodes enlarge each mesh.
     sizes: Vec<f32>,
+    /// Light versions, by mesh and part of the mesh.
+    light: HashMap<(usize, usize), Vec<auto_lod::List>>,
 }
 impl GltfExtensionHandler for Held {
     fn dyn_clone(&self) -> Box<dyn ErasedGltfExtensionHandler> { Box::new(self.clone()) }
@@ -49,14 +56,25 @@ impl GltfExtensionHandler for Held {
     fn on_texture(&mut self, _: &gltf::Texture, image: Handle<Image>) {
         if let Some(m) = &self.model { self.all.lock().unwrap().entry(m.clone()).or_default().images.push(image); }
     }
+    fn on_gltf_primitive(&mut self, _: &mut LoadContext<'_>, file: &gltf::Gltf, mesh: &gltf::Mesh, part: &gltf::Primitive, data: &[Vec<u8>], _: &BevyMap<Box<str>, MeshVertexAttribute>,
+        _: bool, _: bool, _: &mut Option<Mesh>) -> impl ConditionalSendFuture<Output = ()> {
+        let v = if self.light { auto_lod::lists(file, part, data) } else { vec![] };
+        if let Some(m) = self.model.as_ref().filter(|_| !v.is_empty()) { self.all.lock().unwrap().entry(m.clone()).or_default().light.insert((mesh.index(), part.index()), v); }
+        async {}
+    }
 }
 impl Held {
-    /// How many times bigger a mesh that just arrived is in the world than in the file.
-    pub(crate) fn size(&self, mesh: &AssetPath<'_>) -> f32 {
-        let n = mesh.label().and_then(|l| l.strip_prefix("Mesh")?.split('/').next()?.parse::<usize>().ok());
-        let all = self.all.lock().unwrap();
-        n.and_then(|n| all.get(&mesh.without_label().into_owned())?.sizes.get(n).copied()).filter(|s| *s > 0.0).unwrap_or(1.0)
+    /// About a mesh that just arrived: how many times bigger it is in the world than in the file, and its light versions.
+    pub(crate) fn mesh(&self, path: &AssetPath<'_>) -> (f32, Vec<auto_lod::List>) {
+        let mut all = self.all.lock().unwrap();
+        let Some((l, (mesh, part))) = all.get_mut(&path.without_label().into_owned()).zip(path.label().and_then(numbers)) else { return (1.0, vec![]) };
+        (l.sizes.get(mesh).copied().filter(|s| *s > 0.0).unwrap_or(1.0), l.light.remove(&(mesh, part)).unwrap_or_default())
     }
+}
+/// The mesh and the part that Bevy calls "Mesh3/Primitive1".
+fn numbers(label: &str) -> Option<(usize, usize)> {
+    let (mesh, part) = label.strip_prefix("Mesh")?.split_once("/Primitive")?;
+    Some((mesh.parse().ok()?, part.parse().ok()?))
 }
 /// The biggest scale of each mesh, with all the nodes above it. 0 = no node shows it, or only with bones.
 fn sizes(file: &gltf::Document) -> Vec<f32> {
@@ -103,8 +121,9 @@ mod tests {
         let v = sizes(&file);
         assert!(v.iter().zip([0.04, 50.0, 0.0, 0.0]).all(|(a, b)| (a - b).abs() < 1e-5) && v.len() == 4, "{v:?}");
         let held = Held::default();
-        held.all.lock().unwrap().insert("models/a.glb".into(), Loading { sizes: v, ..default() });
-        let of = |p: &str| held.size(&AssetPath::parse(p));
+        held.all.lock().unwrap().insert("models/a.glb".into(), Loading { sizes: v, light: [((1, 3), vec![(0.5, vec![0, 1, 2])])].into_iter().collect(), ..default() });
+        assert_eq!(held.mesh(&AssetPath::parse("models/a.glb#Mesh1/Primitive3")), (50.0, vec![(0.5, vec![0, 1, 2])]));
+        let of = |p: &str| { let (size, light) = held.mesh(&AssetPath::parse(p)); assert!(light.is_empty(), "{p}: they go only once"); size };
         assert_eq!((of("models/a.glb#Mesh1/Primitive3"), of("models/a.glb#Mesh2/Primitive0"), of("models/a.glb#Mesh9/Primitive0"), of("models/b.glb#Mesh1/Primitive0"), of("models/a.glb")), (50.0, 1.0, 1.0, 1.0, 1.0));
         // A node inside itself.
         let file = gltf::Gltf::from_slice_without_validation(br#"{"asset": {"version": "2.0"}, "scenes": [{"nodes": [0]}], "nodes": [{"children": [0]}]}"#).unwrap();

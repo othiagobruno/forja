@@ -33,6 +33,7 @@ pub mod decal;
 pub mod scatter;
 pub mod shader_graph;
 pub mod script_api;
+pub mod simplify;
 pub mod style;
 pub mod terrain;
 pub mod texture;
@@ -123,9 +124,15 @@ pub struct BuildSettings {
     /// ios.compress_textures)
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub compress_textures: bool,
+    /// The engine makes lighter versions of the models, and shows them when an object is so far away that nobody can tell.
+    /// On phones and computers. false = every object is drawn with all its triangles at any distance
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
+    pub auto_lod: bool,
 }
-impl Default for BuildSettings { fn default() -> Self { Self { exclude: vec![], compress_textures: true } } }
+impl Default for BuildSettings { fn default() -> Self { Self { exclude: vec![], compress_textures: true, auto_lod: true } } }
 impl BuildSettings {
+    /// On a computer, the game reads some files in a version made ready for it (forja_core::ready).
+    pub fn ready(&self) -> bool { self.compress_textures || self.auto_lod }
     /// The project file (path from the project folder, with /) is left out by `exclude`.
     pub fn excludes(&self, rel: &str) -> bool {
         self.exclude.iter().any(|e| {

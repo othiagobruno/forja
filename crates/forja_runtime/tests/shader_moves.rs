@@ -34,7 +34,7 @@ fn photo(name: &str, quality: &str, object: Value, script: &str) -> Image {
     std::fs::create_dir_all(root.join("models")).unwrap();
     std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/animation/models/figure.glb"), root.join("models/figure.glb")).unwrap();
     crate::model_vertices::paint(&root);
-    crate::model_vertices::save(&root, "ball", &Sphere::new(BALL).mesh().uv(32, 18));
+    crate::model_vertices::save(&root, "ball", &Sphere::new(BALL).mesh().uv(32, 18), &[]);
     let mut objects = json!([
         {"id": "camera", "position": [0, 2.6, 6], "rotation": [-16, 0, 0], "components": {"camera": {}, "script": {"path": "scripts/wind.rhai"}}},
         {"id": "sun", "rotation": [-50, 35, 0], "components": {"light": {"kind": "directional", "intensity": 2500, "shadows": true}}},

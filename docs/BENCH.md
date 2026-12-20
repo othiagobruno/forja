@@ -975,7 +975,8 @@ to 8 (emulator and builds of other agents), so the absolute times are high and o
 
 - Under 2%, inside the noise: the cost is the city near the camera (half the models within 220 m of the map's middle),
   and copies of a model already go in one draw. A cut changes the horizon (needs fog) for almost nothing: no option now.
-- LOD: the engine has it (`lod`), but it needs lighter models made by the game. The most repeated models first.
+- LOD: the engine has it (`lod`), but it needs lighter models made by the game. The most repeated models first. (Since 20/12
+  the engine makes them by itself: `docs/BUILD_PIPELINE.md`, 17.2.)
 - The sun's shadow is already short: 1 cascade up to 30 m on low, 2 up to 45 m on medium and high
   (since 19/12: 60 m on high, and `shadow_distance` in the scene changes it, docs/EFFECTS.md).
 
@@ -1036,6 +1037,11 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
   to 440 (`vmmap`); in the small scene, 54 -> 49 MB. The total of the table hardly moves: the Mac counts as "reclaimable", and
   leaves out of it, 314 of the 560 MB where those pieces live, also while they are in use. So compare versions by what is in
   use too. Frame cost in turns: the big map 14.9 -> 14.4 ms (slowest 5% 23.3 -> 22.6), the small scene 4.04 -> 4.03 ms.
+- **Lighter versions of the models** (`docs/BUILD_PIPELINE.md`, 17.2): the big map draws 2.47 -> 0.92 million
+  triangles per frame, and the photo is the same (38.8 dB; two runs of the same version give 40.8). Frame cost in
+  turns: 14.7 -> 14.2 ms (the slowest 5% 20.6 -> 20.4), where the frame waits for the processor that gives the card its
+  orders; with the draws ordered by the processor (`FORJA_X_SEM_INDIRETO=1`) 8.3 -> 7.0 ms (11.2 -> 10.1). Opening:
+  607 -> 614 ms.
 - The driver's blocks for the triangles of a frame change by some 40 MB from one day to the next with the same program: compare
   versions in turns, not with a number of another day.
 - **What is left in the big map** is mostly the video card's: textures about 260 MB, meshes about 130 MB and the two

@@ -736,8 +736,36 @@ changes; never while the game plays or a build runs.
 - **Speed:** that map opens in 0.98 s instead of 1.03, and a frame takes the same: 14.8 against 14.7 ms (the slowest 5%: 20.9
   against 21.7).
 
+### 17.2 Lighter versions of the models (20/12)
+Like the mesh LODs of Unity and the automatic LODs of Unreal: `forja textures` and every build (not the Web) also make
+versions of each model with fewer triangles, and far away the game draws the lightest one that looks the same. Nothing to
+set up: it works in every scene, for copies, characters with bones and shadows too.
+
+- **When it changes:** each version says how far it is from the original, and it shows only where that is smaller than a
+  pixel (1.5 pixels on medium quality, 2.5 on low). A bigger screen or a lens that brings things closer changes later by
+  itself. There is no distance to choose, and no jump to see.
+- **How they are made** (`forja_core::simplify`): neighbors become one, the pair that changes least first, counting the
+  shape, the image on it, the light and the color. Points never move, so colors and bones stay right. All the materials of a
+  mesh go together, so no gap opens between them. Each version has at most 35% of the triangles of the one before.
+- **Fences and leaves:** a fence that lost bars, or a tree that lost leaves, is thinner from any distance, even when each bar
+  is far smaller than a pixel. So each version is also drawn from four sides, and one that covers over 12% less of the
+  picture than the original waits until the whole object is almost nothing on the screen.
+- **What stays whole:** meshes with fewer than 1,000 triangles, blend shapes, objects with a decal on them or with baked
+  light. With a project shader that moves the points, also until that movement (`@reach`) is under a pixel. Copies of
+  `scatter` have them too, but not the small shapes that become one mesh, nor the ones with `vary_color`. Colliders always
+  use the whole mesh.
+- **Repeated triangles leave:** many models have the same triangle two or three times in the same place.
+- The `lod` component goes on being the way to show **another** model, or nothing, from a distance that a person chooses.
+- **Turn it off:** `"build": { "auto_lod": false }` in `forja.json`.
+- **Measured** in a big open map (757 models): 2.47 -> 0.92 million triangles per frame, and the photo is the same
+  (38.8 dB; two runs of the same version, where people walk, give 40.8).
+  Making them for 769 models takes 31 s with 2 cores, the first time only. Numbers in `docs/BENCH.md`, "Memory of a
+  big open map".
+
 Code: `crates/forja_core/src/texture.rs` (levels, KTX2), `bc7.rs` (encoder), `ready.rs` (list of ready files);
 `crates/forja_cli/src/textures.rs` (which images, quality, cache); `crates/forja_runtime/src/ready.rs` (opens the ready
-file); `crates/forja_editor/src/textures.rs` (background work). Tests: `textures::tests::*`, `bc7::tests::*`,
+file); `crates/forja_editor/src/textures.rs` (background work). Lighter versions: `crates/forja_core/src/simplify.rs`,
+`crates/forja_cli/src/geometry.rs`, `crates/forja_runtime/src/auto_lod.rs`. Tests: `textures::tests::*`, `bc7::tests::*`,
+`simplify::tests::*`, `geometry::tests::*`, `auto_lod::*` in the engine tests,
 `ready::tests::*` and `texture::*` in the engine tests. To measure a real game:
 `FORJA_PACK=<a copy of it> scripts/queue.sh cargo test -p forja_cli a_real_project -- --ignored --nocapture`.
