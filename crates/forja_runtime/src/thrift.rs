@@ -1,6 +1,6 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::*;
-use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap},
+use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, ecs::schedule::{InternedScheduleLabel, ScheduleLabel, SingleThreadedExecutor}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap},
     mesh::{Indices, VertexAttributeValues}, platform::time::Instant, render::{Extract, ExtractSchedule, Render, RenderApp, RenderPlugin, RenderSystems, mesh::RenderMesh, render_asset::{AssetExtractionSystems, ExtractedAssets},
     render_resource::PipelineCache, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
 use std::{collections::HashSet, time::Duration};
@@ -37,6 +37,21 @@ pub fn threads() -> TaskPoolPlugin {
 fn asked(name: &str) -> Option<usize> { std::env::var(name).ok().and_then(|v| v.parse().ok()).filter(|n| *n > 0) }
 /// Cores that help while something loads (mips.rs): all of them, or `FORJA_THREADS`.
 pub(crate) fn cores() -> usize { asked("FORJA_THREADS").unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())) }
+
+/// The groups of systems of a frame, in their order.
+fn groups() -> [InternedScheduleLabel; 11] {
+    [First.intern(), PreUpdate.intern(), FixedFirst.intern(), FixedPreUpdate.intern(), FixedUpdate.intern(), FixedPostUpdate.intern(), FixedLast.intern(),
+        SceneSwitch.intern(), Update.intern(), PostUpdate.intern(), Last.intern()]
+}
+/// The systems of the game run one after the other, in the thread of the game. Most of them take less than handing one to another
+/// thread and hearing back, so in order a frame is as short or shorter, and spends less of the processor (docs/BENCH.md, "Threads
+/// of the game"). What is big still shares itself out: physics and visibility cut their own lists between the threads of
+/// `threads`. The drawing has its own groups and its own thread, and nothing changes there.
+/// `FORJA_X_PARALLEL=1` goes back to several threads, only to measure.
+pub(crate) fn in_order(app: &mut App) {
+    if std::env::var_os("FORJA_X_PARALLEL").is_some() { return; }
+    for g in groups() { app.edit_schedule(g, |s| { s.set_executor(SingleThreadedExecutor::new()); }); }
+}
 
 /// What an image needs besides the plain way of reading it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -477,6 +492,27 @@ mod tests {
         let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         for f in ["forja_player/src/lib.rs", "forja_editor/src/main.rs", "forja_runtime/src/auto.rs"] {
             assert!(std::fs::read_to_string(here.join(f)).unwrap().contains("thrift::threads()"), "{f} starts Bevy without thrift::threads()");
+        }
+    }
+
+    /// Whatever goes into a group of the frame runs in the thread of the game.
+    #[test]
+    fn the_systems_run_in_order() {
+        #[derive(Resource, Default)]
+        struct Seen(std::sync::Mutex<HashSet<std::thread::ThreadId>>);
+        fn here(s: Res<Seen>) {
+            std::thread::sleep(Duration::from_millis(1));
+            s.0.lock().unwrap().insert(std::thread::current().id());
+        }
+        assert!(include_str!("lib.rs").contains("thrift::in_order(app);"));
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins).init_resource::<Seen>();
+        in_order(&mut app);
+        for g in groups() {
+            app.add_systems(g, (here, here, here, here));
+            app.world_mut().run_schedule(g);
+            let seen = std::mem::take(&mut *app.world().resource::<Seen>().0.lock().unwrap());
+            assert!(seen.iter().eq([&std::thread::current().id()]) || std::env::var_os("FORJA_X_PARALLEL").is_some(), "{g:?} ran in {} threads", seen.len());
         }
     }
 

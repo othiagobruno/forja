@@ -206,6 +206,7 @@ pub struct ForjaPlugin;
 impl Plugin for ForjaPlugin {
     fn build(&self, app: &mut App) {
         perf::switches(app);
+        thrift::in_order(app);
         app.world_mut().resource_mut::<bevy::app::MainScheduleOrder>().insert_before(Update, SceneSwitch);
         wgsl::plugin(app);
         app.add_plugins(PhysicsPlugins::default().with_collision_hooks::<script::Quiet>())

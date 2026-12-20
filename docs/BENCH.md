@@ -1159,3 +1159,30 @@ Memory is the same (`light/street` 523 MB, `regions/city` 665 MB). Opening a sce
 - A phone with 6 cores already got 2 from Bevy. What changes is a phone with 8 (4 before) and every computer. Not measured on a
   phone, and the window of the editor was not measured either: its Play runs the same systems.
 - `FORJA_X_WORKERS=n` changes the number, only to measure. `FORJA_THREADS=n` still limits everything together (`scripts/queue.sh`).
+
+**The systems of the game run in order, in the thread of the game** (`thrift::in_order`). Even with 2 threads, most systems are
+smaller than the time that it takes to hand one over and hear back. Measured in the same way (runs of 480 frames), 2 threads and
+then in order, in milliseconds:
+
+| Scene | Frame, p50 | Frame, p95 | Processor |
+| --- | --- | --- | --- |
+| `shader/main`, medium | 2.61, **2.43** | 2.82, **2.74** | 3.15, **2.54** |
+| `light/street`, medium | 3.75, **3.76** | 4.44, **4.16** | 3.69, **3.00** |
+| `regions/city`, high | 3.11, **3.45** | 4.69, **3.78** | 3.48, **2.75** |
+| `vehicle/many`, medium | 3.10, **3.08** | 5.04, **3.73** | 3.61, **3.01** |
+| `animation/main`, medium | 3.09, **2.95** | 5.01, **3.27** | 3.19, **2.65** |
+| `terrain/walk_large`, medium | 3.45, **3.34** | 5.70, **3.60** | 3.42, **2.87** |
+| `terrain/scatter`, medium | 3.99, **4.01** | 4.53, **4.42** | 3.46, **2.87** |
+
+Without a picture, where there is the most to gain from a second thread, and it still loses:
+
+| Scene | Frame, p50 | Processor, whole run |
+| --- | --- | --- |
+| 1,500 objects, 600 bodies, 300 scripts | 1.08, **0.54** ms | 1.04, **0.53** s |
+| 20,000 objects, 600 bodies, 300 scripts | 1.15, **0.75** ms | 1.29, **0.90** s |
+| 1,500 objects, 5,000 bodies, 10 scripts | 1.19, **0.79** ms | 1.55, **1.13** s |
+| 20,000 objects, 3,000 bodies, 2,000 scripts | 3.06, **2.68** ms | 2.90, **2.48** s |
+
+- Two systems that nobody put in an order could run in a different one on each device. Now it is always the same.
+- The 2 threads stay for what is big and cuts its own list (physics, visibility) and for the groups of the drawing, which need them.
+- `FORJA_X_PARALLEL=1` goes back to several threads, only to measure.
