@@ -1,8 +1,9 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
 use crate::*;
 use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap},
-    mesh::{Indices, VertexAttributeValues}, platform::time::Instant, render::{RenderApp, RenderPlugin, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
-use std::collections::HashSet;
+    mesh::{Indices, VertexAttributeValues}, platform::time::Instant, render::{Extract, ExtractSchedule, Render, RenderApp, RenderPlugin, RenderSystems, mesh::RenderMesh, render_asset::{AssetExtractionSystems, ExtractedAssets},
+    render_resource::PipelineCache, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
+use std::{collections::HashSet, time::Duration};
 
 /// Graphics device of every Forja app: game, `forja run` and editor. On Android, Windows and Linux the program reserves
 /// the video memory in blocks, one at least for each kind of memory. Bevy asks for 128 to 256 MB each time (64 to 128 MB
@@ -52,11 +53,37 @@ const NONE: usize = 16;
 pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
     if blind { crate::blind::plugin(app); }
+    if let Some(r) = app.get_sub_app_mut(RenderApp) {
+        r.insert_resource(vertices::buffers()).add_systems(ExtractSchedule, boxes.after(AssetExtractionSystems)).add_systems(Render, shader_code.in_set(RenderSystems::Cleanup));
+    }
     app.init_resource::<Needs>().init_resource::<Slim>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
         .add_systems(PostUpdate, ((images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
         .add_systems(Last, cascades);
+}
+
+/// The code of a shader, read and checked, is what the version of the video card is made from. A version that is ready does
+/// not need it: only a new one made from the same code does. So all of it stays while a scene asks for versions, and when
+/// none was asked for a while only the last ones used do. A big open map had 56 MB of it.
+#[derive(Default)]
+struct ShaderCode { seen: (usize, usize), since: Option<Instant> }
+impl ShaderCode {
+    const QUIET: Duration = Duration::from_secs(5);
+
+    /// `now`: how many versions exist, and how many are not ready (some may wait forever for a file that is missing).
+    /// Answers true once, when none of that changed for a while.
+    fn rests(&mut self, now: (usize, usize), at: Instant) -> bool {
+        if now != self.seen { (self.seen, self.since) = (now, Some(at)); }
+        self.since.take_if(|t| at - *t >= Self::QUIET).is_some()
+    }
+}
+fn shader_code(all: Res<PipelineCache>, mut code: Local<ShaderCode>) {
+    let now = (all.pipelines().count(), all.waiting_pipelines().count());
+    if !code.rests(now, Instant::now()) { return; }
+    // Thousands of small pieces of memory: another thread gives them back, and no frame waits for it.
+    let old = bevy::shader::old_modules(8);
+    bevy::tasks::AsyncComputeTaskPool::get().spawn(async move { drop(old) }).detach();
 }
 
 /// Cameras e sois com sombra, para `cascades`.
@@ -201,11 +228,13 @@ pub(crate) fn coming_whole(world: &World, id: AssetId<Mesh>) -> bool {
 }
 /// How many points a mesh has. 0 = they are no longer in common memory.
 pub(crate) fn points_of(m: &Mesh) -> usize { m.try_attribute(Mesh::ATTRIBUTE_POSITION).map_or(0, VertexAttributeValues::len) }
-fn file_of(server: &AssetServer, id: AssetId<Mesh>) -> Option<String> { Some(server.get_path(id)?.path().to_string_lossy().replace('\\', "/")) }
+fn file_of(server: &AssetServer, id: AssetId<Mesh>) -> Option<String> { Some(name_of(&server.get_path(id)?)) }
+fn name_of(p: &bevy::asset::AssetPath<'_>) -> String { p.path().to_string_lossy().replace('\\', "/") }
 
 /// A mesh from a file arrived: in this same frame it goes to the video card, without leaving a copy behind.
-fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>, server: Option<Res<AssetServer>>, whole: Option<Res<WholeMeshes>>, blind: Res<Blind>) {
+fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>, server: Option<Res<AssetServer>>, held: Option<Res<model_files::Held>>, whole: Option<Res<WholeMeshes>>, blind: Res<Blind>) {
     let Some(server) = server.filter(|_| whole.is_none()) else { ev.clear(); return };
+    let mut new = vec![];
     for e in ev.read() {
         let id = match e {
             AssetEvent::Added { id } | AssetEvent::Modified { id } => *id,
@@ -213,14 +242,23 @@ fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<Assets<Mesh>>
             _ => continue,
         };
         // Meshes made by the engine (shapes, terrain, cloth) say by themselves where they live.
-        let Some(file) = file_of(&server, id) else { continue };
+        let Some(path) = server.get_path(id) else { continue };
         // Nothing changed for the game: no event.
         let Some(m) = all.bypass_change_detection().get_mut_untracked(id).filter(|m| m.asset_usage == RenderAssetUsages::default()) else { continue };
-        if slim.kept.get(&file).is_some_and(|k| points_of(m) <= k.0) { slim.whole.remove(&id); slim.leaving.retain(|l| l.0 != id); continue; }
-        let Some(mut s) = points(m) else { continue };
-        slim.whole.insert(id, Whole { bytes: profiler::mesh_bytes(m), uv1: m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false) });
+        // New meshes are made out of this one: it stays as the file has it.
+        if slim.kept.get(&name_of(&path)).is_some_and(|k| points_of(m) <= k.0) { slim.whole.remove(&id); slim.leaving.retain(|l| l.0 != id); continue; }
+        let Some(s) = points(m) else { continue };
+        let empty = Mesh::new(m.primitive_topology(), RenderAssetUsages::RENDER_WORLD);
+        new.push((id, std::mem::replace(m, empty), s, held.as_ref().map_or(1.0, |h| h.size(&path))));
+    }
+    // The points above stay as the file has them. Without a video card nobody sees the rest.
+    if !blind.0 { vertices::shrink(&mut new.iter_mut().map(|(_, m, _, size)| (m, *size)).collect::<Vec<_>>()); }
+    for (id, mut m, mut s, _) in new {
+        slim.whole.insert(id, Whole { bytes: profiler::mesh_bytes(&m), uv1: m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false) });
+        s.final_aabb = m.final_aabb;
         slim.leaving.retain(|l| l.0 != id);
-        if blind.0 { let _ = m.take_gpu_data(); trade(m, &mut s); } else { m.asset_usage = RenderAssetUsages::RENDER_WORLD; slim.leaving.push((id, s)); }
+        if blind.0 { let _ = m.take_gpu_data(); trade(&mut m, &mut s); } else { m.asset_usage = RenderAssetUsages::RENDER_WORLD; slim.leaving.push((id, s)); }
+        if let Some(place) = all.bypass_change_detection().get_mut_untracked(id) { *place = m; }
     }
 }
 /// What stays in common memory, with the exact size.
@@ -237,7 +275,15 @@ fn points(m: &Mesh) -> Option<Mesh> {
     Some(s)
 }
 /// The slim mesh takes the place of the one whose data left. The size of the model was measured on the way out.
-fn trade(m: &mut Mesh, s: &mut Mesh) { s.final_aabb = m.final_aabb; std::mem::swap(m, s); }
+fn trade(m: &mut Mesh, s: &mut Mesh) { s.final_aabb = m.final_aabb.or(s.final_aabb); std::mem::swap(m, s); }
+/// Short points are counted from the box of the mesh. Bevy measures that box again on the way to the video card, and it
+/// cannot read short points: without the box every model would have the size of a dice. The slim mesh still knows it.
+fn boxes(mut new: ResMut<ExtractedAssets<RenderMesh>>, slim: Extract<Res<Slim>>) { give_boxes(&mut new.extracted, &slim.leaving); }
+fn give_boxes(new: &mut [(AssetId<Mesh>, Mesh)], leaving: &[(AssetId<Mesh>, Mesh)]) {
+    if new.iter().all(|(_, m)| m.final_aabb.is_some()) { return; }
+    let known: HashMap<_, _> = leaving.iter().map(|(id, s)| (*id, s.final_aabb)).collect();
+    for (id, m) in new { if m.final_aabb.is_none() { m.final_aabb = known.get(&*id).copied().flatten(); } }
+}
 /// The video card took the meshes at the end of the last frame.
 fn slim_down(mut all: ResMut<Assets<Mesh>>, mut slim: ResMut<Slim>) {
     let all = all.bypass_change_detection();
@@ -312,6 +358,19 @@ pub fn sweep(world: &mut World) {
 mod tests {
     use super::*;
 
+    /// The code of the shaders leaves 5 s after the last version that a scene asked for, once.
+    #[test]
+    fn shader_code_leaves_when_the_scene_is_ready() {
+        let (mut code, start) = (ShaderCode::default(), Instant::now());
+        let mut at = |s: f32, now| code.rests(now, start + Duration::from_secs_f32(s));
+        assert!(!at(0.0, (0, 0)) && !at(30.0, (0, 0)), "nothing was asked yet");
+        assert!(!at(31.0, (40, 40)) && !at(34.0, (40, 10)) && !at(38.5, (40, 10)));
+        assert!(at(39.0, (40, 10)), "the last change was 5 s ago");
+        assert!(!at(40.0, (40, 10)) && !at(90.0, (40, 10)), "only once");
+        assert!(!at(91.0, (70, 30)) && !at(92.0, (70, 10)) && !at(96.5, (70, 10)), "another scene");
+        assert!(at(97.0, (70, 10)));
+    }
+
     /// What stays of a model in common memory: points and triangles, without the rest, and the size it had.
     #[test]
     fn a_slim_mesh_keeps_points_triangles_and_size() {
@@ -328,6 +387,48 @@ mod tests {
         assert_eq!(m.morph_target_names(), Some(&["smile".to_string()][..]));
         assert!(m.final_aabb.is_some_and(|b| (b.max.x - 2.0).abs() < 1e-4 && (b.min.y + 2.0).abs() < 1e-4));
         assert!(profiler::mesh_bytes(&m) * 2 < before, "{} of {before}", profiler::mesh_bytes(&m));
+    }
+
+    /// A model from its file to the video card, and what stays behind.
+    #[test]
+    fn a_model_leaves_with_short_vertices_and_keeps_its_size() {
+        use bevy::asset::{AssetLoader, AssetPlugin, LoadContext, io::Reader};
+        #[derive(Default, TypePath)]
+        struct Balls;
+        impl AssetLoader for Balls {
+            type Asset = Mesh;
+            type Settings = ();
+            type Error = std::io::Error;
+            async fn load(&self, _: &mut dyn Reader, _: &(), _: &mut LoadContext<'_>) -> Result<Mesh, Self::Error> { Ok(Sphere::new(2.0).mesh().uv(32, 18)) }
+            fn extensions(&self) -> &[&str] { &["ball"] }
+        }
+        let dir = std::env::temp_dir().join(format!("forja-short-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("a.ball"), "").unwrap();
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin { file_path: dir.to_string_lossy().into(), ..default() })).init_asset::<Mesh>().init_asset_loader::<Balls>()
+            .init_resource::<Slim>().insert_resource(Blind(false)).add_systems(First, slim_down).add_systems(PostUpdate, models.after(AssetEventSystems));
+        let h: Handle<Mesh> = app.world().resource::<AssetServer>().load("a.ball");
+        let id = h.id();
+        let kind = |app: &App| app.world().resource::<Assets<Mesh>>().get(id).map(|m| m.asset_usage);
+        for _ in 0..2000 { app.update(); if kind(&app) == Some(RenderAssetUsages::RENDER_WORLD) { break; } std::thread::sleep(std::time::Duration::from_millis(2)); }
+        assert_eq!(kind(&app), Some(RenderAssetUsages::RENDER_WORLD), "it never left");
+        // What Bevy does next, in the same frame.
+        let left = app.world_mut().resource_mut::<Assets<Mesh>>().get_mut_untracked(id).unwrap().take_gpu_data().unwrap();
+        let mut new = vec![(id, left)];
+        give_boxes(&mut new, &app.world().resource::<Slim>().leaving);
+        let (_, left) = &new[0];
+        assert!(matches!(left.attribute(Mesh::ATTRIBUTE_POSITION), Some(VertexAttributeValues::Snorm16x4(_))));
+        let right = |m: &Mesh| m.final_aabb.is_some_and(|b| (b.max.y - 2.0).abs() < 1e-4 && (b.min.y + 2.0).abs() < 1e-4);
+        assert!(right(left), "a model without its box has the size of a dice: {:?}", left.final_aabb);
+        app.update();
+        let m = app.world().resource::<Assets<Mesh>>().get(id).unwrap();
+        assert!(matches!(m.try_attribute(Mesh::ATTRIBUTE_POSITION), Ok(VertexAttributeValues::Float32x3(_))) && right(m), "the points of the file stay for colliders and for the editor");
+        let whole = Sphere::new(2.0).mesh().uv(32, 18);
+        let (points, corners) = (whole.count_vertices() as u64, whole.indices().unwrap().len() as u64);
+        assert_eq!(profiler::mesh_bytes(&whole), points * 32 + corners * 4);
+        assert_eq!(app.world().resource::<Slim>().bytes(id), points * 16 + corners * 2, "half of everything");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -4,6 +4,19 @@ Copies of crates.io dependencies with a fix that is not in a release yet. The ro
 with `[patch.crates-io]`. Each one is the released crate as downloaded, plus the change listed here. Remove the
 copy and the patch line once a release has the fix.
 
+## bevy_shader 0.20.1 (MIT or Apache-2.0)
+
+- Change: `src/shader_cache.rs`. The cache holds the code of a shader (read, checked, ready to become a version of the
+  video card) only while a pipeline is being made with it, plus a list of the last ones used. The new `old_modules` takes
+  the old ones out of that list. The engine calls it 5 s after the last pipeline that a scene asked for (`shader_code` in
+  `crates/forja_runtime/src/thrift.rs`).
+- Why: the release keeps all of it until the game closes, and a pipeline that is ready never looks at it again: 56 MB in a
+  big open map. It is only useful while other pipelines are made from the same code.
+- Test: its own, with the new one `modules_leave_and_come_back`:
+  `scripts/queue.sh cargo test --manifest-path third_party/bevy_shader/Cargo.toml`.
+- Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
+- Drop when: a release lets go of the code of shaders that are ready.
+
 ## offset-allocator 0.2.0 (MIT)
 
 - Change: `src/lib.rs`, the lists `nodes` and `free_nodes` grow with the allocations. The release fills both for
@@ -32,16 +45,53 @@ copy and the patch line once a release has the fix.
 - Drop when: rhai > 1.27.0 is out with the change (its CHANGELOG: "A function called inside a module now always
   resolves within that module"). Ask first if the second change still pays: it goes away with the copy.
 
+## wesl 0.6.0 (MIT or Apache-2.0)
+
+- Change: `src/parts.rs` is new, with a few lines marked "(Forja)" in `src/frontend.rs`, `src/lib.rs` and
+  `src/pass/condcomp.rs` that use it. A file of shader code with its options already chosen is kept as a list of
+  declarations in text. A variant of a shader is then the declarations that it uses, joined, always in the same order.
+  Anything out of the ordinary (an error, a clash of names) still goes through the release's own code, so the messages are
+  the same.
+- Why: a scene that opens asks for hundreds of variants of a few shaders, and for each one the release read, checked and
+  renamed the same 10 to 30 files again. The 170 variants of Bevy's and the project's materials in a big open map:
+  1,115 ms with the release, 68 ms with the copy (6 ms when the files were already read), for 1.4 MB of memory.
+- Test: its own, `scripts/queue.sh cargo test --manifest-path third_party/wesl/Cargo.toml parts`. It was also compared with
+  the release on those 170 variants and on 6,000 random ones: the same text, and the same words for each error.
+- Removed from the copy: `tests/` and what only it needs, `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`. The
+  released crate has no license file; `LICENSE-APACHE` is the standard text of the license that the game uses it under.
+- Drop when: a release keeps what it read from one variant to the next.
+
+## wgpu-core 30.0.2 (MIT or Apache-2.0)
+
+- Change: `src/pipeline.rs` and `src/device/resource.rs`. A pipeline that is ready does not hold the shader modules that it
+  was made from.
+- Why: nothing reads them after that, and on Metal, DirectX 12 and some phones each one is the whole code of a shader, so
+  the memory that `bevy_shader` lets go of would stay here.
+- Test: every test of the engine that draws goes through it.
+- Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
+- Drop when: a release makes pipelines without `_shader_modules`.
+
 ## wgpu-hal 30.0.2 (MIT or Apache-2.0)
 
-- Change: only Metal (`src/metal/`). A recording is a list of commands (`tape.rs`), and a submit plays all its lists into
+- Change 1, Metal (`src/metal/`): a recording is a list of commands (`tape.rs`), and a submit plays all its lists into
   one Metal command buffer. On the way it joins what can share an encoder: copies, compute passes, and a render pass
-  that goes on in the same targets as the one before it. What is already bound is not bound again.
+  that goes on in the same targets as the one before it. What is already bound is not bound again. A pipeline does not
+  keep the compiled library of its stages, which nobody used.
 - Why: wgpu makes at least two command buffers for each pass, and Metal charges for each one: memory that the driver keeps
   while the card works on it, and the time to make, send and finish it. A frame of a small scene had 95 of them, 48
   with nothing inside. A pass joined to the one before it also saves the card from writing the picture to memory and
   reading it back.
 - Test: every test of the engine that draws on a Mac goes through it. The photos of the 111 test scenes are the same byte
   for byte, and Metal's own validation finds nothing in them. Numbers in `docs/BENCH.md`, "Memory of a big open map".
+- Change 2, Vulkan on Android (`src/vulkan/saved.rs`): what the driver compiled stays in a file of the app (`code_cache`, which
+  the system empties when the app or the system is updated) and comes back the next time that the game opens. The memory of
+  it leaves some seconds after the last new pipeline. A file that is cut, damaged or of another driver is not used.
+- Why: the Mac and the iPhone keep what they compiled, and Android does not do it for Vulkan: each time a game opened, every
+  object waited for its shader to compile again.
+- Test: its two unit tests, which need only this file, and a program that makes 400 pipelines with Vulkan on the Mac
+  (MoltenVK, `WGPU_SAVED_PIPELINES=file`): 0.26 s with the file of the time before and 0.66 s without it, where Metal still
+  keeps its own part (the very first time took 30 s). With the file damaged on purpose it starts again. Not tried on a
+  phone yet.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
-- Drop when: a wgpu release sends one command buffer per submit (its CHANGELOG, "Metal").
+- Drop when: a wgpu release sends one command buffer per submit (its CHANGELOG, "Metal"), and Bevy or wgpu keeps the pipelines
+  of Vulkan in a file by itself.

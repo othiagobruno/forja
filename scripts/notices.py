@@ -121,7 +121,7 @@ def build():
              + "\nFira Mono (subset): Digitized data copyright (c) 2012-2015, The Mozilla Foundation and Telefonica S.A.\n\n" + ofl)
     common = ("Apache License 2.0\n\nUsed by:\n  " + "\n  ".join(apache)
               + "\n  the Rust standard library\n  AndroidX, with Games Activity (Android only)\n\n"
-              "offset-allocator, rhai and wgpu-hal are modified copies. The changes are in third_party/README.md of the Forja source.\n\n" + APACHE)
+              "bevy_shader, offset-allocator, rhai, wesl, wgpu-core and wgpu-hal are modified copies. The changes are in third_party/README.md of the Forja source.\n\n" + APACHE)
     rest = ["Used by:\n  " + "\n  ".join(sorted(set(n))) + "\n\n" + t for t, n in sorted(own.items(), key=lambda x: (x[1][0], x[0]))]
     return line.join([head, forja, fonts, common] + rest) + "\n", len(apache), len(own)
 

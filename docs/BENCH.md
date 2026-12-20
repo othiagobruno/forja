@@ -1009,7 +1009,9 @@ stops changing. The small scene is a street with 84 objects. `scripts/queue.sh` 
 | Letters in small sheets, models that keep only what is read again, adapted animations, lists of free space | 601 MB | 2,184 MB |
 | One Metal command buffer per frame, no second check of the draws | 527 MB | 2,087 MB |
 | Images that no material uses leave the memory | 524 MB | 2,033 MB |
-| Compressed textures (`forja textures`, and every build) | | **1,304 MB** |
+| Compressed textures (`forja textures`, and every build) | | 1,304 MB (1,360 on the day of the next rows) |
+| Smaller vertices on the video card | 520 MB | 1,277 MB |
+| The code of the shaders leaves when the scene is ready | **519 MB** | **1,272 MB** |
 
 Who asked for the common memory of the big map (debug player, `malloc_history`):
 
@@ -1025,7 +1027,18 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
   compressed textures the photo of the big map changes 0.7 levels of 255 on average (45 dB).
 - **Speed did not pay for it** (4 rounds in turns, 600 frames, no thread limit): the big map 14.5 -> 14.8 ms per frame, the
   slowest 5% 22.1 -> 20.9 ms, opening 1.06 -> 0.98 s; the small scene 4.27 -> 4.11 ms.
-- **What is left in the big map** is mostly the video card's: textures about 260 MB, meshes about 260 MB and the two
+- **Smaller vertices** (`crates/forja_runtime/src/vertices.rs`): a point of a model takes 16 bytes on the video card instead
+  of 32, 20 instead of 48 with a bump image and 36 instead of 72 with bones. 188 of the 222 photos are equal byte for byte;
+  in the worst one, 20 of 518,400 pixels changed by more than 6 levels. The big map: 13.9 -> 12.9 ms per frame, the slowest
+  5% 20.8 -> 18.4 ms. In a whole game with 769 models, 1,053 -> 547 MB of points.
+- **The code of the shaders** (`shader_code` in `thrift.rs`): 60 MB of the big map in 133,000 small pieces, which nobody reads
+  after the variants are ready. What the program has in use goes from 530 to 471 MB (`heap`), and the pages it wrote from 482
+  to 440 (`vmmap`); in the small scene, 54 -> 49 MB. The total of the table hardly moves: the Mac counts as "reclaimable", and
+  leaves out of it, 314 of the 560 MB where those pieces live, also while they are in use. So compare versions by what is in
+  use too. Frame cost in turns: the big map 14.9 -> 14.4 ms (slowest 5% 23.3 -> 22.6), the small scene 4.04 -> 4.03 ms.
+- The driver's blocks for the triangles of a frame change by some 40 MB from one day to the next with the same program: compare
+  versions in turns, not with a number of another day.
+- **What is left in the big map** is mostly the video card's: textures about 260 MB, meshes about 130 MB and the two
   points below.
 - **280 MB are the Metal driver's on this Mac**, before the first object: blocks of 8 MB, 21 to draw and 14 more for the
   first compute pass. They do not depend on the scene. 24 command buffers in a frame cost 110 MB more.
@@ -1033,3 +1046,28 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
   bytes for each vertex drawn with 4 values between the shaders. 2 million triangles in one pass are about 200 MB, and the
   driver never gives them back. `ioreg -l -w0 -c IOAccelerator` shows it as `Allocated PB Size`. The way down is fewer
   triangles far away.
+
+## Opening a scene: shader variants (20/12/2026)
+The same big open map and the same street, release, high quality, 1280x576, in turns. `forja run` waits for every shader
+before the first frame; here Metal had them from the time before, so this is what the engine itself does each time that a
+scene opens.
+
+| Version | Small scene | Big open map |
+|---|---|---|
+| Before | 217 ms | 942 ms |
+| Smaller vertices: each new kind of vertex is one more variant of some shaders | 218 ms | 1,162 ms |
+| Each material once, and variants joined from ready parts | **135 ms** | **598 ms** |
+
+The first row is from another run of the same day, where the second version took 213 and 1,124 ms.
+
+- **A variant** is a shader with its options chosen: with bones or not, with a bump image, with shadows, for this kind of vertex.
+  The big map asks for 198. Bevy puts each one together from 10 to 30 files, and its assembler (`wesl`) read, checked and renamed
+  all of them again each time: 0.8 s of the opening. Our copy keeps each file as ready parts (`third_party/README.md`): the 170
+  variants of the materials go from 1,115 to 68 ms, with the same text.
+- **Each material was compiled twice**: the light of the sky reached the video card one frame after the camera, so the first frame
+  compiled 22 variants without it, for nothing. The sky is now ready before the first camera.
+- **A game that opens for the first time** still waits for the driver to compile each variant (4 to 5 s of one processor in the
+  big map, on the Mac). After that the Mac and the iPhone keep them.
+- **On Android** nobody kept them for Vulkan, so each opening was like the first. Now a file of the app does
+  (`third_party/README.md`, wgpu-hal). 400 pipelines with Vulkan on the Mac (MoltenVK): 0.26 s with the file and 0.66 s
+  without it, where Metal still keeps its own part; the very first time took 30 s. Not measured on a phone.
