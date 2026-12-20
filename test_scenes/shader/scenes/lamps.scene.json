@@ -20,8 +20,8 @@
     "shader": {
      "path": "shaders/textured.wgsl",
      "params": {
-      "imagem": "textures/planks.png",
-      "repetir": [
+      "image": "textures/planks.png",
+      "repeat": [
        3,
        5
       ]
@@ -70,7 +70,7 @@
     "shader": {
      "path": "shaders/textured.wgsl",
      "params": {
-      "cor": "#d8d0c8"
+      "color": "#d8d0c8"
      }
     }
    }

@@ -3,5 +3,5 @@ fn on_update(dt) {
     if this.t == () { this.t = 0.0; }
     this.t += dt;
     set_position("personagem", 3.6 + sin(this.t * 0.8) * 1.2, 1.0, 0.8);
-    set_shader_param("parede", "centro", position("personagem"));
+    set_shader_param("parede", "center", position("personagem"));
 }

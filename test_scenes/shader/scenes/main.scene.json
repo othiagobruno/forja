@@ -15,7 +15,7 @@
     "shader": {
      "path": "shaders/sky.wgsl",
      "params": {
-      "nuvens": 0.55
+      "clouds": 0.55
      }
     }
    }
@@ -169,8 +169,8 @@
     "shader": {
      "path": "shaders/see_through.wgsl",
      "params": {
-      "raio": 0.9,
-      "borda": 0.35
+      "radius": 0.9,
+      "edge": 0.35
      }
     }
    }

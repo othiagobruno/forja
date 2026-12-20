@@ -1428,7 +1428,7 @@ mod tests {
             ctx.run_ui(input, |ui| inspect(ui, &mut ed)).textures_delta.clear();
         }
         assert_eq!(json!(ed.doc.as_ref().unwrap().scene), before);
-        assert_eq!(shader_header(&ctx, &root, "shaders/textured.wgsl").unwrap().slot("imagem"), Some((sh::Kind::Texture, 0)));
+        assert_eq!(shader_header(&ctx, &root, "shaders/textured.wgsl").unwrap().slot("image"), Some((sh::Kind::Texture, 0)));
         if let Some(dir) = crate::ds::photo::pasta() {
             use crate::ds::photo::{foto, gravar};
             gravar(&foto(300.0, 1500.0, 4, |ui| { egui::Frame::new().inner_margin(8).show(ui, |ui| inspect(ui, &mut ed)); }), &dir.join("inspetor-shader.png"));

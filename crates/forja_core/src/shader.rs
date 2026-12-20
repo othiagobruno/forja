@@ -203,7 +203,7 @@ pub fn header(src: &str) -> Result<Header, Error> {
         let mut words = rest.split_whitespace();
         let name = words.next().ok_or_else(|| bad("the parameter name is missing"))?.trim_end_matches(':').to_string();
         if !ident(&name) { return Err(bad(&format!("name '{name}' is not valid: use letters, numbers and _"))); }
-        if h.params.iter().any(|p| p.name == name) { return Err(Error::at(n, format!("parametro '{name}' repetido"))); }
+        if h.params.iter().any(|p| p.name == name) { return Err(Error::at(n, format!("the parameter '{name}' appears twice; change one of the names"))); }
         let kind_word = words.next().ok_or_else(|| bad("the type is missing (float, color, vec2, vec3 or vec4)"))?;
         let kind = Kind::parse(kind_word).ok_or_else(|| bad(&format!("type '{kind_word}' doesn't exist; use float, color, vec2, vec3, vec4 or texture")))?;
         let mut next = words.next();

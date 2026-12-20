@@ -19,7 +19,7 @@ NIGHT = {"sky": "gradient", "sky_color": "#0a1020", "horizon_color": "#1a2440", 
 def room(probe, decals=25, shadows=True):
     objs = [
         # Floor: left half with the project shader (textured), right half plain material with the same image.
-        obj("piso_shader", pos=[-2.5, 0, 0], mesh=mesh("plane", [5, 1, 10]), shader={"path": "shaders/textured.wgsl", "params": {"imagem": "textures/planks.png", "repetir": [2.5, 5]}}),
+        obj("piso_shader", pos=[-2.5, 0, 0], mesh=mesh("plane", [5, 1, 10]), shader={"path": "shaders/textured.wgsl", "params": {"image": "textures/planks.png", "repeat": [2.5, 5]}}),
         obj("piso_comum", pos=[2.5, 0, 0], mesh=mesh("plane", [5, 1, 10], texture="textures/planks.png", texture_tile=2)),
         obj("parede_fundo", pos=[0, 2, -5], mesh=mesh("box", [10, 4, 0.2], "#c8b8a8")),
         obj("parede_esq", pos=[-5, 2, 0], mesh=mesh("box", [0.2, 4, 10], "#8a3030")),

@@ -24,14 +24,14 @@ def save(name, objs, settings=None):
 
 # Vitrine: os seis exemplos juntos, mais uma esfera comum para comparar.
 save("main", [
-    obj("ceu", mesh=mesh("sphere", [300, 300, 300]), shader=sh("sky", nuvens=0.55)),
+    obj("ceu", mesh=mesh("sphere", [300, 300, 300]), shader=sh("sky", clouds=0.55)),
     obj("piso", mesh=mesh("plane", [16, 1, 16]), shader=sh("reflection", ground="#77706a", size=0.2)),
     obj("agua", pos=[-4.2, 0.02, -2.5], mesh=mesh("plane", [5, 1, 4]), shader=sh("water")),
     obj("pintura", pos=[-0.6, 0.75, -0.5], mesh=mesh("sphere", [1.4, 1.4, 1.4]), shader=sh("sparkle_paint")),
     obj("pulsa", pos=[1.4, 0.5, -1.2], mesh=mesh("box", [1, 1, 1]), shader=sh("pulse")),
     obj("comum", pos=[-2.6, 0.6, 1.2], mesh=mesh("sphere", [1.2, 1.2, 1.2], "#c0c4c8", roughness=0.4)),
     obj("personagem", pos=[3.6, 1, 0.8], mesh=mesh("capsule", [0.6, 2, 0.6], "#e0a040"), script={"path": "scripts/showcase.rhai"}),
-    obj("parede", pos=[3.6, 1.4, 2.6], mesh=mesh("box", [3.4, 2.8, 0.25]), shader=sh("see_through", raio=0.9, borda=0.35)),
+    obj("parede", pos=[3.6, 1.4, 2.6], mesh=mesh("box", [3.4, 2.8, 0.25]), shader=sh("see_through", radius=0.9, edge=0.35)),
     sol, cam([0.4, 3.4, 10], [-14, 0, 0]),
 ])
 
@@ -75,11 +75,11 @@ save("many_without", muitos(False))
 # script troca para tijolos; o plano proof_texture.json poe com o jogo rodando um cubo com imagem que nao existe
 # (fica xadrez, o Console diz o parametro).
 save("texture", [
-    obj("piso", mesh=mesh("plane", [12, 1, 12]), shader=sh("textured", imagem="textures/planks.png", repetir=[6, 6])),
-    obj("parede", pos=[0, 1.5, -3], mesh=mesh("box", [8, 3, 0.3]), shader=sh("textured", imagem="textures/brick.png", repetir=[4, 2], cor="#ffe8d8")),
+    obj("piso", mesh=mesh("plane", [12, 1, 12]), shader=sh("textured", image="textures/planks.png", repeat=[6, 6])),
+    obj("parede", pos=[0, 1.5, -3], mesh=mesh("box", [8, 3, 0.3]), shader=sh("textured", image="textures/brick.png", repeat=[4, 2], color="#ffe8d8")),
     obj("pilar", pos=[-1.5, 1.2, -0.5], mesh=mesh("box", [0.6, 2.4, 0.6], "#c0c4c8")),
     obj("bola", pos=[1.6, 0.7, 0.6], mesh=mesh("sphere", [1.4, 1.4, 1.4], "#e0a040")),
-    obj("sem_imagem", pos=[3.4, 0.5, -1.2], mesh=mesh("box", [1, 1, 1]), shader=sh("textured", cor="#5aa0e0"), script={"path": "scripts/swap_image.rhai"}),
+    obj("sem_imagem", pos=[3.4, 0.5, -1.2], mesh=mesh("box", [1, 1, 1]), shader=sh("textured", color="#5aa0e0"), script={"path": "scripts/swap_image.rhai"}),
     obj("sol", rot=[-35, 30, 0], light={"kind": "directional", "intensity": 9000, "shadows": True}),
     cam([0, 3.2, 8], [-16, 0, 0]),
 ])
@@ -88,7 +88,7 @@ save("texture", [
 def muitos_tex():
     objs = muitos(False)
     for o in objs[1:201]:
-        o["components"]["shader"] = sh("textured", imagem=["textures/planks.png", "textures/brick.png"][int(o["id"][1:]) % 2])
+        o["components"]["shader"] = sh("textured", image=["textures/planks.png", "textures/brick.png"][int(o["id"][1:]) % 2])
     return objs
 save("many_tex", muitos_tex())
 
@@ -112,9 +112,9 @@ save("data16", [obj("number", pos=[0, 0, 0], mesh=mesh("plane", [2, 1, 2]), shad
 NIGHT = {"sky": "color", "sky_color": "#05070c", "ambient_color": "#8090b0", "ambient_brightness": 15}
 def lamps():
     objs = [
-        obj("piso_shader", pos=[-3, 0, 0], mesh=mesh("plane", [6, 1, 10]), shader=sh("textured", imagem="textures/planks.png", repetir=[3, 5])),
+        obj("piso_shader", pos=[-3, 0, 0], mesh=mesh("plane", [6, 1, 10]), shader=sh("textured", image="textures/planks.png", repeat=[3, 5])),
         obj("piso_comum", pos=[3, 0, 0], mesh=mesh("plane", [6, 1, 10], "#ffffff", texture="textures/planks.png", texture_tile=2)),
-        obj("parede_shader", pos=[-3, 2, -4], mesh=mesh("box", [6, 4, 0.3]), shader=sh("textured", cor="#d8d0c8")),
+        obj("parede_shader", pos=[-3, 2, -4], mesh=mesh("box", [6, 4, 0.3]), shader=sh("textured", color="#d8d0c8")),
         obj("parede_comum", pos=[3, 2, -4], mesh=mesh("box", [6, 4, 0.3], "#d8d0c8")),
         obj("pilar_e", pos=[-1.5, 1.1, -1.2], mesh=mesh("box", [0.5, 2.2, 0.5], "#c0c4c8")),
         obj("pilar_d", pos=[1.5, 1.1, -1.2], mesh=mesh("box", [0.5, 2.2, 0.5], "#c0c4c8")),
@@ -198,7 +198,7 @@ def wall(id, pos, size, rot=None, shape="box", green=0.5):
 def toon(id, shape, pos, size, color, steps, rot=None): return obj(id, pos=pos, rot=rot, mesh=mesh(shape, size), shader=sh("toon", color=color, steps=steps))
 save("styles", [
     obj("ground", mesh=mesh("plane", [60, 1, 60], "#b8b2a6")),
-    obj("stretched", pos=[-5.9, 0.6, 2.2], mesh=mesh("box", [2, 1.2, 2]), shader=sh("textured", imagem="textures/brick.png", repetir=[1.25, 1.25])),
+    obj("stretched", pos=[-5.9, 0.6, 2.2], mesh=mesh("box", [2, 1.2, 2]), shader=sh("textured", image="textures/brick.png", repeat=[1.25, 1.25])),
     wall("low", [-3.4, 0.6, 2.2], [2, 1.2, 2]),
     wall("tall", [-5.6, 1.7, -1.4], [1.2, 3.4, 1.2], [0, 20, 0]),
     wall("ramp", [-3.2, 0.9, -1.6], [2.8, 1.6, 2], [0, 15, 24]),

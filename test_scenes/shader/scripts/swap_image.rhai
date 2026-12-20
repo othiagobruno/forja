@@ -4,6 +4,6 @@ fn on_update(dt) {
     this.t += dt;
     if this.t > 0.5 && this.feito == () {
         this.feito = true;
-        set_shader_param("sem_imagem", "imagem", "textures/brick.png");
+        set_shader_param("sem_imagem", "image", "textures/brick.png");
     }
 }

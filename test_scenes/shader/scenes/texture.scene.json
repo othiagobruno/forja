@@ -15,8 +15,8 @@
     "shader": {
      "path": "shaders/textured.wgsl",
      "params": {
-      "imagem": "textures/planks.png",
-      "repetir": [
+      "image": "textures/planks.png",
+      "repeat": [
        6,
        6
       ]
@@ -44,12 +44,12 @@
     "shader": {
      "path": "shaders/textured.wgsl",
      "params": {
-      "imagem": "textures/brick.png",
-      "repetir": [
+      "image": "textures/brick.png",
+      "repeat": [
        4,
        2
       ],
-      "cor": "#ffe8d8"
+      "color": "#ffe8d8"
      }
     }
    }
@@ -112,7 +112,7 @@
     "shader": {
      "path": "shaders/textured.wgsl",
      "params": {
-      "cor": "#5aa0e0"
+      "color": "#5aa0e0"
      }
     },
     "script": {

@@ -277,7 +277,7 @@ so no new crate is compiled.
   checkerboard (the game goes on). This also applies to the packaged game, when the image fails to load.
 - **`@no_shadow`** now also removes received shadows (sky, glass).
 - **New example:** `textured` (repeated image, tint, sun, shadow and ambient, plus a data mask
-  `brilho_mapa` that says where the sun shines), a starting point for floors and walls.
+  `shine_map` that says where the sun shines), a starting point for floors and walls.
 - **Data image (`linear`):** `// @param height texture linear = textures/height.png`. Height maps, masks, normal
   maps and noise are numbers, not colors: the shader receives the value stored in the file. Bevy does not load the same
   file in two ways (the second request ignores the settings, bevy#11111), so there is a single image, and the runtime records,
@@ -314,7 +314,7 @@ Proof: `test_scenes/shader`, plan `proof_texture.json` on the `texture` scene (p
 `textured`; the pillar and the ball, with plain material, cast shadows on both; the blue cube starts without an image and the script
 switches it to bricks; with the game running, a cube with a missing image comes in). Photo
 `docs/img/effects/shader_texture_shadow.jpg`: top is frame 10, bottom is frame 55 (image swapped by the script); on the
-left the checkerboard, and the report has `parametro 'imagem': imagem 'textures/nao_existe.png' nao existe`. In the photo, the wall in the
+left the checkerboard, and the report has `parameter 'image': image 'textures/nao_existe.png' doesn't exist`. In the photo, the wall in the
 pillar's shadow is (79, 32, 6) against (205, 107, 59) in the sun; the floor in the ball's shadow, (84, 47, 3).
 Tests: `shader::tests::textura_no_parametro` and `textura_e_sombra_compilam`, plus the inspector
 (`shader_mostra_os_parametros_do_arquivo` now opens `textured` and checks the image picker).
