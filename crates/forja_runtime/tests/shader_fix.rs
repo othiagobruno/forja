@@ -28,7 +28,8 @@ fn the_report_says_when_the_card_refuses_a_shader() {
             let Some(h) = server.get_handle::<Shader>("embedded://bevy_pbr/render/pbr.wesl").filter(|_| !*done) else { return };
             let Some(mut s) = all.get_mut(&h) else { return };
             let Source::Wesl(code) = &s.source else { panic!("Bevy's file is not WESL") };
-            s.source = Source::Wesl(format!("{code}\nfn forja_wrong() -> f32 {{ return 1u; }}\n").into());
+            // An entry point: what none of them uses is left out before the card sees it.
+            s.source = Source::Wesl(format!("{code}\n@fragment\nfn forja_wrong() -> @location(0) f32 {{ return 1u; }}\n").into());
             *done = true;
         });
     });
