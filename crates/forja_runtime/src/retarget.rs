@@ -11,34 +11,40 @@
 //! - deslocamento dos outros ossos e escala ficam os do modelo: corpo com outra proporcao nao deforma. Except in
 //!   animations written by Forja's `animation` tool (extras `forja_animation`): there a piece only moves or grows when
 //!   someone asked (a drawer, a lid), so the change from the rest pose goes along.
+//!
+//! Memory: the bones of a clip share one list of times, a turn takes 6 bytes instead of 16 and equal lists are kept once
+//! (`Once`). 32 people with the same skeleton and the same file of 26 clips took 100 MB; see docs/LIGHTWEIGHT.md.
 use crate::*;
 use bevy::{
-    animation::{animated_field, animation_curves::AnimatableCurve, gltf_curves::SteppedKeyframeCurve, AnimatedBy, AnimationTargetId, VariableCurve},
+    animation::{animated_field, animation_curves::AnimatableCurve, AnimatedBy, AnimationTargetId, VariableCurve},
     asset::io::AssetSourceId,
-    curve::{ConstantCurve, Interval, UnevenSampleAutoCurve},
+    curve::{ConstantCurve, Interval},
     tasks::{futures_lite::future, IoTaskPool, Task},
 };
 use serde_json::Value;
+use std::{convert::identity, hash::{DefaultHasher, Hash, Hasher}, sync::{Arc, Mutex}};
 
 pub use crate::core::glb::bone_key;
 
 /// Indice (JSON) e dados (BIN) de um .glb. `.gltf` com o .bin ao lado nao e lido aqui.
 pub struct Glb { pub json: Value, pub bin: Vec<u8> }
-pub fn parse(b: &[u8]) -> Result<Glb, String> {
-    if b.first() == Some(&b'{') { return serde_json::from_slice(b).map(|json| Glb { json, bin: vec![] }).map_err(|e| e.to_string()); }
+pub fn parse(b: &[u8]) -> Result<Glb, String> { split(b).map(|(json, bin)| Glb { json, bin: bin.to_vec() }) }
+/// The index and the data, without copying the data: a skeleton only needs the index.
+fn split(b: &[u8]) -> Result<(Value, &[u8]), String> {
+    if b.first() == Some(&b'{') { return serde_json::from_slice(b).map(|json| (json, &b[..0])).map_err(|e| e.to_string()); }
     if b.len() < 20 || &b[..4] != b"glTF" { return Err("not a .glb file".into()); }
     let u = |i: usize| b.get(i..i + 4).map(|x| u32::from_le_bytes(x.try_into().unwrap()) as usize);
-    let (mut at, mut json, mut bin) = (12, None, vec![]);
+    let (mut at, mut json, mut bin) = (12, None, &b[..0]);
     while let (Some(len), Some(kind)) = (u(at), u(at + 4)) {
         let Some(data) = b.get(at + 8..at + 8 + len) else { return Err(".glb file is cut short".into()) };
         match kind {
             0x4E4F_534A => json = Some(serde_json::from_slice(data).map_err(|e| e.to_string())?),
-            0x004E_4942 => bin = data.to_vec(),
+            0x004E_4942 => bin = data,
             _ => {}
         }
         at += 8 + len;
     }
-    Ok(Glb { json: json.ok_or("the .glb has no index")?, bin })
+    Ok((json.ok_or("the .glb has no index")?, bin))
 }
 
 /// Esqueleto lido do indice: nome, pai, pose de descanso e o caminho de nomes que o Bevy usa como alvo.
@@ -116,13 +122,104 @@ fn floats(g: &Glb, a: usize) -> Result<(Vec<f32>, usize), String> {
     Ok((out, comps))
 }
 
-/// Curva do Bevy igual a que o carregador de glTF faria (um ponto so vira constante).
+/// Equal lists of keys are kept once, whatever the model: adapted to the same skeleton, the same file gives the same
+/// turns. Several pairs are adapted at the same time, in the background.
+#[derive(Default)]
+pub struct Once { times: Pool<f32>, turns: Pool<[u16; 3]>, moves: Pool<Vec3> }
+struct Pool<T>(Mutex<HashMap<u64, Vec<Arc<[T]>>>>);
+impl<T> Default for Pool<T> { fn default() -> Self { Self(Mutex::default()) } }
+impl<T: Bits> Pool<T> {
+    fn one(&self, v: Vec<T>) -> Arc<[T]> {
+        let mut h = DefaultHasher::new();
+        for x in &v { x.bits().hash(&mut h); }
+        let mut all = self.0.lock().unwrap();
+        let same = all.entry(h.finish()).or_default();
+        if let Some(a) = same.iter().find(|a| a.len() == v.len() && a.iter().zip(&v).all(|(a, b)| a.bits() == b.bits())) { return a.clone(); }
+        let a: Arc<[T]> = v.into();
+        same.push(a.clone());
+        a
+    }
+    /// Lets go of what no clip uses anymore.
+    fn sweep(&self) { self.0.lock().unwrap().retain(|_, l| { l.retain(|a| Arc::strong_count(a) > 1); !l.is_empty() }); }
+}
+impl Once { fn sweep(&self) { self.times.sweep(); self.turns.sweep(); self.moves.sweep(); } }
+/// What tells two keys apart.
+trait Bits: Copy { fn bits(&self) -> [u32; 3]; }
+impl Bits for f32 { fn bits(&self) -> [u32; 3] { [self.to_bits(), 0, 0] } }
+impl Bits for [u16; 3] { fn bits(&self) -> [u32; 3] { self.map(u32::from) } }
+impl Bits for Vec3 { fn bits(&self) -> [u32; 3] { self.to_array().map(f32::to_bits) } }
+
+/// A turn in 6 bytes: the biggest of its 4 numbers stays out (the other 3 give it back) and each of the others takes 15
+/// bits. The error is below 0.01 degree.
+const STEPS: f32 = 16383.0;
+fn pack(q: Quat) -> [u16; 3] {
+    let q = q.to_array();
+    let big = (0..4).max_by(|a, b| q[*a].abs().total_cmp(&q[*b].abs())).unwrap_or(3);
+    let side = if q[big] < 0.0 { -std::f32::consts::SQRT_2 } else { std::f32::consts::SQRT_2 };
+    let mut rest = (0..4).filter(|i| *i != big).map(|i| ((q[i] * side * STEPS).round() + STEPS).clamp(0.0, 2.0 * STEPS) as u16);
+    let mut k = [0; 3].map(|_: u16| rest.next().unwrap_or(0));
+    k[0] |= ((big as u16) & 1) << 15;
+    k[1] |= ((big as u16) >> 1) << 15;
+    k
+}
+fn open(k: [u16; 3]) -> Quat {
+    let big = ((k[0] >> 15) | ((k[1] >> 15) << 1)) as usize;
+    let v = k.map(|x| ((x & 0x7FFF) as f32 - STEPS) / (STEPS * std::f32::consts::SQRT_2));
+    let mut q = [(1.0 - v.iter().map(|x| x * x).sum::<f32>()).max(0.0).sqrt(); 4];
+    for (n, i) in (0..4).filter(|i| *i != big).enumerate() { q[i] = v[n]; }
+    Quat::from_array(q)
+}
+
+/// Keys of one bone: the turns, and the places (or sizes) of the few bones that also move.
+#[derive(Clone, Debug, Reflect)]
+#[reflect(opaque)]
+struct Turns { times: Arc<[f32]>, keys: Arc<[[u16; 3]]>, step: bool }
+#[derive(Clone, Debug, Reflect)]
+#[reflect(opaque)]
+struct Moves { times: Arc<[f32]>, keys: Arc<[Vec3]>, step: bool }
+impl Curve<Quat> for Turns {
+    fn domain(&self) -> Interval { span(&self.times) }
+    fn sample_unchecked(&self, t: f32) -> Quat {
+        let (a, b, k) = between(&self.times, self.step, t);
+        if a == b { open(self.keys[a]) } else { open(self.keys[a]).slerp(open(self.keys[b]), k) }
+    }
+}
+impl Curve<Vec3> for Moves {
+    fn domain(&self) -> Interval { span(&self.times) }
+    fn sample_unchecked(&self, t: f32) -> Vec3 {
+        let (a, b, k) = between(&self.times, self.step, t);
+        if a == b { self.keys[a] } else { self.keys[a].lerp(self.keys[b], k) }
+    }
+}
+fn span(times: &[f32]) -> Interval { Interval::new(times[0], times[times.len() - 1]).unwrap_or(Interval::EVERYWHERE) }
+/// The keys around the time `t` and how far it is from the first to the second.
+fn between(times: &[f32], step: bool, t: f32) -> (usize, usize, f32) {
+    let i = times.partition_point(|x| *x <= t);
+    if i == 0 { return (0, 0, 0.0); }
+    if step || i == times.len() { return (i - 1, i - 1, 0.0); }
+    (i - 1, i, (t - times[i - 1]) / (times[i] - times[i - 1]))
+}
+/// Times in order, without repeats or broken numbers.
+fn tidy<T>(times: Vec<f32>, vals: Vec<T>) -> (Vec<f32>, Vec<T>) {
+    if times.iter().all(|t| t.is_finite()) && times.windows(2).all(|w| w[0] < w[1]) { return (times, vals); }
+    let mut all: Vec<(f32, T)> = times.into_iter().zip(vals).filter(|(t, _)| t.is_finite()).collect();
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    all.dedup_by(|a, b| a.0 == b.0);
+    all.into_iter().unzip()
+}
+/// Bevy's curve of one bone. A single key is the same value forever; a bone that stays still keeps 2 keys.
 macro_rules! curve {
-    ($prop:expr, $times:expr, $vals:expr, $step:expr) => {{
-        let (prop, times, vals) = ($prop, $times, $vals);
-        if times.len() == 1 { Some(VariableCurve::new(AnimatableCurve::new(prop, ConstantCurve::new(Interval::EVERYWHERE, vals[0])))) }
-        else if $step { SteppedKeyframeCurve::new(times.into_iter().zip(vals)).ok().map(|c| VariableCurve::new(AnimatableCurve::new(prop, c))) }
-        else { UnevenSampleAutoCurve::new(times.into_iter().zip(vals)).ok().map(|c| VariableCurve::new(AnimatableCurve::new(prop, c))) }
+    ($prop:expr, $kind:ident, $pool:ident, $once:expr, $times:expr, $keys:expr, $step:expr, $value:expr) => {{
+        let (prop, once, times, keys): (_, &Once, &Arc<[f32]>, Vec<_>) = ($prop, $once, $times, $keys);
+        match keys.len() {
+            0 => None,
+            1 => Some(VariableCurve::new(AnimatableCurve::new(prop, ConstantCurve::new(Interval::EVERYWHERE, $value(keys[0]))))),
+            n => {
+                let still = keys.iter().all(|k| *k == keys[0]);
+                let (times, keys) = if still { (once.times.one(vec![times[0], times[n - 1]]), vec![keys[0]; 2]) } else { (times.clone(), keys) };
+                Some(VariableCurve::new(AnimatableCurve::new(prop, $kind { times, keys: once.$pool.one(keys), step: $step })))
+            }
+        }
     }};
 }
 
@@ -142,7 +239,9 @@ impl Keys<Quat> {
 pub struct Adapted { pub clips: Vec<(String, AnimationClip)>, pub matched: usize, pub bones: usize }
 
 /// Adapta todas as animacoes de `src` ao esqueleto `dst`.
-pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
+pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> { adapt_once(src, dst, &Once::default()) }
+/// The same, sharing with the other pairs the lists of keys that are equal.
+pub fn adapt_once(src: &Glb, dst: &Skel, once: &Once) -> Result<Adapted, String> {
     let s = Skel::new(&src.json);
     let anims = src.json["animations"].as_array().cloned().unwrap_or_default();
     if anims.is_empty() { return Err("the file has no animations".into()); }
@@ -208,7 +307,10 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
                     list.map(|v| to.translation + turn * (v - from.translation)).collect()
                 };
                 if v.len() != times.len() { continue; }
-                let c = if grow { curve!(animated_field!(Transform::scale), times, v, step) } else { curve!(animated_field!(Transform::translation), times, v, step) };
+                let (times, v) = tidy(times, v);
+                let times = once.times.one(times);
+                let c = if grow { curve!(animated_field!(Transform::scale), Moves, moves, once, &times, v, step, identity) }
+                    else { curve!(animated_field!(Transform::translation), Moves, moves, once, &times, v, step, identity) };
                 if let Some(c) = c { clip.add_variable_curve_to_target(dst.id(d), c); }
             } else if let Some(d) = pair.get(n).copied().flatten() {
                 // Quadril: a posicao no mundo do arquivo, na escala do corpo, levada para o pai do modelo.
@@ -216,20 +318,22 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
                 let pd = dst.nodes[d].parent.map_or(Quat::IDENTITY, |p| rd[p]);
                 let v: Vec<Vec3> = vals.as_chunks::<3>().0.iter().map(|v| pd.inverse() * (ps * Vec3::from_slice(v)) * k).collect();
                 if v.len() != times.len() { continue; }
-                if let Some(c) = curve!(animated_field!(Transform::translation), times, v, step) { clip.add_variable_curve_to_target(dst.id(d), c); }
+                let (times, v) = tidy(times, v);
+                let times = once.times.one(times);
+                if let Some(c) = curve!(animated_field!(Transform::translation), Moves, moves, once, &times, v, step, identity) { clip.add_variable_curve_to_target(dst.id(d), c); }
             }
         }
         if !rot.is_empty() {
             // Giro pelo mundo: cada osso do modelo gira, a partir da pose de descanso dele, o mesmo que o par gira
             // no arquivo. Vale mesmo quando os eixos dos ossos foram montados de outro jeito (Mixamo, Blender).
-            let mut times: Vec<f32> = rot.values().flat_map(|k| k.times.iter().copied()).collect();
+            let mut times: Vec<f32> = rot.values().flat_map(|k| k.times.iter().copied()).filter(|t| t.is_finite()).collect();
             times.sort_by(f32::total_cmp);
             times.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
             let step = rot.values().all(|k| k.step);
             // Osso do arquivo que se mexe (ele ou alguem acima dele).
             let moves: Vec<bool> = { let mut m = vec![false; s.nodes.len()]; for &i in &os { m[i] = rot.contains_key(&i) || s.nodes[i].parent.is_some_and(|p| m[p]); } m };
             let out: Vec<usize> = (0..dst.nodes.len()).filter(|d| back[*d].is_some_and(|n| moves[n])).collect();
-            let mut vals: Vec<Vec<Quat>> = vec![Vec::with_capacity(times.len()); out.len()];
+            let mut vals: Vec<Vec<[u16; 3]>> = vec![Vec::with_capacity(times.len()); out.len()];
             let (mut gs, mut gd) = (vec![Quat::IDENTITY; s.nodes.len()], vec![Quat::IDENTITY; dst.nodes.len()]);
             for &t in &times {
                 for &i in &os {
@@ -242,11 +346,12 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
                 }
                 for (j, &d) in out.iter().enumerate() {
                     let up = dst.nodes[d].parent.map_or(Quat::IDENTITY, |p| gd[p]);
-                    vals[j].push((up.inverse() * gd[d]).normalize());
+                    vals[j].push(pack((up.inverse() * gd[d]).normalize()));
                 }
             }
+            let times = once.times.one(times);
             for (d, q) in out.into_iter().zip(vals) {
-                if let Some(c) = curve!(animated_field!(Transform::rotation), times.clone(), q, step) { clip.add_variable_curve_to_target(dst.id(d), c); }
+                if let Some(c) = curve!(animated_field!(Transform::rotation), Turns, turns, once, &times, q, step, open) { clip.add_variable_curve_to_target(dst.id(d), c); }
             }
         }
         clips.push((a["name"].as_str().map_or_else(|| ai.to_string(), Into::into), clip));
@@ -256,7 +361,7 @@ pub fn adapt(src: &Glb, dst: &Skel) -> Result<Adapted, String> {
 
 /// Pares ja adaptados, divididos por todos os objetos. A chave e (modelo, arquivo de animacoes).
 #[derive(Resource, Default)]
-pub struct Shared { jobs: HashMap<(String, String), Job> }
+pub struct Shared { jobs: HashMap<(String, String), Job>, once: Arc<Once> }
 enum Job {
     Reading(Task<Result<Adapted, String>>),
     Ready { clips: Vec<(String, Handle<AnimationClip>)>, stamp: Option<std::time::SystemTime> },
@@ -278,14 +383,15 @@ impl Shared {
     pub fn get(&mut self, server: &AssetServer, clips: &mut Assets<AnimationClip>, root: Option<&std::path::Path>, model: &str, from: &str) -> State<'_> {
         let key = (model.to_string(), from.to_string());
         let job = self.jobs.entry(key).or_insert_with(|| {
-            let (server, model, from) = (server.clone(), model.to_string(), from.to_string());
+            let (server, model, from, once) = (server.clone(), model.to_string(), from.to_string(), self.once.clone());
             Job::Reading(IoTaskPool::get().spawn(async move {
-                let dst = parse(&read(&server, &model).await?)?;
+                let dst = Skel::new(&split(&read(&server, &model).await?)?.0);
                 let src = parse(&read(&server, &from).await?)?;
-                adapt(&src, &Skel::new(&dst.json)).map_err(|e| format!("{from}: {e}"))
+                adapt_once(&src, &dst, &once).map_err(|e| format!("{from}: {e}"))
             }))
         });
         if let Job::Reading(t) = job && let Some(r) = future::block_on(future::poll_once(t)) {
+            self.once.sweep();
             *job = match r {
                 Ok(a) => {
                     if a.matched * 2 < a.bones { warn!("{from}: only {} of {} bones exist in {model}", a.matched, a.bones); }
@@ -297,7 +403,7 @@ impl Shared {
         match job { Job::Reading(_) => State::Wait, Job::Ready { clips, .. } => State::Ready(clips), Job::Failed(e) => State::Failed(e) }
     }
     /// Solta os pares de modelos que a cena nao usa.
-    pub fn keep(&mut self, models: &std::collections::HashSet<&str>) { self.jobs.retain(|(m, _), _| models.contains(m.as_str())); }
+    pub fn keep(&mut self, models: &std::collections::HashSet<&str>) { self.jobs.retain(|(m, _), _| models.contains(m.as_str())); self.once.sweep(); }
     /// Arquivos de animacao que mudaram no disco (editor): o par e refeito. Devolve os modelos afetados.
     pub fn stale(&mut self, root: &std::path::Path) -> Vec<String> {
         let old: Vec<(String, String)> = self.jobs.iter().filter(|((_, f), j)| matches!(j, Job::Ready { stamp, .. } if *stamp != stamp_of(root, f))).map(|(k, _)| k.clone()).collect();
@@ -384,6 +490,59 @@ mod tests {
         assert_eq!(clip.curves_for_target(arm).map(Vec::len), Some(1));
         assert_eq!(clip.curves_for_target(hips).map(Vec::len), Some(1));
         assert_eq!(clip.curves().len(), 2);
+    }
+
+    /// A turn kept in 6 bytes comes back the same for the eye, and no turn at all comes back exact.
+    #[test]
+    fn a_turn_in_6_bytes_is_the_same_turn() {
+        let mut worst = 0.0f32;
+        for i in 0..4000 {
+            let f = |k: i32| ((i * k) % 997) as f32 / 498.5 - 1.0;
+            let q = Quat::from_xyzw(f(17), f(263), f(431), f(719));
+            if q.length() < 0.1 { continue; }
+            let q = q.normalize();
+            // Small angles: `angle_between` loses precision near zero.
+            let off = (open(pack(q)) * q.inverse()).xyz().length() * 2.0;
+            worst = worst.max(off.to_degrees());
+        }
+        assert!(worst < 0.01, "{worst}");
+        for q in [Quat::IDENTITY, Quat::from_xyzw(0.0, 1.0, 0.0, 0.0), -Quat::IDENTITY] { assert_eq!(open(pack(q)).to_array().map(f32::abs), q.to_array().map(f32::abs)); }
+    }
+
+    #[test]
+    fn keys_play_as_before() {
+        let times: Arc<[f32]> = vec![0.5, 1.0, 2.0].into();
+        let turns = [0.0f32, 1.0, 1.5].map(Quat::from_rotation_y);
+        let t = Turns { times: times.clone(), keys: turns.iter().map(|q| pack(*q)).collect(), step: false };
+        let near = |t: f32, a: f32, c: &Turns| { let q = c.sample_clamped(t); assert!((q * Quat::from_rotation_y(a).inverse()).xyz().length() < 2e-4, "{t}: {q}"); };
+        for (at, angle) in [(0.0, 0.0), (0.5, 0.0), (0.75, 0.5), (1.0, 1.0), (1.5, 1.25), (2.0, 1.5), (9.0, 1.5)] { near(at, angle, &t); }
+        let jump = Turns { step: true, ..t.clone() };
+        for (at, angle) in [(0.0, 0.0), (0.99, 0.0), (1.0, 1.0), (1.99, 1.0), (2.0, 1.5)] { near(at, angle, &jump); }
+        assert_eq!((t.domain().start(), t.domain().end()), (0.5, 2.0));
+        let m = Moves { times, keys: vec![Vec3::ZERO, Vec3::X, Vec3::new(1.0, 4.0, 0.0)].into(), step: false };
+        assert_eq!([0.0, 0.75, 1.25, 5.0].map(|t| m.sample_clamped(t)), [Vec3::ZERO, Vec3::X * 0.5, Vec3::new(1.0, 1.0, 0.0), Vec3::new(1.0, 4.0, 0.0)]);
+        // Times out of order, twice or broken: as Bevy does.
+        assert_eq!(tidy(vec![1.0, f32::NAN, 0.0, 1.0], vec!["b", "x", "a", "c"]), (vec![0.0, 1.0], vec!["a", "b"]));
+    }
+
+    /// Two people of different heights with the same skeleton: the turns and the times are in memory once, each one has
+    /// its own steps, and all of it leaves with them.
+    #[test]
+    fn people_with_the_same_skeleton_share_the_keys() {
+        let src = parse(&glb(1.0, Quat::IDENTITY, "")).unwrap();
+        let once = Once::default();
+        let count = || (once.times.0.lock().unwrap().len(), once.turns.0.lock().unwrap().len(), once.moves.0.lock().unwrap().len());
+        let body = |h: f32, rest: Quat| adapt_once(&src, &Skel::new(&parse(&glb(h, rest, "")).unwrap().json), &once).unwrap();
+        let (a, b) = (body(0.8, Quat::IDENTITY), body(1.7, Quat::IDENTITY));
+        assert_eq!(count(), (1, 1, 2));
+        let other = body(1.7, Quat::from_rotation_x(0.3));
+        assert_eq!(count(), (1, 2, 2), "another skeleton has its own turns");
+        drop((a, other));
+        once.sweep();
+        assert_eq!(count(), (1, 1, 1));
+        drop(b);
+        once.sweep();
+        assert_eq!(count(), (0, 0, 0));
     }
 
     #[test]
