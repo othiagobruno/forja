@@ -117,8 +117,10 @@ fi
 # frame. What ships stays in 1 piece: make-app.sh, the phone and exported builds, and FORJA_QUEUE_EXACT=1.
 if [ "$1" = cargo ] && [ -z "$FORJA_QUEUE_EXACT" ] && [ -f crates/forja_runtime/Cargo.toml ]; then
     release=""
-    case "$2" in build|b|run|r|test|t) for a in "$@"; do case "$a" in --) break ;; --release|-r) release=1 ;; esac; done ;; esac
-    if [ -n "$release" ]; then
+    case "$2" in build|b|run|r|test|t)
+        for a in "$@"; do case "$a" in --) break ;; --release|-r) release=${release:-1} ;; --target|--target=*) release=0 ;; esac; done ;;
+    esac
+    if [ "$release" = 1 ]; then
         kind=$2; shift 2
         for c in forja_runtime forja_core; do set -- --config "profile.release.package.$c.codegen-units=16" "$@"; done
         set -- cargo "$kind" "$@"
@@ -145,6 +147,13 @@ take_compiled() {
     done
     return 0
 }
+
+# A script that holds a slot calls `cargo` by itself, and these rules are for that too: before, each `-p` in a script compiled
+# the engine once more and its release took 6.4 GB. The script finds in_slot/cargo first, which comes back here, and only
+# then the real one runs.
+real=$(printf %s "$PATH" | tr : '\n' | grep -v '/scripts/in_slot$' | paste -sd : -)
+[ "$1" = cargo ] && PATH=$real || PATH=$(cd "$(dirname "$0")" && pwd)/in_slot:$real
+export PATH
 [ -n "$FORJA_FILA_VAGA" ] && { take_compiled "$@"; exec "$@"; }
 
 # Builds use only the first slot(s); everything else uses the ones after it. With 1 slot left, both share it.

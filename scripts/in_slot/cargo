@@ -1,0 +1,4 @@
+#!/bin/sh
+# `cargo` for the scripts that hold a slot of the queue: scripts/queue.sh puts this folder first in their PATH, so what they
+# compile follows the same rules as a command typed in the queue. It does not wait again.
+exec sh "$(dirname "$0")/../queue.sh" cargo "$@"
