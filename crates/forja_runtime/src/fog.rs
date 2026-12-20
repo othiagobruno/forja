@@ -89,13 +89,15 @@ pub fn colors(world: &mut World, color: Color, glow: Color) {
     }
 }
 
-fn update(mut cams: Query<(Entity, &Camera, &GlobalTransform, &FogSettings, Option<&Exposure>)>, sun: Query<(&DirectionalLight, &GlobalTransform)>, mut cmd: Commands) {
+#[allow(clippy::type_complexity)]
+fn update(mut cams: Query<(Entity, &Camera, &GlobalTransform, &FogSettings, Option<&Exposure>, Has<light_shafts::LightShafts>)>, sun: Query<(&DirectionalLight, &GlobalTransform)>, mut cmd: Commands) {
     let sun = sun.iter().next();
-    for (e, cam, g, f, exp) in &mut cams {
+    for (e, cam, g, f, exp, shafts) in &mut cams {
         let world_from_clip = g.to_matrix() * cam.clip_from_view().inverse();
         let c = f.color.to_linear();
         let (sun_dir, sun_color) = match (sun, f.glow.to_linear()) {
-            (Some((l, t)), glow) if glow.alpha > 0.0 => {
+            // With light shafts, they are the light of the sun in the fog.
+            (Some((l, t)), glow) if glow.alpha > 0.0 && !shafts => {
                 let k = l.illuminance * exp.copied().unwrap_or_default().exposure() * glow.alpha;
                 let lc = l.color.to_linear();
                 (t.back().as_vec3().extend(8.0), Vec4::new(lc.red * glow.red * k, lc.green * glow.green * k, lc.blue * glow.blue * k, 0.0))

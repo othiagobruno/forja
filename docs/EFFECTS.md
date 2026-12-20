@@ -42,8 +42,8 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
   `flicker`: `torch`, `pulse`, `broken`, with `flicker_speed` and `flicker_amount`.
 - **Sky and fog** (scene settings): `sky` = `color` (as before), `gradient` (a gradient dome that
   follows the time of day) or `atmosphere` (Bevy's physical sky, high quality only; on medium and low it becomes the gradient);
-  `horizon_color`, `fog_start`, `fog_color` (with no color, the fog follows the horizon), `ambient_from_sky` and
-  `sky_light` (light that comes from the sky; section "Light of the sky").
+  `horizon_color`, `fog_start`, `fog_color` (with no color, the fog follows the horizon), `ambient_from_sky`,
+  `sky_light` (light that comes from the sky; section "Light of the sky") and `light_shafts` (the sun in the air; section "Light shafts").
 - **Camera visual** (`visual` component): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
   neutral) and fields on top (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
   temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, render_scale_min, ambient_occlusion, motion_blur,
@@ -62,6 +62,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Blur (depth of field) | — | fast (gaussian) | lens (bokeh) |
 | Motion blur | — | 9 readings | 16 readings |
 | Auto exposure | — | ✓ | ✓ |
+| Light shafts | — | 12 steps | 20 steps |
 | Sun shadow | 1024, 1 cascade | 1024 | 2048 |
 | Sun shadow distance (`shadow_distance` in the scene changes it) | 30 m | 45 m | 60 m |
 | Spot shadow | — | ✓ | ✓ |
@@ -1197,6 +1198,26 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Tests:** `auto_exposure::*` (dark and bright rooms end with the same light, the limit, the time, a jump of the camera).
 
 ![Inside a hall (above) and on the street next to it (below), with the same settings: without it, and with 0.6](img/effects/auto_exposure.jpg)
+
+## Light shafts: the sun in the air, 20/12
+- **Problem:** the sun lit the things and never the air between them: no rays through a window, under the trees or behind a building.
+- **Use:** `light_shafts` in the settings of the scene, 0 to 1 (0 = off): how much light the air gives back. 0.3 is a light haze, 1 a
+  place full of dust. With `fog_density` the air is the fog, with its height. It needs a sun with `shadows`. Medium and high
+  quality; low and the Web go without it.
+- **How (`crates/forja_runtime/src/light_shafts.rs`):** the way of each pixel is followed in a picture with a quarter of the size on each
+  side, and at a few places of it (12 on medium, 20 on high) the shadow of the sun tells if the light gets there. Each pixel starts at
+  another place, and a second pass puts the 16 starts together, without mixing what is near with what is far. The last one adds the
+  light to the picture. The air sends most of the light forward, so the rays are stronger towards the sun.
+- **Good to know:** the light of the air is counted as far as the shadow of the sun goes (`shadow_distance`). Only the first sun with
+  shadows makes rays; lamps do not.
+- **Right amount of light:** the light behind a gap in a roof was compared with the sum done by hand: 0.92 to 1.01 of it.
+- **Time** (Mac, release, high, 4096x2304 so that the card always works at full speed, 300 frames, middle of 4 interleaved rounds, ms per frame): a street with fog where the
+  camera walks and turns, 3.68 → 4.21; a big open map with fog, 9.46 → 9.87.
+- **Memory:** on the screen of a phone (1080x2400, high), the whole game goes from 670 to 672 MB.
+- **Without the field, nothing of this runs.**
+- **Tests:** `light_shafts::*` (the light that comes through a gap, and how much of it) and `light_shafts::tests`.
+
+![Holes in the roof of a hall: without it, and with `light_shafts` 1](img/effects/light_shafts.jpg)
 
 ## Project shader that moves the surface: wind and waves, 20/12
 - **Problem:** a project shader only painted. A plant stood still in the wind, and water was a flat plate with a drawing on

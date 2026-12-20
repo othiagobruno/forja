@@ -33,6 +33,12 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     for c in [&scene.settings.sky_color, &scene.settings.ambient_color] {
         if parse_color(c).is_none() { add("error", "bad_color", "", format!("invalid color '{c}' in settings"), "use #rrggbb"); }
     }
+    let shafts = scene.settings.light_shafts;
+    if !(0.0..=1.0).contains(&shafts) {
+        add("warning", "light_shafts_value", "", format!("settings.light_shafts {shafts} is outside 0 to 1"), "use 0 to 1: 0 = off, 0.3 = a light haze, 1 = a place full of dust");
+    } else if shafts > 0.0 && !scene.objects.iter().any(|o| o.active && o.components.light.as_ref().is_some_and(|l| l.kind == LightKind::Directional && l.shadows)) {
+        add("warning", "light_shafts_no_sun", "", "settings.light_shafts does nothing: the scene has no directional light with shadows".into(), "set \"shadows\": true on the directional light");
+    }
     for o in &scene.objects {
         let id = o.id.as_str();
         let c = &o.components;
@@ -820,6 +826,15 @@ mod tests {
         assert_eq!(of("visual_no_camera"), ["solto"]);
         assert_eq!(of("visual_value"), ["erro", "baixo", "parado", "forte", "alcance", "too_long", "blind", "blind", "blind"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
+    }
+    #[test]
+    fn light_shafts_need_a_sun_with_shadows() {
+        for (amount, shadows, code) in [(0.0, false, None), (0.5, true, None), (0.5, false, Some("light_shafts_no_sun")), (3.0, true, Some("light_shafts_value")), (-1.0, true, Some("light_shafts_value"))] {
+            let mut s = Scene { settings: SceneSettings { light_shafts: amount, ..Default::default() }, objects: vec![] };
+            ops::upsert(&mut s, &[json!({"id": "cam", "components": {"camera": {}}}), json!({"id": "sun", "components": {"light": {"kind": "directional", "intensity": 10000, "shadows": shadows}}})]).unwrap();
+            let found = validate(Path::new("/"), &s).into_iter().map(|i| i.code).find(|c| c.starts_with("light_shafts"));
+            assert_eq!(found, code, "{amount} {shadows}");
+        }
     }
     #[test]
     fn divisions_only_on_a_plane_and_up_to_the_limit() {

@@ -963,6 +963,8 @@ pub mod campo {
     pub const FOG_HEIGHT: Txt = Txt(["Altura névoa", "Fog height"]);
     /// `campo.fog_thickness`
     pub const FOG_THICKNESS: Txt = Txt(["Camada névoa", "Fog layer"]);
+    /// `campo.light_shafts`
+    pub const LIGHT_SHAFTS: Txt = Txt(["Raios de luz", "Light shafts"]);
     /// `campo.cast_shadows`
     pub const CAST_SHADOWS: Txt = Txt(["Faz sombra", "Casts shadows"]);
     /// `campo.render_layer`
@@ -2737,6 +2739,10 @@ pub mod conserto {
     pub const CROWD_VALUE: Txt = Txt(["Use Some depois de maior que Surge a partir, velocidade acima de zero (a mínima antes da máxima) e Quantidade até 2000.", "Make the fade-out distance larger than the appear distance, speed above zero (minimum before maximum), and count up to 2000."]);
     /// `conserto.light_sun_only`
     pub const LIGHT_SUN_ONLY: Txt = Txt(["Troque o tipo da luz para Sol ou limpe esses campos.", "Change the light type to Sun or clear those fields."]);
+    /// `conserto.light_shafts_value`
+    pub const LIGHT_SHAFTS_VALUE: Txt = Txt(["Use de 0 a 1: 0 desliga, 0,3 é uma névoa leve e 1 um lugar cheio de poeira.", "Use 0 to 1: 0 turns it off, 0.3 is a light haze and 1 a place full of dust."]);
+    /// `conserto.light_shafts_no_sun`
+    pub const LIGHT_SHAFTS_NO_SUN: Txt = Txt(["Ligue Sombras na luz do tipo Sol.", "Turn on Shadows on the Sun light."]);
     /// `conserto.part_and_model`
     pub const PART_AND_MODEL: Txt = Txt(["Remova o Modelo 3D ou a Forma 3D.", "Remove the 3D model or the 3D shape."]);
     /// `conserto.part_no_model`
@@ -4387,6 +4393,10 @@ pub mod problema {
     pub const CROWD_VALUE: Txt = Txt(["Há um valor inválido na Multidão de \"{objeto}\".", "There is an invalid value in the Crowd of \"{objeto}\"."]);
     /// `problema.light_sun_only`
     pub const LIGHT_SUN_ONLY: Txt = Txt(["Hora do dia e Aponta para só valem na luz Sol (\"{objeto}\").", "Time of day and Points at only work on a Sun light (\"{objeto}\")."]);
+    /// `problema.light_shafts_value`
+    pub const LIGHT_SHAFTS_VALUE: Txt = Txt(["Raios de luz está fora de 0 a 1.", "Light shafts is outside 0 to 1."]);
+    /// `problema.light_shafts_no_sun`
+    pub const LIGHT_SHAFTS_NO_SUN: Txt = Txt(["Raios de luz não faz nada: a cena não tem um Sol com sombra.", "Light shafts does nothing: the scene has no Sun with shadows."]);
     /// `problema.part_and_model`
     pub const PART_AND_MODEL: Txt = Txt(["\"{objeto}\" é parte de um modelo e também tem Modelo 3D ou Forma 3D, que aparecem por cima.", "\"{objeto}\" is part of a model and also has a 3D model or 3D shape, which shows on top."]);
     /// `problema.part_no_model`
@@ -5777,6 +5787,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.crowd_value", conserto::CROWD_VALUE),
     ("problema.light_sun_only", problema::LIGHT_SUN_ONLY),
     ("conserto.light_sun_only", conserto::LIGHT_SUN_ONLY),
+    ("problema.light_shafts_value", problema::LIGHT_SHAFTS_VALUE),
+    ("conserto.light_shafts_value", conserto::LIGHT_SHAFTS_VALUE),
+    ("problema.light_shafts_no_sun", problema::LIGHT_SHAFTS_NO_SUN),
+    ("conserto.light_shafts_no_sun", conserto::LIGHT_SHAFTS_NO_SUN),
     ("problema.part_and_model", problema::PART_AND_MODEL),
     ("conserto.part_and_model", conserto::PART_AND_MODEL),
     ("problema.part_no_model", problema::PART_NO_MODEL),
@@ -6483,6 +6497,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.fog_density", campo::FOG_DENSITY),
     ("campo.fog_height", campo::FOG_HEIGHT),
     ("campo.fog_thickness", campo::FOG_THICKNESS),
+    ("campo.light_shafts", campo::LIGHT_SHAFTS),
     ("probe.calcular", probe::CALCULAR),
     ("probe.calcular_dica", probe::CALCULAR_DICA),
     ("probe.calculado", probe::CALCULADO),

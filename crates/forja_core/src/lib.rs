@@ -229,6 +229,12 @@ pub struct SceneSettings {
     /// With fog_height: meters above it for the fog to thin to about a third. Small = a thin layer on the ground
     #[serde(skip_serializing_if = "is_fog_thickness")]
     pub fog_thickness: f32,
+    /// How much the sun lights the air, from 0 to 1 (light shafts, volumetric light): a wall, a tree or a cloud in its way
+    /// leaves a shade in the air, so its light comes in rays through windows and between leaves. 0 = off; 0.3 = a light
+    /// haze; 1 = a place full of dust. With fog_density the air is the fog. Needs a sun with shadows. Medium and high
+    /// quality only
+    #[serde(skip_serializing_if = "is_zero_f")]
+    pub light_shafts: f32,
     /// Seconds of the smooth change between virtual cameras that don't set their own blend. 0 = hard cut
     #[serde(skip_serializing_if = "is_one_f")]
     pub camera_blend: f32,
@@ -271,7 +277,7 @@ impl Default for SceneSettings {
     fn default() -> Self {
         Self { gravity: [0.0, -9.81, 0.0], sky_color: "#87b9e8".into(), ambient_color: white(),
             ambient_brightness: 300.0, fog_end: None, bloom: false, sky: Sky::Color, horizon_color: None, fog_start: None, fog_color: None,
-            ambient_from_sky: false, sky_light: 0.0, shadow_distance: None, wind: [0.0; 3], regions: None, occlusion: true, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth, ignore_collision: vec![] }
+            ambient_from_sky: false, sky_light: 0.0, shadow_distance: None, wind: [0.0; 3], regions: None, occlusion: true, fog_density: 0.0, fog_height: None, fog_thickness: 4.0, light_shafts: 0.0, camera_blend: 1.0, camera_curve: curve::Curve::Smooth, ignore_collision: vec![] }
     }
 }
 

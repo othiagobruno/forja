@@ -376,6 +376,7 @@ pub fn camera(world: &mut World, e: Entity, visual: Option<&Visual>, s: &core::S
     }
     crate::fog::camera(world, e, s, q, fog_c);
     let mut w = world.entity_mut(e);
+    crate::light_shafts::camera(&mut w, s, q);
     if sky == Sky::Atmosphere { w.insert(AtmosphereSettings::default()); }
     let Some(v) = visual else {
         w.insert(Tonemapping::KhronosPbrNeutral);

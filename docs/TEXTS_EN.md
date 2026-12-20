@@ -426,6 +426,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.fog_density` | Fog density | |
 | `campo.fog_height` | Fog height | |
 | `campo.fog_thickness` | Fog layer | |
+| `campo.light_shafts` | Light shafts | |
 | `campo.shadow_distance` | Shadow distance | Scene settings |
 | `campo.ambient_from_sky` | Ambient from sky | Scene settings |
 | `campo.sky_light` | Sky light | Scene settings |
@@ -946,6 +947,10 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `conserto.crowd_value` | Make the fade-out distance larger than the appear distance, speed above zero (minimum before maximum), and count up to 2000. | |
 | `problema.light_sun_only` | Time of day and Points at only work on a Sun light ("{objeto}"). | |
 | `conserto.light_sun_only` | Change the light type to Sun or clear those fields. | |
+| `problema.light_shafts_value` | Light shafts is outside 0 to 1. | Scene settings |
+| `conserto.light_shafts_value` | Use 0 to 1: 0 turns it off, 0.3 is a light haze and 1 a place full of dust. | |
+| `problema.light_shafts_no_sun` | Light shafts does nothing: the scene has no Sun with shadows. | Scene settings |
+| `conserto.light_shafts_no_sun` | Turn on Shadows on the Sun light. | |
 | `problema.part_and_model` | "{objeto}" is part of a model and also has a 3D model or 3D shape, which shows on top. | |
 | `conserto.part_and_model` | Remove the 3D model or the 3D shape. | |
 | `problema.part_no_model` | The Model part in "{objeto}" points to an object with no 3D model. | |

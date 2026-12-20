@@ -92,13 +92,13 @@ pub fn warm_up(world: &mut World, least: u32) -> u32 {
 }
 
 #[derive(Resource)]
-struct Pipe { layout: BindGroupLayoutDescriptor, linear: Sampler, adapt: CachedComputePipelineId }
+pub(crate) struct Pipe { layout: BindGroupLayoutDescriptor, linear: Sampler, adapt: CachedComputePipelineId }
 #[derive(Resource, Default)]
-struct Uniforms(DynamicUniformBuffer<Eyes>);
+pub(crate) struct Uniforms(DynamicUniformBuffer<Eyes>);
 
 /// What each camera keeps from one frame to the next.
 #[derive(Resource, Default)]
-struct Past(HashMap<Entity, Kept>);
+pub(crate) struct Past(HashMap<Entity, Kept>);
 struct Kept {
     /// The exposure, one number on the graphics card.
     exposure: Buffer,
@@ -174,7 +174,7 @@ fn prepare(all: Query<(), With<AutoExposure>>, views: Query<(Entity, &AutoExposu
 /// Where the exposure is among the numbers of a camera, in bytes.
 fn place() -> u64 { <ViewUniform as ShaderType>::METADATA.offset(13) + <ColorGradingUniform as ShaderType>::METADATA.offset(7) }
 
-fn pass(view: ViewQuery<(&ViewTarget, &ViewUniformOffset), With<AutoExposure>>, past: Res<Past>, pipe: Option<Res<Pipe>>, cache: Res<PipelineCache>, uniforms: Res<Uniforms>, cameras: Res<ViewUniforms>, mut ctx: RenderContext) {
+pub(crate) fn pass(view: ViewQuery<(&ViewTarget, &ViewUniformOffset), With<AutoExposure>>, past: Res<Past>, pipe: Option<Res<Pipe>>, cache: Res<PipelineCache>, uniforms: Res<Uniforms>, cameras: Res<ViewUniforms>, mut ctx: RenderContext) {
     let (Some(kept), Some(pipe)) = (past.0.get(&view.entity()), pipe) else { return };
     let (Some(adapt), Some(binding), Some(numbers)) = (cache.get_compute_pipeline(pipe.adapt), uniforms.0.binding(), cameras.uniforms.buffer()) else { return };
     let (target, at) = view.into_inner();

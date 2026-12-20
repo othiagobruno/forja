@@ -789,6 +789,10 @@ The editor shows `problema.<code>` and, below it, `conserto.<code>`, by the prob
 | `conserto.crowd_value` | Use Some depois de maior que Surge a partir, velocidade acima de zero (a mínima antes da máxima) e Quantidade até 2000. |
 | `problema.light_sun_only` | Hora do dia e Aponta para só valem na luz Sol ("{objeto}"). |
 | `conserto.light_sun_only` | Troque o tipo da luz para Sol ou limpe esses campos. |
+| `problema.light_shafts_value` | Raios de luz está fora de 0 a 1. | Scene settings |
+| `conserto.light_shafts_value` | Use de 0 a 1: 0 desliga, 0,3 é uma névoa leve e 1 um lugar cheio de poeira. | |
+| `problema.light_shafts_no_sun` | Raios de luz não faz nada: a cena não tem um Sol com sombra. | Scene settings |
+| `conserto.light_shafts_no_sun` | Ligue Sombras na luz do tipo Sol. | |
 | `problema.part_and_model` | "{objeto}" é parte de um modelo e também tem Modelo 3D ou Forma 3D, que aparecem por cima. |
 | `conserto.part_and_model` | Remova o Modelo 3D ou a Forma 3D. |
 | `problema.part_no_model` | A Parte do modelo de "{objeto}" aponta para um objeto sem Modelo 3D. |
@@ -1608,6 +1612,7 @@ Fields reused: size (Tamanho), intensity (Intensidade), resolution (Resolução)
 | `campo.fog_density` | Densidade | Scene settings: fog thickness per meter (0.02 = light haze, 0.1 = thick) |
 | `campo.fog_height` | Altura névoa | Scene settings: up to this height the fog is full; above, it thins out |
 | `campo.fog_thickness` | Camada névoa | Scene settings, with Fog height: meters above it for the fog to thin to about a third |
+| `campo.light_shafts` | Raios de luz | Scene settings: how much the sun lights the air (light shafts), 0 to 1; 0 = off |
 | `probe.calcular` | Calcular | reflection probe card: captures the place now and saves the file |
 | `probe.calcular_dica` | Fotografa o lugar agora e grava em {caminho}. Leva alguns quadros. |  |
 | `probe.calculado` | Calculado: {mb} MB | the file exists; one decimal digit |

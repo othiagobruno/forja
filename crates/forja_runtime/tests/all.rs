@@ -31,6 +31,7 @@ mod look;
 mod model_collider;
 mod model_missing_texture;
 mod model_vertices;
+mod light_shafts;
 mod motion_blur;
 mod nav;
 mod paths;
