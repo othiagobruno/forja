@@ -19,7 +19,7 @@
 //! - `FORJA_X_SEM_MIPS=1` leaves the textures as before and `FORJA_X_SEM_ANISO=1` turns the angled filter off, only to
 //!   measure and photograph the difference;
 //!   `FORJA_X_MIPS_TEMPO=1` writes the time spent on stderr.
-use crate::{core::texture::{How, fill_levels, grow_levels, half, shrink}, *};
+use crate::{core::texture::{How, fill_levels, grow_levels, half, shrink}, thrift::Pictures, *};
 use bevy::{
     asset::{AssetEventSystems, LoadContext},
     gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler}, gltf},
@@ -66,8 +66,8 @@ fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>
     // Images that 3D materials use, and which of them are normal maps (only looked at when images arrive).
     let (mut used, mut normal) = (HashSet::new(), HashSet::new());
     for (_, m) in mats.iter() {
-        for t in [&m.base_color_texture, &m.emissive_texture, &m.metallic_roughness_texture, &m.occlusion_texture].into_iter().flatten() { used.insert(t.id()); }
-        if let Some(t) = &m.normal_map_texture { used.insert(t.id()); normal.insert(t.id()); }
+        used.extend(m.pictures().map(|h| h.id()));
+        normal.extend(m.normal_map_texture.iter().map(|h| h.id()));
     }
     let files = files.0.lock().unwrap();
     let (start, mut n) = (std::time::Instant::now(), 0);

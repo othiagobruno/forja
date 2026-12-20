@@ -51,7 +51,7 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Needs>().init_resource::<Slim>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
-        .add_systems(PostUpdate, (images.after(AssetEventSystems), models.after(AssetEventSystems), shadows))
+        .add_systems(PostUpdate, ((images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
         .add_systems(Last, cascades);
 }
 
@@ -107,12 +107,30 @@ pub fn needs(c: &core::Components) -> Vec<(String, &'static [Need])> {
     v
 }
 
+/// The images of a material, in every slot.
+pub(crate) trait Pictures: Asset {
+    fn pictures(&self) -> impl Iterator<Item = &Handle<Image>>;
+}
+impl Pictures for StandardMaterial {
+    fn pictures(&self) -> impl Iterator<Item = &Handle<Image>> {
+        [&self.base_color_texture, &self.emissive_texture, &self.metallic_roughness_texture, &self.normal_map_texture, &self.occlusion_texture, &self.depth_map].into_iter().flatten()
+    }
+}
+/// On the video card a material keeps the texture it had until something touches it. When an image file changes, this
+/// touches the materials that use it.
+pub(crate) fn changed<M: Pictures>(mut ev: MessageReader<AssetEvent<Image>>, mut mats: ResMut<Assets<M>>, server: Option<Res<AssetServer>>) {
+    let Some(server) = server else { return };
+    let new: HashSet<AssetId<Image>> = ev.read().filter_map(|e| match e { AssetEvent::Modified { id } if server.get_path(*id).is_some() => Some(*id), _ => None }).collect();
+    if new.is_empty() { return; }
+    let users: Vec<_> = mats.iter().filter(|(_, m)| m.pictures().any(|h| new.contains(&h.id()))).map(|(id, _)| id).collect();
+    for m in users { if let Some(m) = mats.get_mut(m) { m.into_inner(); } }
+}
+
 /// Imagem de arquivo: depois de enviada para a placa de video, a copia na memoria comum e descartada.
-#[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
-fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mut mats: ResMut<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>, needs: Res<Needs>, blind: Res<Blind>) {
+fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, server: Option<Res<AssetServer>>, needs: Res<Needs>, blind: Res<Blind>) {
     let Some(server) = server else { return };
     for e in ev.read() {
-        let (id, again) = match e { AssetEvent::Added { id } => (*id, false), AssetEvent::Modified { id } => (*id, true), _ => continue };
+        let (AssetEvent::Added { id } | AssetEvent::Modified { id }) = *e else { continue };
         let Some(path) = server.get_path(id) else { continue };
         // Sem evento de mudanca: o envio para a placa acontece ainda neste quadro.
         let Some(i) = all.get_mut_untracked(id) else { continue };
@@ -122,10 +140,6 @@ fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image
         if path.label().is_none() && needs.sharp.contains(&file) { i.sampler = ImageSampler::nearest(); }
         if path.label().is_none() && needs.repeat.contains(&file) { i.sampler = repeat(&i.sampler); }
         if blind.0 { i.data = None; } else { i.asset_usage = RenderAssetUsages::RENDER_WORLD; }
-        if !again { continue; }
-        // O material guarda a textura antiga na placa de video ate ser tocado.
-        let users: Vec<_> = mats.iter().filter(|(_, m)| m.base_color_texture.as_ref().is_some_and(|h| h.id() == id)).map(|(id, _)| id).collect();
-        for m in users { if let Some(mut m) = mats.get_mut(m) { let t = m.base_color_texture.take(); m.base_color_texture = t; } }
     }
 }
 
@@ -294,6 +308,45 @@ mod tests {
     fn the_video_card_does_not_check_its_own_numbers() {
         let bevy::render::settings::RenderCreation::Automatic(s) = graphics().render_creation else { panic!("the settings are gone") };
         assert_eq!(s.instance_flags.contains(InstanceFlags::VALIDATION_INDIRECT_CALL), cfg!(windows), "only DirectX 12 needs it");
+    }
+
+    /// An image that changes on disk shows in any slot of a material (here the bumps), and the others are left alone.
+    #[test]
+    fn a_changed_image_touches_the_materials_that_use_it() {
+        use bevy::{asset::AssetPlugin, image::{CompressedImageFormats, ImageLoader, ImagePlugin}, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
+        let dir = std::env::temp_dir().join(format!("forja-changed-image-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let save = |f: &str, c: u8| Image::new(Extent3d { width: 2, height: 2, depth_or_array_layers: 1 }, TextureDimension::D2, vec![c; 16], TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::all())
+            .try_into_dynamic().unwrap().save(dir.join(f)).unwrap();
+        save("bumps.png", 10);
+        save("paint.png", 20);
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin { file_path: dir.to_string_lossy().into(), ..default() }, ImagePlugin::default()))
+            .register_asset_loader(ImageLoader::new(CompressedImageFormats::NONE)) // the render plugin does it in a game
+            .init_asset::<StandardMaterial>().add_systems(PostUpdate, changed::<StandardMaterial>.after(AssetEventSystems));
+        app.finish();
+        app.cleanup();
+        let server = app.world().resource::<AssetServer>().clone();
+        let (bumps, paint): (Handle<Image>, Handle<Image>) = (server.load("bumps.png"), server.load("paint.png"));
+        let mut mats = app.world_mut().resource_mut::<Assets<StandardMaterial>>();
+        let rough = mats.add(StandardMaterial { normal_map_texture: Some(bumps.clone()), ..default() });
+        let plain = mats.add(StandardMaterial { base_color_texture: Some(paint.clone()), ..default() });
+        let value = |app: &App, h: &Handle<Image>| app.world().resource::<Assets<Image>>().get(h).and_then(|i| i.data.as_ref()?.first().copied());
+        let run = |app: &mut App, done: &dyn Fn(&App) -> bool| {
+            for _ in 0..2000 { app.update(); if done(app) { return; } std::thread::sleep(std::time::Duration::from_millis(2)); }
+            panic!("it never came");
+        };
+        run(&mut app, &|a| value(a, &bumps) == Some(10) && value(a, &paint) == Some(20));
+        app.update();
+        let mut seen = app.world().resource::<Messages<AssetEvent<StandardMaterial>>>().get_cursor_current();
+        save("bumps.png", 30);
+        server.reload("bumps.png");
+        run(&mut app, &|a| value(a, &bumps) == Some(30));
+        app.update();
+        let touched: Vec<_> = seen.read(app.world().resource::<Messages<AssetEvent<StandardMaterial>>>()).filter_map(|e| match e { AssetEvent::Modified { id } => Some(*id), _ => None }).collect();
+        assert_eq!(touched, [rough.id()], "and not {:?}", plain.id());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
