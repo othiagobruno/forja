@@ -52,6 +52,7 @@ mod blind;
 mod tilemap;
 pub mod terrain;
 mod lod;
+mod lamp_grid;
 pub mod shader_fix;
 mod offscreen;
 mod letters;
@@ -221,7 +222,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(SceneSwitch, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, letters::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
             .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, shader_fix::plugin, style::plugin, probe::plugin, fog::plugin, render_scale::plugin, decal::plugin, render_layers::plugin, mips::plugin, offscreen::plugin, ambient_occlusion::plugin))
-            .add_plugins((scatter::plugin, auto_scale::plugin, profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, auto_lod::plugin, ui_blend::plugin));
+            .add_plugins((scatter::plugin, auto_scale::plugin, profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, auto_lod::plugin, ui_blend::plugin, lamp_grid::plugin));
     }
 }
 
