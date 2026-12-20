@@ -22,6 +22,22 @@ pub(crate) fn settings() -> WgpuSettings {
     s
 }
 
+/// Threads that run the systems of the game, besides the game's own and the one that draws.
+const WORKERS: usize = 2;
+/// Threads of every Forja app: game, `forja run` and editor. A frame is hundreds of very small systems, and waking up one more
+/// thread for each of them costs more than its help: with every core of a computer a frame took longer and spent almost twice
+/// the processor (docs/BENCH.md, "Threads of the game"). The threads that read files and prepare shaders are others: they stay
+/// as Bevy splits them, and only work while something loads. `FORJA_THREADS=n` limits all of them together (scripts/queue.sh
+/// sets it, so that tests leave cores free), and `FORJA_X_WORKERS=n` changes this number, only to measure.
+pub fn threads() -> TaskPoolPlugin {
+    let mut o = asked("FORJA_THREADS").map_or_else(default, TaskPoolOptions::with_num_threads);
+    o.compute.max_threads = asked("FORJA_X_WORKERS").unwrap_or(WORKERS);
+    TaskPoolPlugin { task_pool_options: o }
+}
+fn asked(name: &str) -> Option<usize> { std::env::var(name).ok().and_then(|v| v.parse().ok()).filter(|n| *n > 0) }
+/// Cores that help while something loads (mips.rs): all of them, or `FORJA_THREADS`.
+pub(crate) fn cores() -> usize { asked("FORJA_THREADS").unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())) }
+
 /// What an image needs besides the plain way of reading it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Need {
@@ -451,6 +467,16 @@ mod tests {
         for f in ["forja_player/src/lib.rs", "forja_editor/src/main.rs", "forja_runtime/src/auto.rs"] {
             let t = std::fs::read_to_string(here.join(f)).unwrap();
             assert!(t.contains("DefaultPlugins") && t.contains("graphics()"), "{f} starts Bevy without thrift::graphics()");
+        }
+    }
+
+    /// More threads make each frame longer and spend more of the battery, so no app of the engine takes every core.
+    #[test]
+    fn the_systems_run_on_few_threads() {
+        assert!(std::env::var_os("FORJA_X_WORKERS").is_some() || threads().task_pool_options.compute.max_threads == WORKERS);
+        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        for f in ["forja_player/src/lib.rs", "forja_editor/src/main.rs", "forja_runtime/src/auto.rs"] {
+            assert!(std::fs::read_to_string(here.join(f)).unwrap().contains("thrift::threads()"), "{f} starts Bevy without thrift::threads()");
         }
     }
 

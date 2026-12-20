@@ -55,7 +55,7 @@ pub fn app(project: Option<String>) -> App {
     let log = bevy::log::LogPlugin { custom_layer: dev::log_layer, ..default() };
     #[cfg(not(feature = "dev"))]
     let log = bevy::log::LogPlugin::default();
-    app.add_plugins(DefaultPlugins.set(assets).set(log).set(forja_runtime::thrift::graphics()).set(WindowPlugin {
+    app.add_plugins(DefaultPlugins.set(assets).set(log).set(forja_runtime::thrift::graphics()).set(forja_runtime::thrift::threads()).set(WindowPlugin {
         primary_window: Some(Window {
             title,
             resolution: if landscape { (844, 390).into() } else { (390, 844).into() },

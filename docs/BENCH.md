@@ -190,7 +190,7 @@ builds running). Median, in ms:
 - The 600 bodies really sleep (`bodies_awake` in the report, 0 after ~2.5 s). `physics_parts_ms` splits
   physics into tree, pairs, contacts and solver.
 - **Threads:** 1 to 3 instead of 18 gave a 5 to 25% lower p50 in this scene; with 3000 awake bodies, 3 or more
-  ties with 18. We have not changed the default yet: it still needs to be measured while drawing.
+  ties with 18. Measured while drawing on 20/12, and changed: "Threads of the game", at the end.
 
 ## Game with 1500 objects in final mode, drawing (17/12/2026, Rodrigo)
 Main at `7cf4fce`, `cargo build --release -p forja_cli`, Júlio's procedure (`forja run` on the stress scene, 600 frames,
@@ -1120,3 +1120,42 @@ for every scene.
   `FORJA_X_INDIRECT=1` (card) or `0` (processor) compares the two ways on any device. DirectX 12 already had only the processor's.
 - **Draw calls** in the profiler now count each group of equal objects, as the limit of 150 for phones does. On the card's way a
   whole list counted as one, so the same scene shows a bigger number than before.
+
+## Threads of the game (20/12/2026)
+A frame is hundreds of small systems. Bevy gives them one thread for each core that is left (10 of the 18 of this Mac, 4 of 8), and
+waking up one more thread for a system that takes a few millionths of a second costs more than its help. Now every Forja app (the
+game, `forja run` and the editor) gives them **2 threads** (`thrift::threads`), besides the one of the game and the one that draws.
+
+Measured while drawing at 1080 x 2400, 5 runs of 720 frames for each number (`FORJA_X_WORKERS`). The last number is the work of the
+processor, all the threads together, for each frame. Milliseconds, with 10, 4 and 2 threads:
+
+| Scene | Frame, p50 | Frame, p95 | Processor |
+| --- | --- | --- | --- |
+| `shader/main`, medium | 3.05, 2.77, **2.63** | 4.33, 4.16, **2.90** | 5.81, 4.56, **3.22** |
+| `light/street`, medium | 4.65, 3.65, **3.26** | 4.96, 4.66, **4.35** | 6.59, 4.95, **3.56** |
+| `regions/city`, high | 3.56, 2.90, **3.14** | 6.30, 4.47, **4.97** | 6.44, 4.69, **3.46** |
+| `vehicle/many`, medium | 3.16, 3.09, **2.99** | 5.05, 4.93, **4.86** | 5.57, 4.33, **3.16** |
+| `animation/main`, medium | 2.90, 3.11, **3.00** | 5.02, 4.97, **4.92** | 5.70, 4.23, **2.99** |
+| `terrain/walk_large`, medium | 1.93, 1.81, **1.68** | 2.68, 2.53, **2.38** | 5.07, 4.06, **2.83** |
+| `terrain/scatter`, medium | 2.17, 3.17, **3.00** | 3.08, 5.13, **4.48** | 5.50, 4.73, **3.48** |
+
+`scatter` changes a lot from one run to the next with any number (p50 from 2.15 to 4.81 with 10 threads, from 1.89 to 4.02 with 2),
+so its row says nothing about the frame, only about the processor. Without a picture (`forja bench`, 600 frames), where the work
+of the game is all there is, with 10, 4 and 2 threads:
+
+| Scene | Frame, p50 | Processor, whole run |
+| --- | --- | --- |
+| 1,500 objects, 600 bodies, 300 scripts | 1.21, 1.03, **0.93** ms | 1.46, 1.12, **0.93** s |
+| 20,000 objects, 600 bodies, 300 scripts | 1.34, 1.29, **1.13** ms | 1.65, 1.54, **1.30** s |
+| 1,500 objects, 5,000 bodies, 10 scripts | 1.51, 1.40, **1.25** ms | 2.20, 1.89, **1.57** s |
+
+Memory is the same (`light/street` 523 MB, `regions/city` 665 MB). Opening a scene takes the same with 10 and with 2 (120 textures
+219 and 216 ms, `light/street` 117 and 115 ms), and spends less of the processor (1.04 and 0.84 s, 0.66 and 0.44 s).
+
+- **Loading still uses every core.** The smaller versions of the textures were made by those same threads: with only 2 of them, 120
+  textures would take 84 ms instead of 30. Now `mips.rs` starts its own threads while images arrive, one for each 512 x 512 pixels
+  of work up to the number of cores, they end there, and it stays at 30 ms.
+- The threads that read files and prepare shaders are others. They stay as Bevy splits them and only work while something loads.
+- A phone with 6 cores already got 2 from Bevy. What changes is a phone with 8 (4 before) and every computer. Not measured on a
+  phone, and the window of the editor was not measured either: its Play runs the same systems.
+- `FORJA_X_WORKERS=n` changes the number, only to measure. `FORJA_THREADS=n` still limits everything together (`scripts/queue.sh`).

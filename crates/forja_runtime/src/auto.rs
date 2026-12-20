@@ -117,13 +117,6 @@ fn refused(all: Res<PipelineCache>, list: Res<Refused>) {
 #[derive(Resource)]
 pub struct Hook(pub Box<dyn FnMut(&mut World) + Send + Sync>);
 
-/// Threads of a run without a window. `FORJA_THREADS=n` limits them (scripts/queue.sh sets it, so test runs leave
-/// cores free); without it, every core.
-fn threads() -> TaskPoolPlugin {
-    let n = std::env::var("FORJA_THREADS").ok().and_then(|v| v.parse::<usize>().ok()).filter(|n| *n > 0);
-    n.map_or_else(default, |n| TaskPoolPlugin { task_pool_options: TaskPoolOptions::with_num_threads(n) })
-}
-
 /// Como `run`, com `setup` mexendo no App antes de rodar (recursos extras, Hook). `setup` only works once, so this run
 /// does not start over: a script that mentions `screenshot(` already gets the video card.
 pub fn run_with(project: &Path, plan: RunPlan, out: &Path, setup: impl FnOnce(&mut App)) -> bool {
@@ -150,7 +143,7 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     app.add_plugins(DefaultPlugins
             .set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() })
             .set(LogPlugin { filter: "error".into(), ..default() })
-            .set(threads()).set(render).disable::<WinitPlugin>().disable::<AudioPlugin>())
+            .set(crate::thrift::threads()).set(render).disable::<WinitPlugin>().disable::<AudioPlugin>())
         .add_plugins(ScheduleRunnerPlugin::run_loop(Duration::ZERO))
         .insert_resource(TimeUpdateStrategy::FixedTimesteps(1))
         .insert_resource(Screen(Vec2::new(plan.screen[0] as f32, plan.screen[1] as f32)))

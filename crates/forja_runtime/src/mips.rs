@@ -27,7 +27,6 @@ use bevy::{
     gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler}, gltf},
     image::{ImageFilterMode, ImageSampler, ImageSamplerDescriptor},
     render::render_resource::TextureFormat,
-    tasks::ComputeTaskPool,
 };
 use std::{collections::{HashMap, HashSet}, path::Path, sync::{Arc, Mutex, OnceLock}};
 
@@ -155,25 +154,38 @@ impl Pixels {
 /// Rows of the second level that each core takes at a time.
 const BAND: usize = 64;
 
-/// Makes the smaller versions of all these images. The second level is 3/4 of the work, so it is cut in bands: one big
-/// image does not wait for a single core.
-fn fill(mut all: Vec<&mut Pixels>) {
+/// Pixels that are worth one more core: with less, the work ends before the new thread starts.
+const WORTH: usize = 512 * 512;
+
+/// Makes the smaller versions of all these images.
+fn fill(all: Vec<&mut Pixels>) {
+    let cores = (all.iter().map(|p| p.w * p.h).sum::<usize>() / WORTH).min(crate::thrift::cores());
+    fill_on(cores, all);
+}
+/// The second level is 3/4 of the work, so it is cut in bands: one big image does not wait for a single core.
+fn fill_on(cores: usize, mut all: Vec<&mut Pixels>) {
     for p in &mut all { grow_levels(&mut p.data, p.w, p.h); }
-    share(all.iter_mut().flat_map(|p| {
+    share(cores, all.iter_mut().flat_map(|p| {
         let (w, h, how) = (p.w, p.h, p.how);
         let (full, small) = p.data.split_at_mut(w * h * 4);
         let full = &*full;
         small[..half(w) * half(h) * 4].chunks_mut(BAND * half(w) * 4).enumerate().map(move |(n, out)| move || shrink(full, (w, h), out, n * BAND, how))
     }));
-    share(all.iter_mut().map(|p| || fill_levels(&mut p.data, p.w, p.h, p.how, 1)));
+    share(cores, all.iter_mut().map(|p| || fill_levels(&mut p.data, p.w, p.h, p.how, 1)));
 }
 
-/// Runs everything on the engine's cores and waits. Without them (a test with no engine), one after the other.
-fn share<'a>(work: impl Iterator<Item = impl FnOnce() + Send + 'a>) {
-    match ComputeTaskPool::try_get() {
-        Some(pool) => { pool.scope(|s| for f in work { s.spawn(async move { f() }); }); }
-        None => for f in work { f(); },
-    }
+/// Runs everything on so many cores, this one among them, and waits. The threads start and end here: those of the game are
+/// few (`thrift::threads`), and this is the one moment when all the cores help.
+fn share(cores: usize, work: impl Iterator<Item = impl FnOnce()> + Send) {
+    let work = Mutex::new(work);
+    let turn = || loop {
+        let next = work.lock().unwrap().next(); // the others wait only for this line
+        match next { Some(f) => f(), None => break }
+    };
+    std::thread::scope(|s| {
+        for _ in 1..cores { s.spawn(turn); }
+        turn();
+    });
 }
 
 /// 2 x 2 average in linear light, level by level, down to 1 pixel (RGBA 8 bits, sRGB or linear). Other formats and
@@ -329,9 +341,8 @@ mod tests {
                     }
                     out
                 }).collect();
-                ComputeTaskPool::get_or_init(|| bevy::tasks::TaskPoolBuilder::new().num_threads(3).build());
                 let mut px: Vec<Pixels> = all.iter_mut().map(|i| Pixels::take(i, normal.then_some(How::Normal)).unwrap()).collect();
-                fill(px.iter_mut().collect());
+                fill_on(4, px.iter_mut().collect());
                 for ((p, i), want) in px.into_iter().zip(&mut all).zip(&alone) {
                     p.put(i);
                     let (w, h) = (i.width(), i.height());
