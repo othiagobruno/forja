@@ -128,7 +128,8 @@ pub fn scene_edit(root: &Path, by: &str, e: SceneEdit) -> Res {
     ops::load_project(root)?;
     let exists = ops::scene_path(root, &e.scene)?.exists();
     let before = if exists { Some(ops::load_scene(root, &e.scene)?) } else { None };
-    let mut s = before.clone().unwrap_or(Scene { settings: Default::default(), objects: vec![] });
+    // A new scene: one flat color behind (it can be 2D, or a night), and the light of that color on the 3D objects.
+    let mut s = before.clone().unwrap_or(Scene { settings: SceneSettings { sky_light: 1.0, ..Default::default() }, objects: vec![] });
     let removed = if e.remove.is_empty() { vec![] } else { ops::remove(&mut s, &e.remove)? };
     // Nome de material ("mesh": {"material": "brick"}, "materials": {"*": "gold"}) vira valores; copia o preset
     // e a textura da biblioteca para o projeto so quando falta.

@@ -64,7 +64,9 @@ pub fn hash(scene: &Scene, s: &Settings) -> String {
     let part = |o: &GameObject| serde_json::json!([o.id, o.parent, o.position, o.rotation, o.scale, o.components.mesh, o.components.model, o.components.materials, o.components.light]);
     let objs: Vec<_> = scene.objects.iter().filter(|o| o.active && (o.fixed || o.components.light.as_ref().is_some_and(|l| l.baked))).map(part).collect();
     let st = &scene.settings;
-    let all = serde_json::json!([objs, st.ambient_color, st.ambient_brightness, st.sky_color, s]);
+    let mut all = serde_json::json!([objs, st.ambient_color, st.ambient_brightness, st.sky_color, s]);
+    // Only with the sky's light: a map baked before it existed stays valid.
+    if st.sky_light > 0.0 && let Some(a) = all.as_array_mut() { a.push(serde_json::json!([st.sky_light, st.sky, st.horizon_color])); }
     format!("{:016x}", fnv(&all.to_string()))
 }
 

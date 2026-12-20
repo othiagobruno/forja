@@ -166,4 +166,7 @@ fn lights(mut q: Query<(&Obj, Option<&mut DirectionalLight>, Option<&mut PointLi
     }
 }
 /// O ceu (luz ambiente) tambem ja esta na imagem.
-fn ambient(mut a: ResMut<GlobalAmbientLight>) { if a.affects_lightmapped_meshes { a.affects_lightmapped_meshes = false; } }
+fn ambient(mut a: ResMut<GlobalAmbientLight>, mut cams: Query<&mut AmbientLight>) {
+    if a.affects_lightmapped_meshes { a.affects_lightmapped_meshes = false; }
+    for mut c in &mut cams { if c.affects_lightmapped_meshes { c.affects_lightmapped_meshes = false; } }
+}

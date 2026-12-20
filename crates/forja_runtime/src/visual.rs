@@ -58,7 +58,7 @@ fn aim_rotation(from: Vec3, to: Vec3) -> Option<Quat> {
 
 /// Ceu da cena atual.
 #[derive(Resource, Default)]
-struct SkyState { sky: Sky, day: (look::Rgb, look::Rgb), sky_color: Color, fog: Option<Color>, ambient: (Color, f32), from_sky: bool, shadow: Option<f32>, dirty: bool, hour: Option<f32>,
+struct SkyState { sky: Sky, day: (look::Rgb, look::Rgb), sky_color: Color, fog: Option<Color>, ambient: (Color, f32), from_sky: bool, sky_light: f32, shadow: Option<f32>, dirty: bool, hour: Option<f32>,
     dome: Option<(Entity, Handle<bevy::prelude::Mesh>)>, atmosphere: Option<Entity> }
 #[derive(Component)]
 struct SkyDome;
@@ -102,6 +102,7 @@ pub fn settings(world: &mut World, s: &core::SceneSettings) {
         st.fog = s.fog_color.as_deref().map(spawn::color).or((sky == Sky::Color).then(|| spawn::color(&s.sky_color)));
         st.ambient = (spawn::color(&s.ambient_color), s.ambient_brightness);
         st.from_sky = s.ambient_from_sky;
+        st.sky_light = s.sky_light;
         st.shadow = s.shadow_distance;
         st.dirty = true;
         (if sky == Sky::Gradient { None } else { st.dome.take() }, if sky == Sky::Atmosphere { None } else { st.atmosphere.take() })
@@ -285,17 +286,18 @@ fn refresh(world: &mut World) {
     st.dirty = false;
     st.hour = hour;
     let (sky, fog, (amb_c, amb_b), from_sky, dome, sky_color) = (st.sky, st.fog, st.ambient, st.from_sky, st.dome.as_ref().map(|d| d.1.clone()), st.sky_color);
+    let sky_light = st.sky_light;
     let clear = if sky == Sky::Atmosphere { atmosphere_backdrop(zen, hor, sun) } else if sky == Sky::Color && sun.is_some() { lin(look::mix(zen, hor, 0.5)) } else if sky == Sky::Color { sky_color } else { lin(hor) };
     world.insert_resource(ClearColor(clear));
-    if from_sky || sun.is_some() {
+    if from_sky || sun.is_some() || sky_light > 0.0 {
         let k = sun.map_or(1.0, |s| s.ambient);
         let c = if from_sky { let a = amb_c.to_linear(); lin(look::mix([a.red, a.green, a.blue], hor, 0.5)) } else { amb_c };
-        world.insert_resource(GlobalAmbientLight { color: c, brightness: amb_b * k, ..default() });
+        world.insert_resource(crate::envmap::ambient(c, amb_b * k, sky_light));
     }
     if let Some(h) = dome && let Some(mut m) = world.resource_mut::<Assets<bevy::prelude::Mesh>>().get_mut(&h) { paint_dome(&mut m, zen, hor, sun); }
-    // O reflexo ve o ceu que aparece: com uma cor so, o fundo; senao, alto e horizonte.
+    // O reflexo e a luz do ceu (sky_light) veem o ceu que aparece: com uma cor so, o fundo; senao, alto e horizonte.
     let (rz, rh) = if sky == Sky::Color { let c = clear.to_linear(); ([c.red, c.green, c.blue], [c.red, c.green, c.blue]) } else { (zen, hor) };
-    crate::envmap::paint(world, rz, rh);
+    crate::envmap::paint(world, rz, rh, sky_light);
     // Com hora do dia, a nevoa sem cor propria acompanha o horizonte.
     let fog_c = match fog { Some(c) if !(sun.is_some() && sky == Sky::Color && c == sky_color) => c, _ => lin(hor) };
     let glow = sun.filter(|s| !s.moon).map_or(Color::NONE, |s| Color::linear_rgba(s.tint[0], s.tint[1], s.tint[2], 0.5 * s.strength));

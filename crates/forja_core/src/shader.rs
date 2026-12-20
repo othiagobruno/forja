@@ -322,7 +322,9 @@ fn forja_lit(s: Surface, base: vec3<f32>, metal: f32, gloss: f32) -> vec3<f32> {
 /// with the exposure. `diffuse` is the matte color, `spec` the shine color (0.04 for plastic, the base color for metal),
 /// `gloss` 0 = rough, 1 = mirror. `forja_reflect` is what the surroundings reflect in a direction: the nearest
 /// reflection probe, else the camera's sky cube, else the ambient color. Without lamps in the pixel the loop does not
-/// run (one read of the cluster); without a cube the reflection is the ambient color.
+/// run (one read of the cluster); without a cube the reflection is the ambient color. `forja_sky` is the light of the
+/// sky (or of the reflection probe) that reaches the surface; the scene turns it on with `settings.sky_light`, and the
+/// engine says so with a negative alpha in the ambient color (runtime/envmap.rs).
 fn lamps_gpu(shadow: bool) -> String {
     let (point, spot) = if shadow {
         ("if (flags & POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u { sh = fetch_point_shadow(id, wp, n, s.screen); }",
@@ -369,6 +371,16 @@ fn forja_lamps(s: Surface, diffuse: vec3<f32>, spec: vec3<f32>, gloss: f32) -> v
     }}
     return c * view.exposure;
 }}
+fn forja_sky(s: Surface) -> vec3<f32> {{
+    @if(ENVIRONMENT_MAP) {{
+        if lights.ambient_color.a < 0.0 {{
+            var r = forja_cluster(s);
+            let layer = LayerLightingInput(s.normal, s.normal, 1.0, 1.0, 1.0);
+            return compute_radiances(layer, &r, s.position, false).irradiance * view.exposure;
+        }}
+    }}
+    return vec3<f32>(0.0);
+}}
 fn forja_reflect(s: Surface, dir: vec3<f32>, gloss: f32) -> vec3<f32> {{
     @if(ENVIRONMENT_MAP) {{
         var r = forja_cluster(s);
@@ -399,6 +411,7 @@ fn view_fragment_cluster_index() {}
 fn unpack_clusterable_object_index_ranges() {}
 fn get_clusterable_object_id() {}
 fn compute_radiances() {}
+fn forja_sky() {}
 struct ClusterableObjectIndexRanges { x: f32 }
 struct LayerLightingInput { x: f32 }
 var<private> clustered_lights: f32;
@@ -456,6 +469,7 @@ pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
             let view_z = dot(vec4<f32>(view.view_from_world[0].z, view.view_from_world[1].z, view.view_from_world[2].z, view.view_from_world[3].z), in.world_position);
             s.shadow = fetch_directional_shadow(0u, in.world_position, s.normal, view_z, in.position.xy);
         }" } else { "" };
+    let sky = if uses_ambient(src) { " + forja_sky(s)" } else { "" };
     let params = format!("Params({})", args.join(", "));
     if target == Target::Check {
         out.push_str(&format!("@fragment\nfn forja_check(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {{\n    var s: Surface;\n    s.screen = pos.xy;\n    return surface(s, {params});\n}}\n"));
@@ -478,7 +492,7 @@ fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0
         s.sun_dir = lights.directional_lights[0].direction_to_light;
         s.sun_color = lights.directional_lights[0].color.rgb * view.exposure;{shadow}
     }}
-    s.ambient = lights.ambient_color.rgb * view.exposure;
+    s.ambient = lights.ambient_color.rgb * view.exposure{sky};
     var c = surface(s, {params});
     c.a = c.a * (1.0 - forja_values[16].z);
     @if(DISTANCE_FOG) {{ c = apply_fog(fog, c, s.position, view.world_position, in.position.xy); }}
@@ -492,6 +506,8 @@ fn fragment(in: VertexOutput, @builtin(front_facing) front: bool) -> @location(0
 
 /// O arquivo le a sombra do sol (direto em `s.shadow` ou pela `forja_light`)?
 fn uses_shadow(src: &str) -> bool { src.contains("forja_light") || src.contains("forja_lit") || src.contains(".shadow") }
+/// The file uses the ambient light (straight from `s.ambient` or through the helpers)?
+fn uses_ambient(src: &str) -> bool { src.contains("forja_light") || src.contains("forja_lit") || src.contains(".ambient") }
 
 /// Le o cabecalho e, com a feature `shader_check`, compila o arquivo como a placa compilaria. O erro vem com a
 /// linha do arquivo do usuario.

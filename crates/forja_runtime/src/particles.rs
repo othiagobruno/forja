@@ -352,14 +352,14 @@ fn contacts(e: Entity, g: &GlobalTransform, bodies: &Bodies, touch: &Collisions)
     }
     Some(Source { rot, points, seed: 0 })
 }
-type Lights<'w, 's> = (Option<Res<'w, GlobalAmbientLight>>, Query<'w, 's, (&'static DirectionalLight, &'static GlobalTransform)>, Query<'w, 's, (&'static PointLight, &'static GlobalTransform), Without<Lamp>>);
+type Lights<'w, 's> = ((Option<Res<'w, GlobalAmbientLight>>, Option<Res<'w, crate::envmap::SkyLight>>), Query<'w, 's, (&'static DirectionalLight, &'static GlobalTransform)>, Query<'w, 's, (&'static PointLight, &'static GlobalTransform), Without<Lamp>>);
 type Lamps<'w, 's> = Query<'w, 's, (&'static mut PointLight, &'static GlobalTransform), With<Lamp>>;
 /// Luz que chega numa particula transparente (fumaca, poeira, gota), ja com a exposicao da camera:
 /// sem isto ela brilharia sozinha numa cena escura. Conta ambiente, sol (com sombra: fumaca atras do predio
 /// fica escura), lampadas e a luz dos efeitos (a fumaca do fogo fica laranja embaixo).
-fn light_at(p: Vec3, (amb, dirs, points): &Lights, lamps: &Lamps, exposure: f32, shadow: impl Fn(Vec3) -> bool) -> Vec3 {
+fn light_at(p: Vec3, ((amb, sky), dirs, points): &Lights, lamps: &Lamps, exposure: f32, shadow: impl Fn(Vec3) -> bool) -> Vec3 {
     let lin = |c: Color| { let l = c.to_linear(); Vec3::new(l.red, l.green, l.blue) };
-    let mut lux = amb.as_ref().map_or(Vec3::ZERO, |a| lin(a.color) * a.brightness);
+    let mut lux = amb.as_ref().map_or(Vec3::ZERO, |a| lin(a.color) * a.brightness) + sky.as_ref().map_or(Vec3::ZERO, |s| s.mean());
     for (d, g) in dirs {
         let high = (-g.forward().y).max(0.0);
         let shade = if shadow(-g.forward().as_vec3()) { 0.25 } else { 1.0 };

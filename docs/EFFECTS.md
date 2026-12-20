@@ -42,7 +42,8 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
   `flicker`: `torch`, `pulse`, `broken`, with `flicker_speed` and `flicker_amount`.
 - **Sky and fog** (scene settings): `sky` = `color` (as before), `gradient` (a gradient dome that
   follows the time of day) or `atmosphere` (Bevy's physical sky, high quality only; on medium and low it becomes the gradient);
-  `horizon_color`, `fog_start`, `fog_color` (with no color, the fog follows the horizon) and `ambient_from_sky`.
+  `horizon_color`, `fog_start`, `fog_color` (with no color, the fog follows the horizon), `ambient_from_sky` and
+  `sky_light` (light that comes from the sky; section "Light of the sky").
 - **Camera visual** (`visual` component): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
   neutral) and fields on top (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
   temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale, ambient_occlusion). Without the component,
@@ -111,7 +112,7 @@ Recipe (two children of any object, here `sinalizador`):
    "light": {"kind": "point", "color": "#2a5bff", "intensity": 150000, "range": 14,
      "flicker": "siren", "flicker_speed": 1.6, "flicker_amount": 1.0, "flicker_offset": 0.5}}}
 ```
-Scene: `"sky": "gradient"`, `"horizon_color": "#f3d2a6"`, `"fog_start": 30`, `"fog_end": 140`, `"ambient_from_sky": true`;
+Scene: `"sky": "gradient"`, `"horizon_color": "#f3d2a6"`, `"fog_start": 30`, `"fog_end": 140`, `"ambient_from_sky": true`, `"sky_light": 1`;
 sun `time_of_day: 16.9`; camera with `"visual": {"preset": "fim_de_tarde"}`.
 
 ## Quality in the editor (Júlio), 17/12
@@ -190,7 +191,7 @@ Generic piece (`GENERIC_PIECES.md`, item 5). A `.wgsl` file from the project fol
 the input, the parameters, the fog and the camera tonemapping.
 
 - **Input (`s`):** `position`, `normal`, `uv`, `view` (direction to the camera), `camera`, `time`, `sun_dir`,
-  `sun_color` (exposure already applied), `ambient`, `screen` and `quality` (0 low, 1 medium, 2 high). Helpers:
+  `sun_color` (exposure already applied), `ambient` (with the light of the sky, `sky_light`), `screen` and `quality` (0 low, 1 medium, 2 high). Helpers:
   `forja_light(s, color, brightness)`, `forja_noise(v2)` and `forja_hash(v2)`.
 - **Parameters:** one comment line per parameter, `// @param speed float = 1 0..4 Help text`
   (types `float`, `color`, `vec2`, `vec3` and `vec4`; up to 16). In the inspector, each one shows with its name, help and
@@ -902,6 +903,39 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Tests:** `render_scale::a_script_picks_the_scale`, `render_scale::a_smaller_image_shows_the_same_picture`.
 
 ![Lamps of materials/many at 3 times their size, on high: full, 0.75 and 0.5](img/effects/render_scale.jpg)
+
+## Light of the sky: shadows that are not black (`sky_light`), 20/12
+- **Problem:** in an open place the shadow was almost black. The only light in it was the flat ambient light, the same
+  from every side: 300 cd/m2 against a sun of 9000 lux, about a tenth of the sun, and the tones of the camera take most
+  of that away. Outside, the sky gives 15 to 20% of the sun, blue, and more from above than from the sides.
+- **Light (`sky_light`, scene settings):** the sky lights the dull surfaces: the color of the top from above, the
+  color of the horizon from the sides and a third of it back from the ground. 1 = like a real sky; 0 = off, as before. It
+  follows the hour, `sky_color` and `horizon_color`, and adds to `ambient_brightness`. With `sky: color`, the one color
+  behind the scene lights it.
+- **Where it starts on:** a new project and a new scene (with 80 of ambient instead of 300). An older scene has no field
+  and stays as it was: turning it on is one number.
+- **How (`crates/forja_runtime/src/envmap.rs`):** Bevy already reads two small cubes of the sky per pixel, the reflection
+  and the light, and Forja gave a black one for the light. Now it has 8 x 8 pixels per side with what each direction
+  receives. The colors of the sky depend only on the height, so 4 numbers per color give it without summing the sky
+  direction by direction: 1.4% off at most. It is painted again only when the sky changes.
+- **Who gets it:** every material, project shaders (inside `s.ambient`, so the files do not change), particles, and the
+  baked light. An object inside a `reflection_probe` gets the light of the probe instead. On low quality there are no
+  cubes: the mean of the sky joins the ambient light of the camera, the same on every side.
+- **Numbers** of the photo below, shadow against lit, light on the screen (high quality):
+
+| | before (`ambient_brightness` 300) | `sky_light` 1, ambient 80 | low quality, before and after |
+|---|---|---|---|
+| ground | 5.1% | 22.4% | 3.9% and 9.2% |
+| wall under the roof | 9.3% | 34.8% | 7.5% and 15.6% |
+| side of the gray block | 3.8% | 15.4% | 2.1% and 6.7% |
+
+- **Cost:** none that can be measured. A frame of a street with 84 objects takes 3.74 ms with and without it on medium, and 4.17
+  against 4.06 ms on high, where the runs go from 4.00 to 4.42 (M5 Max, 1280x576, 4 rounds in turns, 20/12).
+- **Proof:** `test_scenes/light`, scenes `sky_light_off`, `sky_light` and `sky_light_shader` (the same colors drawn by a
+  project shader; `generate_sky_light.py` makes the three). Tests: `envmap::tests::*` (the sum against the sky direction
+  by direction, the cube follows the setting, low quality), `shader::tests::*` and `tests/baked_light.rs`.
+
+![The same scene before, and with sky_light 1](img/effects/sky_light.jpg)
 
 ## Ambient occlusion: soft shade where things touch, 20/12
 - **Problem:** without a lamp or a sun with shadow right there, a box on the floor looks like it floats: nothing tells that

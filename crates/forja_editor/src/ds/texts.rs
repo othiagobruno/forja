@@ -684,7 +684,9 @@ pub mod campo {
     /// `campo.fog_color`
     pub const FOG_COLOR: Txt = Txt(["Cor da névoa", "Cor da névoa"]);
     /// `campo.ambient_from_sky`
-    pub const AMBIENT_FROM_SKY: Txt = Txt(["Luz do céu", "Luz do céu"]);
+    pub const AMBIENT_FROM_SKY: Txt = Txt(["Ambiente do céu", "Ambient from sky"]);
+    /// `campo.sky_light`
+    pub const SKY_LIGHT: Txt = Txt(["Luz do céu", "Sky light"]);
     /// `campo.shadow_distance`
     pub const SHADOW_DISTANCE: Txt = Txt(["Alcance sombra", "Shadow distance"]);
     /// `campo.flicker`
@@ -6022,6 +6024,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.fog_start", campo::FOG_START),
     ("campo.fog_color", campo::FOG_COLOR),
     ("campo.ambient_from_sky", campo::AMBIENT_FROM_SKY),
+    ("campo.sky_light", campo::SKY_LIGHT),
     ("campo.shadow_distance", campo::SHADOW_DISTANCE),
     ("campo.flicker", campo::FLICKER),
     ("opcao.none", opcao::NONE),

@@ -1,6 +1,6 @@
 //! Arquivos do projeto para o navegador do editor: listar, criar script e cena, renomear (corrigindo
 //! as cenas que apontam para o arquivo) e lixeira em `.forja/trash`, com volta.
-use crate::{Components, Scene, ops};
+use crate::{Components, Scene, SceneSettings, ops};
 use serde_json::json;
 use std::path::Path;
 
@@ -64,7 +64,7 @@ pub fn new_scene(root: &Path, name: &str) -> Res<String> {
     let name = name.trim().trim_end_matches(".scene.json");
     check_name(name)?;
     if ops::scene_path(root, name)?.exists() { return Err(format!("the scene '{name}' already exists")); }
-    let mut s = Scene { settings: Default::default(), objects: vec![] };
+    let mut s = Scene { settings: SceneSettings::fresh(), objects: vec![] };
     ops::upsert(&mut s, &[
         json!({"id":"camera","position":[0,4,9],"rotation":[-18,0,0],"components":{"camera":{}}}),
         json!({"id":"sun","rotation":[-50,35,0],"components":{"light":{"kind":"directional","intensity":9000,"shadows":true}}}),

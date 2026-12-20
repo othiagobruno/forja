@@ -1236,7 +1236,8 @@ engine names (`linear`, `smooth`, `in`, `out`, `in_out`, `cubic_*`, `back*`, `el
 | `opcao.atmosphere` | Atmosfera | real sky that changes with the Time of day; high quality |
 | `campo.fog_start` | Névoa desde | meters; together with Fog up to |
 | `campo.fog_color` | Cor da névoa | |
-| `campo.ambient_from_sky` | Luz do céu | the ambient light follows the sky color |
+| `campo.ambient_from_sky` | Ambiente do céu | the ambient light follows the sky color; was "Luz do céu", now the name of `sky_light` |
+| `campo.sky_light` | Luz do céu | Scene settings: strength of the light that comes from the sky (0 = off, 1 = like a real sky) |
 | `campo.shadow_distance` | Alcance sombra | Scene settings: meters from the camera the sun's shadow goes; empty = by quality |
 | `campo.flicker` | Piscar | Light |
 | `opcao.none` | Desligado | Flicker and Tones |
