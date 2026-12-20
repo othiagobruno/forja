@@ -54,13 +54,13 @@ pub fn plugin(app: &mut App) {
     let blind = app.get_sub_app(RenderApp).is_none();
     if blind { crate::blind::plugin(app); }
     if let Some(r) = app.get_sub_app_mut(RenderApp) {
-        r.insert_resource(vertices::buffers()).add_systems(ExtractSchedule, boxes.after(AssetExtractionSystems)).add_systems(Render, shader_code.in_set(RenderSystems::Cleanup));
+        r.insert_resource(vertices::buffers()).add_systems(ExtractSchedule, boxes.after(AssetExtractionSystems)).add_systems(Render, (shader_code, spare_rows).in_set(RenderSystems::Cleanup));
     }
     app.init_resource::<Needs>().init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
         .add_systems(PostUpdate, ((images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
-        .add_systems(Last, cascades);
+        .add_systems(Last, (cascades, spare_rows));
 }
 
 /// The code of a shader, read and checked, is what the version of the video card is made from. A version that is ready does
@@ -85,6 +85,11 @@ fn shader_code(all: Res<PipelineCache>, mut code: Local<ShaderCode>) {
     let old = bevy::shader::old_modules(8);
     bevy::tasks::AsyncComputeTaskPool::get().spawn(async move { drop(old) }).detach();
 }
+
+/// Bevy keeps the entities in tables, one per kind, and each component that an entity gets moves it to another table. The ones
+/// on the way stay, with room for four rows, and a big scene leaves thousands of them. In each frame a few give back the
+/// memory of the rows that they do not have (third_party/bevy_ecs): no frame waits, and all of them are done in seconds.
+fn spare_rows(world: &mut World, mut at: Local<usize>) { world.trim_tables(&mut at, 16); }
 
 /// Cameras e sois com sombra, para `cascades`.
 type Suns = (Query<'static, 'static, (Entity, &'static Camera)>, Query<'static, 'static, (&'static DirectionalLight, &'static bevy::light::Cascades)>);
