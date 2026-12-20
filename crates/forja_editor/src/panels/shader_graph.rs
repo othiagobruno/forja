@@ -140,7 +140,8 @@ pub fn open(ctx: &egui::Context, root: &Path, path: &str) -> Result<(), String> 
 
 /// Exemplos do menu "Novo grafo": (id, nome na tela). O primeiro e o vazio.
 pub fn examples() -> Vec<(&'static str, &'static str)> {
-    vec![("", tg::NOVO_VAZIO.get()), ("water_foam", tg::EXEMPLO_WATER_FOAM.get()), ("dissolve", tg::EXEMPLO_DISSOLVE.get()), ("edge_light", tg::EXEMPLO_EDGE_LIGHT.get()), ("scrolling_image", tg::EXEMPLO_SCROLLING_IMAGE.get())]
+    vec![("", tg::NOVO_VAZIO.get()), ("water_foam", tg::EXEMPLO_WATER_FOAM.get()), ("dissolve", tg::EXEMPLO_DISSOLVE.get()), ("edge_light", tg::EXEMPLO_EDGE_LIGHT.get()), ("scrolling_image", tg::EXEMPLO_SCROLLING_IMAGE.get()),
+        ("flag", tg::EXEMPLO_FLAG.get())]
 }
 /// Grafo novo: vazio (`""`) ou um exemplo copiado para `shaders/`. Devolve o grafo e o `.wgsl`.
 pub fn create_from(root: &Path, example: &str) -> Result<(String, String), String> {
@@ -205,7 +206,7 @@ pub fn error_text(e: &sg::Error) -> String {
         "unknown_kind" => tg::ERRO_UNKNOWN_KIND, "no_output" => tg::ERRO_NO_OUTPUT, "two_outputs" => tg::ERRO_TWO_OUTPUTS, "missing_block" => tg::ERRO_MISSING_BLOCK,
         "no_output_pin" => tg::ERRO_NO_OUTPUT_PIN, "no_input_pin" => tg::ERRO_NO_INPUT_PIN, "texture_only" => tg::ERRO_TEXTURE_ONLY, "two_wires" => tg::ERRO_TWO_WIRES,
         "repeated_name" => tg::ERRO_REPEATED_NAME, "too_many_params" => tg::ERRO_TOO_MANY_PARAMS, "too_many_textures" => tg::ERRO_TOO_MANY_TEXTURES, "loop" => tg::ERRO_LOOP,
-        "no_value" => tg::ERRO_NO_VALUE, "compile" => tg::ERRO_COMPILE, "file" => tg::ERRO_FILE,
+        "no_value" => tg::ERRO_NO_VALUE, "only_pixel" => tg::ERRO_ONLY_PIXEL, "only_point" => tg::ERRO_ONLY_POINT, "compile" => tg::ERRO_COMPILE, "file" => tg::ERRO_FILE,
         _ => return e.message.clone(),
     };
     e.args.iter().fold(t.get().to_string(), |acc, (k, v)| acc.replace(&format!("{{{k}}}"), v))
@@ -226,6 +227,7 @@ pub fn kind_txt(id: &str) -> crate::ds::texts::Txt {
     match id {
         "uv" => tg::BLOCO_UV, "position" => tg::BLOCO_POSITION, "normal" => tg::BLOCO_NORMAL, "view" => tg::BLOCO_VIEW, "camera" => tg::BLOCO_CAMERA,
         "time" => tg::BLOCO_TIME, "screen" => tg::BLOCO_SCREEN, "sun" => tg::BLOCO_SUN, "ambient" => tg::BLOCO_AMBIENT, "vertex_color" => tg::BLOCO_VERTEX_COLOR,
+        "local" => tg::BLOCO_LOCAL, "origin" => tg::BLOCO_ORIGIN, "wind" => tg::BLOCO_WIND,
         "param_float" => tg::BLOCO_PARAM_FLOAT, "param_color" => tg::BLOCO_PARAM_COLOR, "param_vec2" => tg::BLOCO_PARAM_VEC2, "param_vec3" => tg::BLOCO_PARAM_VEC3,
         "param_vec4" => tg::BLOCO_PARAM_VEC4, "texture" => tg::BLOCO_TEXTURE, "float" => tg::BLOCO_FLOAT, "vec2" => tg::BLOCO_VEC2, "vec3" => tg::BLOCO_VEC3,
         "color" => tg::BLOCO_COLOR, "add" => tg::BLOCO_ADD, "subtract" => tg::BLOCO_SUBTRACT, "multiply" => tg::BLOCO_MULTIPLY, "divide" => tg::BLOCO_DIVIDE,
@@ -245,7 +247,7 @@ fn extra_words(id: &str) -> &'static str {
 }
 fn pin_label(kind: &str, name: &str) -> &'static str {
     if kind == "output" {
-        return match name { "base" => tg::SAIDA_BASE.get(), "emission" => tg::SAIDA_EMISSION.get(), "metal" => tg::SAIDA_METAL.get(), "smooth" => tg::SAIDA_SMOOTH.get(), "alpha" => tg::SAIDA_ALPHA.get(), "normal" => tg::SAIDA_NORMAL.get(), _ => "?" };
+        return match name { "base" => tg::SAIDA_BASE.get(), "emission" => tg::SAIDA_EMISSION.get(), "metal" => tg::SAIDA_METAL.get(), "smooth" => tg::SAIDA_SMOOTH.get(), "alpha" => tg::SAIDA_ALPHA.get(), "normal" => tg::SAIDA_NORMAL.get(), sg::MOVE => tg::SAIDA_DISPLACE.get(), _ => "?" };
     }
     match name {
         "seconds" => tg::PINO_SECONDS.get(), "direction" => tg::PINO_DIRECTION.get(), "color" => tg::PINO_COLOR.get(), "texture" => tg::PINO_TEXTURE.get(), "scale" => tg::PINO_SCALE.get(),
@@ -531,6 +533,8 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
     let mut changed = false;
     let ids: Vec<u32> = s.graph.nodes.iter().map(|n| n.id).collect();
     let (mut unlit, mut blend, mut cut, mut two, mut noshadow) = (s.graph.unlit, s.graph.blend, s.graph.cutout, s.graph.double_sided, s.graph.no_shadow);
+    // Ate onde um ponto vai: so aparece no grafo que move os pontos.
+    let mut far = sg::moves(&s.graph).then_some(s.graph.reach as f64);
     for nid in ids {
         let Some(ni) = s.graph.nodes.iter().position(|n| n.id == nid) else { continue };
         let Some(k) = sg::kind(&s.graph.nodes[ni].kind) else { continue };
@@ -555,7 +559,7 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
                 let look = PinLook { color: ty_color(ty), square: ty == Ty::Texture, wired, accepts };
                 let label = pin_label(k.id, i.name);
                 let p = b.pin(Side::In, i.name, label, look, |ui| {
-                    if wired || matches!(i.def, Def::Uv | Def::Normal | Def::Texture) { return; }
+                    if wired || matches!(i.def, Def::Uv | Def::Normal | Def::Texture | Def::Still) { return; }
                     let r = ui.add_enabled_ui(!disabled, |ui| {
                         // So grava no arquivo o que a pessoa mudou.
                         let mut v = node.values.get(i.name).cloned().unwrap_or_else(|| match i.def { Def::Num(x) => Value::from(x as f64), Def::Vec2(a, b) => Value::from(vec![a as f64, b as f64]), Def::Color(h) => Value::from(h), _ => Value::Null });
@@ -596,6 +600,13 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
                 for (v, t) in [(&mut unlit, tg::OPCAO_UNLIT.get()), (&mut blend, tg::OPCAO_BLEND.get()), (&mut cut, tg::OPCAO_CUTOUT.get()), (&mut two, tg::OPCAO_DOUBLE_SIDED.get()), (&mut noshadow, tg::OPCAO_NO_SHADOW.get())] {
                     b.ui.horizontal(|ui| { ui.add_space(space::S12); ch |= graph::checkbox(ui, v, t).changed(); });
                 }
+                if let Some(m) = &mut far {
+                    setting_row(b.ui, tg::OPCAO_REACH.get(), |ui| {
+                        let r = ui.add(NumberField::new(m).range(0.0..=1000.0).width(64.0).decimals(1).speed(0.1).unit("m"));
+                        ch |= r.changed();
+                        r.on_hover_text(tg::OPCAO_REACH_DICA.get());
+                    });
+                }
             }
             ch
         });
@@ -609,6 +620,7 @@ fn nodes(ui: &mut Ui, cv: &Canvas, s: &mut State) -> Option<(u32, &'static str, 
         (s.graph.unlit, s.graph.blend, s.graph.cutout, s.graph.double_sided, s.graph.no_shadow) = (unlit, blend, cut, two, noshadow);
         changed = true;
     }
+    if let Some(m) = far && m as f32 != s.graph.reach { s.graph.reach = m as f32; changed = true; }
     // Fios por baixo dos nos, na cor da saida.
     let mut shapes = vec![];
     for l in &s.graph.links {
@@ -835,7 +847,7 @@ fn hint_types(k: &sg::Kind) -> String {
 pub mod tests {
     use super::*;
 
-    /// Projeto de teste com os quatro exemplos em `shaders/`.
+    /// Projeto de teste com os exemplos em `shaders/`.
     fn projeto(nome: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("forja-grafo-{nome}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
@@ -862,7 +874,7 @@ pub mod tests {
         crate::ds::texts::trocar_idioma(1);
         assert!(error_text(&e).starts_with("Parameter name '9x' is not valid"));
         crate::ds::texts::trocar_idioma(0);
-        for code in ["bad_name", "bad_color", "image_spaces", "repeated_id", "unknown_kind", "no_output", "two_outputs", "missing_block", "no_output_pin", "no_input_pin", "texture_only", "two_wires", "repeated_name", "too_many_params", "too_many_textures", "loop", "no_value", "compile", "file"] {
+        for code in ["bad_name", "bad_color", "image_spaces", "repeated_id", "unknown_kind", "no_output", "two_outputs", "missing_block", "no_output_pin", "no_input_pin", "texture_only", "two_wires", "repeated_name", "too_many_params", "too_many_textures", "loop", "no_value", "only_pixel", "only_point", "compile", "file"] {
             let e = sg::Error { node: None, code, args: vec![], message: "english".into() };
             assert_ne!(error_text(&e), "english", "{code} sem texto no catalogo");
         }
@@ -931,6 +943,7 @@ pub mod tests {
             crate::ds::texts::trocar_idioma(lang);
             cena(&format!("agua-{tag}"), "shaders/water_foam.shadergraph.json", &|_| {});
             cena(&format!("dissolver-{tag}"), "shaders/dissolve.shadergraph.json", &|_| {});
+            cena(&format!("bandeira-{tag}"), "shaders/flag.shadergraph.json", &|_| {});
         }
         crate::ds::texts::trocar_idioma(0);
         // Erro no nome de um parametro e um bloco solto (55%).

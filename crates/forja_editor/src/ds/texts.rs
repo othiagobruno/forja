@@ -3123,6 +3123,12 @@ pub mod grafo {
     pub const BLOCO_AMBIENT: Txt = Txt(["Ambiente", "Ambient"]);
     /// `grafo.bloco.vertex_color`
     pub const BLOCO_VERTEX_COLOR: Txt = Txt(["Cor dos pontos", "Vertex color"]);
+    /// `grafo.bloco.local`
+    pub const BLOCO_LOCAL: Txt = Txt(["Posição no objeto", "Position in object"]);
+    /// `grafo.bloco.origin`
+    pub const BLOCO_ORIGIN: Txt = Txt(["Lugar do objeto", "Object place"]);
+    /// `grafo.bloco.wind`
+    pub const BLOCO_WIND: Txt = Txt(["Vento", "Wind"]);
     /// `grafo.bloco.param_float`
     pub const BLOCO_PARAM_FLOAT: Txt = Txt(["Número", "Number"]);
     /// `grafo.bloco.param_color`
@@ -3225,6 +3231,8 @@ pub mod grafo {
     pub const SAIDA_ALPHA: Txt = Txt(["Transparência", "Transparency"]);
     /// `grafo.saida.normal`
     pub const SAIDA_NORMAL: Txt = Txt(["Normal", "Normal"]);
+    /// `grafo.saida.displace`
+    pub const SAIDA_DISPLACE: Txt = Txt(["Mover pontos", "Move points"]);
     /// `grafo.novo_vazio`
     pub const NOVO_VAZIO: Txt = Txt(["Vazio", "Empty"]);
     /// `grafo.exemplo.water_foam`
@@ -3235,6 +3243,8 @@ pub mod grafo {
     pub const EXEMPLO_EDGE_LIGHT: Txt = Txt(["Luz de borda", "Edge light"]);
     /// `grafo.exemplo.scrolling_image`
     pub const EXEMPLO_SCROLLING_IMAGE: Txt = Txt(["Imagem rolando", "Scrolling image"]);
+    /// `grafo.exemplo.flag`
+    pub const EXEMPLO_FLAG: Txt = Txt(["Bandeira", "Flag"]);
     /// `grafo.erro.bad_name`
     pub const ERRO_BAD_NAME: Txt = Txt(["O nome de parâmetro '{name}' não vale: use letras, números e _", "Parameter name '{name}' is not valid: use letters, numbers and _"]);
     /// `grafo.erro.bad_color`
@@ -3269,6 +3279,10 @@ pub mod grafo {
     pub const ERRO_LOOP: Txt = Txt(["Os fios formam um laço: um bloco não pode ler o próprio resultado", "The wires make a loop: a block cannot read its own result"]);
     /// `grafo.erro.no_value`
     pub const ERRO_NO_VALUE: Txt = Txt(["A saída '{pin}' não tem valor", "Output '{pin}' has no value"]);
+    /// `grafo.erro.only_pixel`
+    pub const ERRO_ONLY_PIXEL: Txt = Txt(["Este bloco não funciona em Mover pontos: ele só existe para as cores", "This block does not work in Move points: it only exists for the colors"]);
+    /// `grafo.erro.only_point`
+    pub const ERRO_ONLY_POINT: Txt = Txt(["Este bloco só funciona em Mover pontos", "This block only works in Move points"]);
     /// `grafo.erro.compile`
     pub const ERRO_COMPILE: Txt = Txt(["O shader não compilou: {msg}", "The shader didn't compile: {msg}"]);
     /// `grafo.erro.file`
@@ -3283,6 +3297,10 @@ pub mod grafo {
     pub const OPCAO_DOUBLE_SIDED: Txt = Txt(["Dois lados", "Two sides"]);
     /// `grafo.opcao.no_shadow`
     pub const OPCAO_NO_SHADOW: Txt = Txt(["Sem sombra", "No shadow"]);
+    /// `grafo.opcao.reach`
+    pub const OPCAO_REACH: Txt = Txt(["Alcance", "Reach"]);
+    /// `grafo.opcao.reach_dica`
+    pub const OPCAO_REACH_DICA: Txt = Txt(["Até onde um ponto pode ir. Passando disso, o objeto pode sumir perto da borda da tela.", "How far a point can go. Past it, the object can disappear near the edge of the screen."]);
     /// `grafo.pino.seconds`
     pub const PINO_SECONDS: Txt = Txt(["segundos", "seconds"]);
     /// `grafo.pino.direction`
@@ -6635,6 +6653,9 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("grafo.bloco.sun", grafo::BLOCO_SUN),
     ("grafo.bloco.ambient", grafo::BLOCO_AMBIENT),
     ("grafo.bloco.vertex_color", grafo::BLOCO_VERTEX_COLOR),
+    ("grafo.bloco.local", grafo::BLOCO_LOCAL),
+    ("grafo.bloco.origin", grafo::BLOCO_ORIGIN),
+    ("grafo.bloco.wind", grafo::BLOCO_WIND),
     ("grafo.bloco.param_float", grafo::BLOCO_PARAM_FLOAT),
     ("grafo.bloco.param_color", grafo::BLOCO_PARAM_COLOR),
     ("grafo.bloco.param_vec2", grafo::BLOCO_PARAM_VEC2),
@@ -6686,11 +6707,13 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("grafo.saida.smooth", grafo::SAIDA_SMOOTH),
     ("grafo.saida.alpha", grafo::SAIDA_ALPHA),
     ("grafo.saida.normal", grafo::SAIDA_NORMAL),
+    ("grafo.saida.displace", grafo::SAIDA_DISPLACE),
     ("grafo.novo_vazio", grafo::NOVO_VAZIO),
     ("grafo.exemplo.water_foam", grafo::EXEMPLO_WATER_FOAM),
     ("grafo.exemplo.dissolve", grafo::EXEMPLO_DISSOLVE),
     ("grafo.exemplo.edge_light", grafo::EXEMPLO_EDGE_LIGHT),
     ("grafo.exemplo.scrolling_image", grafo::EXEMPLO_SCROLLING_IMAGE),
+    ("grafo.exemplo.flag", grafo::EXEMPLO_FLAG),
     ("grafo.erro.bad_name", grafo::ERRO_BAD_NAME),
     ("grafo.erro.bad_color", grafo::ERRO_BAD_COLOR),
     ("grafo.erro.image_spaces", grafo::ERRO_IMAGE_SPACES),
@@ -6708,6 +6731,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("grafo.erro.too_many_textures", grafo::ERRO_TOO_MANY_TEXTURES),
     ("grafo.erro.loop", grafo::ERRO_LOOP),
     ("grafo.erro.no_value", grafo::ERRO_NO_VALUE),
+    ("grafo.erro.only_pixel", grafo::ERRO_ONLY_PIXEL),
+    ("grafo.erro.only_point", grafo::ERRO_ONLY_POINT),
     ("grafo.erro.compile", grafo::ERRO_COMPILE),
     ("grafo.erro.file", grafo::ERRO_FILE),
     ("grafo.opcao.unlit", grafo::OPCAO_UNLIT),
@@ -6715,6 +6740,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("grafo.opcao.cutout", grafo::OPCAO_CUTOUT),
     ("grafo.opcao.double_sided", grafo::OPCAO_DOUBLE_SIDED),
     ("grafo.opcao.no_shadow", grafo::OPCAO_NO_SHADOW),
+    ("grafo.opcao.reach", grafo::OPCAO_REACH),
+    ("grafo.opcao.reach_dica", grafo::OPCAO_REACH_DICA),
     ("grafo.pino.seconds", grafo::PINO_SECONDS),
     ("grafo.pino.direction", grafo::PINO_DIRECTION),
     ("grafo.pino.color", grafo::PINO_COLOR),

@@ -1853,6 +1853,9 @@ Block names come from `forja_core::shader_graph::KINDS` (`grafo.bloco.<kind>`), 
 | `grafo.bloco.sun` | Sol |  |
 | `grafo.bloco.ambient` | Ambiente |  |
 | `grafo.bloco.vertex_color` | Cor dos pontos | color painted on the points of the mesh; white without one |
+| `grafo.bloco.local` | Posição no objeto | the point before the size and the turn of the object; only for Mover pontos |
+| `grafo.bloco.origin` | Lugar do objeto | only for Mover pontos |
+| `grafo.bloco.wind` | Vento | wind of the scene; only for Mover pontos |
 | `grafo.bloco.param_float` | Número | parameter |
 | `grafo.bloco.param_color` | Cor | parameter |
 | `grafo.bloco.param_vec2` | Vetor 2 | parameter |
@@ -1904,11 +1907,13 @@ Block names come from `forja_core::shader_graph::KINDS` (`grafo.bloco.<kind>`), 
 | `grafo.saida.smooth` | Lisura |  |
 | `grafo.saida.alpha` | Transparência |  |
 | `grafo.saida.normal` | Normal |  |
+| `grafo.saida.displace` | Mover pontos | moves the points of the mesh: waves, wind, a flag |
 | `grafo.novo_vazio` | Vazio | new graph with only the output |
 | `grafo.exemplo.water_foam` | Água com espuma |  |
 | `grafo.exemplo.dissolve` | Dissolver |  |
 | `grafo.exemplo.edge_light` | Luz de borda |  |
 | `grafo.exemplo.scrolling_image` | Imagem rolando |  |
+| `grafo.exemplo.flag` | Bandeira |  |
 | `grafo.erro.bad_name` | O nome de parâmetro '{name}' não vale: use letras, números e _ |  |
 | `grafo.erro.bad_color` | A cor '{color}' não vale: use #rrggbb |  |
 | `grafo.erro.image_spaces` | O caminho da imagem não pode ter espaços |  |
@@ -1926,6 +1931,8 @@ Block names come from `forja_core::shader_graph::KINDS` (`grafo.bloco.<kind>`), 
 | `grafo.erro.too_many_textures` | Mais de {n} texturas no mesmo shader |  |
 | `grafo.erro.loop` | Os fios formam um laço: um bloco não pode ler o próprio resultado |  |
 | `grafo.erro.no_value` | A saída '{pin}' não tem valor |  |
+| `grafo.erro.only_pixel` | Este bloco não funciona em Mover pontos: ele só existe para as cores |  |
+| `grafo.erro.only_point` | Este bloco só funciona em Mover pontos |  |
 | `grafo.erro.compile` | O shader não compilou: {msg} | compiler text stays in English |
 | `grafo.erro.file` | Não deu para gravar o arquivo: {msg} |  |
 | `grafo.opcao.unlit` | Sem luz |  |
@@ -1933,6 +1940,8 @@ Block names come from `forja_core::shader_graph::KINDS` (`grafo.bloco.<kind>`), 
 | `grafo.opcao.cutout` | Recortar | Holes where alpha is below 0.5, in the shadow too |
 | `grafo.opcao.double_sided` | Dois lados |  |
 | `grafo.opcao.no_shadow` | Sem sombra |  |
+| `grafo.opcao.reach` | Alcance | how far a point can go, in meters; shows with Mover pontos |
+| `grafo.opcao.reach_dica` | Até onde um ponto pode ir. Passando disso, o objeto pode sumir perto da borda da tela. |  |
 | `grafo.pino.seconds` | segundos |  |
 | `grafo.pino.direction` | direção |  |
 | `grafo.pino.color` | cor |  |

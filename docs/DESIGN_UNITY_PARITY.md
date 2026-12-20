@@ -494,11 +494,12 @@ New tokens in `ds/tokens.rs` (`color::port`), reusing the syntax colors (no new 
 ### 3.4 Output node
 Fixed, starts at the right center of the view. Header `SIGN_OUT` "Output". ⌫ does nothing (tooltip "The graph
 always has one output"). Inputs: Base color, Emission (color), Metal, Smoothness, Transparency (number),
-Displacement (vector 3, **later** in the graph; a `.wgsl` file already has it: `displace`, 20/12). Below a 1 px
+Normal, Move points (vector 3, meters, `displace`, 20/12; no field of its own, only a wire). Below a 1 px
 `BORDER_SUBTLE` divider, the options as checkbox rows (box 14, `BG_INPUT`, 1 px `BORDER_STRONG`, 4.5:1 on
 `BG_ELEVATED`; checked: `ACCENT` fill + white check): Unlit,
 Transparent, Two sides, No shadow. **Transparency is disabled** (`TEXT_DISABLED`, tooltip "Turn on Transparent")
-while Transparent is off. The options live in the node, not in the toolbar: they belong to the output.
+while Transparent is off. With something in Move points, one more row: "Reach", a `NumberField` in meters. The options
+live in the node, not in the toolbar: they belong to the output.
 
 ### 3.5 Toolbar (32, `BG_PANEL`)
 File name 12 `TEXT_SECONDARY` on the left. On the right:

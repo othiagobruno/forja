@@ -135,6 +135,53 @@
    }
   },
   {
+   "id": "pole",
+   "position": [
+    0,
+    1.5,
+    -2.6
+   ],
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.09,
+      3,
+      0.09
+     ],
+     "color": "#3c3f46"
+    }
+   }
+  },
+  {
+   "id": "flag",
+   "position": [
+    1.35,
+    2.15,
+    -2.6
+   ],
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      2.6,
+      1,
+      1.6
+     ],
+     "color": "#ffffff",
+     "divisions": 32
+    },
+    "shader": {
+     "path": "shaders/flag.wgsl"
+    }
+   }
+  },
+  {
    "id": "sun",
    "rotation": [
     -40,

@@ -616,6 +616,9 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `grafo.bloco.sun` | Sun | |
 | `grafo.bloco.ambient` | Ambient | |
 | `grafo.bloco.vertex_color` | Vertex color | |
+| `grafo.bloco.local` | Position in object | |
+| `grafo.bloco.origin` | Object place | |
+| `grafo.bloco.wind` | Wind | |
 | `grafo.bloco.param_float` | Number | |
 | `grafo.bloco.param_color` | Color | |
 | `grafo.bloco.param_vec2` | Vector 2 | |
@@ -667,11 +670,13 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `grafo.saida.smooth` | Smoothness | |
 | `grafo.saida.alpha` | Transparency | |
 | `grafo.saida.normal` | Normal |  |
+| `grafo.saida.displace` | Move points |  |
 | `grafo.novo_vazio` | Empty |  |
 | `grafo.exemplo.water_foam` | Water with foam |  |
 | `grafo.exemplo.dissolve` | Dissolve |  |
 | `grafo.exemplo.edge_light` | Edge light |  |
 | `grafo.exemplo.scrolling_image` | Scrolling image |  |
+| `grafo.exemplo.flag` | Flag |  |
 | `grafo.erro.bad_name` | Parameter name '{name}' is not valid: use letters, numbers and _ |  |
 | `grafo.erro.bad_color` | Color '{color}' is not valid: use #rrggbb |  |
 | `grafo.erro.image_spaces` | The image path cannot have spaces |  |
@@ -689,6 +694,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `grafo.erro.too_many_textures` | More than {n} textures in the same shader |  |
 | `grafo.erro.loop` | The wires make a loop: a block cannot read its own result |  |
 | `grafo.erro.no_value` | Output '{pin}' has no value |  |
+| `grafo.erro.only_pixel` | This block does not work in Move points: it only exists for the colors |  |
+| `grafo.erro.only_point` | This block only works in Move points |  |
 | `grafo.erro.compile` | The shader didn't compile: {msg} |  |
 | `grafo.erro.file` | Couldn't save the file: {msg} |  |
 | `grafo.opcao.unlit` | Unlit | |
@@ -696,6 +703,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `grafo.opcao.cutout` | Cutout | |
 | `grafo.opcao.double_sided` | Two sides | |
 | `grafo.opcao.no_shadow` | No shadow | |
+| `grafo.opcao.reach` | Reach | |
+| `grafo.opcao.reach_dica` | How far a point can go. Past it, the object can disappear near the edge of the screen. | |
 | `grafo.pino.seconds` | seconds | |
 | `grafo.pino.direction` | direction | |
 | `grafo.pino.color` | color | |

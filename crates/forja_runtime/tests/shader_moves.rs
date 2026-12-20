@@ -22,6 +22,33 @@ const WAVY: &str = "// @param by float = 0.3 How far it goes, in meters\n// @rea
     fn displace(v: Point, p: Params) -> vec3<f32> {\n    return v.normal * p.by * sin(v.uv.x * 25.132741) + vec3(0.0, v.local.y * v.uv.y, 0.0) * v.color.a;\n}\n\
     fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(forja_light(s, mix(vec3(0.9, 0.5, 0.2), vec3(0.2, 0.4, 0.9), step(0.5, s.uv.y)), 0.2), 1.0); }\n";
 
+/// Everything that a point of the mesh has, in one movement.
+const TEXT: &str = "// @param by float = 0.2 How far it goes, in meters\n// @reach 2\n\
+    fn displace(v: Point, p: Params) -> vec3<f32> {\n    return v.normal * sin(v.uv.x * 25.0 + v.time) * p.by + vec3(0.0, v.local.y * v.color.a, 0.0) + v.wind * 0.02 + (v.origin - v.position) * 0.1;\n}\n\
+    fn surface(s: Surface, p: Params) -> vec4<f32> { return vec4(forja_lit(s, vec3(0.9, 0.5, 0.2), 0.0, 0.3), 1.0); }\n";
+/// The same, made of blocks (the shader graph).
+fn blocks() -> String {
+    let node = |id: u32, kind: &str, values: Value| json!({"id": id, "kind": kind, "values": values});
+    let wire = |from: u32, out: &str, to: u32, input: &str| json!({"from": from, "out": out, "to": to, "in": input});
+    let graph = json!({"reach": 2, "nodes": [
+        node(1, "output", json!({"base": [0.9, 0.5, 0.2], "smooth": 0.3})), node(2, "param_float", json!({"name": "by", "default": 0.2})),
+        node(3, "uv", json!({})), node(4, "split", json!({})), node(5, "multiply", json!({"b": 25})), node(6, "time", json!({})), node(7, "add", json!({})), node(8, "sin", json!({})),
+        node(9, "normal", json!({})), node(10, "multiply", json!({})), node(11, "multiply", json!({})),
+        node(12, "local", json!({})), node(13, "split", json!({})), node(14, "vertex_color", json!({})), node(15, "multiply", json!({})), node(16, "combine", json!({})),
+        node(17, "wind", json!({})), node(18, "multiply", json!({"b": 0.02})),
+        node(19, "origin", json!({})), node(20, "position", json!({})), node(21, "subtract", json!({})), node(22, "multiply", json!({"b": 0.1})),
+        node(23, "add", json!({})), node(24, "add", json!({})), node(25, "add", json!({})),
+    ], "links": [
+        wire(3, "uv", 4, "in"), wire(4, "x", 5, "a"), wire(5, "out", 7, "a"), wire(6, "seconds", 7, "b"), wire(7, "out", 8, "x"),
+        wire(9, "out", 10, "a"), wire(8, "out", 10, "b"), wire(10, "out", 11, "a"), wire(2, "out", 11, "b"),
+        wire(12, "out", 13, "in"), wire(13, "y", 15, "a"), wire(14, "a", 15, "b"), wire(15, "out", 16, "y"), wire(17, "out", 18, "a"),
+        wire(19, "out", 21, "a"), wire(20, "out", 21, "b"), wire(21, "out", 22, "a"),
+        wire(11, "out", 23, "a"), wire(16, "xyz", 23, "b"), wire(23, "out", 24, "a"), wire(18, "out", 24, "b"), wire(24, "out", 25, "a"), wire(22, "out", 25, "b"),
+        wire(25, "out", 1, "displace"),
+    ]});
+    forja_core::shader_graph::generate(&serde_json::from_value(graph).unwrap(), "shaders/blocks.shadergraph.json").unwrap()
+}
+
 /// The object alone on a floor with a sun that casts shadows, weak enough for no color to reach its limit.
 fn photo(name: &str, quality: &str, object: Value, script: &str) -> Image {
     let root = std::env::temp_dir().join(format!("forja-moves-{name}-{}", std::process::id()));
@@ -29,6 +56,8 @@ fn photo(name: &str, quality: &str, object: Value, script: &str) -> Image {
     ops::create_project(&root, "Moves", "com.test.moves").unwrap();
     ops::write(&root.join("shaders/move.wgsl"), MOVE).unwrap();
     ops::write(&root.join("shaders/wavy.wgsl"), WAVY).unwrap();
+    ops::write(&root.join("shaders/text.wgsl"), TEXT).unwrap();
+    ops::write(&root.join("shaders/blocks.wgsl"), &blocks()).unwrap();
     ops::write(&root.join("shaders/wind.wgsl"), include_str!("../../forja_core/library/shaders/wind.wgsl")).unwrap();
     ops::write(&root.join("scripts/wind.rhai"), script).unwrap();
     std::fs::create_dir_all(root.join("models")).unwrap();
@@ -128,5 +157,19 @@ fn a_model_from_a_file_moves_like_the_shape_of_the_engine() {
         assert!(apart(&whole, &round).0 > 40.0, "{quality}: the waves show");
         let (diff, square) = apart(&whole, &short);
         assert!(diff < 2.0, "{quality}: the square at {square} changed {diff}");
+    }
+}
+
+/// The blocks of the shader graph reach the same point, the same light and the same shadow as the text a person would write.
+#[test]
+fn the_blocks_move_like_the_text() {
+    let wind = "fn on_update(dt) { this.n = (this.n ?? 0) + 1; if this.n == 3 { set_wind(10, 0, 0); } }";
+    for quality in ["high", "medium"] {
+        let one = |name: &str, shader: &str, by: f32| photo(&format!("{quality}_{name}"), quality, json!({"id": "thing", "position": [0, 1.4, 1], "rotation": [20, 40, 0], "components": {
+            "mesh": {"shape": "sphere", "size": [1.4, 1.4, 1.4]}, "shader": {"path": format!("shaders/{shader}.wgsl"), "params": {"by": by}}}}), wind);
+        let (text, blocks, calm) = (one("text", "text", 0.2), one("blocks", "blocks", 0.2), one("calm", "blocks", 0.0));
+        assert!(apart(&blocks, &calm).0 > 20.0, "{quality}: the parameter of the graph moves the points");
+        let (diff, square) = apart(&text, &blocks);
+        assert!(diff < 1.0, "{quality}: the square at {square} changed {diff}");
     }
 }

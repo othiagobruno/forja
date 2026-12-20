@@ -128,8 +128,11 @@ Use that `.wgsl` as the `shader` path, and never edit it by hand.
  "links": [{"from": 2, "out": "rgb", "to": 1, "in": "base"}]}
 ```
 
-- One `output` block, with inputs base, emission, metal, smooth, alpha and normal. Options at the top: `unlit`,
-  `blend`, `cutout`, `double_sided`, `no_shadow`.
+- One `output` block, with inputs base, emission, metal, smooth, alpha, normal and displace. Options at the top: `unlit`,
+  `blend`, `cutout`, `double_sided`, `no_shadow`, `reach`.
+- `displace` moves the points of the mesh, in meters (the `displace` function above, with the same care: a `plane` needs
+  `divisions`). `reach` says how far a point can go (empty = 1). `local`, `origin` and `wind` only work for it; `view`,
+  `camera`, `screen`, `sun`, `ambient` and `fresnel` only for the other inputs. Ready example: `flag`.
 - An input without a wire uses `values.<input>`: a number, a list or `"#rrggbb"`.
 - Parameter blocks (`param_float`, `param_color`, `param_vec2` to `param_vec4`, `texture`) take `name`, `default`,
   `min`/`max`, `help`, and `linear` for a data texture. They become the inspector fields and the `set_shader_param`

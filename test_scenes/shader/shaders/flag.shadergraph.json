@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "about": "Flag: cloth that waves, held by its left side. For a plane that stands up, with `divisions` (24 or more)",
+  "double_sided": true,
+  "nodes": [
+    {
+      "id": 1,
+      "kind": "output",
+      "pos": [
+        1696.0,
+        -208.0
+      ],
+      "values": {
+        "smooth": 0.2
+      }
+    },
+    {
+      "id": 2,
+      "kind": "param_color",
+      "pos": [
+        1456.0,
+        -256.0
+      ],
+      "values": {
+        "name": "color",
+        "default": "#d9402e",
+        "help": "Color of the cloth"
+      }
+    },
+    {
+      "id": 3,
+      "kind": "param_float",
+      "pos": [
+        1040.0,
+        8.0
+      ],
+      "values": {
+        "name": "height",
+        "default": 0.12,
+        "min": 0,
+        "max": 1,
+        "help": "How far the cloth goes to each side, in meters"
+      }
+    },
+    {
+      "id": 4,
+      "kind": "param_float",
+      "pos": [
+        0.0,
+        -168.0
+      ],
+      "values": {
+        "name": "waves",
+        "default": 5,
+        "min": 0,
+        "max": 20,
+        "help": "How close the waves are to each other"
+      }
+    },
+    {
+      "id": 5,
+      "kind": "param_float",
+      "pos": [
+        0.0,
+        56.0
+      ],
+      "values": {
+        "name": "speed",
+        "default": 6,
+        "min": 0,
+        "max": 20,
+        "help": "How fast the waves go by"
+      }
+    },
+    {
+      "id": 6,
+      "kind": "local",
+      "pos": [
+        0.0,
+        -240.0
+      ]
+    },
+    {
+      "id": 7,
+      "kind": "split",
+      "pos": [
+        208.0,
+        -240.0
+      ]
+    },
+    {
+      "id": 8,
+      "kind": "multiply",
+      "pos": [
+        416.0,
+        -200.0
+      ]
+    },
+    {
+      "id": 9,
+      "kind": "time",
+      "pos": [
+        0.0,
+        -16.0
+      ]
+    },
+    {
+      "id": 10,
+      "kind": "multiply",
+      "pos": [
+        416.0,
+        0.0
+      ]
+    },
+    {
+      "id": 11,
+      "kind": "subtract",
+      "pos": [
+        624.0,
+        -120.0
+      ]
+    },
+    {
+      "id": 12,
+      "kind": "sin",
+      "pos": [
+        832.0,
+        -120.0
+      ]
+    },
+    {
+      "id": 13,
+      "kind": "uv",
+      "pos": [
+        416.0,
+        120.0
+      ]
+    },
+    {
+      "id": 14,
+      "kind": "split",
+      "pos": [
+        624.0,
+        40.0
+      ]
+    },
+    {
+      "id": 15,
+      "kind": "multiply",
+      "pos": [
+        1040.0,
+        -120.0
+      ]
+    },
+    {
+      "id": 16,
+      "kind": "multiply",
+      "pos": [
+        1248.0,
+        -88.0
+      ]
+    },
+    {
+      "id": 17,
+      "kind": "normal",
+      "pos": [
+        1248.0,
+        32.0
+      ]
+    },
+    {
+      "id": 18,
+      "kind": "multiply",
+      "pos": [
+        1456.0,
+        -40.0
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": 6,
+      "out": "out",
+      "to": 7,
+      "in": "in"
+    },
+    {
+      "from": 7,
+      "out": "x",
+      "to": 8,
+      "in": "a"
+    },
+    {
+      "from": 4,
+      "out": "out",
+      "to": 8,
+      "in": "b"
+    },
+    {
+      "from": 9,
+      "out": "seconds",
+      "to": 10,
+      "in": "a"
+    },
+    {
+      "from": 5,
+      "out": "out",
+      "to": 10,
+      "in": "b"
+    },
+    {
+      "from": 8,
+      "out": "out",
+      "to": 11,
+      "in": "a"
+    },
+    {
+      "from": 10,
+      "out": "out",
+      "to": 11,
+      "in": "b"
+    },
+    {
+      "from": 11,
+      "out": "out",
+      "to": 12,
+      "in": "x"
+    },
+    {
+      "from": 13,
+      "out": "uv",
+      "to": 14,
+      "in": "in"
+    },
+    {
+      "from": 12,
+      "out": "out",
+      "to": 15,
+      "in": "a"
+    },
+    {
+      "from": 14,
+      "out": "x",
+      "to": 15,
+      "in": "b"
+    },
+    {
+      "from": 15,
+      "out": "out",
+      "to": 16,
+      "in": "a"
+    },
+    {
+      "from": 3,
+      "out": "out",
+      "to": 16,
+      "in": "b"
+    },
+    {
+      "from": 16,
+      "out": "out",
+      "to": 18,
+      "in": "a"
+    },
+    {
+      "from": 17,
+      "out": "out",
+      "to": 18,
+      "in": "b"
+    },
+    {
+      "from": 18,
+      "out": "out",
+      "to": 1,
+      "in": "displace"
+    },
+    {
+      "from": 2,
+      "out": "rgb",
+      "to": 1,
+      "in": "base"
+    }
+  ]
+}

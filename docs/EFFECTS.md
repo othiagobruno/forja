@@ -619,11 +619,12 @@ graph (`shaders/<name>.shadergraph.json`, `forja_core::shader_graph`) generates 
 `// @param` lines and `fn surface`, and the object changes live in the Scene. Design: Yasmin
 (`DESIGN_UNITY_PARITY.md` §3); lighting: `forja_lit(s, base, metal, gloss)`, agreed with Júlio (sun, lamps and
 spotlights with their shadows, reflection probe or sky; U5).
-- **Blocks** (`KINDS`, 54): input (UV, position, normal, camera direction and position, time, screen, sun, ambient),
+- **Blocks** (`KINDS`, 58): input (UV, position, normal, camera direction and position, time, screen, sun, ambient, color
+  of the points; for Move points: position in the object, place of the object, wind),
   parameter (number, color, vector 2/3/4, texture with "Data" for `linear`), constant, math (add to remap, dot,
   length, distance, normalize, split, combine), noise and random, fresnel, sample texture, tile and offset, scroll
-  over time, rotate UV, and one output (base color, emission, metal, smoothness, transparency, normal; options unlit,
-  transparent, two sides, no shadow). Types float, vec2, vec3, vec4 and texture: a number fits any vector, math
+  over time, rotate UV, and one output (base color, emission, metal, smoothness, transparency, normal, move points; options
+  unlit, transparent, cutout, two sides, no shadow, reach). Types float, vec2, vec3, vec4 and texture: a number fits any vector, math
   follows the widest input, a vector does not go into a number in the editor (tooltip "Use Split") and a texture only
   goes into "Sample texture". Blocks that do not reach the output generate no code (55% in the editor); parameters
   always go into the header, so the Inspector shows all of them and `set_shader_param` changes them by name.
@@ -640,16 +641,24 @@ spotlights with their shadows, reflection probe or sky; U5).
 - **AI:** `script_write` with a `.shadergraph.json` saves the graph and its `.wgsl` and returns the parameters, or the
   error with the `node` and the block list (`kind(inputs) -> outputs`); the MCP guide explains the format.
 - **Neutral examples** (`crates/forja_core/library/shader_graphs`): water with foam, dissolve, edge light, scrolling
-  image.
-- **Not in this round:** shaders for screens and particles, shared sub-graphs, vertex displacement in the graph (a
-  `.wgsl` file already has it: `displace`, 20/12).
+  image, flag.
+- **Move points (20/12):** the output's last input (`displace`) takes each point of the mesh somewhere else: waves, wind, a
+  flag, a pulse. The shadow, the depth and the light go with it. It generates the same `fn displace` a person would write,
+  next to `fn surface`: one drawing of blocks, two functions, each one only with the blocks it needs. A block that both use is
+  in both, and reads the point in one and the pixel in the other (a texture is read without its smaller versions, as there are
+  no neighbor pixels). Some blocks only exist on one side (the way to the camera and the light for the colors; position in the
+  object, place of the object and wind for the points): there the block gets the error, in the language of the editor. `reach`
+  (empty = 1 m) is how far a point can go, and shows in the output only when something moves. A graph that moves nothing
+  generates the same file as before.
+- **Not in this round:** shaders for screens and particles, shared sub-graphs.
 
 Proof: `test_scenes/shader`, plan `proof_graph.json` on the `graph` scene (`graph.py`): the graph water (left) next to
 the hand-written water (right), edge light, dissolve (the script moves `amount` and the rim color by name) and the
 scrolling image. Photo `docs/img/effects/shader_graph.jpg`: top frame 40, bottom frame 140.
 Tests: `shader_graph::tests` (types and conversions, blocks off the output, errors on the right block, loops refused,
-header read back by piece 5, save writes only on change, a wired normal, every block compiles lit and unlit, the four
-examples compile and install) and `panels::shader_graph::tests` (names in both languages; the open tab at rest does
+header read back by piece 5, save writes only on change, a wired normal, every block compiles lit, unlit and in Move points
+or says why not, the examples compile and install), `shader_moves::the_blocks_move_like_the_text` in the engine (the photo of
+the blocks is the photo of the text, on high and medium) and `panels::shader_graph::tests` (names in both languages; the open tab at rest does
 not ask for frames, a change saves 250 ms after it ends as one undo step, closing frees the state; photos with
 `FORJA_FOTOS`).
 

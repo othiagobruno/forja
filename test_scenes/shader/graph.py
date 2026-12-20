@@ -23,7 +23,7 @@ def save(name, objs, settings=None):
     if settings: s["settings"] = settings
     json.dump(s, open(f"scenes/{name}.scene.json", "w"), indent=1, ensure_ascii=False)
 
-# Showcase: the graph water next to the hand-written water, and the three other graph examples on objects. The
+# Showcase: the graph water next to the hand-written water, and the other graph examples on objects. The
 # script moves the dissolve amount and the edge color by parameter name, like any project shader.
 save("graph", [
     obj("floor", mesh=mesh("plane", [16, 1, 16], "#6d6a66")),
@@ -32,6 +32,8 @@ save("graph", [
     obj("rim", pos=[-3.0, 0.8, 2.2], mesh=mesh("sphere", [1.5, 1.5, 1.5]), shader=sh("edge_light")),
     obj("dissolve", pos=[0, 0.8, 2.2], mesh=mesh("sphere", [1.5, 1.5, 1.5]), shader=sh("dissolve"), script={"path": "scripts/graph_params.rhai"}),
     obj("belt", pos=[3.0, 0.5, 2.2], mesh=mesh("box", [2.2, 0.4, 1.4]), shader=sh("scrolling_image", image="textures/planks.png", tiles=[2, 1])),
+    obj("pole", pos=[0, 1.5, -2.6], mesh=mesh("box", [0.09, 3, 0.09], "#3c3f46")),
+    obj("flag", pos=[1.35, 2.15, -2.6], rot=[90, 0, 0], mesh=mesh("plane", [2.6, 1, 1.6], divisions=32), shader=sh("flag")),
     sun, obj("camera", pos=[0, 5.2, 9.5], rot=[-26, 0, 0], camera={"fov": 50}),
 ])
 
