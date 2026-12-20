@@ -26,7 +26,14 @@ ver() {
         fi
         i=$((i + 1))
     done
+    for k in build game; do
+        for f in "$D/espera-$k"/*; do
+            na_fila "$f" && echo "esperando ($k): $(cat "$f" 2>/dev/null) (ha $(( $(date +%s) - $(basename "$f" | cut -d- -f1) )) s)"
+        done
+    done
 }
+# The one that made this ticket (<arrival>-<process>) is still waiting.
+na_fila() { [ -f "$1" ] && case "$(ps -o command= -p "${1##*-}" 2>/dev/null)" in *queue.sh*) ;; *) false ;; esac; }
 
 # Heavy things that run outside the queue take a slot while they are open (user, 19/12: "o pc ta travando"):
 # the Android emulator and a Unity editor or import. At least 1 slot stays.
@@ -116,9 +123,19 @@ case "$*" in *bench*|*lightweight*) ;; *) export FORJA_THREADS="${FORJA_THREADS:
 
 quem="$(basename "$PWD"): $*"
 esperou=0
+# First come, first served: each one waiting has a ticket, and only the oldest of its kind (build or game) looks for a
+# slot. Before, a build that had just arrived could pass others waiting for 10 minutes.
+senha="$D/espera-$tipo/$(date +%s)-$$"
 while :; do
+    [ -f "$senha" ] || { mkdir -p "$D/espera-$tipo"; echo "$quem" > "$senha"; }
+    for f in "$D/espera-$tipo"/*; do
+        [ "$f" = "$senha" ] && break
+        # Left without its turn (killed): the ticket goes away.
+        na_fila "$f" && break
+        rm -f "$f"
+    done
     i=1
-    n=$(vagas)
+    if [ "$f" = "$senha" ]; then n=$(vagas); else n=0; fi
     fim=$n
     if [ "$n" -gt "$B" ]; then
         [ $tipo = build ] && fim=$B || i=$((B + 1))
@@ -127,6 +144,7 @@ while :; do
         v="$D/vaga$i"
         if mkdir "$v" 2>/dev/null; then
             echo $$ > "$v/pid"; echo "$quem" > "$v/quem"; date +%s > "$v/desde"
+            rm -f "$senha"
             [ $esperou -gt 0 ] && echo "fila: vaga $i livre depois de $esperou s" >&2
             trap 'rm -rf "$v"' EXIT
             trap 'rm -rf "$v"; exit 130' INT TERM HUP
