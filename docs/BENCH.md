@@ -1253,3 +1253,42 @@ What it costs to who does not use it, before (main, 1703bb5) and after, debug, 2
   model at a time, the newest content goes next, and a change that Bevy may have skipped is told once more.
 - The game gets only the `.glb`: no package of the modeling engine goes into it (`cargo tree -p forja_player`).
 - The box of the selected object has the size of its model (`viewport.rs`). Before, every 3D model had the same 0.8 m cube.
+
+## Scripts: the same programs in a third of the time (20/12/2026)
+Our copy of the script language (Rhai, `third_party/README.md`) against its release 1.27. The programs are the kind that a game
+writes; both versions print, return and leave in `this` the same things. Release, M5 Max, one core, middle of 9 interleaved rounds,
+in millionths of a second for each `on_update`:
+
+| Program | Release 1.27 | Ours |
+|---|---|---|
+| A car with vectors as lists: add, subtract, measure, for 4 wheels | 28.1 | **16.0** |
+| A pool of objects in `this`, each one read, moved and drawn | 551.9 | **132.4** |
+| 12 objects taken out of a list, changed and put back | 43.4 | **18.2** |
+| Tables in constants, and in another file | 51.6 | **29.9** |
+| 20 questions to the engine (`position`) | 21.5 | **15.1** |
+| 60 sums and comparisons, with calls | 27.0 | **18.4** |
+| Texts put together | 5.4 | **4.7** |
+| All of them | 728.9 | **234.7** |
+
+A real game: the open map of before, with 54 script files and 9,951 lines, on high at 1280x576, every frame drawn:
+
+| | Before | After |
+|---|---|---|
+| Scripts in each frame, middle of 4 interleaved rounds | 3.17 ms | **1.79 ms** |
+| The heaviest file | 0.53 ms | **0.27 ms** |
+| The whole game without drawing: a frame, middle of 7 rounds | 3.79 ms | **2.35 ms** |
+| The same, the slowest 5% | 6.58 ms | **3.43 ms** |
+| Common memory in use | 299.0 MB in 1,086,753 blocks | 298.4 MB in 1,071,987 blocks |
+
+- **Why it was slow:** every time that a script read `this.pool` or a list in a constant, the language copied it, with everything
+  inside. `this.pool[i].speed` copied the whole pool to read one number, and the size limits walked through all of `this` after
+  each change. Now a list is copied only when somebody changes it while somebody else still has it.
+- **Nothing to change in a script.** The habit of taking a list out of `this` to make it faster (`let pool = this.pool`) does not
+  help any more, and does not hurt.
+- **The same answers:** `cargo test -p forja_runtime --test all script_rules` runs 58 programs with the answers that the release
+  gives. 400,000 programs made at random were compared too: the 185 thousand that the release runs to the end gave the same
+  4 million lines, with the errors and the place of each one. One thing that was an error works now: changing a copy of a
+  constant that was put in a list.
+- **What is drawn takes the same time** on that map: there the drawing decides how long a frame takes, and the game waits for it.
+  The time that is left over is work that the processor does not do any more.
+- **One mistake of the release is gone:** `const A = #{x: 1}; A.x = 2;` closed the game. Now it is an error of the script.
