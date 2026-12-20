@@ -85,6 +85,14 @@ fn scripts_answer_the_same() {
     assert!(wrong.is_empty(), "{wrong}");
 }
 
+/// Two faults of the release that are fixed in our copy, so its answers are not in the file: a letter counted from the end was written in
+/// another place, and `n..=n` had nothing.
+#[test]
+fn letters_counted_from_the_end() {
+    let right = "hellx\nxello\nhel-o\nl\no\n\n= ()\nt = \"hel-o\"\ns = \"hello\"";
+    assert_eq!(answers("let s = \"hello\"; let t = s; t[-1] = 'x'; print(t); t = s; t[-5] = 'x'; print(t); t = s; t[-2] = '-'; print(t); print(s[2..=2]); print(s[-1..=-1]); print(s[0..=-6]);"), right);
+}
+
 /// A map with few names is one list in their order, and one with many is a tree: the same answers as the tree of the standard
 /// library, also while it goes from one to the other.
 #[test]

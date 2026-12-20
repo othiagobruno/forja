@@ -4,6 +4,8 @@
 use super::{Caches, GlobalRuntimeState, Target};
 use crate::engine::{FN_IDX_GET, FN_IDX_SET};
 use crate::types::dynamic::{AccessMode, Union};
+#[cfg(not(feature = "no_index"))]
+use crate::types::immutable_string::char_slice;
 use crate::{calc_fn_hash, Dynamic, Engine, OnceCell, Position, RhaiResultOf, Scope, ERR};
 use std::convert::TryInto;
 #[cfg(feature = "no_std")]
@@ -314,7 +316,7 @@ impl Engine {
                 // Numeric index - character
                 match idx.as_int() {
                     Ok(index) => {
-                        let (ch, offset) = if index >= 0 {
+                        let ch = if index >= 0 {
                             let Ok(offset) = usize::try_from(index) else {
                                 return Err(ERR::ErrorStringBounds(
                                     s.chars().count(),
@@ -324,12 +326,9 @@ impl Engine {
                                 .into());
                             };
 
-                            (
-                                s.chars().nth(offset).ok_or_else(|| {
-                                    ERR::ErrorStringBounds(s.chars().count(), index, idx_pos)
-                                })?,
-                                offset,
-                            )
+                            s.chars().nth(offset).ok_or_else(|| {
+                                ERR::ErrorStringBounds(s.chars().count(), index, idx_pos)
+                            })?
                         } else {
                             let Ok(offset) = usize::try_from(index.unsigned_abs()) else {
                                 return Err(ERR::ErrorStringBounds(
@@ -340,19 +339,16 @@ impl Engine {
                                 .into());
                             };
 
-                            (
-                                // Count from end if negative
-                                s.chars().rev().nth(offset - 1).ok_or_else(|| {
-                                    ERR::ErrorStringBounds(s.chars().count(), index, idx_pos)
-                                })?,
-                                offset,
-                            )
+                            // Count from end if negative
+                            s.chars().rev().nth(offset - 1).ok_or_else(|| {
+                                ERR::ErrorStringBounds(s.chars().count(), index, idx_pos)
+                            })?
                         };
 
                         Ok(Target::StringChar {
                             source: target,
                             value: ch.into(),
-                            index: offset,
+                            index,
                         })
                     }
 
@@ -397,7 +393,7 @@ impl Engine {
                             s.clone().into()
                         } else {
                             let take = end.saturating_sub(start);
-                            s.chars().skip(start).take(take).collect::<String>().into()
+                            char_slice(s, start, take).into()
                         };
 
                         Ok(Target::StringSlice {
@@ -421,19 +417,20 @@ impl Engine {
                             super::calc_index(count, start, true)
                                 .ok_or_else(|| ERR::ErrorStringBounds(count, start, idx_pos))?
                         };
-                        let end = if end >= 0 {
-                            end as usize
+                        // Forja (`third_party/README.md`): `n..=n` is one character, and an end before the beginning of the
+                        // text takes none.
+                        let last = if end >= 0 {
+                            Some(end as usize)
                         } else {
                             super::calc_index(count, end, true)
-                                .ok_or_else(|| ERR::ErrorStringBounds(count, end, idx_pos))
-                                .unwrap_or(0)
                         };
+                        let end = last.unwrap_or(0);
 
                         let value = if start == 0 && end >= count - 1 {
                             s.clone().into()
                         } else {
-                            let take = if end > start { end - start + 1 } else { 0 };
-                            s.chars().skip(start).take(take).collect::<String>().into()
+                            let take = last.map_or(0, |n| n.saturating_add(1).saturating_sub(start));
+                            char_slice(s, start, take).into()
                         };
 
                         Ok(Target::StringSlice {

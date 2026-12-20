@@ -67,10 +67,14 @@ copy and the patch line once a release has the fix.
     (`src/eval/data_check.rs`). The release walked everything in `this` for each `this.speed = 3`.
 - Why: scripts were the heaviest part of the processor's work in a large game. The numbers are in `docs/BENCH.md`.
 - Change 3, `src/optimizer.rs`: `const A = #{x: 1}; A.x = 2` is an error of the script. The release stopped the whole program.
+- Change 4, a text by position (`src/types/immutable_string.rs`, `src/packages/string_more.rs`): `sub_string`, `crop`, `index_of`,
+  `set`, `split`, `truncate` and `text[a..b]` jump to the place in blocks of 32 letters and copy only the piece. The release made a
+  list with all the letters of the text in each call: a table of 5,000 numbers written in one text took 40 ms to read.
+- Change 5, two faults of the release in a text: `text[-1] = 'x'` wrote in another place, and `text[2..=2]` was empty.
 - One thing is now allowed that was an error in some places: a copy of a constant that goes into a list can be changed there.
 - Test: `forja_runtime` `script_rules` (programs with the answers that the release gives) and `script::tests::runaway_scripts_stop`.
   It was also compared with the release on 215,000 programs made at random: what they print, give back and leave in `this`,
-  with the words and the places of the errors.
+  with the words and the places of the errors. Change 4: on 60,000 random texts, with letters of 1 to 4 bytes.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
 - Drop when: never just for a new release. It has change 1 (its CHANGELOG: "A function called inside a module now always
   resolves within that module"); take the release only if a large game's scripts are as fast with it.

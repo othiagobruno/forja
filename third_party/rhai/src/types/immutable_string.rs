@@ -57,6 +57,45 @@ impl ImmutableString {
     }
 }
 
+/// Forja (`third_party/README.md`): the byte where the character number `n` of a text starts, or the length of the text when it
+/// ends before. It jumps over blocks of characters and copies nothing.
+#[must_use]
+pub(crate) fn char_start(text: &str, n: usize) -> usize {
+    let mut rest = text.chars();
+    if n > 0 {
+        rest.nth(n - 1);
+    }
+    text.len() - rest.as_str().len()
+}
+
+/// Forja: up to `len` characters of a text, from the character number `start` on.
+#[must_use]
+pub(crate) fn char_slice(text: &str, start: usize, len: usize) -> &str {
+    let rest = &text[char_start(text, start)..];
+    &rest[..char_start(rest, len)]
+}
+
+/// Forja: the number of a character that a script gave. A negative one counts from the end, and the text starts at 0.
+#[must_use]
+pub(crate) fn char_number(text: &str, index: crate::INT) -> usize {
+    let n = usize::try_from(index.unsigned_abs()).unwrap_or(usize::MAX);
+    if index < 0 {
+        text.chars().count().saturating_sub(n)
+    } else {
+        n
+    }
+}
+
+/// Forja: another character in the place of the character number `n`. A text that ends before stays as it is.
+pub(crate) fn set_char(text: &mut ImmutableString, n: usize, to: char) {
+    let start = char_start(text, n);
+    if let Some(old) = text[start..].chars().next() {
+        let end = start + old.len_utf8();
+        text.make_mut()
+            .replace_range(start..end, to.encode_utf8(&mut [0; 4]));
+    }
+}
+
 impl Deref for ImmutableString {
     type Target = str;
 

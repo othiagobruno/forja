@@ -8,6 +8,7 @@ use std::prelude::v1::*;
 use std::{convert::TryFrom, mem};
 
 use super::string_basic::{print_with_func, FUNC_TO_STRING};
+use crate::types::immutable_string::{char_number, char_slice, char_start, set_char};
 
 def_package! {
     /// Package of additional string utilities over [`BasicStringPackage`][super::BasicStringPackage]
@@ -284,9 +285,9 @@ mod string_functions {
             return;
         };
 
-        if let Some((index, _)) = string.char_indices().nth(len) {
-            let copy = string.make_mut();
-            copy.truncate(index);
+        let end = char_start(string, len);
+        if end < string.len() {
+            string.make_mut().truncate(end);
         }
     }
     /// Remove whitespace characters from both ends of the string.
@@ -360,14 +361,12 @@ mod string_functions {
             return ctx.engine().const_empty_string();
         }
         if let Ok(len) = usize::try_from(len) {
-            if len < string.chars().count() {
-                let s = string.make_mut();
-
-                let chars = (0..len.min(s.len()))
-                    .filter_map(|_| s.pop())
-                    .collect::<Vec<_>>();
-
-                return chars.into_iter().rev().collect::<SmartString>().into();
+            let count = string.chars().count();
+            if len < count {
+                let end = char_start(string, count - len);
+                let last = string[end..].into();
+                string.make_mut().truncate(end);
+                return last;
             }
         }
 
@@ -637,33 +636,10 @@ mod string_functions {
             return -1;
         }
 
-        let start = if start < 0 {
-            let Ok(abs_start) = usize::try_from(start.unsigned_abs()) else {
-                return -1 as INT;
-            };
-
-            let chars: Vec<_> = string.chars().collect();
-            let num_chars = chars.len();
-
-            if abs_start > num_chars {
-                0
-            } else {
-                chars
-                    .into_iter()
-                    .take(num_chars - abs_start)
-                    .collect::<String>()
-                    .len()
-            }
-        } else if start == 0 {
-            0
-        } else if let Ok(start) = usize::try_from(start) {
-            if start >= string.chars().count() {
-                return -1;
-            }
-            string.chars().take(start).collect::<String>().len()
-        } else {
+        let start = char_start(string, char_number(string, start));
+        if start == string.len() {
             return -1;
-        };
+        }
 
         string[start..]
             .find(character)
@@ -717,33 +693,10 @@ mod string_functions {
             return -1;
         }
 
-        let start = if start < 0 {
-            let Ok(abs_start) = usize::try_from(start.unsigned_abs()) else {
-                return -1 as INT;
-            };
-
-            let chars = string.chars().collect::<Vec<_>>();
-            let num_chars = chars.len();
-
-            if abs_start > num_chars {
-                0
-            } else {
-                chars
-                    .into_iter()
-                    .take(num_chars - abs_start)
-                    .collect::<String>()
-                    .len()
-            }
-        } else if start == 0 {
-            0
-        } else if let Ok(start) = usize::try_from(start) {
-            if start >= string.chars().count() {
-                return -1;
-            }
-            string.chars().take(start).collect::<String>().len()
-        } else {
+        let start = char_start(string, char_number(string, start));
+        if start == string.len() {
             return -1;
-        };
+        }
 
         string[start..]
             .find(find_string)
@@ -837,30 +790,11 @@ mod string_functions {
     /// print(text);    // prints "hello, worxd!"
     /// ```
     pub fn set(string: &mut ImmutableString, index: INT, character: char) {
-        if index >= 0 {
-            let Ok(index) = usize::try_from(index) else {
-                return;
-            };
-
-            *string = string
-                .chars()
-                .enumerate()
-                .map(|(i, ch)| if i == index { character } else { ch })
-                .collect();
-        } else {
-            let Ok(abs_index) = usize::try_from(index.unsigned_abs()) else {
-                return;
-            };
-            let string_len = string.chars().count();
-
-            if abs_index <= string_len {
-                let index = string_len - abs_index;
-                *string = string
-                    .chars()
-                    .enumerate()
-                    .map(|(i, ch)| if i == index { character } else { ch })
-                    .collect();
-            }
+        // Counting from the end, there may be no such character.
+        let back = usize::try_from(index.unsigned_abs()).unwrap_or(usize::MAX);
+        if index >= 0 || back <= string.chars().count() {
+            let index = char_number(string, index);
+            set_char(string, index, character);
         }
     }
 
@@ -929,55 +863,11 @@ mod string_functions {
             return ctx.engine().const_empty_string();
         }
 
-        let mut chars = Vec::with_capacity(string.len());
-
-        if string.is_empty() || len <= 0 {
-            return ctx.engine().const_empty_string();
+        let len = usize::try_from(len).unwrap_or(usize::MAX);
+        match char_slice(string, char_number(string, start), len) {
+            "" => ctx.engine().const_empty_string(),
+            part => part.into(),
         }
-
-        let offset = if start < 0 {
-            let Ok(abs_start) = usize::try_from(start.unsigned_abs()) else {
-                return ctx.engine().const_empty_string();
-            };
-
-            chars.extend(string.chars());
-
-            if abs_start > chars.len() {
-                0
-            } else {
-                chars.len() - abs_start
-            }
-        } else if let Ok(start) = usize::try_from(start) {
-            if start >= string.chars().count() {
-                return ctx.engine().const_empty_string();
-            }
-            start
-        } else {
-            return ctx.engine().const_empty_string();
-        };
-
-        if chars.is_empty() {
-            chars.extend(string.chars());
-        }
-
-        let len = usize::try_from(len).map_or_else(
-            |_| chars.len() - offset,
-            |len| {
-                if len.checked_add(offset).map_or(true, |x| x > chars.len()) {
-                    chars.len() - offset
-                } else {
-                    len
-                }
-            },
-        );
-
-        chars
-            .iter()
-            .skip(offset)
-            .take(len)
-            .copied()
-            .collect::<String>()
-            .into()
     }
     /// Copy a portion of the string beginning at the `start` position till the end and return it as
     /// a new string.
@@ -1079,54 +969,11 @@ mod string_functions {
             return;
         }
 
-        let mut chars = Vec::with_capacity(string.len());
-
-        if string.is_empty() || len <= 0 {
-            string.make_mut().clear();
-            return;
+        let len = usize::try_from(len).unwrap_or(usize::MAX);
+        let part = char_slice(string, char_number(string, start), len);
+        if part.len() < string.len() {
+            *string = part.into();
         }
-
-        let offset = if start < 0 {
-            let Ok(abs_start) = usize::try_from(start.unsigned_abs()) else {
-                return;
-            };
-
-            chars.extend(string.chars());
-
-            if abs_start > chars.len() {
-                0
-            } else {
-                chars.len() - abs_start
-            }
-        } else if let Ok(start) = usize::try_from(start) {
-            if start >= string.chars().count() {
-                string.make_mut().clear();
-                return;
-            }
-            start
-        } else {
-            string.make_mut().clear();
-            return;
-        };
-
-        if chars.is_empty() {
-            chars.extend(string.chars());
-        }
-
-        let len = usize::try_from(len).map_or_else(
-            |_| chars.len() - offset,
-            |len| {
-                if len.checked_add(offset).map_or(true, |x| x > chars.len()) {
-                    chars.len() - offset
-                } else {
-                    len
-                }
-            },
-        );
-
-        let copy = string.make_mut();
-        copy.clear();
-        copy.extend(chars.iter().skip(offset).take(len));
     }
     /// Remove all characters from the string up to the `start` position.
     ///
@@ -1492,36 +1339,12 @@ mod string_functions {
         /// ```
         #[rhai_fn(name = "split", pure)]
         pub fn split_at(ctx: NativeCallContext, string: &mut ImmutableString, index: INT) -> Array {
-            if index <= 0 {
-                let Ok(abs_index) = usize::try_from(index.unsigned_abs()) else {
-                    return vec![
-                        ctx.engine().const_empty_string().into(),
-                        string.clone().into(),
-                    ];
-                };
-
-                let num_chars = string.chars().count();
-
-                if abs_index > num_chars {
-                    vec![
-                        ctx.engine().const_empty_string().into(),
-                        string.clone().into(),
-                    ]
-                } else {
-                    let prefix: String = string.chars().take(num_chars - abs_index).collect();
-                    let prefix_len = prefix.len();
-                    vec![prefix.into(), string[prefix_len..].into()]
-                }
-            } else if let Ok(index) = usize::try_from(index) {
-                let prefix: String = string.chars().take(index).collect();
-                let prefix_len = prefix.len();
-                vec![prefix.into(), string[prefix_len..].into()]
-            } else {
-                vec![
-                    string.clone().into(),
-                    ctx.engine().const_empty_string().into(),
-                ]
-            }
+            // 0 cuts at the end: it counts from there, like the negative ones.
+            let cut = match index {
+                0 => string.len(),
+                _ => char_start(string, char_number(string, index)),
+            };
+            vec![string[..cut].into(), string[cut..].into()]
         }
         /// Return an array containing all the characters of the string.
         ///
