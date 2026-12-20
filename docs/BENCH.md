@@ -1292,3 +1292,14 @@ A real game: the open map of before, with 54 script files and 9,951 lines, on hi
 - **What is drawn takes the same time** on that map: there the drawing decides how long a frame takes, and the game waits for it.
   The time that is left over is work that the processor does not do any more.
 - **One mistake of the release is gone:** `const A = #{x: 1}; A.x = 2;` closed the game. Now it is an error of the script.
+
+**Long texts.** The release counts the letters of a text from its start to find any place in it. A script that keeps a table in a
+text and reads it piece by piece walked through all of it for each piece, and made a list of its letters. Now it jumps to the
+place in blocks of 32 letters and copies only the piece. Same map, the first 150 frames, 3 interleaved rounds:
+
+| | Before | After |
+|---|---|---|
+| 200 pieces of a text with 12,000 letters | 1,050 µs | **96 µs** |
+| A script that reads such a table, in the 6 frames when it does | 37 ms | **3.8 ms** |
+| Frames of more than 20 ms | 6 | **0** |
+| The slowest frame | 45.8 ms | **17.5 ms** |
