@@ -2,21 +2,29 @@
 //! `luz/<cena>/mapa.lightmap.json`) diz, para cada objeto `static`, a imagem
 //! e o retangulo dele; o objeto ganha o `Lightmap` do Bevy (segundo UV da malha) e as luzes `baked` deixam de somar a
 //! parte difusa nele. A imagem e de quem usa: a regiao que sai solta a luz dela junto. O assador mora em bake.rs.
+//!
+//! The light grid (`Map::grid`) is one light volume of Bevy for the whole scene, read in our way (light_grid.wesl). With it,
+//! whatever has no baked image gets the light and the shade of its place, and the baked floor gets the shadow of what moves.
 use crate::*;
-use bevy::{asset::RenderAssetUsages, pbr::Lightmap, render::render_resource::{Extent3d, TextureDimension, TextureFormat}};
+use bevy::{asset::{RenderAssetUsages, uuid_handle}, light::IrradianceVolume, pbr::Lightmap, render::{render_resource::{Extent3d, TextureDimension, TextureFormat}, renderer::RenderDevice}};
+
+/// How the light grid is read. The path is the name that the other shaders import: `forja_runtime::light_grid`.
+const SHADER: Handle<Shader> = uuid_handle!("3c87b880-ac6d-463d-a05a-7d429aee536a");
 
 /// Mapa da luz assada da cena atual (vazio = cena sem luz assada: tudo em tempo real, como antes).
 #[derive(Resource, Default)]
 pub struct Baked { pub dir: String, pub map: Option<core::lightmap::Map> }
 
+/// The map in the files of the game, with the image of its grid.
 #[derive(Asset, TypePath)]
-pub struct MapAsset(pub core::lightmap::Map);
+pub struct MapAsset(pub core::lightmap::Map, #[dependency] Option<Handle<Image>>);
 
 /// Objeto `static` de modelo que espera as malhas do .glb para ganhar a luz.
 #[derive(Component)]
 struct Wants(Handle<Image>, Rect);
 
 pub fn plugin(app: &mut App) {
+    if let Some(mut s) = app.world_mut().get_resource_mut::<Assets<Shader>>() { let _ = s.insert(SHADER.id(), Shader::from_wesl(include_str!("light_grid.wesl"), "embedded://forja_runtime/light_grid.wesl")); }
     app.init_resource::<Baked>().init_resource::<Uv1>().init_asset::<MapAsset>().init_asset_loader::<MapLoader>().init_asset_loader::<LightmapLoader>()
         .add_systems(Update, (attach, models, lights, ambient.run_if(resource_changed::<GlobalAmbientLight>)).run_if(|b: Res<Baked>| b.map.is_some()));
 }
@@ -27,15 +35,19 @@ impl AssetLoader for MapLoader {
     type Asset = MapAsset;
     type Settings = ();
     type Error = std::io::Error;
-    async fn load(&self, r: &mut dyn Reader, _: &(), _: &mut LoadContext<'_>) -> Result<MapAsset, std::io::Error> {
+    async fn load(&self, r: &mut dyn Reader, _: &(), ctx: &mut LoadContext<'_>) -> Result<MapAsset, std::io::Error> {
         let mut b = vec![];
         r.read_to_end(&mut b).await?;
-        serde_json::from_slice(&b).map(MapAsset).map_err(std::io::Error::other)
+        let map: core::lightmap::Map = serde_json::from_slice(&b).map_err(std::io::Error::other)?;
+        let dir = ctx.path().path().parent().unwrap_or(std::path::Path::new("")).to_string_lossy().to_string();
+        let grid = map.grid.as_ref().map(|g| ctx.load(format!("{dir}/{}", g.file)));
+        Ok(MapAsset(map, grid))
     }
     fn extensions(&self) -> &[&str] { &["lightmap.json"] }
 }
 
 /// Imagem assada: "FLUZ", largura, altura e versao (u32 cada), depois os texels em RGB9E5. Fica so na placa de video.
+/// Version 2 is the light grid: the depth after the version, then 4 bytes per texel (RGBA).
 #[derive(Default, TypePath)]
 struct LightmapLoader;
 impl AssetLoader for LightmapLoader {
@@ -50,14 +62,22 @@ impl AssetLoader for LightmapLoader {
     fn extensions(&self) -> &[&str] { &[core::lightmap::EXT, core::lightmap::OLD_EXT] }
 }
 pub fn decode(mut b: Vec<u8>) -> Result<Image, String> {
-    if b.len() < 16 || &b[..4] != b"FLUZ" { return Err("invalid baked light image".into()); }
+    if b.len() < 20 || &b[..4] != b"FLUZ" { return Err("invalid baked light image".into()); }
     let u = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap());
     let (w, h) = (u(4), u(8));
-    if b.len() != 16 + (w * h * 4) as usize { return Err(format!("baked light image is cut short ({w}x{h})")); }
-    b.drain(..16);
-    let mut img = Image::new(Extent3d { width: w, height: h, depth_or_array_layers: 1 }, TextureDimension::D2, b, TextureFormat::Rgb9e5Ufloat, RenderAssetUsages::RENDER_WORLD);
+    let (depth, head, dimension, format) = if u(12) == 2 { (u(16), 20, TextureDimension::D3, TextureFormat::Rgba8Unorm) } else { (1, 16, TextureDimension::D2, TextureFormat::Rgb9e5Ufloat) };
+    if b.len() as u64 != head as u64 + w as u64 * h as u64 * depth as u64 * 4 { return Err(format!("baked light image is cut short ({w}x{h})")); }
+    b.drain(..head);
+    let mut img = Image::new(Extent3d { width: w, height: h, depth_or_array_layers: depth }, dimension, b, format, RenderAssetUsages::RENDER_WORLD);
     img.sampler = bevy::image::ImageSampler::linear();
     Ok(img)
+}
+pub fn encode_grid([w, h, depth]: [u32; 3], rgba: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(20 + rgba.len());
+    out.extend_from_slice(b"FLUZ");
+    for v in [w, h, 2, depth] { out.extend_from_slice(&v.to_le_bytes()); }
+    out.extend_from_slice(rgba);
+    out
 }
 pub fn encode(w: u32, h: u32, texels: &[[f32; 3]]) -> Vec<u8> {
     let mut out = Vec::with_capacity(16 + texels.len() * 4);
@@ -105,21 +125,49 @@ pub fn shape_skip(shape: core::Shape) -> Option<&'static str> {
 #[derive(Resource, Default)]
 struct Uv1(HashMap<AssetId<bevy::prelude::Mesh>, Handle<bevy::prelude::Mesh>>);
 
-/// Le o mapa da cena que vai nascer: do disco (editor e `forja run`) ou do pacote (ja carregado com os arquivos).
-/// `packed` traz o mapa e a pasta dele (a nova `lightmaps/<cena>` ou, num projeto antigo, `luz/<cena>`).
-pub fn prepare(world: &mut World, scene: &str, packed: Option<(core::lightmap::Map, String)>) {
+/// Le o mapa da cena que vai nascer: do disco (editor e `forja run`) ou do pacote (ja carregado em `files`, na pasta nova
+/// `lightmaps/<cena>` ou, num projeto antigo, `luz/<cena>`).
+/// True: the light grid is on its way to the video card, and the scene has to come one frame later. Bevy gives a camera its light
+/// volume only when the image was there before that frame: with both in the same frame, every material is compiled twice.
+pub fn prepare(world: &mut World, scene: &str, files: &[(String, UntypedHandle)]) -> bool {
+    if world.query::<&IrradianceVolume>().iter(world).next().is_some() { return false; }
     let found = match world.get_resource::<DiskRoot>() {
         Some(root) => core::lightmap::find(&root.0, scene),
-        None => packed,
+        None => files.iter().find(|(p, _)| p.ends_with(".lightmap.json")).and_then(|(p, h)| {
+            let m = world.resource::<Assets<MapAsset>>().get(h.id().typed::<MapAsset>())?;
+            Some((m.0.clone(), p.rsplit_once('/').map_or(String::new(), |(d, _)| d.to_string())))
+        }),
     };
     let (map, dir) = found.map_or((None, String::new()), |(m, d)| (Some(m), d));
+    let grid = map.as_ref().and_then(|m| m.grid.as_ref()).filter(|g| fits(world, g)).map(|g| {
+        let (size, voxels) = (Vec3::from(g.size()), world.resource::<AssetServer>().load(format!("{dir}/{}", g.file)));
+        (IrradianceVolume { voxels, intensity: g.peak, affects_lightmapped_meshes: false }, Transform { translation: Vec3::from(g.min) + size / 2.0, scale: size, ..default() })
+    });
     world.insert_resource(Baked { dir, map });
+    let late = grid.is_some();
+    if let Some(g) = grid { world.spawn((g, crate::render_layers::all(), Visibility::Visible)); }
+    late
+}
+/// Another scene comes: the grid goes away. Its file is read again when it is the same one, for the light may be new.
+pub fn leave(world: &mut World) {
+    let old: Vec<Entity> = world.query_filtered::<Entity, With<IrradianceVolume>>().iter(world).collect();
+    for e in old { world.despawn(e); }
+}
+/// The image of the light grid of a scene that comes from the disk. In the game files it comes with the map.
+pub fn grid_file(root: &std::path::Path, scene: &str) -> Option<String> {
+    let (map, dir) = core::lightmap::find(root, scene)?;
+    Some(format!("{dir}/{}", map.grid?.file))
+}
+/// Without a picture nobody sees the grid, a browser has no light volumes in Bevy, and a simple card limits the sides of an image.
+fn fits(world: &World, g: &core::lightmap::Grid) -> bool {
+    let most = world.get_resource::<RenderDevice>().map_or(0, |d| d.limits().max_texture_dimension_3d);
+    cfg!(not(target_arch = "wasm32")) && g.image().iter().all(|n| *n <= most)
 }
 
 fn rect(r: [f32; 4]) -> Rect { Rect::new(r[0], r[1], r[2], r[3]) }
 
 #[allow(clippy::type_complexity)] // sistema do Bevy
-fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Obj>>, baked: Res<Baked>, server: Res<AssetServer>,
+fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Obj>>, baked: Res<Baked>, server: Res<AssetServer>, grid: Query<(), With<IrradianceVolume>>,
     mut meshes: ResMut<Assets<bevy::prelude::Mesh>>, mut cache: ResMut<Uv1>) {
     let Some(map) = &baked.map else { return };
     for (e, o, mesh) in &q {
@@ -139,7 +187,10 @@ fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Ob
                     h
                 }
             };
-            cmds.entity(e).try_insert((Mesh3d(h), Lightmap { image, uv_rect: rect(entry.rect), bicubic_sampling: false }, bevy::light::NotShadowReceiver, bevy::light::NotShadowCaster));
+            let mut e = cmds.entity(e);
+            e.try_insert((Mesh3d(h), Lightmap { image, uv_rect: rect(entry.rect), bicubic_sampling: false }, bevy::light::NotShadowCaster));
+            // Without the grid, a shadow here would only take the shine of the light: the image has the rest.
+            if grid.is_empty() { e.try_insert(bevy::light::NotShadowReceiver); }
         } else if o.def.components.model.is_some() {
             cmds.entity(e).try_insert(Wants(image, rect(entry.rect)));
         }
@@ -147,11 +198,14 @@ fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Ob
 }
 
 /// Malhas do .glb de um objeto `static`: as que tem segundo UV ganham a luz do objeto.
-fn models(mut cmds: Commands, q: Query<(Entity, &Mesh3d), Added<Mesh3d>>, up: Query<&ChildOf>, wants: Query<&Wants>, meshes: Res<Assets<bevy::prelude::Mesh>>, slim: Res<thrift::Slim>) {
+/// With the grid, what is baked takes real shadows, and the one of the model itself is already in the images.
+fn models(mut cmds: Commands, q: Query<(Entity, &Mesh3d), Added<Mesh3d>>, up: Query<&ChildOf>, wants: Query<&Wants>, meshes: Res<Assets<bevy::prelude::Mesh>>, slim: Res<thrift::Slim>, grid: Query<(), With<IrradianceVolume>>) {
     for (e, m) in &q {
         let Some(w) = up.iter_ancestors(e).find_map(|a| wants.get(a).ok()) else { continue };
         if slim.uv1(m.0.id(), &meshes) {
-            cmds.entity(e).try_insert(Lightmap { image: w.0.clone(), uv_rect: w.1, bicubic_sampling: false });
+            let mut e = cmds.entity(e);
+            e.try_insert(Lightmap { image: w.0.clone(), uv_rect: w.1, bicubic_sampling: false });
+            if !grid.is_empty() { e.try_insert(bevy::light::NotShadowCaster); }
         }
     }
 }

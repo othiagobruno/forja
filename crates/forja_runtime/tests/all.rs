@@ -22,6 +22,8 @@ mod image_bits;
 mod joint;
 mod languages;
 mod life;
+#[cfg(feature = "bake")]
+mod light_grid;
 mod live_edit;
 mod look;
 mod model_collider;

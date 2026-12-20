@@ -477,6 +477,47 @@ out of date. Test: `the_light_that_bounces_has_the_color_of_what_it_hits` in `te
 On the Mac it costs ~0.5 ms of CPU in preparation; the expected gain is on the phone GPU, still without proof on a device. According to `FORJA_PERF`, the difference is render preparation (`r_preparar` 0.92 -> 1.41 ms). Status: done, optional;
 missing proof on a device.
 
+### Light grid: what moves in a scene with baked light (20/12/2026)
+Baked light was only on the `static` objects. In the same scene, whatever moves stayed in full sun inside the shade of a baked wall,
+got the light of baked lamps through the walls, showed the sky in its shine inside a closed room, and threw no shadow on a baked floor.
+
+- **What the bake does now:** besides the images, it saves `lightmaps/<scene>/grid.lightmap`: a box full of points over the `static`
+  objects. Each point has the light that gets there from 6 sides (with the bounce: next to a red wall it is red), and how much is seen
+  from there of the baked sun, of the sky and of the baked lamps. The light that comes from a wall is the one of the finished image of
+  that wall: what moves is as bright as the place around it. Nothing to set up in the scene.
+- **What has no baked image** (it is not `static`, or has no second UV, or uses a shader of the project) gets in each pixel: the light of
+  its place instead of the flat ambient light, the baked sun and lamps only as far as they are seen from there, and the light of the
+  place in its shine, with the sky only as far as it is seen. A shader of the project gets the same in `s.shadow`, `s.ambient`, `forja_lamps` and
+  `forja_reflect`, without a change in the file.
+- **What is baked** now takes the shadow of what moves, as deep as the shade around it: a shadow over a baked shade does not show, and
+  nothing throws the shadow of a sun that does not get in. The shine of a baked light goes away in its baked shade (before, a wet floor
+  shone in the shade of a wall, and a polished one inside a closed room). Decals show on it, with the light of their place (before, a
+  decal over a baked floor was not drawn).
+- **How far apart the points are:** `lightmap.grid` in `forja.json`, 2 m when it is not there (0 = no grid). A small scene gets them up to
+  4 times closer, and a big one up to 4 times farther, so that they fit in 1/64 and in 1/8 of `lightmap.max_mb`. In a scene too big for
+  that there is no grid, and the bake says so.
+- **A light baked before this** looks exactly as it did. `validate` and the editor say that it is out of date (`lightmap_old`), and baking
+  again brings the grid. `lightmap_no_grid` is for a fresh light without one: the scene is too big for it.
+- **Limits:** the edge of the shade on what moves is as wide as the space between two points, and a wall thinner than that lets a little
+  light through. A baked model does not throw a real-time shadow on what moves any more: the grid gives its shade. Off the box of the
+  `static` objects the light is the one of the open scene. In a browser there is no grid (Bevy has no light volumes there).
+
+![The same yard with baked light, before and now: what is under the roof, behind the wall and beside the red wall gets the light of its place, and throws a shadow on the baked floor](img/effects/light_grid.jpg)
+
+| Scene `test_scenes/baked_light`, 1080x2400 | without the grid: p50 / p95 | with it: p50 / p95 | processor per frame | file |
+|---|---|---|---|---|
+| `yard`, low | 1.84 / 2.17 ms | 2.15 / 2.73 ms | 2.08 → 2.12 ms | 490 KB |
+| `yard`, medium | 2.89 / 3.69 ms | 3.44 / 4.31 ms | 3.13 → 3.08 ms | 490 KB |
+| `yard`, high | 3.11 / 3.78 ms | 3.23 / 4.50 ms | 3.39 → 3.43 ms | 490 KB |
+| `neighborhood`, medium | 2.38 / 2.74 ms | 2.76 / 3.26 ms | 2.18 → 2.26 ms | 2485 KB |
+| `neighborhood`, high | 2.75 / 3.34 ms | 3.29 / 4.03 ms | 2.61 → 2.76 ms | 2485 KB |
+
+What it costs is the shadow of the sun that a baked floor takes now, as it does in real time. In a picture of 4096 x 4096, `yard` goes
+from 1.91 to 2.26 ms on low and from 2.91 to 3.64 ms on medium (in real time: 2.08 and 3.43). Of that, the shadow is 0.29 and 0.44 ms,
+the reflections are 0.02 and 0.21 ms, and the light of the place is the rest. The bake of `neighborhood` takes 2.3 s, 0.6 of them for
+the grid. `"grid": 0` takes all of it away. Tests: `tests/light_grid.rs` (a yard, a night with lamps and a closed room, each one with and without the grid) and
+`bake_grid.rs`.
+
 ## U5 Light, part 1: lamps and spotlights with shadows in the project shader (Júlio), 18/12
 - **What changed:** `forja_light` (used by `textured`, `water`, `reflection` and any project file) now also adds the
   lamps (point) and spotlights that touch the pixel, each with its own shadow, from the same shadow maps as the plain

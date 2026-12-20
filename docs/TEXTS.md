@@ -1789,6 +1789,8 @@ Already existed and still apply: brush (`pincel.*`), screen building (`jogo.mont
 | `texturas.falhou` | Não consegui preparar as texturas em segundo plano. O jogo usa as imagens como estão. {erro} | Console, yellow |
 | `problema.lightmap_old` | A luz calculada ficou velha: o cenário mudou depois do cálculo, ou a Forja passou a calcular melhor. | proposal (André); does not block Play or Build app |
 | `conserto.lightmap_old` | Clique em Calcular luz de novo. | |
+| `problema.lightmap_no_grid` | A luz calculada não vale para o que se move: um objeto fica claro mesmo na sombra de um objeto fixo. | shows only when something in the scene is not fixed |
+| `conserto.lightmap_no_grid` | Clique em Calcular luz de novo. Se o aviso continuar, a cena é grande demais: aumente max_mb ou grid em lightmap, no forja.json. | |
 
 ### 25. Shader graph (U6, Sabrina; design `DESIGN_UNITY_PARITY.md` §3)
 
@@ -2389,6 +2391,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.mesh_has_no_uv` | malha sem UV |
 | `cli.jogo.model_has_no_second_uv` | modelo sem segundo UV (TEXCOORD_1): fica com luz em tempo real |
 | `cli.jogo.only_a_shape_or_a` | só forma ou modelo recebem luz assada |
+| `cli.jogo.the_scene_is_too_big_for_the_light` | a cena é grande demais para a luz do que se move: os pontos ficariam a mais de {a} m um do outro. Aumente max_mb ou grid em lightmap, no forja.json |
 | `cli.jogo.the_scene_didn_t_open` | a cena não abriu (veja os erros com forja run) |
 | `cli.jogo.the_game_has_no_data` | o jogo não tem data/{name}.json (a pasta data/ está vazia ou não existe) |
 | `cli.jogo.the_game_has_no_data_2` | o jogo não tem data/{name}.json; tem: {a} |

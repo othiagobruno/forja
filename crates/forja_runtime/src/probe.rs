@@ -423,7 +423,8 @@ fn camera_fallback(world: &mut World, mut was: Local<Option<Option<Entity>>>) {
     if inside.is_some() && env.is_none() { return; } // still filtering
     *was = Some(inside);
     match env {
-        Some(env) => { world.entity_mut(cam.0).insert(env); }
+        // Not the sky: the light grid of a baked scene leaves it alone (shader_fix.rs).
+        Some(env) => { world.entity_mut(cam.0).insert(EnvironmentMapLight { affects_lightmapped_mesh_diffuse: false, ..env }); }
         None => { let q = crate::visual::device_quality(world); crate::envmap::camera(world, cam.0, q); }
     }
 }

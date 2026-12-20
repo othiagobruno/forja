@@ -1983,6 +1983,8 @@ pub mod cli {
     pub const JOGO_MODEL_HAS_NO_SECOND_UV: Txt = Txt(["modelo sem segundo UV (TEXCOORD_1): fica com luz em tempo real", "model has no second UV (TEXCOORD_1): it keeps real-time light"]);
     /// `cli.jogo.only_a_shape_or_a`
     pub const JOGO_ONLY_A_SHAPE_OR_A: Txt = Txt(["só forma ou modelo recebem luz assada", "only a shape or a model gets baked light"]);
+    /// `cli.jogo.the_scene_is_too_big_for_the_light`
+    pub const JOGO_THE_SCENE_IS_TOO_BIG_FOR_THE_LIGHT: Txt = Txt(["a cena é grande demais para a luz do que se move: os pontos ficariam a mais de {a} m um do outro. Aumente max_mb ou grid em lightmap, no forja.json", "the scene is too big for the light grid: the points would be more than {a} m apart. Raise lightmap.max_mb or lightmap.grid in forja.json"]);
     /// `cli.jogo.the_scene_didn_t_open`
     pub const JOGO_THE_SCENE_DIDN_T_OPEN: Txt = Txt(["a cena não abriu (veja os erros com forja run)", "the scene didn't open (see the errors with forja run)"]);
     /// `cli.jogo.the_game_has_no_data`
@@ -2861,6 +2863,8 @@ pub mod conserto {
     pub const SHADER_TEXTURE: Txt = Txt(["Escolha uma imagem do projeto no parâmetro, ou ponha o arquivo em images/.", "Pick a project image in the parameter, or put the file in images/."]);
     /// `conserto.lightmap_old`
     pub const LIGHTMAP_OLD: Txt = Txt(["Clique em Calcular luz de novo.", "Click Calculate lighting again."]);
+    /// `conserto.lightmap_no_grid`
+    pub const LIGHTMAP_NO_GRID: Txt = Txt(["Clique em Calcular luz de novo. Se o aviso continuar, a cena é grande demais: aumente max_mb ou grid em lightmap, no forja.json.", "Click Calculate lighting again. If the warning stays, the scene is too big: raise max_mb or grid in lightmap, in forja.json."]);
     /// `conserto.scatter_value`
     pub const SCATTER_VALUE: Txt = Txt(["Corrija o valor mostrado.", "Fix the value shown."]);
     /// `conserto.scatter_source`
@@ -4487,6 +4491,8 @@ pub mod problema {
     pub const SHADER_TEXTURE: Txt = Txt(["O shader de \"{objeto}\" usa uma imagem que não existe.", "The shader of \"{objeto}\" uses an image that doesn't exist."]);
     /// `problema.lightmap_old`
     pub const LIGHTMAP_OLD: Txt = Txt(["A luz calculada ficou velha: o cenário mudou depois do cálculo, ou a Forja passou a calcular melhor.", "The calculated lighting is out of date: the scene changed after it was calculated, or Forja calculates it better now."]);
+    /// `problema.lightmap_no_grid`
+    pub const LIGHTMAP_NO_GRID: Txt = Txt(["A luz calculada não vale para o que se move: um objeto fica claro mesmo na sombra de um objeto fixo.", "The calculated lighting does not reach what moves: an object stays bright even in the shade of a fixed object."]);
     /// `problema.scatter_value`
     pub const SCATTER_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Espalhar cópias.", "{objeto} has an invalid value in Scatter copies."]);
     /// `problema.scatter_source`
@@ -6572,6 +6578,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("texturas.falhou", texturas::FALHOU),
     ("problema.lightmap_old", problema::LIGHTMAP_OLD),
     ("conserto.lightmap_old", conserto::LIGHTMAP_OLD),
+    ("problema.lightmap_no_grid", problema::LIGHTMAP_NO_GRID),
+    ("conserto.lightmap_no_grid", conserto::LIGHTMAP_NO_GRID),
     ("grafo.aba", grafo::ABA),
     ("grafo.novo", grafo::NOVO),
     ("grafo.novo_dica", grafo::NOVO_DICA),
@@ -7144,6 +7152,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.mesh_has_no_uv", cli::JOGO_MESH_HAS_NO_UV),
     ("cli.jogo.model_has_no_second_uv", cli::JOGO_MODEL_HAS_NO_SECOND_UV),
     ("cli.jogo.only_a_shape_or_a", cli::JOGO_ONLY_A_SHAPE_OR_A),
+    ("cli.jogo.the_scene_is_too_big_for_the_light", cli::JOGO_THE_SCENE_IS_TOO_BIG_FOR_THE_LIGHT),
     ("cli.jogo.the_scene_didn_t_open", cli::JOGO_THE_SCENE_DIDN_T_OPEN),
     ("cli.jogo.the_game_has_no_data", cli::JOGO_THE_GAME_HAS_NO_DATA),
     ("cli.jogo.the_game_has_no_data_2", cli::JOGO_THE_GAME_HAS_NO_DATA_2),

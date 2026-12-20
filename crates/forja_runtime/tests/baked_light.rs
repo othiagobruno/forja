@@ -94,6 +94,7 @@ fn assa_sombra_e_igual_nas_duas_vezes() {
     assert_eq!(ra.objects, 3, "chao, caixa e bola: {ra:?}");
     assert!(ra.skipped.contains_key("cano"), "cilindro sem segundo UV fica de fora: {ra:?}");
     assert_eq!(std::fs::read(a.join("lightmaps/main/all.lightmap")).unwrap(), std::fs::read(b.join("lightmaps/main/all.lightmap")).unwrap(), "dois assados da mesma cena diferem");
+    assert_eq!(std::fs::read(a.join("lightmaps/main/grid.lightmap")).unwrap(), std::fs::read(b.join("lightmaps/main/grid.lightmap")).unwrap(), "two light grids of the same scene differ");
     let map = forja_core::lightmap::load(&a, "main").unwrap();
     assert_eq!(map.hash, forja_core::lightmap::hash(&ops::load_scene(&a, "main").unwrap(), &Default::default()));
     // Sol de 10000 lux a 60 graus: chao aberto ~ 10000 * sin(60) / pi = 2757, mais o ceu e o rebote. Na sombra da
@@ -180,6 +181,7 @@ fn projeto_antigo_ainda_acende_e_o_novo_assado_troca_os_nomes() {
     let (new, old) = (root.join("lightmaps/main"), root.join("luz/main"));
     std::fs::create_dir_all(&old).unwrap();
     let mut map = forja_core::lightmap::load(&root, "main").unwrap();
+    map.grid = None; // it did not exist then
     for e in map.objects.values_mut() {
         let to = e.file.replace(".lightmap", ".luz");
         std::fs::rename(new.join(&e.file), old.join(&to)).unwrap_or(());

@@ -25,6 +25,8 @@ pub struct Geo { pub pos: Vec<[f32; 3]>, pub nor: Vec<[f32; 3]>, pub uv: Vec<[f3
 /// The mesh that draws all decals of an image.
 #[derive(Component)]
 pub struct Batch;
+/// What a decal lies on: what takes shadows, and what has baked light (without the light grid it takes none, lightmap.rs).
+type Ground = Or<(Without<NotShadowReceiver>, With<bevy::pbr::Lightmap>)>;
 
 #[derive(Resource, Default)]
 pub struct Decals { list: Vec<One>, batches: HashMap<String, (Entity, Handle<Mesh>)>, dirty: HashSet<String>, count: u64 }
@@ -74,7 +76,7 @@ fn late(world: &mut World, mut ground_count: Local<usize>) {
     let grounds = world.get_resource::<script::Scripts>().map_or(0, |s| s.shared.lock().unwrap().grounds.len());
     let all = grounds != *ground_count;
     *ground_count = grounds;
-    let boxes: Vec<(Vec3, Vec3)> = world.query_filtered::<(&GlobalTransform, &Aabb), (Added<Mesh3d>, Without<Batch>, Without<NotShadowReceiver>)>().iter(world)
+    let boxes: Vec<(Vec3, Vec3)> = world.query_filtered::<(&GlobalTransform, &Aabb), (Added<Mesh3d>, Without<Batch>, Ground)>().iter(world)
         .map(|(g, b)| world_box(g.affine(), Vec3::from(b.center), Vec3::from(b.half_extents))).collect();
     if !all && boxes.is_empty() { return; }
     let redo: Vec<usize> = world.resource::<Decals>().list.iter().enumerate().filter(|(_, x)| {
@@ -198,7 +200,7 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
     // Terrain pieces are left out even before they reach the GPU: their heights below give the same surface (cut twice,
     // the decal was drawn twice on the first frames). So are models with a skeleton: their triangles here are the ones of the
     // pose the file was saved in, not of the one on the screen.
-    let found: Vec<(Entity, Handle<Mesh>, Affine3A)> = world.query_filtered::<(Entity, &Mesh3d, &GlobalTransform, Option<&Aabb>, Option<&crate::auto_lod::Lods>), (Without<Batch>, Without<NotShadowReceiver>, Without<crate::terrain::Made>, Without<SkinnedMesh>)>().iter(world)
+    let found: Vec<(Entity, Handle<Mesh>, Affine3A)> = world.query_filtered::<(Entity, &Mesh3d, &GlobalTransform, Option<&Aabb>, Option<&crate::auto_lod::Lods>), (Without<Batch>, Ground, Without<crate::terrain::Made>, Without<SkinnedMesh>)>().iter(world)
         .filter(|(e, ..)| Some(*e) != skip)
         .filter(|(_, _, g, aabb, _)| aabb.is_none_or(|b| {
             let a = g.affine();

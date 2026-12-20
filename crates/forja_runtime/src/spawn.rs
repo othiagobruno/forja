@@ -120,6 +120,7 @@ pub fn clear(world: &mut World) {
     let all: Vec<Entity> = world.query_filtered::<Entity, Or<(With<Obj>, With<crate::particles::Shot>, With<joint::Pin>, With<trail::Ribbon>)>>().iter(world).collect();
     for e in all { if let Ok(e) = world.get_entity_mut(e) { e.despawn(); } }
     world.resource_mut::<Index>().0.clear();
+    crate::lightmap::leave(world);
     world.remove_resource::<crate::live::Waiting>();
     if let Some(mut s) = world.get_resource_mut::<crate::live::Still>() { s.0 = false; }
     sound::clear(world);

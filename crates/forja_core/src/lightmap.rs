@@ -27,8 +27,16 @@ pub struct Settings {
     pub max_mb: u32,
     /// Sky and bounce rays per point: more = less grain, slower bake
     pub samples: u32,
+    /// Meters between the points of the light grid: it gives what moves the light and the shade of its place. 0 = no grid.
+    /// It takes up to 1/8 of max_mb: in a bigger scene the points are farther apart
+    #[serde(skip_serializing_if = "standard_grid")]
+    pub grid: f32,
 }
-impl Default for Settings { fn default() -> Self { Self { density: 2.0, max_mb: 32, samples: 64 } } }
+/// Meters between the points of the light grid, when the project does not say.
+const GRID: f32 = 2.0;
+// Not written when it is the standard one: the file of a project does not change by itself.
+fn standard_grid(v: &f32) -> bool { *v == GRID }
+impl Default for Settings { fn default() -> Self { Self { density: 2.0, max_mb: 32, samples: 64, grid: GRID } } }
 
 /// Onde cada objeto achou a sua luz: arquivo e o retangulo dele no arquivo (de 0 a 1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -45,6 +53,33 @@ pub struct Map {
     pub skipped: BTreeMap<String, String>,
     /// Tamanho de todas as imagens, em bytes.
     pub bytes: u64,
+    /// Light grid: the light of each place, for what has no baked image (whatever moves). None = baked before it existed,
+    /// or turned off (`Settings::grid` 0).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grid: Option<Grid>,
+}
+
+/// File of the light grid, in the folder of the map.
+pub const GRID_FILE: &str = "grid.lightmap";
+/// The light grid of a scene: a box full of points, and what reaches each one. The image has 6 colors per point, one for
+/// each side it can face (+X, -X, +Y, -Y, +Z, -Z), one above the other, as the square root of the part of `peak`. The fourth
+/// number of each color is how much is seen from there: of the baked sun (X), of the sky (Y) and of the baked lamps (Z).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct Grid {
+    pub file: String,
+    /// Corner of the box with the smallest coordinates, in meters.
+    pub min: [f32; 3],
+    /// Meters between two points. The first one is half a step from the corner.
+    pub step: f32,
+    pub points: [u32; 3],
+    /// The brightest light of the grid, in cd/m2.
+    pub peak: f32,
+}
+impl Grid {
+    /// Size of the image: the points, with the 6 sides stacked in Y (a scene is rarely tall, and a card limits each measure).
+    pub fn image(&self) -> [u32; 3] { [self.points[0], self.points[1] * 6, self.points[2]] }
+    pub fn size(&self) -> [f32; 3] { self.points.map(|n| n as f32 * self.step) }
+    pub fn bytes(&self) -> u64 { self.image().iter().map(|n| *n as u64).product::<u64>() * 4 }
 }
 
 pub fn map_path(scene: &str) -> String { format!("{DIR}/{scene}/{MAP}") }
@@ -96,5 +131,18 @@ mod tests {
         b.objects[0].position = [0.0, 1.0, 0.0];
         assert_ne!(hash(&b, &Settings::default()), h, "chao fixo mudou: luz velha");
         assert_ne!(hash(&s, &Settings { density: 4.0, ..Default::default() }), h);
+        assert_ne!(hash(&s, &Settings { grid: 1.0, ..Default::default() }), h);
+    }
+
+    /// The grid came later: a project that does not mention it stays as it was, and a map baked before it still opens.
+    #[test]
+    fn a_light_baked_before_the_grid_still_opens() {
+        let old: Settings = serde_json::from_str(r#"{"density": 2.0, "max_mb": 32, "samples": 64}"#).unwrap();
+        assert_eq!(old, Settings::default());
+        assert_eq!(serde_json::to_string(&old).unwrap(), r#"{"density":2.0,"max_mb":32,"samples":64}"#);
+        let map: Map = serde_json::from_str(r#"{"hash": "a", "objects": {}, "bytes": 4}"#).unwrap();
+        assert!(map.grid.is_none() && !serde_json::to_string(&map).unwrap().contains("grid"));
+        let g = Grid { file: GRID_FILE.into(), min: [0.0; 3], step: 2.0, points: [4, 3, 5], peak: 1.0 };
+        assert_eq!((g.image(), g.size(), g.bytes()), ([4, 18, 5], [8.0, 6.0, 10.0], 1440));
     }
 }

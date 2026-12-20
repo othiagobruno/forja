@@ -7,19 +7,35 @@ use crate::*;
 use parry3d::{math::Vector as PV, query::{Ray, RayCast}, shape::TriMesh};
 use std::{collections::BTreeMap, path::Path, sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU64, Ordering}}};
 
-/// Malha de um objeto fixo em coordenadas do mundo, com o segundo UV.
-pub struct Part { pub id: String, pub cell: Option<region::Cell>, pub pos: Vec<Vec3>, pub nor: Vec<Vec3>, pub uv: Vec<[f32; 2]>, pub idx: Vec<[u32; 3]>, pub albedo: Vec3 }
+/// Malha de um objeto fixo em coordenadas do mundo, com o segundo UV. `thin`: the material draws both sides.
+pub struct Part { pub id: String, pub cell: Option<region::Cell>, pub pos: Vec<Vec3>, pub nor: Vec<Vec3>, pub uv: Vec<[f32; 2]>, pub idx: Vec<[u32; 3]>, pub albedo: Vec3, pub thin: bool }
 /// Luz assada: cor ja multiplicada pela forca (lux no sol; candela nas lampadas).
 #[derive(Clone)]
 pub struct Lamp { pub kind: core::LightKind, pub color: Vec3, pub pos: Vec3, pub dir: Vec3, pub range: f32, pub cos_out: f32, pub cos_in: f32 }
+impl Lamp {
+    /// From a place: the way to the lamp, how far it is and the part of its light that gets there when nothing is in front.
+    pub fn reach(&self, p: Vec3) -> (Vec3, f32, f32) {
+        if self.kind == core::LightKind::Directional { return (-self.dir, 1e5, 1.0); }
+        let d = self.pos - p;
+        let dist = d.length().max(1e-3);
+        let to = d / dist;
+        let win = (1.0 - (dist / self.range.max(1e-3)).powi(4)).clamp(0.0, 1.0).powi(2);
+        let cone = if self.kind == core::LightKind::Spot { ((-to).dot(self.dir) - self.cos_out) / (self.cos_in - self.cos_out).max(1e-4) } else { 1.0 };
+        (to, dist, win * cone.clamp(0.0, 1.0) / (dist * dist))
+    }
+}
 /// Tudo o que o assado precisa, tirado do mundo; o calculo roda fora dele.
 pub struct Input { pub scene: String, pub hash: String, pub settings: core::lightmap::Settings, pub parts: Vec<Part>, pub lamps: Vec<Lamp>, pub sky: Dome, pub skipped: BTreeMap<String, String> }
 /// Sky for the rays that hit nothing: the ambient light, equal in every direction, plus the sky's light (`sky_light`).
 pub struct Dome { pub flat: Vec3, pub light: crate::envmap::SkyLight }
 
 /// Resultado do assado, para o editor e o relatorio.
-#[derive(Debug, Clone, serde::Serialize)]
-pub struct Report { pub objects: usize, pub skipped: BTreeMap<String, String>, pub files: Vec<String>, pub bytes: u64, pub density: f32, pub texels: u64, pub ms: u64 }
+/// `grid`: the light grid, for what moves. `no_grid`: why it is missing, when the project wants it.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct Report {
+    pub objects: usize, pub skipped: BTreeMap<String, String>, pub files: Vec<String>, pub bytes: u64, pub density: f32, pub texels: u64, pub ms: u64,
+    pub grid: Option<core::lightmap::Grid>, #[serde(skip_serializing_if = "Option::is_none")] pub no_grid: Option<String>,
+}
 
 fn lin(c: Color) -> Vec3 { let l = c.to_linear(); Vec3::new(l.red, l.green, l.blue) }
 
@@ -41,7 +57,8 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
     }
     let meshes = world.resource::<Assets<bevy::prelude::Mesh>>();
     let mats = world.resource::<Assets<StandardMaterial>>();
-    let albedo = |e: Entity| world.get::<MeshMaterial3d<StandardMaterial>>(e).and_then(|m| mats.get(&m.0)).map_or(Vec3::splat(0.8), |m| lin(m.base_color));
+    // Color, and if the material draws both sides.
+    let paint = |e: Entity| world.get::<MeshMaterial3d<StandardMaterial>>(e).and_then(|m| mats.get(&m.0)).map_or((Vec3::splat(0.8), false), |m| (lin(m.base_color), m.double_sided || m.cull_mode.is_none()));
     let add = |part: &mut Part, e: Entity, mesh: &bevy::prelude::Mesh, uv: Vec<[f32; 2]>| {
         let Some(g) = world.get::<GlobalTransform>(e) else { return };
         let Some(bevy::mesh::VertexAttributeValues::Float32x3(p)) = mesh.attribute(bevy::prelude::Mesh::ATTRIBUTE_POSITION) else { return };
@@ -58,7 +75,8 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
     for (e, o) in list {
         let cell = cells.get(&o.id).cloned().flatten();
         if o.components.scatter.is_some() { skipped.insert(o.id, "copies spread by scatter keep real-time light".into()); continue; }
-        let mut part = Part { id: o.id.clone(), cell, pos: vec![], nor: vec![], uv: vec![], idx: vec![], albedo: albedo(e) };
+        let (albedo, thin) = paint(e);
+        let mut part = Part { id: o.id.clone(), cell, pos: vec![], nor: vec![], uv: vec![], idx: vec![], albedo, thin };
         if let Some(def) = &o.components.mesh {
             if let Some(why) = lightmap::shape_skip(def.shape) { skipped.insert(o.id, why.into()); continue; }
             let Some(mesh) = world.get::<Mesh3d>(e).and_then(|m| meshes.get(&m.0)) else { skipped.insert(o.id, "mesh didn't load".into()); continue };
@@ -68,7 +86,7 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
             for &k in kids.get(&e).into_iter().flatten() {
                 let Some(mesh) = world.get::<Mesh3d>(k).and_then(|m| meshes.get(&m.0)) else { continue };
                 let Some(bevy::mesh::VertexAttributeValues::Float32x2(uv)) = mesh.attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_1) else { continue };
-                if part.idx.is_empty() { part.albedo = albedo(k); }
+                if part.idx.is_empty() { (part.albedo, part.thin) = paint(k); }
                 add(&mut part, k, mesh, uv.clone());
             }
             if part.idx.is_empty() { skipped.insert(o.id, "model has no second UV (TEXCOORD_1): it keeps real-time light".into()); continue; }
@@ -93,7 +111,11 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
 
 /// Um retangulo no arquivo da regiao: onde o objeto foi parar.
 struct Slot { part: usize, page: usize, x: u32, y: u32, w: u32, h: u32 }
-struct Page { cell: String, w: u32, h: u32 }
+impl Slot {
+    /// Where a second UV of the object falls, in points of the image.
+    fn point(&self, uv: [f32; 2]) -> Vec2 { Vec2::new(self.x as f32 + uv[0] * self.w as f32, self.y as f32 + uv[1] * self.h as f32) }
+}
+pub(crate) struct Page { cell: String, w: u32, h: u32 }
 const PAD: u32 = 2;
 const MAX_SIDE: u32 = 2048;
 
@@ -135,7 +157,7 @@ fn raster(parts: &[Part], slots: &[Slot], pages: &[Page]) -> Vec<Sample> {
         let p = &parts[s.part];
         let w = pages[s.page].w;
         for t in &p.idx {
-            let [a, b, c] = t.map(|i| Vec2::new(s.x as f32 + p.uv[i as usize][0] * s.w as f32, s.y as f32 + p.uv[i as usize][1] * s.h as f32));
+            let [a, b, c] = t.map(|i| s.point(p.uv[i as usize]));
             let d = (b - a).perp_dot(c - a);
             if d.abs() < 1e-9 { continue; }
             let (lo, hi) = (a.min(b).min(c), a.max(b).max(c));
@@ -159,50 +181,66 @@ fn raster(parts: &[Part], slots: &[Slot], pages: &[Page]) -> Vec<Sample> {
 }
 
 /// Cena para os raios: todas as malhas fixas juntas, com a cor de cada triangulo.
-struct World3 { mesh: Option<TriMesh>, albedo: Vec<Vec3>, normal: Vec<Vec3> }
+pub(crate) struct World3 { mesh: Option<TriMesh>, pub albedo: Vec<Vec3>, pub normal: Vec<Vec3>, pub thin: Vec<bool> }
 impl World3 {
-    fn new(parts: &[Part]) -> Self {
-        let (mut v, mut ix, mut albedo, mut normal) = (vec![], vec![], vec![], vec![]);
+    pub fn new(parts: &[Part]) -> Self {
+        let (mut v, mut ix, mut albedo, mut normal, mut thin) = (vec![], vec![], vec![], vec![], vec![]);
         for p in parts {
             let base = v.len() as u32;
             v.extend(p.pos.iter().map(|q| PV::new(q.x, q.y, q.z)));
             for t in &p.idx {
                 ix.push([base + t[0], base + t[1], base + t[2]]);
                 albedo.push(p.albedo);
+                thin.push(p.thin);
                 let [a, b, c] = t.map(|i| p.pos[i as usize]);
-                normal.push((b - a).cross(c - a).normalize_or_zero());
+                let n = (b - a).cross(c - a).normalize_or_zero();
+                // A mirrored object has its triangles the other way around; its normals still point out.
+                normal.push(if t.iter().map(|i| p.nor[*i as usize].dot(n)).sum::<f32>() < 0.0 { -n } else { n });
             }
         }
-        Self { mesh: TriMesh::new(v, ix).ok(), albedo, normal }
+        Self { mesh: TriMesh::new(v, ix).ok(), albedo, normal, thin }
     }
-    fn hit(&self, o: Vec3, d: Vec3, max: f32) -> Option<(f32, usize)> {
+    pub fn hit(&self, o: Vec3, d: Vec3, max: f32) -> Option<(f32, usize)> {
         let ray = Ray::new(PV::new(o.x, o.y, o.z), PV::new(d.x, d.y, d.z));
         let h = self.mesh.as_ref()?.cast_local_ray_and_get_normal(&ray, max, false)?;
         // `subshape` is the triangle. `feature` only says which side of it was hit: 0 the front, 1 the back.
         Some((h.time_of_impact, h.subshape as usize))
     }
-    fn blocked(&self, o: Vec3, d: Vec3, max: f32) -> bool {
+    pub fn blocked(&self, o: Vec3, d: Vec3, max: f32) -> bool {
         let ray = Ray::new(PV::new(o.x, o.y, o.z), PV::new(d.x, d.y, d.z));
         self.mesh.as_ref().is_some_and(|m| m.intersects_local_ray(&ray, max))
     }
 }
 
+/// The finished images, for the rays of the grid: the light of a place of a triangle is the one that is seen there.
+pub(crate) struct Shown<'a> { corners: Vec<(usize, [Vec2; 3])>, pages: &'a [Page], images: &'a [Vec<Option<Vec3>>] }
+impl<'a> Shown<'a> {
+    fn new(parts: &[Part], slots: &[Slot], pages: &'a [Page], images: &'a [Vec<Option<Vec3>>]) -> Self {
+        // In the order of the triangles of `World3`.
+        let mut slots: Vec<&Slot> = slots.iter().collect();
+        slots.sort_by_key(|s| s.part);
+        let corners = slots.into_iter().flat_map(|s| { let p = &parts[s.part]; p.idx.iter().map(move |t| (s.page, t.map(|i| s.point(p.uv[i as usize])))) }).collect();
+        Self { corners, pages, images }
+    }
+    pub fn light(&self, w: &World3, f: usize, at: Vec3) -> Option<Vec3> {
+        let (page, [a, b, c]) = self.corners.get(f)?;
+        let t = w.mesh.as_ref()?.triangle(f as u32);
+        let [ta, tb, tc] = [t.a, t.b, t.c].map(|v| Vec3::new(v.x, v.y, v.z));
+        let (ab, ac, to) = (tb - ta, tc - ta, at - ta);
+        let n = ab.cross(ac);
+        let k = n.length_squared();
+        if k <= 0.0 { return None; }
+        let q = *a + (*b - *a) * (to.cross(ac).dot(n) / k) + (*c - *a) * (ab.cross(to).dot(n) / k);
+        *self.images[*page].get((q.y.max(0.0) as u32 * self.pages[*page].w + q.x.max(0.0) as u32) as usize)?
+    }
+}
+
 /// Luz direta que chega num ponto, ja dividida por pi (a mesma conta do Bevy para a parte difusa).
-fn direct(w: &World3, lamps: &[Lamp], p: Vec3, n: Vec3) -> Vec3 {
+pub(crate) fn direct(w: &World3, lamps: &[Lamp], p: Vec3, n: Vec3) -> Vec3 {
     let o = p + n * 0.02;
     let mut sum = Vec3::ZERO;
     for l in lamps {
-        let (to, dist, k) = match l.kind {
-            core::LightKind::Directional => (-l.dir, 1e5, 1.0),
-            _ => {
-                let d = l.pos - p;
-                let dist = d.length().max(1e-3);
-                let to = d / dist;
-                let win = (1.0 - (dist / l.range.max(1e-3)).powi(4)).clamp(0.0, 1.0).powi(2);
-                let cone = if l.kind == core::LightKind::Spot { ((-to).dot(l.dir) - l.cos_out) / (l.cos_in - l.cos_out).max(1e-4) } else { 1.0 };
-                (to, dist, win * cone.clamp(0.0, 1.0) / (dist * dist))
-            }
-        };
+        let (to, dist, k) = l.reach(p);
         let c = n.dot(to);
         if c <= 0.0 || k <= 0.0 || w.blocked(o, to, dist - 0.03) { continue; }
         sum += l.color * (k * c);
@@ -268,7 +306,8 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
     let pool = rayon::ThreadPoolBuilder::new().num_threads(4).build().map_err(|e| e.to_string())?;
     // Densidade baixa sozinha ate caber no teto de memoria do projeto.
     let mut density = inp.settings.density.max(0.05);
-    let limit = inp.settings.max_mb as u64 * 1024 * 1024;
+    let (mut grid, no_grid) = match (inp.settings.grid > 0.0).then(|| bake_grid::plan(&inp.parts, &inp.settings)).transpose() { Ok(g) => (g, None), Err(why) => (None, Some(why)) };
+    let limit = inp.settings.max_mb as u64 * 1024 * 1024 - grid.as_ref().map_or(0, |g| g.bytes());
     let (pages, slots) = loop {
         let (pages, slots) = layout(&inp.parts, density);
         let bytes: u64 = pages.iter().map(|p| p.w as u64 * p.h as u64 * 4).sum();
@@ -277,15 +316,21 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
     };
     let samples = raster(&inp.parts, &slots, &pages);
     let w3 = World3::new(&inp.parts);
-    let done = AtomicU64::new(0);
     let total = samples.len().max(1) as u64;
+    // A point of the grid casts as many rays as a few texels, and counts as them.
+    let each = bake_grid::rays(&inp.settings) as u64 / inp.settings.samples.max(1) as u64;
+    let work = total + grid.as_ref().map_or(0, |g| g.points.iter().map(|n| *n as u64).product::<u64>() * each);
+    let done = AtomicU64::new(0);
+    let tick = |n: u64| {
+        let to = done.fetch_add(n, Ordering::Relaxed) + n;
+        if to / 256 != (to - n) / 256 { progress.store(to * 1000 / work, Ordering::Relaxed); }
+    };
     use rayon::prelude::*;
     let texel = 1.0 / density;
     let lit: Vec<(Vec3, Vec3)> = pool.install(|| samples.par_iter().map(|s| {
         if cancel.load(Ordering::Relaxed) { return (Vec3::ZERO, Vec3::ZERO); }
         let c = shade(&w3, &inp, s, inp.settings.samples, texel);
-        let n = done.fetch_add(1, Ordering::Relaxed) + 1;
-        if n.is_multiple_of(256) { progress.store(n * 1000 / total, Ordering::Relaxed); }
+        tick(1);
         c
     }).collect());
     if cancel.load(Ordering::Relaxed) { return Err("assado cancelado".into()); }
@@ -311,6 +356,9 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
             } }
         }
     }
+    let shown = Shown::new(&inp.parts, &slots, &pages, &img);
+    let points = grid.as_ref().map(|g| pool.install(|| bake_grid::points(&w3, Some(&shown), &inp, g, cancel, |n| tick(n * each))));
+    if cancel.load(Ordering::Relaxed) { return Err("assado cancelado".into()); }
     let dir = root.join(core::lightmap::DIR).join(&inp.scene);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     // So os arquivos do assador saem: o resto da pasta fica.
@@ -340,7 +388,12 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
         std::fs::write(dir.join(&name), &data).map_err(|e| e.to_string())?;
         names.push(name);
     }
-    let mut map = core::lightmap::Map { hash: inp.hash.clone(), skipped: inp.skipped.clone(), bytes, ..Default::default() };
+    if let (Some(g), Some(points)) = (&mut grid, points) {
+        let data = lightmap::encode_grid(g.image(), &bake_grid::image(g, &points));
+        bytes += data.len() as u64;
+        std::fs::write(dir.join(&g.file), &data).map_err(|e| e.to_string())?;
+    }
+    let mut map = core::lightmap::Map { hash: inp.hash.clone(), skipped: inp.skipped.clone(), bytes, grid: grid.clone(), ..Default::default() };
     for s in &slots {
         let p = &pages[s.page];
         let (w, h) = (p.w as f32, p.h as f32);
@@ -349,7 +402,7 @@ pub fn bake(inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU64) 
     let root_map = root.join(core::lightmap::map_path(&inp.scene));
     core::ops::write(&root_map, &(serde_json::to_string_pretty(&map).unwrap() + "\n")).map_err(|e| e.to_string())?;
     progress.store(1000, Ordering::Relaxed);
-    Ok(Report { objects: slots.len(), skipped: inp.skipped, files: names, bytes, density, texels: total, ms: start.elapsed().as_millis() as u64 })
+    Ok(Report { objects: slots.len(), skipped: inp.skipped, files: names, bytes, density, texels: total, ms: start.elapsed().as_millis() as u64, grid, no_grid })
 }
 
 /// Assado sem janela (teste e editor por processo separado): abre a cena inteira, sem regioes, le as malhas e assa.

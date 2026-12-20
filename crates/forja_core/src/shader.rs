@@ -363,11 +363,13 @@ fn forja_lit(s: Surface, base: vec3<f32>, metal: f32, gloss: f32) -> vec3<f32> {
 /// run (one read of the cluster); without a cube the reflection is the ambient color. `forja_sky` is the light of the
 /// sky (or of the reflection probe) that reaches the surface; the scene turns it on with `settings.sky_light`, and the
 /// engine says so with a negative alpha in the ambient color (runtime/envmap.rs).
+/// In a scene with baked light, `forja_seen` is how much of the baked lamps arrives here (`place_gpu`).
 fn lamps_gpu(shadow: bool) -> String {
-    let (point, spot) = if shadow {
+    let (point, spot, baked) = if shadow {
         ("if (flags & POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u { sh = fetch_point_shadow(id, wp, n, s.screen); }",
-         "if (flags & POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u { sh = fetch_spot_shadow(id, wp, n, (*l).shadow_map_near_z, s.screen); }")
-    } else { ("", "") };
+         "if (flags & POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT) != 0u { sh = fetch_spot_shadow(id, wp, n, (*l).shadow_map_near_z, s.screen); }",
+         "@if(IRRADIANCE_VOLUME) { if (flags & POINT_LIGHT_FLAGS_AFFECTS_LIGHTMAPPED_MESH_DIFFUSE_BIT) == 0u { sh = sh * forja_seen; } }")
+    } else { ("", "", "") };
     format!("\
 fn forja_cluster(s: Surface) -> ClusterableObjectIndexRanges {{
     let view_z = dot(vec4<f32>(view.view_from_world[0].z, view.view_from_world[1].z, view.view_from_world[2].z, view.view_from_world[3].z), vec4<f32>(s.position, 1.0));
@@ -403,6 +405,7 @@ fn forja_lamps(s: Surface, diffuse: vec3<f32>, spec: vec3<f32>, gloss: f32) -> v
         }} else {{
             {point}
         }}
+        {baked}
         let h = normalize(dir + s.view);
         let sp = pow(max(dot(n, h), 0.0), power);
         c += (diffuse * nl / 3.14159 + spec * sp) * (*l).color_inverse_square_range.rgb * k * sh;
@@ -432,6 +435,20 @@ fn forja_reflect(s: Surface, dir: vec3<f32>, gloss: f32) -> vec3<f32> {{
 ")
 }
 
+/// In a scene with baked light: the light and the shade of this place, from the light grid (runtime/light_grid.wesl).
+fn place_gpu(shadow: bool) -> String {
+    let seen = if shadow { "
+            if (lights.directional_lights[0].flags & DIRECTIONAL_LIGHT_FLAGS_AFFECTS_LIGHTMAPPED_MESH_DIFFUSE_BIT) == 0u { s.shadow = s.shadow * mix(1.0, here.sun, here.weight); }
+            forja_seen = mix(1.0, here.lamps, here.weight);" } else { "" };
+    format!("
+    @if(IRRADIANCE_VOLUME) {{
+        let here = forja_place(s.position, s.normal);
+        if here.weight > 0.0 {{{seen}
+            s.ambient = mix(s.ambient, here.light * view.exposure, here.weight);
+        }}
+    }}")
+}
+
 /// Nomes que o shader de verdade importa do motor: no `Check` viram declaracoes vazias, e o arquivo que usar o
 /// mesmo nome da erro na checagem, nao so na placa.
 const CHECK_STUBS: &str = "\
@@ -450,12 +467,16 @@ fn unpack_clusterable_object_index_ranges() {}
 fn get_clusterable_object_id() {}
 fn compute_radiances() {}
 fn forja_sky() {}
+fn forja_place() {}
+var<private> forja_seen: f32;
 struct ClusterableObjectIndexRanges { x: f32 }
 struct LayerLightingInput { x: f32 }
 var<private> clustered_lights: f32;
 const DIRECTIONAL_LIGHT_FLAGS_SHADOWS_ENABLED_BIT: u32 = 1u;
 const POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT: u32 = 1u;
 const POINT_LIGHT_FLAGS_SPOT_LIGHT_Y_NEGATIVE: u32 = 2u;
+const DIRECTIONAL_LIGHT_FLAGS_AFFECTS_LIGHTMAPPED_MESH_DIFFUSE_BIT: u32 = 1u;
+const POINT_LIGHT_FLAGS_AFFECTS_LIGHTMAPPED_MESH_DIFFUSE_BIT: u32 = 1u;
 fn forja_lamps(s: Surface, diffuse: vec3<f32>, spec: vec3<f32>, gloss: f32) -> vec3<f32> { return vec3<f32>(0.0); }
 fn forja_reflect(s: Surface, dir: vec3<f32>, gloss: f32) -> vec3<f32> { return s.ambient; }
 ";
@@ -470,10 +491,13 @@ import bevy_pbr::render::mesh_view_types::{POINT_LIGHT_FLAGS_SHADOWS_ENABLED_BIT
 import bevy_pbr::render::clustered_forward::{ClusterableObjectIndexRanges, view_fragment_cluster_index, unpack_clusterable_object_index_ranges, get_clusterable_object_id};
 @if(ENVIRONMENT_MAP) import bevy_pbr::render::pbr_lighting::LayerLightingInput;
 @if(ENVIRONMENT_MAP) import bevy_pbr::light_probe::environment_map::compute_radiances;
+@if(IRRADIANCE_VOLUME) import bevy_pbr::render::mesh_view_types::{DIRECTIONAL_LIGHT_FLAGS_AFFECTS_LIGHTMAPPED_MESH_DIFFUSE_BIT, POINT_LIGHT_FLAGS_AFFECTS_LIGHTMAPPED_MESH_DIFFUSE_BIT};
+@if(IRRADIANCE_VOLUME) import forja_runtime::light_grid::place as forja_place;
 @if(DISTANCE_FOG) import bevy_pbr::render::mesh_view_bindings::fog;
 @if(DISTANCE_FOG) import bevy_pbr::render::pbr_functions::apply_fog;
 @if(TONEMAP_IN_SHADER) import bevy_core_pipeline::tonemapping::tone_mapping;
 @if(VISIBILITY_RANGE_DITHER) import bevy_pbr::render::pbr_functions::visibility_range_dither;
+@if(IRRADIANCE_VOLUME) var<private> forja_seen: f32 = 1.0;
 ";
 
 /// Head of the vertex step (files with `displace`). The same text serves the color pass and, with PREPASS_PIPELINE, the
@@ -714,6 +738,7 @@ pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
             s.shadow = fetch_directional_shadow(0u, in.world_position, s.normal, view_z, in.position.xy);
         }" } else { "" };
     let sky = if uses_ambient(src) { " + forja_sky(s)" } else { "" };
+    let place = if uses_shadow(src) || uses_ambient(src) || src.contains("forja_lamps") || src.contains("forja_reflect") { place_gpu(!h.no_shadow) } else { String::new() };
     let params = format!("Params({})", args.join(", "));
     if target == Target::Vertex { out.push_str(MOVED); out.push_str(&vertex_step(&params)); return (out, before); }
     if target == Target::Depth { out.push_str(&depth_step(&params)); return (out, before); }
@@ -750,7 +775,7 @@ fn forja_pixel(in: VertexOutput, front: bool) -> vec4<f32> {{
         s.sun_dir = lights.directional_lights[0].direction_to_light;
         s.sun_color = lights.directional_lights[0].color.rgb * view.exposure;{shadow}
     }}
-    s.ambient = lights.ambient_color.rgb * view.exposure{sky};
+    s.ambient = lights.ambient_color.rgb * view.exposure{sky};{place}
     var c = surface(s, {params});
     @if(FORJA_CUTOUT && !FORJA_SMOOTH) {{ if c.a < {CUT:?} {{ discard; }} }}
     @if(FORJA_SMOOTH) {{
@@ -1054,6 +1079,19 @@ mod tests {
         assert!(gpu.contains("fetch_directional_shadow(0u") && gpu.contains("fetch_point_shadow(id") && gpu.contains("fetch_spot_shadow(id"));
         let sem = format!("// @no_shadow\n{f}");
         assert!(!compose(&sem, &header(&sem).unwrap(), Target::Gpu).0.contains("fetch_point_shadow(id"), "@no_shadow: lamps without shadow");
+    }
+
+    /// The light of the place in a scene with baked light: only a file that uses some light reads it (3 reads of an image per pixel).
+    #[test]
+    fn only_a_file_with_light_reads_the_light_grid() {
+        let gpu = |body: &str| { let f = format!("{body}\n"); compose(&f, &header(&f).unwrap(), Target::Gpu).0 };
+        let file = |c: &str| format!("fn surface(s: Surface, p: Params) -> vec4<f32> {{ return vec4({c}, 1.0); }}");
+        for c in ["vec3(s.shadow)", "s.ambient", "forja_light(s, vec3(1.0), 0.0)", "forja_lit(s, vec3(1.0), 0.0, 0.5)", "forja_lamps(s, vec3(1.0), vec3(0.0), 0.5)", "forja_reflect(s, s.normal, 0.5)"] {
+            assert!(gpu(&file(c)).contains("= forja_place(s.position, s.normal)"), "{c}");
+        }
+        assert!(!gpu(&file("s.normal")).contains("= forja_place("), "a file without light pays for the grid");
+        let flat = gpu(&format!("// @no_shadow\n{}", file("s.ambient * s.shadow")));
+        assert!(flat.contains("s.ambient = mix(s.ambient, here.light") && !flat.contains("here.sun"), "@no_shadow: the light of the place without its shade");
     }
 
     #[test]

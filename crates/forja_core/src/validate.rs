@@ -438,8 +438,15 @@ fn lightmap_issues(root: &Path, scene: &Scene) -> Vec<Issue> {
         // Pasta nova e, num projeto antigo, a velha (luz/<cena>/mapa.lightmap.json).
         let fresh = [(crate::lightmap::DIR, crate::lightmap::MAP), (crate::lightmap::OLD_DIR, crate::lightmap::OLD_MAP)].iter()
             .flat_map(|(dir, map)| std::fs::read_dir(root.join(dir)).into_iter().flatten().flatten().map(move |d| d.path().join(map)))
-            .any(|p| std::fs::read(p).ok().and_then(|b| serde_json::from_slice::<crate::lightmap::Map>(&b).ok()).is_some_and(|m| m.hash == h));
-        if !fresh { out.push(Issue { level: "warning", code: "lightmap_old", object: String::new(), message: "the baked light is old or was never baked: static objects or baked lights changed, or the engine bakes better now".into(), fix: "bake again (editor: Light, Bake light)".into() }); }
+            .filter_map(|p| serde_json::from_slice::<crate::lightmap::Map>(&std::fs::read(p).ok()?).ok()).find(|m| m.hash == h);
+        let mut warn = |code, message: &str, fix: &str| out.push(Issue { level: "warning", code, object: String::new(), message: message.into(), fix: fix.into() });
+        match fresh {
+            None => warn("lightmap_old", "the baked light is old or was never baked: static objects or baked lights changed, or the engine bakes better now", "bake again (editor: Light, Bake light)"),
+            Some(m) if m.grid.is_none() && s.grid > 0.0 && scene.objects.iter().any(|o| o.active && !o.fixed && (o.components.mesh.is_some() || o.components.model.is_some())) => warn("lightmap_no_grid",
+                "the baked light has no light grid: what moves stays fully lit in a baked shade and throws no shadow on static objects",
+                "bake again (editor: Light, Bake light). If it stays, the scene is too big for the grid: raise lightmap.max_mb or lightmap.grid in forja.json (grid 0 = without it)"),
+            _ => {}
+        }
     }
     out
 }

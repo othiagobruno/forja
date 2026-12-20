@@ -910,6 +910,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `texturas.falhou` | Couldn't prepare the textures in the background. The game uses the images as they are. {erro} | |
 | `problema.lightmap_old` | The calculated lighting is out of date: the scene changed after it was calculated, or Forja calculates it better now. | |
 | `conserto.lightmap_old` | Click Calculate lighting again. | |
+| `problema.lightmap_no_grid` | The calculated lighting does not reach what moves: an object stays bright even in the shade of a fixed object. | |
+| `conserto.lightmap_no_grid` | Click Calculate lighting again. If the warning stays, the scene is too big: raise max_mb or grid in lightmap, in forja.json. | |
 | `problema.audio_distance` | In "{objeto}", the sound fades out before it starts to get quieter. | |
 | `conserto.audio_distance` | Make the full-volume distance smaller than the distance where the sound fades out. | |
 | `problema.audio_format` | The sound in "{objeto}" is not .ogg or .wav. | |
@@ -1384,6 +1386,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.mesh_has_no_uv` | mesh has no UV | |
 | `cli.jogo.model_has_no_second_uv` | model has no second UV (TEXCOORD_1): it keeps real-time light | |
 | `cli.jogo.only_a_shape_or_a` | only a shape or a model gets baked light | |
+| `cli.jogo.the_scene_is_too_big_for_the_light` | the scene is too big for the light grid: the points would be more than {a} m apart. Raise lightmap.max_mb or lightmap.grid in forja.json | |
 | `cli.jogo.the_scene_didn_t_open` | the scene didn't open (see the errors with forja run) | |
 | `cli.jogo.the_game_has_no_data` | the game has no data/{name}.json (the data/ folder is empty or missing) | |
 | `cli.jogo.the_game_has_no_data_2` | the game has no data/{name}.json; it has: {a} | |

@@ -53,6 +53,7 @@ pub fn poll(ed: &mut Ed) {
         Ok(rep) => {
             ed.say(Level::Info, preencher(tx::PRONTA, &[("mb", &mb(rep.bytes))]));
             for (id, motivo) in &rep.skipped { ed.say(Level::Warn, format!("{id}: {motivo}")); }
+            if let Some(why) = rep.no_grid { ed.say(Level::Warn, why); }
             // A luz entra ao abrir a cena de novo (o jogo le lightmaps/<cena>/map.lightmap.json sozinho).
             if ed.doc.as_ref().is_some_and(|d| d.name == cena) { ed.acts.push(Act::Scene(cena)); }
         }
@@ -107,7 +108,7 @@ mod tests {
         let f = root.join(lightmap::map_path(cena));
         std::fs::create_dir_all(f.parent().unwrap()).unwrap();
         std::fs::write(&f, "{}").unwrap();
-        Ok(Report { objects: 2, skipped: [("poste".to_string(), "sem segundo UV".to_string())].into(), files: vec![lightmap::map_path(cena)], bytes: 2 * 1_048_576, density: 4.0, texels: 10, ms: 50 })
+        Ok(Report { objects: 2, skipped: [("poste".to_string(), "sem segundo UV".to_string())].into(), files: vec![lightmap::map_path(cena)], bytes: 2 * 1_048_576, ..Default::default() })
     }
     fn ed_em(root: &Path) -> Ed {
         ops_projeto(root);

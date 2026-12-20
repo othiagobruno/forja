@@ -361,7 +361,8 @@ Baked lighting isn't made during the build: the build takes the files that are a
     target/release/forja_bake path/to/project scene_name
 
 It shows the progress, writes `lightmaps/<scene>/*.lightmap` and `map.lightmap.json` (and removes the scene's old `luz/<scene>/`) and prints the report (objects, those left out with the
-reason, bytes, density). `validate` warns `lightmap_old` when the scene changed after the last bake.
+reason, bytes, density, light grid). `validate` warns `lightmap_old` when the scene changed after the last bake or an older baker made it, and `lightmap_no_grid` when the light has
+no grid for what moves (baked before it existed, or the scene is too big: `no_grid` in the report says so).
 
 ## 13. Computers and Web (U10)
 
