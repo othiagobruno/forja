@@ -130,7 +130,9 @@ while :; do
             [ $esperou -gt 0 ] && echo "fila: vaga $i livre depois de $esperou s" >&2
             trap 'rm -rf "$v"' EXIT
             trap 'rm -rf "$v"; exit 130' INT TERM HUP
-            FORJA_FILA_VAGA=$i "$@"
+            # The command writes its own number too: when the queue is killed (an agent's command that took too long),
+            # the slot stays taken until the build itself ends.
+            FORJA_FILA_VAGA=$i sh -c 'echo $$ > "$0/filho"; exec "$@"' "$v" "$@"
             st=$?
             rm -rf "$v"
             trap - EXIT INT TERM HUP
@@ -138,8 +140,9 @@ while :; do
         fi
         # Vaga de quem ja morreu (processo caiu sem soltar) volta a ficar livre.
         p=$(cat "$v/pid" 2>/dev/null)
+        f=$(cat "$v/filho" 2>/dev/null || echo "$p")
         criada=$(stat -f %m "$v" 2>/dev/null || date +%s)
-        if { [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; } || { [ -z "$p" ] && [ $(( $(date +%s) - criada )) -gt 60 ]; }; then
+        if { [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && ! kill -0 "$f" 2>/dev/null; } || { [ -z "$p" ] && [ $(( $(date +%s) - criada )) -gt 60 ]; }; then
             rm -rf "$v"
             continue
         fi
