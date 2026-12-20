@@ -119,7 +119,43 @@ pub fn calc_data_sizes(value: &Dynamic, _top: bool) -> (usize, usize, usize) {
     }
 }
 
+/// Forja (third_party/README.md): a value with a size of its own, unlike a number or a flag.
+#[inline]
+pub fn has_size(value: &Dynamic) -> bool {
+    match value.0 {
+        #[cfg(not(feature = "no_index"))]
+        Union::Array(..) | Union::Blob(..) => true,
+        #[cfg(not(feature = "no_object"))]
+        Union::Map(..) => true,
+        #[cfg(not(feature = "no_closure"))]
+        Union::Shared(..) => true,
+        Union::Str(..) => true,
+        _ => false,
+    }
+}
+
 impl Engine {
+    /// Forja (third_party/README.md): check an object map after a property changed. A number or a flag makes the map
+    /// longer by one entry at most, so its own length is enough. Only a value with a size of its own makes everything
+    /// inside the map be measured again, as Rhai does for any value.
+    pub(crate) fn check_container_size(
+        &self,
+        container: &Dynamic,
+        sized: bool,
+        pos: Position,
+    ) -> RhaiResultOf<()> {
+        #[cfg(not(feature = "no_object"))]
+        if !sized {
+            if let Union::Map(ref map, ..) = container.0 {
+                return self
+                    .throw_on_size((0, map.len(), 0))
+                    .map_err(|err| err.fill_position(pos));
+            }
+        }
+
+        self.check_data_size(container, pos).map(|_| ())
+    }
+
     /// Raise an error if any data size exceeds limit.
     ///
     /// [`Position`] in [`EvalAltResult`][crate::EvalAltResult] is always [`NONE`][Position::NONE]
