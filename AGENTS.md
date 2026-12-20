@@ -51,8 +51,10 @@ User decision (17/12/2026): "I don't want our engine niche; it must be configura
   it compiles Bevy once more. The `cargo` that a script calls while it holds a slot follows the same rules by itself.
 - **Running a game also takes a slot**: `forja run`, `forja_player`, benches, measuring scripts and the emulator go
   through `scripts/queue.sh` too (e.g. `scripts/queue.sh forja -p test_scenes/basic run proof.json`). Never run two
-  games or two measurements of your own at the same time. The queue gives games without a window 2 threads
-  (`FORJA_THREADS`); anything that measures frame time and has no "bench" in its command sets `FORJA_THREADS=0`.
+  games or two measurements of your own at the same time. A test that follows the clock (a server, another copy of the
+  game) takes `"real_time": true` in its plan, never a loop that waits inside a script. The queue gives games without a
+  window 2 threads (`FORJA_THREADS`); anything that measures frame time and has no "bench" in its command sets
+  `FORJA_THREADS=0`.
 - **New engine test file** (`crates/forja_runtime/tests/`): add its `mod` line to `tests/all.rs`, or `check.sh` fails. Never
   a program of its own (each one is linked again after every engine change). Run only the file you need:
   `scripts/queue.sh cargo test -p forja_runtime --test all camera::`.

@@ -265,7 +265,7 @@ fn step(world: &mut World) {
         let v = world.resource::<Time<Virtual>>();
         if v.delta().is_zero() && v.relative_speed() > 0.0 { world.insert_resource(a); return; }
         a.tick += 1;
-        if world.contains_resource::<crate::sync::Room>() {
+        if a.plan.real_time || world.contains_resource::<crate::sync::Room>() {
             let (t0, k) = *a.pace.get_or_insert((Instant::now(), a.tick));
             let due = t0 + Duration::from_secs_f64((a.tick - k) as f64 / 60.0);
             if let Some(w) = due.checked_duration_since(Instant::now()) { std::thread::sleep(w); }

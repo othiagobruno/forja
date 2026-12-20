@@ -902,6 +902,7 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 | The same 18 tests: CPU and time, added up | 466 s of CPU, 363 s | **228 s of CPU, 196 s** |
 | Those 18 tests, pictures not opened: largest memory, footprint and resident | 2,082 and 2,173 MB | **237 and 518 MB** |
 | The same, scripts of the 3 tests that make decals | 18.6 s | **14.2 s** |
+| A test that follows the clock: 25 s of a small scene | wait in a script loop: 25.0 s of CPU | **`"real_time": true`: 1.6 s of CPU** |
 | Largest process of the build (memory) | 2.2 to 2.4 GB | the same |
 | Builds at the same time | 2, with 4 cores each | **1, with 2 cores** |
 | Pieces compiled again by `cargo build -p forja_player` after `check.sh` | 153 (50 of Bevy) | **1 (the program)** |
@@ -928,6 +929,8 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
   vehicles went from 2,082 to 181 and loads in 0.3 s instead of 0.9. Median 268 → 222 MB (resident 616 → 507).
 - Without the card decals are not cut (`decal.rs`): nobody sees them, and it was up to a third of the script time of a test.
   The list, the limits and the fading stay.
+- `"real_time": true` in the plan: 60 frames per second of the clock, and the wait uses no CPU. Online tests waited in a
+  loop of the script (`while t.elapsed < 0.0165 { }`), and each one held a core for as long as it ran.
 - `scripts/warm.sh` keeps one folder compiled, in `~/Library/Caches/forja-warm` (18 GB, safe to delete), and checks your
   commit there without the edits of others. `--copy` gives a folder of your own that shares the disk with it until a file
   changes, and takes no turn in the queue. Our programs that keep the path of their folder are compiled again in the copy:
