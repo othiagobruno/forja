@@ -15,7 +15,7 @@
 //!   and nothing is cut. The list, the limits, the fading and the count of what is drawn stay the same.
 use crate::*;
 use std::collections::HashSet;
-use bevy::{asset::RenderAssetUsages, camera::primitives::Aabb, math::Affine3A, light::{NotShadowCaster, NotShadowReceiver}, mesh::{Indices, PrimitiveTopology, VertexAttributeValues, skinning::SkinnedMesh}};
+use bevy::{asset::RenderAssetUsages, camera::primitives::Aabb, math::Affine3A, light::{NotShadowCaster, NotShadowReceiver}, mesh::{PrimitiveTopology, skinning::SkinnedMesh}};
 
 /// One decal: where it is, its image, color and the cut geometry (triangles, in the world).
 struct One { image: String, owner: Option<Entity>, color: [f32; 4], geo: Geo, fade: Option<f32>, scripted: bool, age: u64, place: (Vec3, Quat, Vec3) }
@@ -207,22 +207,13 @@ pub fn project(world: &mut World, at: Vec3, rot: Quat, size: Vec3, skip: Option<
             lo.cmple(box_world.1).all() && hi.cmpge(box_world.0).all()
         }))
         .map(|(e, m, g, _, l)| (e, crate::auto_lod::whole(m, l).clone(), g.affine())).collect();
-    let meshes = world.resource::<Assets<Mesh>>();
     let mut under = vec![];
     for (e, h, a) in found {
         let before = geo.pos.len();
-        let Some(m) = meshes.get(&h) else { continue };
-        if m.primitive_topology() != PrimitiveTopology::TriangleList { continue; }
-        // Data already on the GPU only (RENDER_WORLD): nothing to read here, and `attribute` would panic.
-        let Ok(Some(VertexAttributeValues::Float32x3(pos))) = m.try_attribute_option(Mesh::ATTRIBUTE_POSITION) else { continue };
-        let Ok(indices) = m.try_indices_option() else { continue };
-        let w: Vec<Vec3> = pos.iter().map(|p| a.transform_point3(Vec3::from(*p))).collect();
-        let tri = |i: usize, j: usize, k: usize, geo: &mut Geo| cut([w[i], w[j], w[k]], &to_local, up, half, rot, geo);
-        match indices {
-            Some(Indices::U32(ix)) => for t in ix.as_chunks::<3>().0 { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
-            Some(Indices::U16(ix)) => for t in ix.as_chunks::<3>().0 { tri(t[0] as usize, t[1] as usize, t[2] as usize, &mut geo) },
-            None => for t in (0..w.len() / 3).map(|i| [i * 3, i * 3 + 1, i * 3 + 2]) { tri(t[0], t[1], t[2], &mut geo) },
-        }
+        // Data already on the GPU only (RENDER_WORLD): nothing to read here.
+        let Some(s) = crate::thrift::surface_again(world, h.id()) else { continue };
+        let w: Vec<Vec3> = s.points.iter().map(|p| a.transform_point3(Vec3::from(*p))).collect();
+        for t in s.triangles.as_chunks::<3>().0 { cut(t.map(|i| w[i as usize]), &to_local, up, half, rot, &mut geo); }
         if geo.pos.len() > before { under.push(e); }
     }
     // The mark lies 3 mm above these triangles: a light version of the object would cover pieces of it.

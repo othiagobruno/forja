@@ -261,7 +261,7 @@ fn make(world: &mut World, e: Entity) {
         // Only its points are here (the file did not come again): each copy is an object, drawn with the mesh of the graphics card.
         let slim = world.get_resource::<crate::thrift::Slim>().is_some_and(|s| s.has(p.mesh.id()));
         let Some((body, count, bounds)) = world.resource::<Assets<Mesh>>().get(&p.mesh).map(|m| {
-            let n = crate::thrift::points_of(m);
+            let n = crate::thrift::count(world, p.mesh.id());
             (if n <= SMALL && !slim { Body::of(m) } else { None }, n, m.get_aabb())
         }) else { continue };
         points += count * cells.values().map(Vec::len).sum::<usize>();

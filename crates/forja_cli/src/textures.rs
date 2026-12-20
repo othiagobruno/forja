@@ -1531,7 +1531,8 @@ mod tests {
         let d = PathBuf::from(std::env::var_os("FORJA_PACK").expect("FORJA_PACK=<copy of a project>"));
         let app = d.join(".forja/measure");
         for (name, card) in [("as it is", None), ("phone", Some(Card::Phone)), ("computer", Some(Card::Computer))] {
-            let swap = card.map(|c| { let (s, r) = prepare(&d, c, &mut |k, n| eprintln!("{k} of {n}")).unwrap(); println!("{}\n{:?}", r.line(), r.warnings); s }).unwrap_or_default();
+            let want = ops::load_project(&d).unwrap().build;
+            let swap = card.map(|c| { let (s, r) = super::prepare(&d, c, &want, &mut |k, n| eprintln!("{k} of {n}")).unwrap(); println!("{}\n{:?}", r.line(), r.warnings); s }).unwrap_or_default();
             crate::mobile::assets(&d, &app.join(name), &swap).unwrap();
             println!("{name}: {}", crate::mobile::folders_line(&app.join(name)));
         }
