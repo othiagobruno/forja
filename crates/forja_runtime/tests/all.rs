@@ -28,6 +28,7 @@ mod pinch;
 mod prefab;
 mod profiler;
 mod regions;
+mod render_scale;
 mod retarget;
 mod scene_switch;
 mod screens;

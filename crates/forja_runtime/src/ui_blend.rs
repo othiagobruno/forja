@@ -38,7 +38,7 @@ pub struct UiGamma;
 #[extract_app(RenderApp)]
 struct GammaView;
 
-const SHADER: Handle<Shader> = bevy::asset::uuid_handle!("3b8e51c2-94d7-4e0a-a6f3-5c21d7e9b804");
+pub(crate) const SHADER: Handle<Shader> = bevy::asset::uuid_handle!("3b8e51c2-94d7-4e0a-a6f3-5c21d7e9b804");
 
 pub fn plugin(app: &mut App) {
     if let Some(mut s) = app.world_mut().get_resource_mut::<Assets<Shader>>() { let _ = s.insert(SHADER.id(), Shader::from_wesl(include_str!("ui_blend.wesl"), "forja/ui_blend.wesl")); }
@@ -121,11 +121,14 @@ fn prepare(mut cmd: Commands, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>
     }
 }
 
-fn to_gamma(view: ViewQuery<(&ViewTarget, &PipeIds)>, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>, device: Res<RenderDevice>, ctx: RenderContext) {
+fn to_gamma(view: ViewQuery<(&ViewTarget, &PipeIds)>, small: Res<render_scale::Small>, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>, device: Res<RenderDevice>, ctx: RenderContext) {
+    // With a render scale, the pass that enlarges the image does both.
+    if small.shows(view.entity()) { return; }
     let (t, ids) = view.into_inner();
     convert(t, ids.0[0], &cache, pipe.as_deref(), &device, ctx, "forja_ui_to_gamma");
 }
-fn to_linear(view: ViewQuery<(&ViewTarget, &PipeIds)>, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>, device: Res<RenderDevice>, ctx: RenderContext) {
+fn to_linear(view: ViewQuery<(&ViewTarget, &PipeIds)>, small: Res<render_scale::Small>, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>, device: Res<RenderDevice>, ctx: RenderContext) {
+    if small.shows(view.entity()) { return; }
     let (t, ids) = view.into_inner();
     convert(t, ids.0[1], &cache, pipe.as_deref(), &device, ctx, "forja_ui_to_linear");
 }

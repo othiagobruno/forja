@@ -298,6 +298,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
         }
         if c.materials.is_some() && c.model.is_none() && c.mesh.is_none() { add("warning", "materials_no_model", id, "materials only works on an object with model or mesh".into(), "put materials on the model object"); }
         if c.visual.is_some() && c.camera.is_none() { add("warning", "visual_no_camera", id, "visual only works on the same object as the camera".into(), "move visual to the camera object"); }
+        if let Some(r) = c.visual.as_ref().and_then(|v| v.render_scale) && !(0.25..=1.0).contains(&r) { add("warning", "visual_value", id, format!("visual.render_scale {r} is outside 0.25 to 1"), "use 0.25 to 1: 0.75 draws the 3D at 75% of the screen's resolution"); }
         if let Some(l) = &c.light && l.kind != LightKind::Directional && (l.time_of_day.is_some() || l.target.is_some()) {
             add("warning", "light_sun_only", id, "time_of_day and target only work on a directional light".into(), "use kind directional or remove these fields");
         }
@@ -749,10 +750,12 @@ mod tests {
     fn light_and_visual_problems_are_explained() {
         let mut s = Scene { settings: Default::default(), objects: vec![] };
         ops::upsert(&mut s, &[json!({"id":"cam","components":{"camera":{},"visual":{"preset":"noite"}}}), json!({"id":"solto","components":{"visual":{}}}),
-            json!({"id":"tocha","components":{"light":{"kind":"point","intensity":1000,"time_of_day":12}}})]).unwrap();
+            json!({"id":"tocha","components":{"light":{"kind":"point","intensity":1000,"time_of_day":12}}}),
+            json!({"id":"leve","components":{"camera":{},"visual":{"render_scale":0.75}}}), json!({"id":"erro","components":{"camera":{},"visual":{"render_scale":75}}})]).unwrap();
         let issues = validate(Path::new("/"), &s);
         let of = |c: &str| issues.iter().filter(|i| i.code == c).map(|i| i.object.as_str()).collect::<Vec<_>>();
         assert_eq!(of("visual_no_camera"), ["solto"]);
+        assert_eq!(of("visual_value"), ["erro"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
     }
     #[test]

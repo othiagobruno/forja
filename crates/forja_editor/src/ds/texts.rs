@@ -969,6 +969,8 @@ pub mod campo {
     pub const ANTIALIAS: Txt = Txt(["Suavizar bordas", "Smooth edges"]);
     /// `campo.sharpen`
     pub const SHARPEN: Txt = Txt(["Realçar", "Sharpen"]);
+    /// `campo.render_scale`
+    pub const RENDER_SCALE: Txt = Txt(["Escala de resolução", "Render scale"]);
     /// `campo.clearcoat`
     pub const CLEARCOAT: Txt = Txt(["Verniz", "Clear coat"]);
     /// `campo.clearcoat_roughness`
@@ -2791,6 +2793,8 @@ pub mod conserto {
     pub const TIMELINE_VALUE: Txt = Txt(["Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida.", "Ponha as marcas em ordem de tempo, com o valor do tipo certo, e sem trilha vazia ou repetida."]);
     /// `conserto.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["Mova o Visual para a Câmera.", "Mova o Visual para a Câmera."]);
+    /// `conserto.visual_value`
+    pub const VISUAL_VALUE: Txt = Txt(["Em Escala de resolução, use de 0,25 a 1.", "In Render scale, use 0.25 to 1."]);
     /// `conserto.animator_without_model`
     pub const ANIMATOR_WITHOUT_MODEL: Txt = Txt(["Ponha o Animador no objeto do personagem, junto do Modelo 3D.", "Put the Animator on the character's object, next to the 3D model."]);
     /// `conserto.animator_value`
@@ -4355,6 +4359,8 @@ pub mod problema {
     pub const TIMELINE_VALUE: Txt = Txt(["{objeto} tem um erro na Linha do tempo.", "{objeto} tem um erro na Linha do tempo."]);
     /// `problema.visual_no_camera`
     pub const VISUAL_NO_CAMERA: Txt = Txt(["{objeto} tem Visual, mas não é uma câmera.", "{objeto} tem Visual, mas não é uma câmera."]);
+    /// `problema.visual_value`
+    pub const VISUAL_VALUE: Txt = Txt(["{objeto} tem um valor inválido em Visual.", "{objeto} has an invalid value in Visual."]);
     /// `problema.animator_without_model`
     pub const ANIMATOR_WITHOUT_MODEL: Txt = Txt(["{objeto} tem Animador, mas não tem Modelo 3D.", "{objeto} has an Animator but no 3D model."]);
     /// `problema.animator_value`
@@ -6254,6 +6260,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("conserto.timeline_value", conserto::TIMELINE_VALUE),
     ("problema.visual_no_camera", problema::VISUAL_NO_CAMERA),
     ("conserto.visual_no_camera", conserto::VISUAL_NO_CAMERA),
+    ("problema.visual_value", problema::VISUAL_VALUE),
+    ("conserto.visual_value", conserto::VISUAL_VALUE),
     ("comp.animator", comp::ANIMATOR),
     ("campo.parameters", campo::PARAMETERS),
     ("campo.animator.layers", campo::ANIMATOR_LAYERS),
@@ -6332,6 +6340,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("opcao.smaa", opcao::SMAA),
     ("opcao.msaa", opcao::MSAA),
     ("campo.sharpen", campo::SHARPEN),
+    ("campo.render_scale", campo::RENDER_SCALE),
     ("importar.solte", importar::SOLTE),
     ("importar.trazendo", importar::TRAZENDO),
     ("importar.convertendo", importar::CONVERTENDO),

@@ -2,6 +2,7 @@
 // preto = 4a). O resto (luz, sombra, neblina, troca suave de versao) e o do material comum da Bevy.
 import bevy_pbr::render::{
     forward_io::{VertexOutput, FragmentOutput},
+    mesh_view_bindings::view,
     pbr_fragment::pbr_input_from_standard_material,
     pbr_functions::{apply_pbr_lighting, main_pass_post_lighting_processing},
 };
@@ -32,8 +33,10 @@ fn layer(t: texture_2d<f32>, uv: vec2<f32>, dx: vec2<f32>, dy: vec2<f32>) -> vec
 fn fragment(vertex_output: VertexOutput, @builtin(front_facing) is_front: bool) -> FragmentOutput {
     var in = vertex_output;
     let uv = in.uv * ground.tiles;
-    let dx = dpdx(uv);
-    let dy = dpdy(uv);
+    // With a render scale (render_scale.rs) the image is enlarged later: the texture is read as in the full size.
+    let keep = exp2(view.mip_bias);
+    let dx = dpdx(uv) * keep;
+    let dy = dpdy(uv) * keep;
 
 @if(VISIBILITY_RANGE_DITHER)
     visibility_range_dither(in.position, in.visibility_range_dither);

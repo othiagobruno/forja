@@ -33,7 +33,7 @@ enum Cmd {
     Tween(String, Box<tween::Play>), Timeline(String, bool), Stop(String), Trail(String, bool), Anim(String, String, f32, bool), AnimSpeed(String, f32), AnimSet(String, String), Ik(String, String, ik::Change), Param(String, String, f32), Trigger(String, String), LayerWeight(String, String, f32), Shape(String, String, f32), Flip(String, bool, bool), Tiles(String), Go(String, nav::Goal, Option<f32>),
     Camera(rig::Order),
     Travel(String, String, paths::To, Option<f32>), Hold(String, usize, usize, bool), Take(String, Vec3), Give(String), Crowd(String, usize),
-    Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality),
+    Visual(core::VisualPreset), Hour(f32), Flicker(String, core::Flicker, f32, f32), Quality(core::Quality), RenderScale(f32),
     Material(String, String, Option<serde_json::Value>),
     ShaderParam(String, String, serde_json::Value),
     /// Pedido de tela (screen.rs): lista, campo, aba e animacao de item.
@@ -949,6 +949,12 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("set_quality", |s, name: &str| -> () {
         let q = core::Quality::from_name(name).ok_or_else(|| format!("quality '{name}' doesn't exist; use low, medium or high"))?;
         s.cmds.push(Cmd::Quality(q));
+        Ok(())
+    });
+    f!("set_render_scale", |s, scale: Dynamic| -> () {
+        let v = num(&scale)?;
+        if v != 0.0 && !(render_scale::LEAST..=1.0).contains(&v) { return Err(format!("render scale {v} is out of range; use 0.25 to 1 (0.75 = 75% of the screen's resolution), or 0 for the camera's own").into()); }
+        s.cmds.push(Cmd::RenderScale(v));
         Ok(())
     });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
@@ -2015,6 +2021,7 @@ fn apply(world: &mut World) {
             Cmd::Hour(h) => crate::visual::set_time_of_day(world, h),
             Cmd::Flicker(id, k, f, v) => if let Some(e) = ent(world, &id) { crate::visual::set_flicker(world, e, k, v, f.clamp(0.0, 1.0)); },
             Cmd::Quality(q) => crate::visual::set_quality(world, q),
+            Cmd::RenderScale(v) => crate::render_scale::set(world, v),
             Cmd::Decal(r) => crate::decal::add(world, *r),
             Cmd::ClearDecals => crate::decal::clear_scripted(world),
             Cmd::Material(id, part, patch) => if let Some(e) = ent(world, &id) && let Err(m) = crate::material::change(world, e, &part, patch.as_ref()) { with(world, |s| s.errors.push(format!("{id}: {m}"))); },

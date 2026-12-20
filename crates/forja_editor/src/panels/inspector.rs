@@ -510,7 +510,7 @@ fn visual(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
         Select::new(egui::Id::new(("visual", "preset")), &mut pick, &opts).show(ui).changed()
     });
     if picked && !pick.is_empty() {
-        m.retain(|k, _| matches!(k.as_str(), "quality" | "antialias" | "sharpen"));
+        m.retain(|k, _| matches!(k.as_str(), "quality" | "antialias" | "sharpen" | "render_scale"));
         m.insert("preset".into(), json!(pick));
         return true;
     }
@@ -545,7 +545,7 @@ fn visual(ui: &mut Ui, s: &Value, v: &mut Value, f: &Files) -> bool {
             ch = true;
         }
         for n in &nums[5..] { ch |= num(ui, m, *n); }
-        ch |= fields_where(ui, &SCHEMA, s, m, "visual", f, &|k| matches!(k, "quality" | "antialias" | "sharpen"));
+        ch |= fields_where(ui, &SCHEMA, s, m, "visual", f, &|k| matches!(k, "quality" | "antialias" | "sharpen" | "render_scale"));
     });
     ch
 }

@@ -201,6 +201,11 @@ pub struct Visual {
     /// reduced resolution
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sharpen: Option<f32>,
+    /// Part of the screen's resolution the 3D is drawn at, from 0.25 to 1; the image is enlarged with clean edges and
+    /// the screens (UI) stay sharp. Lower = lighter for the graphics card: 0.75 draws 56% of the pixels.
+    /// Empty = 1, full. set_render_scale in a script changes it on one device
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub render_scale: Option<f32>,
 }
 
 /// Valores finais de um visual, ja com o estilo aplicado.
@@ -242,7 +247,7 @@ impl Visual {
     }
     /// Algum campo mudado por cima do estilo: o editor mostra "Do meu jeito".
     pub fn customized(&self) -> bool {
-        let Self { preset: _, quality: _, antialias: _, sharpen: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
+        let Self { preset: _, quality: _, antialias: _, sharpen: _, render_scale: _, tonemapping, exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette,
             chromatic_aberration, depth_of_field, focus_distance } = self;
         tonemapping.is_some() || [exposure, bloom_intensity, bloom_threshold, saturation, contrast, temperature, vignette, chromatic_aberration,
             depth_of_field, focus_distance].iter().any(|v| v.is_some())

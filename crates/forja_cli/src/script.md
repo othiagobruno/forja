@@ -215,7 +215,7 @@ fn on_collision(other) {
     if other == "exit" { set_visual("sunset"); light_flicker("lamp", 0.9, 1.5, "broken"); }
 }
 fn on_update(dt) { if time_of_day() > 19 && time_of_day() < 19.1 { log("night fell"); } }
-fn low_quality() { set_quality("low"); }
+fn low_quality() { set_quality("low"); set_render_scale(0.75); }
 ```
 ```rust
 // Particles: a torch with steady fire, dust on landing and a one-off explosion on the enemy.

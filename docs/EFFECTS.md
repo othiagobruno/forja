@@ -45,10 +45,10 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
   `horizon_color`, `fog_start`, `fog_color` (with no color, the fog follows the horizon) and `ambient_from_sky`.
 - **Camera visual** (`visual` component): `preset` (`dia`, `por_do_sol`, `noite`, `retro`; `proprio` =
   neutral) and fields on top (tonemapping, exposure, bloom_intensity/threshold, saturation, contrast,
-  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality). Without the component,
+  temperature, vignette, chromatic_aberration, depth_of_field + focus_distance, quality, render_scale). Without the component,
   the camera stays as it was.
 - **Script**: `set_visual(name)` (the sun moves to the style's time too), `set_time_of_day(h)`,
-  `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`.
+  `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`, `set_render_scale(scale)`.
 - **Idle editor**: nothing runs per frame. Sky and fog are only recomputed when something changes; the sun only
   recomputes its aim when it is moved.
 
@@ -856,3 +856,44 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 ![Street from above, medium: hard end, fade, shadow_distance 100](img/effects/shadow_fade.jpg)
 
 ![Camera at 95 m, medium: before, and with shadow_distance 220](img/effects/shadow_distance.jpg)
+
+## Render scale: the 3D drawn smaller than the screen, 20/12
+- **Problem:** a phone screen has 2 to 4 million pixels, and most 3D games do not draw them all. Forja always did: when
+  the graphics card was the limit, the only way out was lower quality.
+- **Use:** `visual.render_scale` on the camera, 0.25 to 1 (empty = 1, full), or `set_render_scale(0.75)` in a script, for
+  an options menu: it goes over the camera's, stays between scenes, and 0 goes back. 0.75 draws 56% of the pixels, 0.5
+  draws 25%. The default is full on every quality.
+- **How (`crates/forja_runtime/src/render_scale.rs`):** for the graphics card the camera's screen is smaller, so every
+  image of the 3D (color, depth, MSAA, glow) has that size, and lamps, glass, fog, blur and project shaders need no
+  change. One last pass writes the enlarged image on the real screen and draws the UI over it, at full resolution and
+  without one more full-size image. Textures are read as in the full size (`MipBias`), or they would lose detail twice.
+- **The enlargement (`render_scale.wesl`):** flat areas (about 90% of the screen) cost 3 reads. Where there is an edge, 12
+  pixels are mixed along it and not across it, so the steps become a clean line; the result never leaves the range of
+  the 4 pixels around, so there is no halo. The mix is made as the eye sees it (square root of the light).
+- **Keeps its full size:** a camera over part of the screen, or two cameras on the same screen.
+- **Project shaders:** nothing to change; `tex_<name>(uv)` carries the same bias (0 at full scale).
+- **Time** (Mac, release, phone screen of 1080x2400, 240 frames, middle of 5 interleaved rounds, ms per frame):
+
+  | Scene | full | 0.85 | 0.75 | 0.5 |
+  |---|---|---|---|---|
+  | `light/street`, high | 5.51 | 5.44 | 5.17 | 4.52 |
+  | `light/street`, medium | 5.27 | 5.18 | 4.90 | 4.34 |
+  | `light/port`, medium | 5.24 | 4.83 | 4.50 | 3.82 |
+  | `light/valley_fog`, medium | 4.72 | 4.66 | 4.36 | 3.87 |
+  | `regions/city`, medium | 4.63 | 4.29 | 4.05 | 3.57 |
+  | `regions/city`, low | 3.58 | 3.26 | 3.22 | 2.90 |
+
+  The graphics card of this Mac is strong, so the gain is small, and at 0.85 the last pass takes part of it. Not measured
+  on a phone yet.
+- **Memory** (highest of the game, scale written in the scene; full, 0.75, 0.5): `light/street` high 828, 739, 674 MB;
+  medium 628, 607, 591 MB; `light/port` medium 787, 775, 766 MB; `regions/city` low 573, 563, 556 MB. A script that changes
+  the scale creates the images again, and for 3 frames the old ones are still there (`light/street` high: 915 MB): do it
+  in a menu or when the scene starts, not all the time.
+- **Without a scale, nothing of this runs:** before and after, `light/street` 5.24 and 5.21 ms, `regions/city` 4.67 and
+  4.62 ms, `screens/list_and_tabs` 2.80 and 2.72 ms.
+- **Looks:** the UI of `screens/list_and_tabs` is the same, pixel by pixel, at every scale. With the camera walking, the
+  ground of `light/street` blinks less than at full size (mean change between two frames: 2.96 of 255 full, 1.73 at 0.75).
+  Fine texture, like grass, gets softer: `sharpen` from 0.3 to 0.6 in the same `visual` brings part of it back.
+- **Tests:** `render_scale::a_script_picks_the_scale`, `render_scale::a_smaller_image_shows_the_same_picture`.
+
+![Lamps of materials/many at 3 times their size, on high: full, 0.75 and 0.5](img/effects/render_scale.jpg)

@@ -439,8 +439,10 @@ pub fn compose(src: &str, h: &Header, target: Target) -> (String, usize) {
     let group = if target == Target::Gpu { "constants::MATERIAL_BIND_GROUP" } else { "2" };
     for (i, p) in h.textures().enumerate() {
         let (t, s) = (1 + 2 * i, 2 + 2 * i);
+        // With a render scale the camera's bias keeps the detail of the full size; without one it is 0.
+        let read = if target == Target::Gpu { format!("textureSampleBias(forja_t{i}, forja_s{i}, uv, view.mip_bias)") } else { format!("textureSample(forja_t{i}, forja_s{i}, uv)") };
         out.push_str(&format!("@group({group}) @binding({t}) var forja_t{i}: texture_2d<f32>;\n@group({group}) @binding({s}) var forja_s{i}: sampler;\n\
-            fn tex_{n}(uv: vec2<f32>) -> vec4<f32> {{ return {a}textureSample(forja_t{i}, forja_s{i}, uv){b}; }}\n\
+            fn tex_{n}(uv: vec2<f32>) -> vec4<f32> {{ return {a}{read}{b}; }}\n\
             fn tex_{n}_level(uv: vec2<f32>, level: f32) -> vec4<f32> {{ return {a}textureSampleLevel(forja_t{i}, forja_s{i}, uv, level){b}; }}\n",
             n = p.name, a = if p.linear { "forja_as_data(" } else { "" }, b = if p.linear { format!(", {i}u)") } else { String::new() }));
     }
@@ -634,8 +636,8 @@ mod tests {
         assert!(hd.params[0].linear && !hd.params[1].linear);
         assert_eq!(hd.params[0].default, json!("textures/height.png"));
         let full = compose(dados, &hd, Target::Gpu).0;
-        assert!(full.contains("fn tex_height(uv: vec2<f32>) -> vec4<f32> { return forja_as_data(textureSample(forja_t0, forja_s0, uv), 0u)"), "{full}");
-        assert!(full.contains("fn tex_cor(uv: vec2<f32>) -> vec4<f32> { return textureSample(forja_t1"));
+        assert!(full.contains("fn tex_height(uv: vec2<f32>) -> vec4<f32> { return forja_as_data(textureSampleBias(forja_t0, forja_s0, uv, view.mip_bias), 0u)"), "{full}");
+        assert!(full.contains("fn tex_cor(uv: vec2<f32>) -> vec4<f32> { return textureSampleBias(forja_t1"));
         assert!(header("// @param x float linear = 1").unwrap_err().message.contains("only works with texture"));
         let cinco: String = (0..5).map(|i| format!("// @param t{i} texture = white\n")).collect();
         assert!(header(&cinco).unwrap_err().message.contains("textures"));
