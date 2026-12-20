@@ -2851,6 +2851,8 @@ pub mod conserto {
     pub const BLEND_SHAPE_WEIGHT: Txt = Txt(["Use um peso de 0 a 1.", "Use a weight from 0 to 1."]);
     /// `conserto.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["Mova os Materiais por parte para o objeto do modelo.", "Move the Materials by part to the model object."]);
+    /// `conserto.material_tile_model`
+    pub const MATERIAL_TILE_MODEL: Txt = Txt(["Tire o valor de Repetir a cada. Para repetir a imagem, mude os UVs no arquivo do modelo.", "Clear Repeat every. To repeat the image, change the UVs in the model's file."]);
     /// `conserto.unknown_animation_set`
     pub const UNKNOWN_ANIMATION_SET: Txt = Txt(["Escolha um conjunto da lista em Conjunto ativo.", "Pick a set from the Active set list."]);
     /// `conserto.ik_without_model`
@@ -4497,6 +4499,8 @@ pub mod problema {
     pub const BLEND_SHAPE_WEIGHT: Txt = Txt(["{objeto} tem uma forma com peso fora de 0 a 1.", "{objeto} has a shape with a weight outside 0 to 1."]);
     /// `problema.materials_no_model`
     pub const MATERIALS_NO_MODEL: Txt = Txt(["{objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D.", "{objeto} has Materials by part but no 3D Model or 3D Shape."]);
+    /// `problema.material_tile_model`
+    pub const MATERIAL_TILE_MODEL: Txt = Txt(["{objeto}: Repetir a cada não faz nada num modelo 3D. A imagem fica onde o arquivo do modelo manda.", "{objeto}: Repeat every does nothing on a 3D Model. The image goes where the model's file puts it."]);
     /// `problema.unknown_animation_set`
     pub const UNKNOWN_ANIMATION_SET: Txt = Txt(["{objeto} usa um conjunto de animação que não existe.", "{objeto} uses an animation set that does not exist."]);
     /// `problema.ik_without_model`
@@ -6522,6 +6526,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.unlit", campo::UNLIT),
     ("problema.materials_no_model", problema::MATERIALS_NO_MODEL),
     ("conserto.materials_no_model", conserto::MATERIALS_NO_MODEL),
+    ("problema.material_tile_model", problema::MATERIAL_TILE_MODEL),
+    ("conserto.material_tile_model", conserto::MATERIAL_TILE_MODEL),
     ("campo.material", campo::MATERIAL),
     ("campo.animations_from", campo::ANIMATIONS_FROM),
     ("campo.animation_sets", campo::ANIMATION_SETS),

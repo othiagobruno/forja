@@ -89,6 +89,9 @@ Today the texture stretches: on a 20 m floor, grass turns into a blur. It needs 
     The middle of the image is at the front (+z) and its ends meet at the back.
   - The repeats are in the points of the mesh: walls of any size with the same image share one material.
   - Tests: `shapes::tests` and `shapes::*` (photos of an image with a color in each quarter).
+- **Also in `materials` (20/12):** `"materials": {"*": {"texture": "images/wall.png", "texture_tile": 2}}` on a shape repeats the image
+  in the same way, and so does `set_material(id, "*", #{texture_tile: 2})` while the game runs. Before, the field was accepted and did
+  nothing. A model keeps the places that its file gives to the image: there `validate` says that the field does nothing.
 
 ### C2. The materials (Lara writes the list; Yasmin runs Codex)
 A material is just a set of values that already exist in `mesh`: color, metallic, roughness, emissive,

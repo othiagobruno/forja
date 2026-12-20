@@ -184,7 +184,13 @@ pub fn needs(c: &core::Components) -> Vec<(String, &'static [Need])> {
     let flat = |sharp: bool| -> &'static [Need] { if sharp { &[Sharp, Mips] } else { &[Mips] } };
     if let Some(s) = &c.sprite { v.push((s.image.clone(), flat(s.pixel_art))); }
     if let Some(m) = &c.tilemap { v.push((m.image.clone(), flat(m.pixel_art))); }
-    if let Some(m) = &c.mesh && let Some(t) = &m.texture { v.push((t.clone(), if spawn::tile(m) > 0.0 { &[Repeat, Mips] } else { &[Mips] })); }
+    if let Some(m) = &c.mesh {
+        let own = c.materials.as_ref().and_then(|x| x.for_part(&["*"]));
+        let (shown, repeats) = (spawn::image(m, own.as_ref()), spawn::tile(m, own.as_ref()) > 0.0);
+        for t in [m.texture.as_ref(), shown.filter(|t| m.texture.as_ref() != Some(t))].into_iter().flatten() {
+            v.push((t.clone(), if repeats && shown == Some(t) { &[Repeat, Mips] } else { &[Mips] }));
+        }
+    }
     let cutout = |b: &Option<core::material::Blend>| *b == Some(core::material::Blend::Cutout);
     for m in c.materials.iter().flat_map(|m| m.0.values()).filter(|m| cutout(&m.blend)) {
         let of = m.texture.as_ref().filter(|t| !t.is_empty()).or(c.mesh.as_ref().and_then(|m| m.texture.as_ref()));

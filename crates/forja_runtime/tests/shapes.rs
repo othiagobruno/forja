@@ -24,11 +24,12 @@ fn photo(name: &str, objects: Vec<Value>) -> Image {
     let image = Image::new(Extent3d { width: 64, height: 64, depth_or_array_layers: 1 }, TextureDimension::D2, pixels, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::all());
     std::fs::create_dir_all(root.join("images")).unwrap();
     image.try_into_dynamic().unwrap().save(root.join("images/quarters.png")).unwrap();
+    ops::write(&root.join("scripts/repeat.rhai"), "fn on_start() { set_material(\"shape1\", \"*\", #{texture_tile: 2}); }\n").unwrap();
     let mut all = vec![json!({"id": "camera", "position": [0, 0, 10], "components": {"camera": {"orthographic": HEIGHT}}})];
     for (i, mut o) in objects.into_iter().enumerate() {
         o["id"] = json!(format!("shape{i}"));
-        o["components"]["mesh"]["texture"] = json!("images/quarters.png");
-        o["components"]["materials"] = json!({"*": {"unlit": true}});
+        if o["components"]["materials"]["*"]["texture"].is_null() { o["components"]["mesh"]["texture"] = json!("images/quarters.png"); }
+        o["components"]["materials"]["*"]["unlit"] = json!(true);
         all.push(o);
     }
     ops::write(&root.join("scenes/main.scene.json"), &json!({"settings": {"sky": "color", "sky_color": "#808080"}, "objects": all}).to_string()).unwrap();
@@ -87,4 +88,18 @@ fn repeats_have_the_same_size_on_every_side() {
             assert_eq!(around(&seen, at.0, at.1, 0.5), STANDS, "image {i} of row {k} of the wall that starts at {x} m");
         }
     }
+}
+
+/// `texture_tile` in the `materials` of a shape does the same as in its mesh: written in the scene, with the image there too, or put by
+/// a script while the game runs.
+#[test]
+fn the_materials_of_a_shape_repeat_its_image() {
+    let wall = |x: f32, more: Value| { let mut o = json!({"position": [x, 0, 0], "components": {"mesh": {"shape": "box", "size": [4, 4, 0.4]}}}); for (k, v) in more.as_object().unwrap() { o["components"][k] = v.clone(); } o };
+    let seen = photo("materials", vec![wall(-4.5, json!({"materials": {"*": {"texture": "images/quarters.png", "texture_tile": 2}}})), wall(0.0, json!({"script": {"path": "scripts/repeat.rhai"}})), wall(4.5, json!({}))]);
+    for (what, x) in [("in the scene", -4.5), ("by the script", 0.0)] {
+        for (i, k) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+            assert_eq!(around(&seen, x - 1.0 + 2.0 * i as f32, -1.0 + 2.0 * k as f32, 0.5), STANDS, "{what}: image {i} of row {k}");
+        }
+    }
+    assert_eq!(around(&seen, 4.5, 0.0, 1.0), STANDS, "without it, one image on the whole side");
 }

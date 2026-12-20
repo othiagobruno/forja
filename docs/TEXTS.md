@@ -1692,6 +1692,8 @@ Texts in PT and EN from the start (Rodrigo's request). Generic names only (`AGEN
 | `campo.unlit` | Sem luz | shows the pure color, without light or shadow |
 | `problema.materials_no_model` | {objeto} tem Materiais por parte, mas não tem Modelo 3D nem Forma 3D. | |
 | `conserto.materials_no_model` | Mova os Materiais por parte para o objeto do modelo. | |
+| `problema.material_tile_model` | {objeto}: Repetir a cada não faz nada num modelo 3D. A imagem fica onde o arquivo do modelo manda. | Materials by part, with `texture_tile` |
+| `conserto.material_tile_model` | Tire o valor de Repetir a cada. Para repetir a imagem, mude os UVs no arquivo do modelo. | |
 
 Other model fields:
 

@@ -270,7 +270,7 @@
 "Meters per second squared. Negative falls, positive rises (fire, smoke)": "Metros por segundo ao quadrado. Negativo cai, positivo sobe (fogo, fumaça)",
 "Meters per second. 30 = 108 km/h": "Metros por segundo. 30 = 108 km/h",
 "Meters per texture repeat": "Metros por repetição das texturas",
-"Meters per texture repeat (a 20 m floor with 2 repeats 10 x 10 times). 0 = stretches": "Metros por repetição da textura (chão de 20 m com 2 repete 10 x 10 vezes). 0 = estica",
+"Meters per texture repeat, on a shape (a 20 m floor with 2 repeats 10 x 10 times). 0 = stretches. A model keeps the places that its file gives to the image": "Metros por repetição da textura, numa forma (chão de 20 m com 2 repete 10 x 10 vezes). 0 = estica. Um modelo mantém os lugares que o arquivo dele dá à imagem",
 "Meters per texture repeat: a 20 m floor with 2 repeats the image 10 x 10 times. 0 = stretches the image over the object": "Metros por repetição da textura: chão de 20 m com 2 repete a imagem 10 x 10 vezes. 0 = estica a imagem no objeto",
 "Meters to the right of the line for whoever walks on a two-way link (negative = left). 0 = everyone on the line": "Metros à direita da linha para quem anda numa ligação de mão dupla (negativo = esquerda). 0 = todos na linha",
 "Meters up to which it is still at full volume": "Metros até onde ele ainda está no volume cheio",

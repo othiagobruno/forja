@@ -188,7 +188,7 @@ fn rebuild(world: &mut World, e: Entity, prev: &GameObject, o: Def) {
 fn update(world: &mut World, e: Entity, o: &GameObject, changed: &[&String]) {
     let c = &o.components;
     match &c.mesh {
-        Some(m) => spawn::mesh_parts(world, e, m),
+        Some(m) => spawn::mesh_parts(world, e, m, c.materials.as_ref()),
         None if c.sprite.is_none() && c.tilemap.is_none() => { world.entity_mut(e).remove::<(Mesh3d, MeshMaterial3d<StandardMaterial>)>(); }
         None => {}
     }

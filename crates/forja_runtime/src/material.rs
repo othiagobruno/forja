@@ -91,8 +91,10 @@ fn apply(world: &mut World, e: Entity) {
     if world.get::<crate::wgsl::Active>(e).is_some() { return; }
     // Malha simples: vale o "*".
     if let Some(m) = world.get::<Obj>(e).and_then(|o| o.def.components.mesh.clone()) {
+        let own = ms.for_part(&["*"]);
+        spawn::repeat(world, e, &m, own.as_ref());
         let base = spawn::mesh_material(world, &m);
-        let h = ms.for_part(&["*"]).map_or(base.clone(), |spec| made(world, &base, &spec));
+        let h = own.map_or(base.clone(), |spec| made(world, &base, &spec));
         world.entity_mut(e).insert(MeshMaterial3d(h));
     }
     for x in parts(world, e) {

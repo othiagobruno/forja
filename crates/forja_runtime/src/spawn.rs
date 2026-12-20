@@ -59,12 +59,20 @@ pub fn material(world: &mut World, c: &str, metallic: f32, roughness: f32, emiss
     h
 }
 pub fn mesh_material(world: &mut World, m: &core::Mesh) -> Handle<StandardMaterial> {
-    if tile(m) > 0.0 && let Some(t) = &m.texture { thrift::need(world, t, &[thrift::Need::Repeat, thrift::Need::Mips]); }
+    if tile(m, None) > 0.0 && let Some(t) = &m.texture { thrift::need(world, t, &[thrift::Need::Repeat, thrift::Need::Mips]); }
     material(world, &m.color, m.metallic, m.roughness, m.emissive, m.texture.as_deref(), false)
 }
 /// Meters for each repeat of the object's image (`texture_tile`); 0 = one image on each side. The repeats are in the mesh
 /// (shapes.rs), so objects of any size with the same image have the same material.
-pub fn tile(m: &core::Mesh) -> f32 { if m.texture.is_some() { m.texture_tile.max(0.0) } else { 0.0 } }
+/// `own`: the part `*` of the object's `materials`, which goes over the mesh.
+pub fn tile(m: &core::Mesh, own: Option<&core::MaterialSpec>) -> f32 {
+    if image(m, own).is_some() { own.and_then(|o| o.texture_tile).unwrap_or(m.texture_tile).max(0.0) } else { 0.0 }
+}
+/// The image that a shape shows.
+pub fn image<'a>(m: &'a core::Mesh, own: Option<&'a core::MaterialSpec>) -> Option<&'a String> { own.and_then(|o| o.texture.as_ref()).or(m.texture.as_ref()).filter(|t| !t.is_empty()) }
+/// On a shape whose image repeats: the meters of each repeat that its mesh has.
+#[derive(Component, Clone, Copy, PartialEq)]
+struct Repeats(f32);
 
 const PLANE_DEPTH: f32 = 0.5;
 fn collider(shape: Shape, s: V3) -> avian3d::prelude::Collider {
@@ -227,7 +235,7 @@ pub fn object_with(world: &mut World, o: Def, script: bool) -> Entity {
     let e = world.spawn((Name::new(id.clone()), Obj { def: o }, tf, Visibility::default())).id();
     world.resource_mut::<Index>().0.insert(id.clone(), e);
 
-    if let Some(m) = &c.mesh { mesh_parts(world, e, m); }
+    if let Some(m) = &c.mesh { mesh_parts(world, e, m, c.materials.as_ref()); }
     if let Some(s) = &c.sprite {
         let h = world.resource_scope(|w, mut cache: Mut<Cache>| quad(&mut cache, &mut w.resource_mut::<Assets<bevy::prelude::Mesh>>(), s, (0, s.flip_x, s.flip_y)));
         let mat = material(world, &s.color, 0.0, 1.0, 0.0, Some(&s.image), true);
@@ -334,10 +342,27 @@ pub fn quad(cache: &mut Cache, meshes: &mut Assets<bevy::prelude::Mesh>, s: &cor
     m
 }
 /// Forma e material de uma malha. Tambem serve para trocar os dois com o jogo rodando.
-pub fn mesh_parts(world: &mut World, e: Entity, m: &core::Mesh) {
-    let pieces = if m.shape == Shape::Plane { m.divisions.unwrap_or(1).clamp(1, core::MAX_DIVISIONS) } else { 1 };
-    let (h, mat) = (mesh(world, m.shape, m.size, pieces, tile(m)), mesh_material(world, m));
+pub fn mesh_parts(world: &mut World, e: Entity, m: &core::Mesh, own: Option<&core::Materials>) {
+    let h = shape(world, e, m, own.and_then(|o| o.for_part(&["*"])).as_ref());
+    let mat = mesh_material(world, m);
     world.entity_mut(e).insert((Mesh3d(h), MeshMaterial3d(mat)));
+}
+/// The mesh of a shape, with the repeats of its image.
+fn shape(world: &mut World, e: Entity, m: &core::Mesh, own: Option<&core::MaterialSpec>) -> Handle<bevy::prelude::Mesh> {
+    let pieces = if m.shape == Shape::Plane { m.divisions.unwrap_or(1).clamp(1, core::MAX_DIVISIONS) } else { 1 };
+    let t = tile(m, own);
+    if t > 0.0 {
+        if let Some(i) = image(m, own) { thrift::need(world, i, &[thrift::Need::Repeat, thrift::Need::Mips]); }
+        world.entity_mut(e).insert(Repeats(t));
+    } else { world.entity_mut(e).remove::<Repeats>(); }
+    let h = mesh(world, m.shape, m.size, pieces, t);
+    crate::lightmap::again(world, e, m.shape, h)
+}
+/// Its `materials` changed while the game runs: another size of the repeats is another mesh.
+pub(crate) fn repeat(world: &mut World, e: Entity, m: &core::Mesh, own: Option<&core::MaterialSpec>) {
+    if world.get::<Repeats>(e).map_or(0.0, |r| r.0) == tile(m, own) { return; }
+    let h = shape(world, e, m, own);
+    world.entity_mut(e).insert(Mesh3d(h));
 }
 /// Luz do objeto. Troca de tipo sem sobrar a luz antiga.
 /// Com hora do dia, o sol gira e muda de cor; com piscar, a forca varia (visual.rs).
@@ -368,13 +393,20 @@ mod tests {
     fn repeats_make_another_mesh_and_not_another_material() {
         let m = |size, tile, image: Option<&str>| core::Mesh { shape: Shape::Box, size, color: "#ffffff".into(), metallic: 0.0, roughness: 1.0, emissive: 0.0, texture: image.map(Into::into), texture_tile: tile, divisions: None, material: None };
         let image = Some("images/g.png");
-        assert_eq!([tile(&m([1.0; 3], 2.0, image)), tile(&m([1.0; 3], 0.0, image)), tile(&m([1.0; 3], -1.0, image)), tile(&m([1.0; 3], 2.0, None))], [2.0, 0.0, 0.0, 0.0]);
+        assert_eq!([tile(&m([1.0; 3], 2.0, image), None), tile(&m([1.0; 3], 0.0, image), None), tile(&m([1.0; 3], -1.0, image), None), tile(&m([1.0; 3], 2.0, None), None)], [2.0, 0.0, 0.0, 0.0]);
+        // The `materials` of the object go over it: their image, their repeats, or both.
+        let own = |texture: Option<&str>, texture_tile| core::MaterialSpec { texture: texture.map(Into::into), texture_tile, ..default() };
+        for (mine, image, meters) in [(own(None, Some(3.0)), "images/g.png", 3.0), (own(Some("images/o.png"), None), "images/o.png", 2.0), (own(Some("images/o.png"), Some(0.5)), "images/o.png", 0.5), (own(None, Some(0.0)), "images/g.png", 0.0)] {
+            let m = m([1.0; 3], 2.0, Some("images/g.png"));
+            assert_eq!((super::image(&m, Some(&mine)).unwrap().as_str(), tile(&m, Some(&mine))), (image, meters));
+        }
+        assert_eq!(tile(&m([1.0; 3], 2.0, image), Some(&own(Some(""), None))), 0.0, "without an image nothing repeats");
         let mut app = App::new();
         app.add_plugins((MinimalPlugins, AssetPlugin::default())).init_asset::<bevy::prelude::Mesh>().init_asset::<Image>().init_asset::<StandardMaterial>().init_resource::<Cache>().init_resource::<thrift::Needs>();
         let w = app.world_mut();
         let mut made = |size, tile, image| {
             let m = m(size, tile, image);
-            (mesh(w, m.shape, m.size, 1, super::tile(&m)), mesh_material(w, &m))
+            (mesh(w, m.shape, m.size, 1, super::tile(&m, None)), mesh_material(w, &m))
         };
         let (low, high, again, whole) = (made([4.0, 1.0, 1.0], 2.0, image), made([9.0, 3.0, 1.0], 2.0, image), made([4.0, 1.0, 1.0], 2.0, image), made([4.0, 1.0, 1.0], 0.0, image));
         assert_eq!(low, again);

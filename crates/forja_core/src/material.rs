@@ -37,7 +37,8 @@ pub struct MaterialSpec {
     /// Project image (images/...) instead of the color texture
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub texture: Option<String>,
-    /// Meters per texture repeat (a 20 m floor with 2 repeats 10 x 10 times). 0 = stretches
+    /// Meters per texture repeat, on a shape (a 20 m floor with 2 repeats 10 x 10 times). 0 = stretches. A model keeps the places
+    /// that its file gives to the image
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub texture_tile: Option<f32>,
     /// true = no light or shadow (color only)

@@ -296,6 +296,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.unlit` | Unlit | |
 | `problema.materials_no_model` | {objeto} has Materials by part but no 3D Model or 3D Shape. | |
 | `conserto.materials_no_model` | Move the Materials by part to the model object. | |
+| `problema.material_tile_model` | {objeto}: Repeat every does nothing on a 3D Model. The image goes where the model's file puts it. | |
+| `conserto.material_tile_model` | Clear Repeat every. To repeat the image, change the UVs in the model's file. | |
 | `opcao.low_smoke` | Low smoke | |
 | `opcao.flash` | Flash | |
 | `opcao.smoke_jet` | Smoke jet | |

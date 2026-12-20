@@ -313,6 +313,9 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             }
             if c.model.is_none() && c.mesh.is_none() { add("warning", "shader_no_mesh", id, "shader only draws on an object with mesh or model".into(), "put the shader on the mesh object"); }
         }
+        if c.mesh.is_none() && let Some((part, _)) = c.materials.iter().flat_map(|m| &m.0).find(|(_, m)| m.texture_tile.is_some_and(|t| t > 0.0)) {
+            add("warning", "material_tile_model", id, format!("materials.{part}.texture_tile does nothing on a model: the image goes where the model's file puts it"), "take texture_tile out; to repeat the image, change the UVs in the model's file");
+        }
         if c.materials.is_some() && c.model.is_none() && c.mesh.is_none() { add("warning", "materials_no_model", id, "materials only works on an object with model or mesh".into(), "put materials on the model object"); }
         if c.visual.is_some() && c.camera.is_none() { add("warning", "visual_no_camera", id, "visual only works on the same object as the camera".into(), "move visual to the camera object"); }
         if let Some((m, n)) = c.mesh.as_ref().and_then(|m| Some((m, m.divisions?))) {
@@ -675,6 +678,17 @@ mod tests {
         assert!(codes.iter().any(|(c, _, m)| *c == "translation_missing" && m.contains("en.json: titulo")), "{codes:?}");
         assert_eq!(codes.len(), 3, "{codes:?}");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// `materials.*.texture_tile` repeats the image of a shape. On a model it does nothing, and nobody would know why.
+    #[test]
+    fn repeats_in_the_materials_are_for_shapes() {
+        let object = |id: &str, more: serde_json::Value| { let mut c = json!({"materials": {"*": {"roughness": 0.5}, "hood": {"texture_tile": 2}}}); for (k, v) in more.as_object().unwrap() { c[k] = v.clone(); } json!({"id": id, "components": c}) };
+        let s: Scene = serde_json::from_value(json!({"objects": [object("shape", json!({"mesh": {"shape": "box"}})), object("model", json!({"model": {"path": "models/a.glb"}})),
+            object("stretched", json!({"model": {"path": "models/a.glb"}, "materials": {"*": {"texture_tile": 0}}}))]})).unwrap();
+        let found: Vec<_> = validate(std::path::Path::new("/nowhere"), &s).into_iter().filter(|i| i.code == "material_tile_model").map(|i| (i.object, i.message)).collect();
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].0 == "model" && found[0].1.starts_with("materials.hood.texture_tile"), "{found:?}");
     }
 
     #[test]

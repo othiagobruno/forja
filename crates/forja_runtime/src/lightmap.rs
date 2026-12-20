@@ -177,6 +177,24 @@ fn fits(world: &World, g: &core::lightmap::Grid) -> bool {
 
 fn rect(r: [f32; 4]) -> Rect { Rect::new(r[0], r[1], r[2], r[3]) }
 
+/// The mesh of a shape with its second UV.
+fn second(meshes: &mut Assets<bevy::prelude::Mesh>, cache: &mut Uv1, mesh: &Handle<bevy::prelude::Mesh>, shape: core::Shape, side: Option<u32>) -> Option<Handle<bevy::prelude::Mesh>> {
+    let key = (mesh.id(), side);
+    if let Some(h) = cache.0.get(&key) { return Some(h.clone()); }
+    let mut with = meshes.get(mesh)?.clone();
+    let uv = uv1(shape, &with, side)?;
+    with.insert_attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_1, uv);
+    let h = meshes.add(with);
+    cache.0.insert(key, h.clone());
+    Some(h)
+}
+/// Another mesh for a shape that is already there: with baked light, it needs its second UV too.
+pub(crate) fn again(world: &mut World, e: Entity, shape: core::Shape, mesh: Handle<bevy::prelude::Mesh>) -> Handle<bevy::prelude::Mesh> {
+    if world.get::<Lightmap>(e).is_none() { return mesh; }
+    let side = world.get::<Obj>(e).and_then(|o| world.get_resource::<Baked>()?.map.as_ref()?.objects.get(&o.def.id)).and_then(|o| o.side);
+    world.resource_scope(|w, mut cache: Mut<Uv1>| second(&mut w.resource_mut(), &mut cache, &mesh, shape, side)).unwrap_or(mesh)
+}
+
 #[allow(clippy::type_complexity)] // sistema do Bevy
 fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Obj>>, baked: Res<Baked>, server: Res<AssetServer>, grid: Query<(), With<IrradianceVolume>>,
     mut meshes: ResMut<Assets<bevy::prelude::Mesh>>, mut cache: ResMut<Uv1>) {
@@ -187,18 +205,7 @@ fn attach(mut cmds: Commands, q: Query<(Entity, &Obj, Option<&Mesh3d>), Added<Ob
         let Some(entry) = map.objects.get(&o.def.id) else { continue };
         let image: Handle<Image> = server.load(format!("{}/{}", baked.dir, entry.file));
         if let (Some(m), Some(def)) = (mesh, &o.def.components.mesh) {
-            let key = (m.0.id(), entry.side);
-            let h = match cache.0.get(&key) {
-                Some(h) => h.clone(),
-                None => {
-                    let Some(mut with) = meshes.get(&m.0).cloned() else { continue };
-                    let Some(uv) = uv1(def.shape, &with, entry.side) else { continue };
-                    with.insert_attribute(bevy::prelude::Mesh::ATTRIBUTE_UV_1, uv);
-                    let h = meshes.add(with);
-                    cache.0.insert(key, h.clone());
-                    h
-                }
-            };
+            let Some(h) = second(&mut meshes, &mut cache, &m.0, def.shape, entry.side) else { continue };
             let mut e = cmds.entity(e);
             e.try_insert((Mesh3d(h), Lightmap { image, uv_rect: rect(entry.rect), bicubic_sampling: false }, bevy::light::NotShadowCaster));
             // Without the grid, a shadow here would only take the shine of the light: the image has the rest.
