@@ -33,7 +33,7 @@ pub fn collect(world: &mut World, root: &Path) -> Result<Input, String> {
     let mut skipped = BTreeMap::new();
     let mut parts = vec![];
     let mut objs = world.query::<(Entity, &Obj)>();
-    let list: Vec<(Entity, core::GameObject)> = objs.iter(world).filter(|(_, o)| o.def.fixed).map(|(e, o)| (e, o.def.clone())).collect();
+    let list: Vec<(Entity, core::GameObject)> = objs.iter(world).filter(|(_, o)| o.def.fixed).map(|(e, o)| (e, (*o.def).clone())).collect();
     let mut kids: HashMap<Entity, Vec<Entity>> = HashMap::new();
     {
         let mut ch = world.query::<&Children>();

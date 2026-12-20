@@ -193,7 +193,7 @@ mod tests {
         plugin(&mut app);
         let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": "pad", "components": {
             "joystick": {"action": "move"}, "button": {"action": "jump", "key": "Space"}}})).unwrap();
-        app.world_mut().spawn(Obj { def });
+        app.world_mut().spawn(Obj { def: def.into() });
         app.update();
         let inp = app.world().resource::<Input>();
         assert_eq!(inp.axes.get("move"), Some(&Vec2::ZERO));

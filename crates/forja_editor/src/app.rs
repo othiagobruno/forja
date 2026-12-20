@@ -199,7 +199,7 @@ fn look(world: &mut World, ed: &mut Ed) {
         let mut new: Vec<(&String, &Entity)> = ix.iter().filter(|(id, _)| id.contains('#')).collect();
         new.sort();
         if new.len() != ed.live.born.len() || new.iter().zip(&ed.live.born).any(|(a, b)| *a.0 != b.id) {
-            ed.live.born = new.into_iter().filter_map(|(_, e)| world.get::<Obj>(*e)).map(|o| o.def.clone()).collect();
+            ed.live.born = new.into_iter().filter_map(|(_, e)| world.get::<Obj>(*e)).map(|o| (*o.def).clone()).collect();
         }
         ed.live.gone = live::live_objects(&d.scene).iter().map(|o| o.id.clone()).filter(|id| !ix.contains_key(id)).collect();
         // O jogo destruiu o selecionado: a selecao sobe para o grupo dele, ou sai.

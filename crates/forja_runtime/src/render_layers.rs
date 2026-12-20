@@ -103,7 +103,7 @@ mod tests {
 
     fn obj(w: &mut World, id: &str) -> Entity {
         let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": id})).unwrap();
-        w.spawn((Obj { def }, Mesh3d::default())).id()
+        w.spawn((Obj { def: def.into() }, Mesh3d::default())).id()
     }
 
     /// cast_shadows: false puts NotShadowCaster on the mesh and the model part, not on a child object; back to true,

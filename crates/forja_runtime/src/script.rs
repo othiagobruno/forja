@@ -1983,7 +1983,7 @@ fn apply(world: &mut World) {
                 joint::attach(world, e, &j);
             },
             Cmd::Joint(id, j) => if let Some(e) = ent(world, &id) { joint::attach(world, e, &j); },
-            Cmd::Split(o) => { spawn::object(world, (*o).clone()); parts::place(world, &o); spawn::join(world, &o); }
+            Cmd::Split(o) => { let o = Def::from(*o); spawn::object(world, o.clone()); parts::place(world, &o); spawn::join(world, &o); }
             Cmd::Detach(id) => if let Some(e) = ent(world, &id) { joint::cut(world, e); },
             Cmd::Tween(id, p) => if let Some(e) = ent(world, &id) { tween::start(world, e, *p); },
             Cmd::Timeline(id, on) => if let Some(e) = ent(world, &id) { if on { timeline::play(world, e); } else { timeline::stop(world, e); } },

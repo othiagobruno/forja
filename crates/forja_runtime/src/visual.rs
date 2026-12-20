@@ -429,7 +429,7 @@ fn requality(world: &mut World) {
     world.insert_resource(crate::particles::Quality::of(q));
     let Some(scene) = world.resource::<Current>().scene.clone() else { return };
     spawn::settings(world, &scene.settings);
-    let objs: Vec<(Entity, core::GameObject)> = world.query::<(Entity, &Obj)>().iter(world).filter(|(_, o)| o.def.components.light.is_some() || o.def.components.camera.is_some()).map(|(e, o)| (e, o.def.clone())).collect();
+    let objs: Vec<(Entity, Def)> = world.query::<(Entity, &Obj)>().iter(world).filter(|(_, o)| o.def.components.light.is_some() || o.def.components.camera.is_some()).map(|(e, o)| (e, o.def.clone())).collect();
     for (e, o) in objs {
         if let Some(l) = &o.components.light { spawn::light(world, e, l); }
         if o.components.camera.is_some() { camera(world, e, o.components.visual.as_ref(), &scene.settings); }
@@ -572,7 +572,7 @@ mod tests {
         let mut w = World::new();
         w.insert_resource(QualityLevel(Quality::Medium));
         w.spawn((Camera3d::default(), GlobalTransform::default()));
-        let obj = |id: &str, kind: &str, shadows: bool| Obj { def: serde_json::from_value(serde_json::json!({"id": id, "components": {"light": {"kind": kind, "intensity": 1000, "shadows": shadows}}})).unwrap() };
+        let obj = |id: &str, kind: &str, shadows: bool| Obj { def: serde_json::from_value::<core::GameObject>(serde_json::json!({"id": id, "components": {"light": {"kind": kind, "intensity": 1000, "shadows": shadows}}})).unwrap().into() };
         let at = |x: f32| GlobalTransform::from_translation(Vec3::new(x, 0.0, 0.0));
         let p_far = w.spawn((obj("lamp_far", "point", true), at(9.0), PointLight { shadow_maps_enabled: true, ..default() })).id();
         let p_near = w.spawn((obj("lamp_near", "point", true), at(2.0), PointLight { shadow_maps_enabled: true, ..default() })).id();

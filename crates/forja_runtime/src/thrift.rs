@@ -379,9 +379,9 @@ pub fn lean() {
 pub fn idle<T: Asset>(h: &Handle<T>) -> bool { matches!(h, Handle::Strong(a) if std::sync::Arc::strong_count(a) == 1) }
 
 /// Arquivos que uma cena usa: modelos e imagens.
-pub fn files(s: &core::Scene) -> (HashSet<&str>, HashSet<&str>) {
+pub fn files<'a>(objects: impl IntoIterator<Item = &'a core::GameObject>) -> (HashSet<&'a str>, HashSet<&'a str>) {
     let (mut models, mut images) = (HashSet::new(), HashSet::new());
-    for c in s.objects.iter().map(|o| &o.components) {
+    for c in objects.into_iter().map(|o| &o.components) {
         models.extend(c.model.as_ref().map(|m| m.path.as_str()));
         images.extend([c.sprite.as_ref().map(|x| &x.image), c.tilemap.as_ref().map(|x| &x.image), c.mesh.as_ref().and_then(|x| x.texture.as_ref())].into_iter().flatten().map(String::as_str));
     }
@@ -394,7 +394,7 @@ pub fn sweep(world: &mut World) {
     world.resource_scope(|world, mut cur: Mut<Current>| {
         let cur = &mut *cur;
         let Some(s) = &cur.scene else { return };
-        let (models, images) = files(s);
+        let (models, images) = files(&s.objects);
         // Scripts e shaders do projeto ficam: moldes criados depois e o arquivo salvo de novo leem daqui.
         cur.files.retain(|(p, _)| p.ends_with(".rhai") || p.ends_with(".wgsl") || models.contains(p.as_str()) || images.contains(p.as_str()));
         anim::keep(world, &models);
