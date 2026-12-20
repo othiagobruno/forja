@@ -156,6 +156,7 @@ fn spawn(world: &mut World, owner: Entity, def: pr::ReflectionProbe) {
     let wait = if world.contains_resource::<EditMode>() { 3 } else { WAIT };
     // Ready-made cube (faces): loads the 6 images and keeps their pixels on the CPU until the cube is built.
     if !def.faces.is_empty() && def.faces.len() != 6 { say(world, format!("probe {id}: faces needs 6 images (+X, -X, +Y, -Y, +Z, -Z), it has {}; capturing the place instead", def.faces.len())); }
+    for f in &def.faces { ready::original(world, f); }
     let faces: Vec<Handle<Image>> = if def.faces.len() == 6 && let Some(a) = world.get_resource::<AssetServer>() {
         def.faces.iter().map(|f| a.load_builder().with_settings(|s: &mut bevy::image::ImageLoaderSettings| s.asset_usage = RenderAssetUsages::MAIN_WORLD).load(f.clone())).collect()
     } else { vec![] };

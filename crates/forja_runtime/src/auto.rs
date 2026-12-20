@@ -120,8 +120,11 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     let mut render = RenderPlugin { synchronous_pipeline_compilation: true, ..default() };
     // Sem fotos nao precisa de placa de video: funciona em qualquer servidor.
     if !draw { render.render_creation = WgpuSettings { backends: None, ..default() }.into(); }
+    let files = crate::ready::ProjectFiles::default();
+    files.open(project);
+    files.look();
+    crate::ready::register(&mut app, &files);
     app.add_plugins(DefaultPlugins
-            .set(AssetPlugin { file_path: project.to_string_lossy().into(), ..default() })
             .set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() })
             .set(LogPlugin { filter: "error".into(), ..default() })
             .set(threads()).set(render).disable::<WinitPlugin>().disable::<AudioPlugin>())

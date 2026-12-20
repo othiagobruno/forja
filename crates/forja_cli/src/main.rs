@@ -90,6 +90,10 @@ enum Cmd {
     },
     /// Open the game in a window
     Play,
+    /// Prepare the textures of 3D objects for the video card of this computer (BC7). play, run and the editor use them in
+    /// the place of the images: 4 times less video memory and faster loading. The project does not change, and only what
+    /// changed is made again
+    Textures,
     /// Build the app
     Build {
         target: mobile::Target,
@@ -260,6 +264,7 @@ async fn main() {
         Cmd::Bench { kind: Some(_), keep, .. } => api::bench_big(keep.as_deref()),
         Cmd::Bench { objects, bodies, scripts, frames, .. } => api::bench(forja_core::bench::Stress { objects, bodies, scripts }, frames),
         Cmd::Play => api::play(&p),
+        Cmd::Textures => api::textures(&p),
         Cmd::Rooms { url, open } => forja_core::room::rooms(&url, open.as_deref(), false),
         Cmd::RoomServer { addr } => match forja_core::room::serve(&addr) {
             Ok(s) => {

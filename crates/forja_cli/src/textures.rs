@@ -18,18 +18,19 @@
 //!   change. Sharing stops at the folder because an extra pack (Play Asset Delivery) takes whole folders.
 //!
 //! The result stays in .forja/textures/ (phones) and .forja/textures/pc/ (computers), and is only made again when a file
-//! changes.
-use forja_core::{bc7, glb::percent_decode, live::net::file_hash, ops, shader, texture::{self, How, Packing}};
+//! changes. The one for computers also serves the games played from the project (`forja textures`, forja_core::ready): the
+//! editor, `forja play` and `forja run` read it in the place of the originals.
+use forja_core::{bc7, glb::percent_decode, live::net::file_hash, ops, ready::{self, Ready, image_name, stamp}, shader, texture::{self, How, Packing}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io::Cursor, ops::Range, path::{Component, Path, PathBuf}, process::Command, sync::Mutex, time::{Instant, UNIX_EPOCH}};
+use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io::Cursor, ops::Range, path::{Component, Path, PathBuf}, process::Command, sync::{Arc, Mutex, Weak}, time::{Instant, SystemTime, UNIX_EPOCH}};
 
 /// Whose video card reads the textures.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Card { Phone, Computer }
 impl Card {
     /// Folder of the ready files, from the project folder.
-    fn folder(self) -> &'static str { match self { Card::Phone => ".forja/textures", Card::Computer => ".forja/textures/pc" } }
+    fn folder(self) -> &'static str { match self { Card::Phone => ".forja/textures", Card::Computer => ready::FOLDER } }
     fn format(self) -> &'static str { match self { Card::Phone => "ASTC", Card::Computer => "BC7" } }
     /// Sides of the blocks to try, the lightest first.
     fn blocks(self) -> &'static [u32] { match self { Card::Phone => &texture::BLOCKS, Card::Computer => &[4] } }
@@ -42,10 +43,12 @@ pub struct Swap {
     pub files: HashMap<PathBuf, PathBuf>,
     /// Files that only the app has, the images taken out of models: project folder -> name -> ready file.
     pub extra: HashMap<PathBuf, BTreeMap<String, PathBuf>>,
+    /// Nobody else changes the ready files while this exists (`alone`): they are still to be copied.
+    pub lock: Option<Arc<fs::File>>,
 }
 
 /// Goes up when the way of compressing changes: what is in .forja/textures/ is made again.
-const RULE: u32 = 4;
+const RULE: u32 = 5;
 /// Images up to 64 x 64 stay: they save a few KB, and small tables of values do not survive the loss.
 const SMALL: usize = 4096;
 /// Pixels of each run of astcenc: many images at once, because opening the program costs as much as a small image.
@@ -66,6 +69,8 @@ pub struct Report {
     pub encoded: usize,
     /// Images that stay as they are
     pub skipped: usize,
+    /// Images that no material uses: they leave the models
+    pub unused: usize,
     /// Bytes on the video card with everything loaded. Before, each model has its own copy of its images.
     pub gpu_before: u64,
     pub gpu_after: u64,
@@ -81,11 +86,12 @@ impl Report {
         let mb = |b: u64| b as f64 / 1_048_576.0;
         let models = if self.models > 0 { format!(", {} models", self.models) } else { String::new() };
         let skip = if self.skipped > 0 { format!("; {} stay as they are (64 x 64 or smaller, side not a multiple of 4, hard pixels, or the loss would show)", self.skipped) } else { String::new() };
-        format!("{} textures: {} ({} compressed now){models}, video memory {:.1} MB -> {:.1} MB, files {:.1} MB -> {:.1} MB, {} ms{skip}",
+        let out = if self.unused > 0 { format!("; {} that no material uses left out", self.unused) } else { String::new() };
+        format!("{} textures: {} ({} compressed now){models}, video memory {:.1} MB -> {:.1} MB, files {:.1} MB -> {:.1} MB, {} ms{skip}{out}",
             self.format, self.textures, self.encoded, mb(self.gpu_before), mb(self.gpu_after), mb(self.file_before), mb(self.file_after), self.ms)
     }
     pub fn json(&self) -> Value {
-        json!({"format": self.format, "textures": self.textures, "models": self.models, "encoded": self.encoded, "skipped": self.skipped, "gpu_bytes_before": self.gpu_before, "gpu_bytes_after": self.gpu_after,
+        json!({"format": self.format, "textures": self.textures, "models": self.models, "encoded": self.encoded, "skipped": self.skipped, "unused": self.unused, "gpu_bytes_before": self.gpu_before, "gpu_bytes_after": self.gpu_after,
             "file_bytes_before": self.file_before, "file_bytes_after": self.file_after, "ms": self.ms})
     }
 }
@@ -95,9 +101,10 @@ pub(crate) fn is_image(s: &str) -> bool { let s = s.to_ascii_lowercase(); [".png
 fn is_model(s: &str) -> bool { let s = s.to_ascii_lowercase(); [".glb", ".gltf"].iter().any(|e| s.ends_with(e)) }
 
 /// Loose images that 3D objects use: every `texture` in scenes, prefabs and materials, and the images of the project
-/// shaders (the value in the scene or, without one, the default of the .wgsl). The relief and the mask of a terrain
-/// never: they are numbers, and the processor reads the relief, even when a shader uses the same file.
-pub fn referenced(root: &Path) -> BTreeSet<String> {
+/// shaders (the value in the scene or, without one, the default of the .wgsl). And the images that stay as they are, even
+/// when something else uses the same file: the relief and the mask of a terrain, and the 6 sides of a reflection. They are
+/// numbers, or the processor reads them.
+pub fn referenced(root: &Path) -> (BTreeSet<String>, BTreeSet<String>) {
     #[derive(Default)]
     struct Found { out: BTreeSet<String>, numbers: BTreeSet<String>, shaders: HashMap<String, Option<shader::Header>> }
     fn add(s: &str, to: &mut BTreeSet<String>) { if is_image(s) { to.insert(s.replace('\\', "/")); } }
@@ -107,6 +114,7 @@ pub fn referenced(root: &Path) -> BTreeSet<String> {
                 let text = |k: &str| m.get(k).and_then(Value::as_str);
                 if let Some(s) = text("texture") { add(s, &mut f.out); }
                 for s in ["heightmap", "splatmap"].into_iter().filter_map(text) { add(s, &mut f.numbers); }
+                for s in m.get("faces").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) { add(s, &mut f.numbers); }
                 if let Some(path) = text("path").filter(|p| p.ends_with(".wgsl")) {
                     let h = f.shaders.entry(path.into()).or_insert_with(|| shader::header(&fs::read_to_string(ops::inside(root, path).ok()?).ok()?).ok());
                     let params = m.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
@@ -129,7 +137,7 @@ pub fn referenced(root: &Path) -> BTreeSet<String> {
     let mut f = Found::default();
     for d in ["scenes", "prefabs", "materials"] { walk(root, &root.join(d), &mut f); }
     f.out.retain(|s| !f.numbers.contains(s));
-    f.out
+    (f.out, f.numbers)
 }
 
 /// Every model that goes to the app (`mobile::Pick`): a script can ask for one that no scene names.
@@ -174,6 +182,8 @@ struct Entry {
     loose: Vec<(String, char)>,
     /// Images that cannot be compressed.
     kept: usize,
+    /// Images that no material uses: they leave the model (`lean`).
+    unused: Vec<usize>,
     /// A model that this code does not rewrite: packed geometry, data as text, images named by an extension, or a file
     /// that is missing.
     fixed: bool,
@@ -200,8 +210,6 @@ fn reading(j: &Value, texture: &Value) -> String {
         Some(10497) => 'r', Some(33071) => 'c', Some(33648) => 'm', _ => '_',
     }).collect()
 }
-/// Name in the app of an image taken out of a model.
-fn app_name(key: &str, way: &str) -> String { format!("{key}-{way}.ktx2") }
 
 /// One image on its way: the file (PNG or JPG), then the pixels of every level (RGBA), then the KTX2.
 struct Pic { key: String, from: String, how: How, w: usize, h: usize, file: Vec<u8>, data: Vec<u8>, ktx2: Option<(usize, Vec<u8>)>, error: Option<String> }
@@ -386,7 +394,7 @@ impl<'a> Press<'a> {
         let size = image::ImageReader::new(Cursor::new(b)).with_guessed_format().map_err(|e| e.to_string()).and_then(|r| r.into_dimensions().map_err(|e| e.to_string()));
         let (w, h) = match size { Ok(s) => s, Err(why) => { self.leave(key.into(), from, Some(why)); return Ok(()); } };
         if (w as usize * h as usize) <= SMALL || w.max(h) > 8192 || !self.card.blocks().iter().any(|b| texture::fits(w, h, *b)) { self.leave(key.into(), from, None); return Ok(()); }
-        let (w, h, how) = (w as usize, h as usize, from_letter(key.chars().last().unwrap_or('c')));
+        let (w, h, how) = (w as usize, h as usize, from_letter(key.chars().next_back().unwrap_or('c')));
         self.wait.push(Pic { key: key.into(), from: from.into(), how, w, h, file: b.to_vec(), data: vec![], ktx2: None, error: None });
         self.pixels += w * h;
         if self.pixels >= BATCH { self.flush()?; }
@@ -413,7 +421,7 @@ impl<'a> Press<'a> {
         } }
         for p in all {
             let Some((side, k)) = p.ktx2 else { self.leave(p.key, &p.from, p.error); continue };
-            fs::write(self.file(&p.key), k).map_err(|e| e.to_string())?;
+            put(&self.file(&p.key), &k)?;
             self.ready.insert(p.key, Made { side: side as u32, w: p.w as u32, h: p.h as u32 });
             self.encoded += 1;
         }
@@ -421,7 +429,23 @@ impl<'a> Press<'a> {
         save(self.cache, &Index { rule: RULE, images: self.ready.clone(), ..Index::default() })
     }
 }
-fn save(cache: &Path, i: &Index) -> Result<(), String> { fs::write(cache.join("index.json"), serde_json::to_string(i).unwrap_or_default()).map_err(|e| e.to_string()) }
+fn save(cache: &Path, i: &Index) -> Result<(), String> { put(&cache.join("index.json"), serde_json::to_string(i).unwrap_or_default().as_bytes()) }
+/// Writes a ready file aside and then gives it its name: a game that is open never reads half of one.
+fn put(to: &Path, b: &[u8]) -> Result<(), String> {
+    let tmp = to.with_extension(format!("tmp{}", std::process::id()));
+    fs::write(&tmp, b).and_then(|()| fs::rename(&tmp, to)).map_err(|e| format!("could not save {}: {e}", to.display()))
+}
+/// One program at a time in this folder, until it drops the file: the editor prepares the textures in the background, and
+/// a build can start in the middle. `wait` is called when another one is there. The same program never waits for itself.
+fn alone(cache: &Path, wait: &mut dyn FnMut()) -> Option<Arc<fs::File>> {
+    static HELD: Mutex<BTreeMap<PathBuf, Weak<fs::File>>> = Mutex::new(BTreeMap::new());
+    let mut held = HELD.lock().unwrap();
+    if let Some(f) = held.get(cache).and_then(Weak::upgrade) { return Some(f); }
+    let f = Arc::new(fs::File::create(cache.join("lock")).ok()?);
+    if let Err(fs::TryLockError::WouldBlock) = f.try_lock() { wait(); f.lock().ok()?; }
+    held.insert(cache.into(), Arc::downgrade(&f));
+    Some(f)
+}
 
 /// The index of a .glb and the data block that comes after it.
 fn chunks(b: &[u8]) -> Option<(Value, &[u8])> {
@@ -465,18 +489,11 @@ fn uses(j: &Value) -> Vec<Option<How>> {
     let list = |k: &str| j[k].as_array().map_or(&[][..], Vec::as_slice);
     let mut asked: Vec<Vec<Option<How>>> = vec![vec![]; list("textures").len()];
     let mut ask = |t: &Value, how: Option<How>| if let Some(v) = t["index"].as_u64().and_then(|i| asked.get_mut(i as usize)) { v.push(how); };
-    fn any_texture(v: &Value, f: &mut dyn FnMut(&Value)) {
-        match v {
-            Value::Object(m) => for (k, x) in m { if k.ends_with("Texture") { f(x); } any_texture(x, f); },
-            Value::Array(a) => for x in a { any_texture(x, f); },
-            _ => {}
-        }
-    }
     for m in list("materials") {
         let pbr = &m["pbrMetallicRoughness"];
         for (t, how) in [(&pbr["baseColorTexture"], How::Color), (&m["emissiveTexture"], How::Color), (&pbr["metallicRoughnessTexture"], How::Data),
             (&m["occlusionTexture"], How::Data), (&m["normalTexture"], How::Normal)] { ask(t, Some(how)); }
-        any_texture(&m["extensions"], &mut |t| ask(t, None));
+        named(&mut m["extensions"].clone(), &mut |t| ask(t, None));
     }
     let mut out: Vec<Vec<Option<How>>> = vec![vec![]; list("images").len()];
     for (t, asked) in list("textures").iter().zip(asked) {
@@ -489,10 +506,36 @@ fn uses(j: &Value) -> Vec<Option<How>> {
     out.into_iter().map(|v| { let first = v.first().copied().flatten()?; v.iter().all(|x| *x == Some(first)).then_some(first) }).collect()
 }
 
+/// The textures that the materials name, in extensions too: every `{"index": 3}` whose name ends in "Texture".
+fn named(v: &mut Value, f: &mut dyn FnMut(&mut Value)) {
+    match v {
+        Value::Object(m) => for (k, x) in m.iter_mut() { if k.ends_with("Texture") { f(x); } named(x, f); },
+        Value::Array(a) => for x in a { named(x, f); },
+        _ => {}
+    }
+}
+/// The index of a model without the textures that no material uses, and the images that only they had. The engine loads
+/// every texture of a model: these would take memory for nothing.
+fn lean(j: &Value) -> (Value, BTreeSet<usize>) {
+    let (mut j, all) = (j.clone(), list(j, "textures").to_vec());
+    let at = |t: &Value| t["index"].as_u64().map(|i| i as usize);
+    let mut number: Vec<Option<usize>> = vec![None; all.len()];
+    if let Some(m) = j.get_mut("materials") { named(m, &mut |t| if let Some(n) = at(t).and_then(|i| number.get_mut(i)) { *n = Some(0); }); }
+    let mut stay = vec![];
+    for (t, n) in all.iter().zip(&mut number) { if n.is_some() { *n = Some(stay.len()); stay.push(t.clone()); } }
+    if stay.len() == all.len() { return (j, BTreeSet::new()); }
+    if let Some(m) = j.get_mut("materials") { named(m, &mut |t| if let Some(n) = at(t).and_then(|i| number.get(i).copied().flatten()) { t["index"] = n.into(); }); }
+    let images = |l: &[Value]| -> BTreeSet<usize> { l.iter().filter_map(|t| Some(t["source"].as_u64()? as usize)).collect() };
+    let gone = &images(&all) - &images(&stay);
+    if !stay.is_empty() { j["textures"] = stay.into(); } else if let Some(o) = j.as_object_mut() { o.shift_remove("textures"); }
+    (j, gone)
+}
+
 /// The bytes of every data block, by name: the path of a .bin, or the path of the .glb that has it inside.
 type Blocks = BTreeMap<String, Vec<u8>>;
-/// A model: its index and the names of its data blocks (None = written as text in the index, or without bytes).
-struct Model { json: Value, blocks: Vec<Option<String>> }
+/// A model: its index, the index without what nobody uses and the images that leave with it (`lean`), and the names of its
+/// data blocks (None = written as text in the index, or without bytes).
+struct Model { json: Value, lean: Value, unused: BTreeSet<usize>, blocks: Vec<Option<String>> }
 impl Model {
     /// Reads a model, and into `data` its blocks that are not there yet. None = a file this code cannot open.
     fn read(root: &Path, rel: &str, data: &mut Blocks) -> Option<Self> {
@@ -509,7 +552,8 @@ impl Model {
             if let Some(n) = &name && !data.contains_key(n) { data.insert(n.clone(), fs::read(root.join(n)).ok()?); }
             blocks.push(name);
         }
-        Some(Self { json, blocks })
+        let (lean, unused) = lean(&json);
+        Some(Self { json, lean, unused, blocks })
     }
     /// The block where a piece of data is, and its place there.
     fn view(&self, i: usize) -> Option<(&str, Range<usize>)> {
@@ -526,16 +570,20 @@ impl Model {
         e.fixed = list(&m.json, "bufferViews").iter().enumerate().any(|(i, v)| !v["extensions"].is_null() || bytes(i).is_none())
             || list(&m.json, "textures").iter().any(|t| !t["extensions"].is_null());
         let images = list(&m.json, "images");
-        for (i, (img, how)) in images.iter().zip(uses(&m.json)).enumerate() {
+        // An image in a file of its own does not make the code write the model again: every texture of it is still read.
+        let (as_it_is, how) = (uses(&m.json), uses(&m.lean));
+        for (i, img) in images.iter().enumerate() {
             if let Some(p) = img["uri"].as_str().filter(|u| !u.starts_with("data:")).and_then(|u| beside(rel, u)) {
-                if is_image(&p) { e.loose.push((p, how.map_or('-', letter))); } else { e.kept += 1; }
+                if is_image(&p) { e.loose.push((p, as_it_is[i].map_or('-', letter))); } else { e.kept += 1; }
                 continue;
             }
-            let Some(how) = how else { e.kept += 1; continue };
-            let alone = images.iter().filter(|x| x["bufferView"] == img["bufferView"]).count() == 1;
+            let alone = images.iter().chain(list(&m.json, "accessors")).filter(|x| x["bufferView"] == img["bufferView"]).count() == 1;
+            let view = img["bufferView"].as_u64().filter(|_| alone && !e.fixed);
+            if m.unused.contains(&i) && view.is_some() { e.unused.push(i); continue; }
+            let Some(how) = how[i] else { e.kept += 1; continue };
             let plain = matches!(img["mimeType"].as_str(), Some("image/png" | "image/jpeg"));
-            let Some(b) = img["bufferView"].as_u64().filter(|_| alone && plain && !e.fixed).and_then(|v| bytes(v as usize)) else { e.kept += 1; continue };
-            let ways: BTreeSet<String> = list(&m.json, "textures").iter().filter(|t| t["source"].as_u64() == Some(i as u64)).map(|t| reading(&m.json, t)).collect();
+            let Some(b) = view.filter(|_| plain).and_then(|v| bytes(v as usize)) else { e.kept += 1; continue };
+            let ways: BTreeSet<String> = list(&m.lean, "textures").iter().filter(|t| t["source"].as_u64() == Some(i as u64)).map(|t| reading(&m.lean, t)).collect();
             let key = key(b, how);
             press.add(rel, &key, b)?;
             e.uses.push(Use { image: i, key, ways: ways.into_iter().collect() });
@@ -578,8 +626,8 @@ fn pack(block: &[u8], mut stay: Vec<Range<usize>>) -> (Moved, Vec<u8>) {
     (moved, out)
 }
 
-/// Writes a group of models again, with `taken` (the images that became files) out of their data. Gives every model and
-/// every data file, by path.
+/// Writes a group of models again, with `taken` (the images that became files, and the ones that nobody uses) out of their
+/// data. Gives every model and every data file, by path.
 fn rewrite(root: &Path, group: &[&str], taken: &dyn Fn(&str) -> Vec<(usize, String)>) -> Result<Blocks, String> {
     let mut data = Blocks::new();
     let mut models = vec![];
@@ -594,7 +642,7 @@ fn rewrite(root: &Path, group: &[&str], taken: &dyn Fn(&str) -> Vec<(usize, Stri
     let packed: BTreeMap<String, (Moved, Vec<u8>)> = stay.into_iter().map(|(b, r)| (b.to_string(), pack(&data[b], r))).collect();
     let mut out = Blocks::new();
     for (rel, m, taken) in &models {
-        let (mut j, gone) = (m.json.clone(), gone(m, taken));
+        let (mut j, gone) = (m.lean.clone(), gone(m, taken));
         for (b, name) in m.blocks.iter().enumerate() { if let Some(n) = name { j["buffers"][b]["byteLength"] = packed[n].1.len().into(); } }
         // Pieces of data: the ones of the images go away, the others move.
         let (mut views, mut number) = (vec![], vec![None; list(&m.json, "bufferViews").len()]);
@@ -611,11 +659,11 @@ fn rewrite(root: &Path, group: &[&str], taken: &dyn Fn(&str) -> Vec<(usize, Stri
         // Images: one entry per file, and each texture points to the file with its way of reading.
         let (mut images, mut place) = (vec![], vec![None; list(&m.json, "images").len()]);
         for (i, img) in list(&m.json, "images").iter().enumerate() { if !taken.iter().any(|t| t.0 == i) { place[i] = Some(images.len()); images.push(img.clone()); } }
-        for t in 0..list(&m.json, "textures").len() {
-            let Some(i) = m.json["textures"][t]["source"].as_u64().map(|i| i as usize) else { continue };
+        for t in 0..list(&m.lean, "textures").len() {
+            let Some(i) = m.lean["textures"][t]["source"].as_u64().map(|i| i as usize) else { continue };
             j["textures"][t]["source"] = match (taken.iter().find(|x| x.0 == i), place.get(i).copied().flatten()) {
                 (Some((_, key)), _) => {
-                    let img = json!({"uri": app_name(key, &reading(&m.json, &m.json["textures"][t]))});
+                    let img = json!({"uri": image_name(key, &reading(&m.lean, &m.lean["textures"][t]))});
                     images.iter().position(|x| *x == img).unwrap_or_else(|| { images.push(img); images.len() - 1 })
                 }
                 (None, Some(p)) => p,
@@ -644,29 +692,41 @@ fn renumber(v: &mut Value, number: &[Option<usize>]) {
     }
 }
 
-/// Size and date of a file.
-fn stamp(p: &Path) -> Option<String> {
-    let m = fs::metadata(p).ok()?;
-    Some(format!("{}:{}", m.len(), m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos()))
+/// What `prepare` says while it works, as lines for people: the first time in a big game takes a while.
+pub fn progress(mut line: impl FnMut(&str)) -> impl FnMut(usize, usize) {
+    let mut last = Instant::now();
+    move |k, n| {
+        if n == 0 { line("waiting: another forja is compressing the textures of this project"); }
+        else if last.elapsed().as_secs() >= 5 { last = Instant::now(); line(&format!("compressing textures: {k} of {n} files")); }
+    }
 }
 
 /// Compresses (or reuses) every image and says what goes into the app. `on` gets how many files were read and how many
-/// there are, only when there is something to read.
+/// there are, only when there is something to read; 0 of 0 = waiting for another `forja` that does the same work.
+///
+/// A file that changes while this runs goes in as it is, and the next time reads it again.
 pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Result<(Swap, Report), String> {
     let t0 = Instant::now();
     let (mut r, mut swap) = (Report { format: card.format(), ..Report::default() }, Swap::default());
-    let (scene, models) = (referenced(root), models(root));
-    if scene.is_empty() && models.is_empty() { return Ok((swap, r)); }
-    let cache = root.join(card.folder());
+    let ((scene, stay), models, cache) = (referenced(root), models(root), root.join(card.folder()));
+    if scene.is_empty() && models.is_empty() && !cache.is_dir() { return Ok((swap, r)); }
     fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
+    swap.lock = alone(&cache, &mut || on(0, 0));
+    let nanos = || SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+    let began = nanos();
     let mut old: Index = fs::read(cache.join("index.json")).ok().and_then(|t| serde_json::from_slice(&t).ok()).unwrap_or_default();
     if old.rule != RULE { old = Index::default(); }
     let mut press = Press::new(card, &cache, std::mem::take(&mut old.images));
     let mut files: BTreeMap<String, Entry> = BTreeMap::new();
 
+    // Size and date of a file and of its data files together. Empty = one of them changed after this began.
+    let now = |rel: &str, data: &[String]| -> String {
+        let all: Vec<String> = std::iter::once(rel).chain(data.iter().map(String::as_str)).map(|f| stamp(&root.join(f)).unwrap_or_default()).collect();
+        let (from, to) = (began, nanos());
+        if all.iter().filter_map(|s| s.rsplit(':').next()?.parse::<u128>().ok()).any(|t| (from..=to).contains(&t)) { String::new() } else { all.join("+") }
+    };
+    let same = |e: &Entry, now: &str, press: &Press| !now.is_empty() && e.stamp == now && e.uses.iter().all(|u| press.ready.contains_key(&u.key));
     // The models that changed since the last time.
-    let now = |rel: &str, data: &[String]| -> String { std::iter::once(rel).chain(data.iter().map(String::as_str)).map(|f| stamp(&root.join(f)).unwrap_or_default()).collect::<Vec<_>>().join("+") };
-    let same = |e: &Entry, now: &str, press: &Press| e.stamp == now && e.uses.iter().all(|u| press.ready.contains_key(&u.key));
     let mut todo = vec![];
     for rel in models { match old.files.remove(&rel) { Some(e) if same(&e, &now(&rel, &e.data), &press) => { files.insert(rel, e); } _ => todo.push(rel) } }
     let (mut read, mut total) = (0, todo.len());
@@ -685,11 +745,13 @@ pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Res
         let how = (*c != '-').then(|| from_letter(*c));
         loose.entry(p.clone()).and_modify(|h| if *h != how { *h = None; }).or_insert(how);
     }
+    for (p, how) in &mut loose { if stay.contains(p) { *how = None; } }
     let mut todo = vec![];
     for (rel, how) in loose {
         let Some(src) = ops::inside(root, &rel).ok().filter(|p| p.is_file()) else { continue };
         let Some(how) = how else { r.skipped += 1; continue };
-        let stamp = format!("{} {}", now(&rel, &[]), letter(how));
+        let mut stamp = now(&rel, &[]);
+        if !stamp.is_empty() { stamp.push(letter(how)); }
         match old.files.remove(&rel) { Some(e) if same(&e, &stamp, &press) => { files.insert(rel, e); } _ => todo.push((rel, src, how, stamp)) }
     }
     total += todo.len();
@@ -707,18 +769,30 @@ pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Res
     let ready = |rel: &str| cache.join(format!("{}.{}", file_hash(rel.as_bytes()), rel.rsplit('.').next().unwrap_or_default()));
     let len = |p: &Path| fs::metadata(p).map_or(0, |m| m.len());
     let mut written = BTreeMap::new();
+    let mut list = Ready::default();
+    let name = |p: &Path| p.file_name().unwrap_or_default().to_string_lossy().into_owned();
     for group in groups(&files) {
-        let taken = |rel: &str| -> Vec<(usize, String)> { files[rel].uses.iter().filter(|u| press.made(&u.key).is_some()).map(|u| (u.image, u.key.clone())).collect() };
+        let taken = |rel: &str| -> Vec<(usize, String)> {
+            let e = &files[rel];
+            e.uses.iter().filter(|u| press.made(&u.key).is_some()).map(|u| (u.image, u.key.clone())).chain(e.unused.iter().map(|i| (*i, String::new()))).collect()
+        };
         r.skipped += group.iter().map(|m| files[*m].kept).sum::<usize>();
-        if group.iter().any(|m| files[*m].fixed) || group.iter().all(|m| taken(m).is_empty()) { r.skipped += group.iter().map(|m| files[*m].uses.len()).sum::<usize>(); continue; }
+        // Nobody is changing these files now, and nobody did since they were read.
+        let quiet = || group.iter().all(|m| !files[*m].stamp.is_empty() && now(m, &files[*m].data) == files[*m].stamp);
+        let uses = group.iter().map(|m| files[*m].uses.len()).sum::<usize>();
+        if group.iter().any(|m| files[*m].fixed) || group.iter().all(|m| taken(m).is_empty()) || !quiet() { r.skipped += uses; continue; }
         let data: BTreeSet<&str> = group.iter().flat_map(|m| &files[*m].data).map(String::as_str).collect();
         let made_from = file_hash(group.iter().map(|m| format!("{m} {} {:?}", files[*m].stamp, taken(m))).collect::<Vec<_>>().join("\n").as_bytes());
         let all: Vec<&str> = group.iter().copied().chain(data).collect();
         if old.written.get(group[0]) != Some(&made_from) || !all.iter().all(|f| ready(f).is_file()) {
+            let new = rewrite(root, &group, &taken)?;
+            if !quiet() { r.skipped += uses; continue; }
             // Same content, same date: the quick build replaces in the APK only what changed (crate::quick).
-            for (rel, b) in rewrite(root, &group, &taken)? { let to = ready(&rel); if fs::read(&to).ok().as_ref() != Some(&b) { fs::write(to, b).map_err(|e| e.to_string())?; } }
+            for (rel, b) in new { let to = ready(&rel); if fs::read(&to).ok().as_ref() != Some(&b) { put(&to, &b)?; } }
         }
         written.insert(group[0].to_string(), made_from);
+        let dates: BTreeMap<&str, &str> = group.iter().flat_map(|m| std::iter::once(*m).chain(files[*m].data.iter().map(String::as_str)).zip(files[*m].stamp.split('+'))).collect();
+        list.groups.push(all.iter().map(|f| ready::File { path: f.to_string(), stamp: dates[f].into(), ready: name(&ready(f)) }).collect());
         for f in all {
             r.file_before += len(&root.join(f));
             r.file_after += len(&ready(f));
@@ -726,15 +800,17 @@ pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Res
         }
         for m in group {
             let folder = swap.extra.entry(root.join(m).parent().unwrap_or(root).into()).or_default();
-            r.models += !taken(m).is_empty() as usize;
+            r.models += files[m].uses.iter().any(|u| press.made(&u.key).is_some()) as usize;
+            r.unused += files[m].unused.len();
             for u in &files[m].uses {
                 let Some(made) = press.made(&u.key) else { r.skipped += 1; continue };
+                list.images.entry(u.key.clone()).or_insert_with(|| m.to_string());
                 let (before, after) = texture::gpu_bytes(made.w, made.h, made.side);
                 for way in &u.ways {
                     r.gpu_before += before;
                     let file = press.file(&u.key);
                     let size = len(&file);
-                    if folder.insert(app_name(&u.key, way), file).is_none() { (r.textures, r.gpu_after, r.file_after) = (r.textures + 1, r.gpu_after + after, r.file_after + size); }
+                    if folder.insert(image_name(&u.key, way), file).is_none() { (r.textures, r.gpu_after, r.file_after) = (r.textures + 1, r.gpu_after + after, r.file_after + size); }
                 }
             }
         }
@@ -743,6 +819,10 @@ pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Res
     for (rel, e) in files.iter().filter(|(rel, _)| !is_model(rel)) {
         let Some((key, made)) = e.uses.first().and_then(|u| Some((&u.key, press.made(&u.key)?))) else { r.skipped += 1; continue };
         let ((before, after), src, out) = (texture::gpu_bytes(made.w, made.h, made.side), root.join(rel), press.file(key));
+        // Without the last letter, what the image is for.
+        let date = e.stamp.strip_suffix(char::is_alphabetic).unwrap_or_default();
+        if date.is_empty() || now(rel, &[]) != date { r.skipped += 1; continue; }
+        list.groups.push(vec![ready::File { path: rel.clone(), stamp: date.into(), ready: name(&out) }]);
         (r.textures, r.gpu_before, r.gpu_after) = (r.textures + 1, r.gpu_before + before, r.gpu_after + after);
         (r.file_before, r.file_after) = (r.file_before + len(&src), r.file_after + len(&out));
         swap.files.insert(src, out);
@@ -752,10 +832,11 @@ pub fn prepare(root: &Path, card: Card, on: &mut dyn FnMut(usize, usize)) -> Res
     let keys: BTreeSet<&str> = files.values().flat_map(|e| &e.uses).map(|u| u.key.as_str()).collect();
     let mut images = std::mem::take(&mut press.ready);
     images.retain(|k, _| keys.contains(k.as_str()));
-    let used: BTreeSet<PathBuf> = images.iter().filter(|(_, m)| m.side > 0).map(|(k, _)| press.file(k)).chain(swap.files.values().cloned()).chain([cache.join("index.json")]).collect();
+    let used: BTreeSet<PathBuf> = images.iter().filter(|(_, m)| m.side > 0).map(|(k, _)| press.file(k)).chain(swap.files.values().cloned()).chain(["index.json", "lock", ready::LIST].map(|f| cache.join(f))).collect();
     for f in fs::read_dir(&cache).into_iter().flatten().flatten().map(|f| f.path()) { if f.is_file() && !used.contains(&f) { let _ = fs::remove_file(f); } }
     (r.encoded, r.warnings) = (press.encoded, press.warnings);
     save(&cache, &Index { rule: RULE, files, images, written })?;
+    if card == Card::Computer { Ready::new(list.groups, list.images).save(root)?; }
     r.ms = t0.elapsed().as_millis();
     Ok((swap, r))
 }
@@ -856,11 +937,14 @@ mod tests {
         objects(&d, &[json!({"id": "crate", "components": {"mesh": {"shape": "box", "texture": "images/wood.png"}}}),
             json!({"id": "character", "components": {"sprite": {"image": "images/character.png"}}}),
             json!({"id": "lake", "components": {"mesh": {"shape": "plane"}, "shader": {"path": "shaders/water.wgsl", "params": {"foam": "textures/foam.jpg", "ground": "textures/relief.png"}}}}),
-            json!({"id": "land", "components": {"terrain": {"heightmap": "textures/relief.png", "splatmap": "textures/mask.png", "layers": [{"texture": "textures/grass.png"}]}}})]);
+            json!({"id": "land", "components": {"terrain": {"heightmap": "textures/relief.png", "splatmap": "textures/mask.png", "layers": [{"texture": "textures/grass.png"}]}}}),
+            json!({"id": "window", "components": {"mesh": {"shape": "box", "texture": "images/side.png"}}}),
+            json!({"id": "shine", "components": {"reflection_probe": {"faces": vec!["images/side.png"; 6]}}})]);
         fs::write(d.join("materials/stone.material.json"), r##"{"color": "#ffffff", "texture": "images/stone.jpg"}"##).unwrap();
         fs::write(d.join("prefabs/barrel.prefab.json"), r#"{"objects": [{"id": "barrel", "components": {"mesh": {"shape": "cylinder", "texture": "images/rust.png"}}}]}"#).unwrap();
-        let all: Vec<String> = referenced(&d).into_iter().collect();
-        assert_eq!(all, ["images/rust.png", "images/stone.jpg", "images/wood.png", "textures/foam.jpg", "textures/grass.png", "textures/ramp.png", "textures/waves.png"]);
+        let (all, stay) = referenced(&d);
+        assert!(stay.iter().eq(["images/side.png", "textures/mask.png", "textures/relief.png"]), "{stay:?}");
+        assert_eq!(all.into_iter().collect::<Vec<_>>(), ["images/rust.png", "images/stone.jpg", "images/wood.png", "textures/foam.jpg", "textures/grass.png", "textures/ramp.png", "textures/waves.png"]);
         let _ = fs::remove_dir_all(&d);
     }
 
@@ -902,7 +986,7 @@ mod tests {
         // An image that leaves the project leaves the folder of ready files too.
         fs::remove_file(d.join("textures/b.jpg")).unwrap();
         prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
-        assert_eq!(fs::read_dir(d.join(".forja/textures")).unwrap().count(), 2, "a.png and the index");
+        assert_eq!(fs::read_dir(d.join(".forja/textures")).unwrap().count(), 3, "a.png, the index and the lock");
         let _ = fs::remove_dir_all(&d);
     }
 
@@ -914,7 +998,7 @@ mod tests {
         fs::create_dir_all(d.join("models/far")).unwrap();
         let images = [vec![1u8; 101], vec![2; 50], vec![3; 7]];
         let textures = json!([{"source": 0, "sampler": 0}, {"source": 1}, {"source": 2, "sampler": 1}, {"source": 0}]);
-        let mut materials = json!([{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}, "normalTexture": {"index": 1}}]);
+        let mut materials = json!([{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}, "normalTexture": {"index": 1}, "emissiveTexture": {"index": 3}}]);
         materials[0]["extras"] = json!({"bufferView": 2});
         let (j, bin) = triangle(&images, materials, textures);
         fs::write(d.join("models/my lamp.bin"), &bin).unwrap();
@@ -945,6 +1029,37 @@ mod tests {
         assert_eq!(j["buffers"][0]["byteLength"], out["models/my lamp.bin"].len());
         let b = &out["models/far/b.glb"];
         assert_eq!(u32::from_le_bytes(b[8..12].try_into().unwrap()) as usize, b.len(), "total size in the header");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// A texture that no material uses leaves with its image: the engine would load it for nothing. What stays keeps its
+    /// way of reading, and an image that is also in an unused texture counts only for its real use.
+    #[test]
+    fn what_no_material_uses_leaves_the_model() {
+        let d = project("unused");
+        let images = [png(128, 128, |x, _| [x as u8, 9, 9, 255]), png(128, 128, soft), png(128, 64, |x, _| [100 + x as u8 / 4, 128, 250, 255])];
+        // Texture 0 and its image are of nobody; texture 3 reads the normal map as a color, for nobody.
+        let textures = json!([{"source": 0}, {"source": 1, "sampler": 0}, {"source": 2}, {"source": 2, "sampler": 1}]);
+        let (j, bin) = triangle(&images, json!([{"normalTexture": {"index": 2}, "pbrMetallicRoughness": {"baseColorTexture": {"index": 1}}}]), textures);
+        fs::write(d.join("models/lamp.glb"), glb(&j, &bin)).unwrap();
+        let (j, bin) = triangle(&images[..1], json!([{"name": "plain"}]), json!([{"source": 0}]));
+        fs::write(d.join("models/plain.glb"), glb(&j, &bin)).unwrap();
+        let (swap, r) = prepare(&d, Card::Computer, &mut |_, _| {}).unwrap();
+        assert_eq!((r.models, r.textures, r.skipped, r.unused), (1, 2, 0, 2), "{r:?}");
+        assert!(r.line().ends_with("; 2 that no material uses left out"), "{}", r.line());
+        let (color, normal) = (image_name(&key(&images[1], How::Color), "l_c_"), image_name(&key(&images[2], How::Normal), "____"));
+        let mut want = [color.clone(), normal.clone()];
+        want.sort();
+        assert!(swap.extra[&d.join("models")].keys().eq(&want), "{:?}", swap.extra);
+        let ready = |f: &str| chunks(&fs::read(&swap.files[&d.join("models").join(f)]).unwrap()).map(|(j, b)| (j, b.len())).unwrap();
+        let (j, len) = ready("lamp.glb");
+        assert_eq!(j["images"], json!([{"uri": color}, {"uri": normal}]));
+        assert_eq!(j["textures"], json!([{"source": 0, "sampler": 0}, {"source": 1}]));
+        assert_eq!((&j["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"], &j["materials"][0]["normalTexture"]["index"]), (&json!(0), &json!(1)));
+        assert!(len < 64, "only the triangle: {len} bytes");
+        let (j, len) = ready("plain.glb");
+        assert!(j.get("images").is_none() && j.get("textures").is_none() && len < 64, "{j}");
+        assert_eq!(pieces(&d, "models/plain.glb").0.len(), 2, "the project's own file did not change");
         let _ = fs::remove_dir_all(&d);
     }
 
@@ -993,7 +1108,7 @@ mod tests {
         let (_, r) = put();
         assert_eq!((r.models, r.textures, r.encoded, r.skipped), (2, 2, 2, 2), "{r:?}");
         assert!(r.gpu_after * 16 < r.gpu_before && r.warnings.is_empty(), "two copies in RGBA, one in blocks: {r:?}");
-        let (color, normal) = (app_name(&key(&images[0], How::Color), "l_c_"), app_name(&key(&images[1], How::Normal), "____"));
+        let (color, normal) = (image_name(&key(&images[0], How::Color), "l_c_"), image_name(&key(&images[1], How::Normal), "____"));
         let mut want = vec![color.clone(), normal.clone(), "lamp.glb".into(), "lamp2.bin".into(), "lamp2.gltf".into()];
         want.sort();
         assert_eq!(names(&app.join("models")), want);
@@ -1018,7 +1133,7 @@ mod tests {
         for f in ["lamp.glb", "lamp2.gltf", "lamp2.bin"] { fs::remove_file(d.join("models").join(f)).unwrap(); }
         put();
         assert!(!app.join("models").join(&color).exists());
-        assert_eq!(names(&d.join(".forja/textures")), ["index.json"]);
+        assert_eq!(names(&d.join(".forja/textures")), ["index.json", "lock"]);
         let _ = fs::remove_dir_all(&d);
     }
 
@@ -1036,12 +1151,12 @@ mod tests {
         let phone = d.join(".forja/textures/phone.ktx2");
         fs::create_dir_all(d.join(".forja/textures")).unwrap();
         fs::write(&phone, b"of the phone").unwrap();
-        let app = d.join("app");
+        let app = d.join("build/pc/assets");
         let put = || { let (swap, r) = prepare(&d, Card::Computer, &mut |_, _| {}).unwrap(); (crate::mobile::assets(&d, &app, &swap).unwrap(), swap, r) };
         let (_, swap, r) = put();
         assert_eq!((r.format, r.models, r.textures, r.encoded, r.skipped), ("BC7", 1, 3, 3, 1), "{r:?}");
         assert!(r.gpu_after * 39 / 10 < r.gpu_before && r.warnings.is_empty(), "a quarter of the memory: {r:?}");
-        let (color, normal) = (app_name(&key(&images[0], How::Color), "____"), app_name(&key(&images[1], How::Normal), "____"));
+        let (color, normal) = (image_name(&key(&images[0], How::Color), "____"), image_name(&key(&images[1], How::Normal), "____"));
         let of = |f: &str| { let k = fs::read(app.join("models").join(f)).unwrap(); (vk(&k), u32::from_le_bytes(k[40..44].try_into().unwrap())) };
         assert_eq!((of(&color), of(&normal)), ((146, 9), (145, 8)), "BC7_SRGB_BLOCK and BC7_UNORM_BLOCK, with every level");
         let leaf = fs::read(&swap.files[&d.join("textures/leaf.png")]).unwrap();
@@ -1050,6 +1165,71 @@ mod tests {
         for (x, y) in (0..128).flat_map(|y| (0..128).map(move |x| (x, y))) { assert!(see(x, y)[3].abs_diff(if (x / 5 + y / 7) % 2 == 0 { 0 } else { 255 }) <= 1, "{x} {y}: {}", see(x, y)[3]); }
         assert_eq!(put().2.encoded, 0, "second build reuses");
         assert!(phone.is_file() && d.join(".forja/textures/pc/index.json").is_file());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// The games played from the project find the same files through the list: models that share their data go together,
+    /// an image of a model by its content, and what the processor reads stays out.
+    #[test]
+    fn the_list_says_which_files_are_ready() {
+        let d = project("list");
+        let image = png(128, 128, soft);
+        let (j, bin) = triangle(std::slice::from_ref(&image), json!([{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}]), json!([{"source": 0, "sampler": 0}]));
+        fs::write(d.join("models/both.bin"), &bin).unwrap();
+        for m in ["a.gltf", "b.gltf"] { fs::write(d.join("models").join(m), in_file(&j, "both.bin").to_string()).unwrap(); }
+        fs::write(d.join("models/plain.glb"), glb(&triangle(&[], json!([]), json!([])).0, &bin)).unwrap();
+        for f in ["wall.png", "side.png"] { fs::write(d.join("textures").join(f), png(128, 64, soft)).unwrap(); }
+        objects(&d, &[json!({"id": "wall", "components": {"mesh": {"shape": "box", "texture": "textures/wall.png"}}}), json!({"id": "window", "components": {"mesh": {"shape": "box", "texture": "textures/side.png"}}}),
+            json!({"id": "shine", "components": {"reflection_probe": {"faces": vec!["textures/side.png"; 6]}}})]);
+        let key = key(&image, How::Color);
+        let file = |f: &str| Ready::open(&d).unwrap().find(&d, f).map(|n| fs::read(d.join(ready::FOLDER).join(n)).unwrap());
+        let (swap, r) = prepare(&d, Card::Computer, &mut |_, _| {}).unwrap();
+        assert_eq!((r.textures, r.models, r.skipped), (2, 2, 0), "{r:?}");
+        for f in ["models/a.gltf", "models/b.gltf", "models/both.bin", "textures/wall.png"] { assert!(file(f) == fs::read(&swap.files[&d.join(f)]).ok() && file(f).is_some(), "{f}"); }
+        assert!(file("models/plain.glb").is_none() && file("textures/side.png").is_none());
+        let img = image_name(&key, "l_c_");
+        assert_eq!(vk(&file(&format!("models/{img}")).unwrap()), 146);
+        assert!(String::from_utf8(file("models/a.gltf").unwrap()).unwrap().contains(&img));
+        assert_eq!(Ready::open(&d).unwrap().model_of(&format!("models/{img}")), Some("models/a.gltf"));
+        // Somebody saves files while this runs: they go in as they are, and the next time they are ready again.
+        let mut other = j.clone();
+        other["materials"][0]["name"] = "blue".into();
+        fs::write(d.join("models/a.gltf"), in_file(&other, "both.bin").to_string()).unwrap();
+        let (swap, r) = prepare(&d, Card::Computer, &mut |k, _| if k == 0 {
+            fs::write(d.join("models/b.gltf"), in_file(&other, "both.bin").to_string()).unwrap();
+            fs::write(d.join("textures/wall.png"), png(64, 128, soft)).unwrap();
+        }).unwrap();
+        assert!(swap.files.is_empty() && swap.extra.is_empty() && r.skipped == 3, "{r:?}");
+        for f in ["models/a.gltf", "models/b.gltf", "models/both.bin", "textures/wall.png"] { assert!(file(f).is_none(), "{f}"); }
+        let (_, r) = prepare(&d, Card::Computer, &mut |_, _| {}).unwrap();
+        assert_eq!((r.textures, r.models), (2, 2), "{r:?}");
+        assert!(String::from_utf8(file("models/b.gltf").unwrap()).unwrap().contains("blue"));
+        // Nothing to compress any more: the list says so.
+        for f in ["models/a.gltf", "models/b.gltf", "models/both.bin", "models/plain.glb", "textures/wall.png"] { fs::remove_file(d.join(f)).unwrap(); }
+        prepare(&d, Card::Computer, &mut |_, _| {}).unwrap();
+        assert!(Ready::open(&d).is_some_and(|r| r.groups.is_empty() && r.images.is_empty()));
+        assert_eq!(names(&d.join(ready::FOLDER)), ["index.json", "lock", "ready.json"]);
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// Another `forja` waits while the files are still to be copied; this one does not wait for itself.
+    #[test]
+    fn one_program_at_a_time_prepares_the_textures() {
+        let d = project("lock");
+        fs::write(d.join("textures/wall.png"), png(128, 64, soft)).unwrap();
+        objects(&d, &[json!({"id": "wall", "components": {"mesh": {"shape": "box", "texture": "textures/wall.png"}}})]);
+        let run = || prepare(&d, Card::Computer, &mut |_, n| assert!(n > 0, "nobody else is here")).unwrap().0;
+        let (first, second) = (run(), run());
+        let other = fs::File::create(d.join(ready::FOLDER).join("lock")).unwrap();
+        drop(first);
+        assert!(matches!(other.try_lock(), Err(fs::TryLockError::WouldBlock)));
+        drop(second);
+        // A program that another test opens at this moment has a copy of every open file for an instant, this one too.
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while let Err(e) = other.try_lock() {
+            assert!(std::time::Instant::now() < end, "free again: {e}");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         let _ = fs::remove_dir_all(&d);
     }
 

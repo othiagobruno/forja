@@ -897,6 +897,8 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `luz_fixa.pronta` | Lighting calculated: {mb} MB | |
 | `luz_fixa.apagar` | Delete calculated lighting | |
 | `luz_fixa.celular` | Calculated lighting on phones: {mb} MB of {limite} MB | |
+| `texturas.prontas` | Textures ready for the video card: {n} images, from {antes} MB to {depois} MB. | |
+| `texturas.falhou` | Couldn't prepare the textures in the background. The game uses the images as they are. {erro} | |
 | `problema.lightmap_old` | The calculated lighting is out of date: the scene changed after it was calculated. | |
 | `conserto.lightmap_old` | Click Calculate lighting again. | |
 | `problema.audio_distance` | In "{objeto}", the sound fades out before it starts to get quieter. | |

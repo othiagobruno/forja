@@ -1779,6 +1779,8 @@ Already existed and still apply: brush (`pincel.*`), screen building (`jogo.mont
 | `luz_fixa.pronta` | Luz calculada: {mb} MB | |
 | `luz_fixa.apagar` | Apagar luz calculada | |
 | `luz_fixa.celular` | Luz calculada no celular: {mb} MB de {limite} MB | Build app panel |
+| `texturas.prontas` | Texturas prontas para a placa de vídeo: {n} imagens, de {antes} MB para {depois} MB. | Console, when the background work ends (20/12); says nothing when nothing changed |
+| `texturas.falhou` | Não consegui preparar as texturas em segundo plano. O jogo usa as imagens como estão. {erro} | Console, yellow |
 | `problema.lightmap_old` | A luz calculada ficou velha: o cenário mudou depois do cálculo. | proposal (André); does not block Play or Build app |
 | `conserto.lightmap_old` | Clique em Calcular luz de novo. | |
 

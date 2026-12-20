@@ -289,7 +289,12 @@ fn memory(world: &mut World) {
     // Script text: the code the engine keeps compiled is about this size.
     let scripts: f32 = world.resource::<Assets<crate::ScriptAsset>>().iter().map(|(_, s)| s.0.len() as f32).sum::<f32>() / MB;
     // Files with a path, biggest first; meshes of one model share the model's path.
-    for (id, b) in files { if let Some(p) = server.get_path(id) { *by_path.entry(p.path().to_string_lossy().into_owned()).or_default() += b; } }
+    // An image that `forja textures` took out of a model counts for the model.
+    let ready = world.get_resource::<crate::ready::ProjectFiles>();
+    for (id, b) in files {
+        let Some(p) = server.get_path(id).map(|p| p.path().to_string_lossy().into_owned()) else { continue };
+        *by_path.entry(ready.and_then(|r| r.model_of(&p)).unwrap_or(p)).or_default() += b;
+    }
     let mut biggest: Vec<(String, f32)> = by_path.into_iter().collect();
     biggest.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     biggest.truncate(10);

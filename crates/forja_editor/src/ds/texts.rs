@@ -4929,6 +4929,14 @@ pub mod tempo {
     pub const DIAS_VARIOS: Txt = Txt(["há {n} dias", "{n} days ago"]);
 }
 
+pub mod texturas {
+    use super::Txt;
+    /// `texturas.prontas`
+    pub const PRONTAS: Txt = Txt(["Texturas prontas para a placa de vídeo: {n} imagens, de {antes} MB para {depois} MB.", "Textures ready for the video card: {n} images, from {antes} MB to {depois} MB."]);
+    /// `texturas.falhou`
+    pub const FALHOU: Txt = Txt(["Não consegui preparar as texturas em segundo plano. O jogo usa as imagens como estão. {erro}", "Couldn't prepare the textures in the background. The game uses the images as they are. {erro}"]);
+}
+
 pub mod timeline {
     use super::Txt;
     /// `timeline.titulo`
@@ -6450,6 +6458,8 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("luz_fixa.pronta", luz_fixa::PRONTA),
     ("luz_fixa.apagar", luz_fixa::APAGAR),
     ("luz_fixa.celular", luz_fixa::CELULAR),
+    ("texturas.prontas", texturas::PRONTAS),
+    ("texturas.falhou", texturas::FALHOU),
     ("problema.lightmap_old", problema::LIGHTMAP_OLD),
     ("conserto.lightmap_old", conserto::LIGHTMAP_OLD),
     ("grafo.aba", grafo::ABA),

@@ -453,6 +453,19 @@ fn player() -> Result<PathBuf, String> {
 
 pub fn run(root: &Path, plan: RunPlan) -> Res { run_with(root, plan, false) }
 
+/// Makes the ready textures that the editor, `play` and `run` read in the place of the project's images
+/// (forja_core::ready).
+pub fn textures(root: &Path) -> Res {
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    if !ops::load_project(&root)?.build.compress_textures {
+        return Ok(json!({"ok": true, "textures": 0, "summary": "off: build.compress_textures is false in forja.json, so the game reads the images as they are"}));
+    }
+    let (_, r) = crate::textures::prepare(&root, Card::Computer, &mut crate::textures::progress(|l| eprintln!("{l}")))?;
+    let mut v = r.json();
+    (v["ok"], v["summary"], v["warnings"]) = (true.into(), r.line().into(), r.warnings.into());
+    Ok(v)
+}
+
 /// Calculates the reflection probes of a scene: runs it with drawing on and the player saves each probe in
 /// probes/<scene>/<id>.probe. Returns what it saved.
 pub fn probes(root: &Path, scene: &str) -> Res {

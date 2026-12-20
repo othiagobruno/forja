@@ -21,6 +21,7 @@ pub mod particles;
 pub mod physics;
 pub mod prefab;
 pub mod project;
+pub mod ready;
 pub mod rename;
 #[cfg(feature = "room")]
 pub mod room;

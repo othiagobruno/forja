@@ -13,10 +13,11 @@ mod panels;
 mod repaint;
 mod selftest;
 mod session;
+mod textures;
 mod theme;
 
-use app::{ProjectReader, ui, work};
-use bevy::{asset::{UnapprovedPathMode, io::{AssetSourceBuilder, AssetSourceId}}, camera::{CameraOutputMode, visibility::RenderLayers}, prelude::*, winit::WinitSettings};
+use app::{ui, work};
+use bevy::{asset::UnapprovedPathMode, camera::{CameraOutputMode, visibility::RenderLayers}, prelude::*, winit::WinitSettings};
 use bevy_egui::{EguiGlobalSettings, EguiPlugin, EguiPrimaryContextPass, PrimaryEguiContext};
 use doc::{Act, Ed};
 use forja_runtime::{EditMode, ForjaPlugin, OffscreenTarget};
@@ -36,8 +37,9 @@ fn main() {
     // Modo dev (FORJA_DEV_RESTORE): reabre o projeto, a cena e a janela de antes (session.rs).
     let restore = session::boot(&mut ed, &mut win);
     let mut app = App::new();
-    app.register_asset_source(AssetSourceId::Default, AssetSourceBuilder::new(|| Box::new(ProjectReader)))
-        .add_plugins(DefaultPlugins.set(AssetPlugin { unapproved_path_mode: UnapprovedPathMode::Forbid, ..default() }).set(WindowPlugin {
+    // Os arquivos do projeto aberto, que muda com o app aberto (Act::Open).
+    forja_runtime::ready::register(&mut app, &Default::default());
+    app.add_plugins(DefaultPlugins.set(AssetPlugin { unapproved_path_mode: UnapprovedPathMode::Forbid, ..default() }).set(WindowPlugin {
             primary_window: Some(win), ..default()
         })
         // Bug do Bevy 0.20.1: o TextInputPlugin grava `window.ime_enabled` em todo quadro, a janela

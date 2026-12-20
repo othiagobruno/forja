@@ -200,8 +200,9 @@ fn copy_new(from: &Path, meta: &fs::Metadata, to: &Path, n: &mut Synced) -> Resu
 /// Pastas do projeto que nunca vao para o app, alem das ocultas (.forja, .git): saidas de build e as do Forja que o
 /// jogo nao le (pagina da loja; codigo nativo, que entra pelo Gradle).
 const NOT_GAME: [&str; 6] = ["target", "dist", "build", "node_modules", forja_core::store::DIR, "native"];
-/// Arquivos de origem que o jogo nao le: desenho, pintura de textura e modelagem.
-const SOURCE_FILES: [&str; 22] = ["psd", "psb", "kra", "xcf", "ai", "sketch", "fig", "aseprite", "ase", "spp", "sbs", "sbsar",
+/// Arquivos de origem que o jogo nao le: desenho, pintura de textura e modelagem. E os `.meta` que outro motor deixou ao
+/// lado das imagens: o Bevy leria como dele, e a imagem nao abriria no app.
+const SOURCE_FILES: [&str; 23] = ["meta", "psd", "psb", "kra", "xcf", "ai", "sketch", "fig", "aseprite", "ase", "spp", "sbs", "sbsar",
     "blend", "blend1", "max", "ma", "mb", "fbx", "ztl", "zpr", "c4d", "3ds"];
 
 /// O que vai para o app (celular e computador), como no Unity: toda pasta do projeto, menos as ocultas, as de
@@ -294,11 +295,7 @@ fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::S
 /// computador (build.compress_textures), em BC7.
 pub(crate) fn textures_if(root: &Path, card: Card, on: bool, f: &mut Feed) -> Result<crate::textures::Swap, String> {
     if !on { return Ok(Default::default()); }
-    let mut last = std::time::Instant::now();
-    let (swap, r) = crate::textures::prepare(root, card, &mut |k, n| {
-        // The first build of a big game takes minutes here: the log says where it is.
-        if last.elapsed().as_secs() >= 5 { last = std::time::Instant::now(); f.line(&format!("compressing textures: {k} of {n} files")); }
-    })?;
+    let (swap, r) = crate::textures::prepare(root, card, &mut crate::textures::progress(|l| f.line(l)))?;
     for w in &r.warnings { f.line(&format!("warning: {w}")); }
     if r.textures > 0 { f.line(&r.line()); }
     Ok(swap)
@@ -808,7 +805,7 @@ mod tests {
         fs::write(root.join("images/a.png"), vec![1u8; 4000]).unwrap();
         fs::write(root.join("images/b.png"), vec![2u8; 100]).unwrap();
         fs::write(root.join("ready.ktx2"), vec![3u8; 500]).unwrap();
-        let swap = crate::textures::Swap { files: [(root.join("images/a.png"), root.join("ready.ktx2"))].into(), extra: [(root.join("images"), [("only-in-the-app.ktx2".to_string(), root.join("ready.ktx2"))].into())].into() };
+        let swap = crate::textures::Swap { files: [(root.join("images/a.png"), root.join("ready.ktx2"))].into(), extra: [(root.join("images"), [("only-in-the-app.ktx2".to_string(), root.join("ready.ktx2"))].into())].into(), lock: None };
         let n = sync_with(&root.join("images"), &out, true, &swap).unwrap();
         assert_eq!(n.copied, 3);
         assert_eq!(fs::read(out.join("only-in-the-app.ktx2")).unwrap(), vec![3u8; 500], "an image taken out of a model");

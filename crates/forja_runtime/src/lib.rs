@@ -64,6 +64,7 @@ pub mod fog;
 pub mod render_scale;
 pub mod ambient_occlusion;
 pub mod decal;
+pub mod ready;
 pub mod render_layers;
 pub mod mips;
 mod material;
