@@ -6,7 +6,7 @@
 //! - **Which images:** any image used by a 3D material (models' .glb/.gltf textures, the `texture` of shapes and
 //!   materials, project shaders, cloth, decals); the terrain makes its own (terrain.rs). Not UI images, particles or
 //!   `pixel_art` images. A shader texture used as a table (palette, ramp) is read with `tex_<name>_level(uv, 0.0)`,
-//!   which always reads the full image. An image in a file next to its model arrives on its own, often before the
+//!   which always reads the first level: the full image, up to the size of the quality (below). An image in a file next to its model arrives on its own, often before the
 //!   materials: `OfModels` knows its name from the start.
 //! - **Cut images** (leaf, fence: `blend: "cutout"`, or MASK in a model): every smaller version keeps the same part solid, so a
 //!   tree far away does not lose its leaves.
@@ -18,15 +18,21 @@
 //!   almost from the side (the street ahead of the car). Read by the video card.
 //! - **Cost:** about a third more video memory for these textures; the cores share the work when the images arrive, and
 //!   nothing per frame on the CPU. Numbers in docs/EFFECTS.md ("Mipmaps on every 3D texture").
-//! - `FORJA_X_SEM_MIPS=1` leaves the textures as before and `FORJA_X_SEM_ANISO=1` turns the angled filter off, only to
-//!   measure and photograph the difference;
+//! - **Size per quality** (Unity's "Texture Quality", Unreal's texture LOD bias for phones): on medium a texture keeps
+//!   at most 2048 pixels on its biggest side, on low 1024, on high it stays as it came (`biggest`). The levels above that
+//!   size are dropped when the image arrives, before it goes to the video card: a 4096 texture on medium takes a quarter
+//!   of the memory and looks the same on a phone screen. Only 2D images with levels, and only down to a size that keeps
+//!   whole blocks of a compressed format (ASTC, BC7). A change of quality while playing counts for the images that
+//!   arrive after it.
+//! - `FORJA_X_SEM_MIPS=1` leaves the textures as before, `FORJA_X_SEM_ANISO=1` turns the angled filter off and
+//!   `FORJA_X_FULL_TEXTURES=1` keeps every texture at its size, only to measure and photograph the difference;
 //!   `FORJA_X_MIPS_TEMPO=1` writes the time spent on stderr.
 use crate::{core::texture::{How, fill_levels, grow_levels, half, shrink}, thrift::{Pictures, share}, *};
 use bevy::{
     asset::{AssetEventSystems, LoadContext},
     gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler}, gltf},
     image::{ImageFilterMode, ImageSampler, ImageSamplerDescriptor},
-    render::render_resource::TextureFormat,
+    render::render_resource::{TextureDimension, TextureFormat},
 };
 use std::{collections::{HashMap, HashSet}, path::Path, sync::{Arc, Mutex, OnceLock}};
 
@@ -65,12 +71,15 @@ fn name(p: &Path) -> String { p.to_string_lossy().replace('\\', "/") }
 
 #[allow(clippy::too_many_arguments)] // Bevy system: each parameter is a resource
 pub(crate) fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mats: Res<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>,
-        needs: Res<crate::thrift::Needs>, files: Res<OfModels>, q: Option<Res<visual::QualityLevel>>, off: Local<OnceLock<(bool, bool)>>) {
+        needs: Res<crate::thrift::Needs>, files: Res<OfModels>, q: Option<Res<visual::QualityLevel>>, off: Local<OnceLock<(bool, bool, bool)>>) {
     if ev.is_empty() { return; }
     let Some(server) = server else { ev.clear(); return };
-    let (no_mips, no_aniso) = *off.get_or_init(|| (std::env::var_os("FORJA_X_SEM_MIPS").is_some(), std::env::var_os("FORJA_X_SEM_ANISO").is_some()));
+    let (no_mips, no_aniso, full) = *off.get_or_init(|| ["FORJA_X_SEM_MIPS", "FORJA_X_SEM_ANISO", "FORJA_X_FULL_TEXTURES"].map(|v| std::env::var_os(v).is_some()).into());
     if no_mips { ev.clear(); return; }
-    let aniso = if no_aniso { 1 } else { anisotropy(q.map_or(core::Quality::High, |q| q.0)) };
+    let q = q.map_or(core::Quality::High, |q| q.0);
+    let aniso = if no_aniso { 1 } else { anisotropy(q) };
+    let cap = if full { None } else { biggest(q) };
+    let (mut smaller, mut saved) = (0, 0);
     let ids: HashSet<AssetId<Image>> = ev.read().filter_map(|e| match e { AssetEvent::Added { id } | AssetEvent::Modified { id } => Some(*id), _ => None }).collect();
     // Images that 3D materials use, the normal maps and the cut ones among them (only looked at when images arrive).
     let (mut used, mut colors, mut special) = (HashSet::new(), HashSet::new(), HashMap::new());
@@ -107,15 +116,52 @@ pub(crate) fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Ass
     for (id, p) in work {
         let Some(i) = all.get_mut_untracked(id) else { continue };
         if let Some(p) = p { p.put(i); }
+        let went = cap.map_or(0, |c| keep_up_to(i, c));
+        if went > 0 { (smaller, saved) = (smaller + 1, saved + went); }
         // Already with levels (KTX2 from the phone build): only the filter.
         if i.texture_descriptor.mip_level_count > 1 { i.sampler = smooth(&i.sampler, aniso); n += 1; }
     }
     if n > 0 {
         let ms = start.elapsed().as_secs_f64() * 1e3;
-        bevy::log::info!("mipmaps: {n} textures in {ms:.1} ms");
+        let line = match (smaller, cap) {
+            (0, _) | (_, None) => format!("mipmaps: {n} textures in {ms:.1} ms"),
+            (k, Some(c)) => format!("mipmaps: {n} textures in {ms:.1} ms; {k} bigger than {c} start at a smaller level, {:.1} MB less on the video card (quality {q:?})",
+                saved as f64 / (1 << 20) as f64),
+        };
+        bevy::log::info!("{line}");
         // FORJA_X_MIPS_TEMPO=1: the same line on stderr (forja run keeps it in .forja/run/log.txt), to measure loading.
-        if std::env::var_os("FORJA_X_MIPS_TEMPO").is_some() { eprintln!("mipmaps: {n} textures in {ms:.1} ms"); }
+        if std::env::var_os("FORJA_X_MIPS_TEMPO").is_some() { eprintln!("{line}"); }
     }
+}
+
+/// The biggest side a 3D texture keeps on the video card, per quality (`None`: as it came).
+pub fn biggest(q: core::Quality) -> Option<u32> {
+    match q { core::Quality::Low => Some(1024), core::Quality::Medium => Some(2048), core::Quality::High => None }
+}
+
+/// Drops the first levels of a texture with levels until its biggest side is at most `cap`: the next level becomes the
+/// first. Only one 2D layer, with every level's bytes there, and only to a size of whole blocks (compressed formats).
+/// Returns how many bytes went (the video card saves the same).
+pub fn keep_up_to(i: &mut Image, cap: u32) -> usize {
+    let d = &i.texture_descriptor;
+    let (mut w, mut h, levels, f) = (d.size.width, d.size.height, d.mip_level_count, d.format);
+    if d.dimension != TextureDimension::D2 || d.size.depth_or_array_layers != 1 || levels < 2 || w.max(h) <= cap { return 0; }
+    let ((bw, bh), Some(block)) = (f.block_dimensions(), f.block_copy_size(None)) else { return 0 };
+    let bytes = |w: u32, h: u32| w.div_ceil(bw) as usize * h.div_ceil(bh) as usize * block as usize;
+    let all: usize = (0..levels).map(|l| bytes((w >> l).max(1), (h >> l).max(1))).sum();
+    let Some(data) = i.data.as_mut().filter(|d| d.len() == all) else { return 0 };
+    let (mut skip, mut k) = (0, 0);
+    while w.max(h) > cap && k + 1 < levels {
+        let (nw, nh) = ((w >> 1).max(1), (h >> 1).max(1));
+        if !nw.is_multiple_of(bw) || !nh.is_multiple_of(bh) { break; }
+        skip += bytes(w, h);
+        (w, h, k) = (nw, nh, k + 1);
+    }
+    if k == 0 { return 0; }
+    data.drain(..skip);
+    let d = &mut i.texture_descriptor;
+    (d.size.width, d.size.height, d.mip_level_count) = (w, h, levels - k);
+    skip
 }
 
 /// Angled filter (anisotropic) per quality: off on low, 4x on medium, 8x on high. Keeps a floor seen almost from the
@@ -216,6 +262,41 @@ mod tests {
         let mut f = img(2, 2, |_, _| [0; 4], TextureFormat::Bgra8UnormSrgb);
         chain(&mut f);
         assert_eq!(f.texture_descriptor.mip_level_count, 1);
+    }
+
+    /// Medium keeps at most 2048 on the biggest side, low 1024, high all: the levels above go, the rest is untouched.
+    #[test]
+    fn big_textures_start_at_a_smaller_level() {
+        assert_eq!([core::Quality::Low, core::Quality::Medium, core::Quality::High].map(biggest), [Some(1024), Some(2048), None]);
+        // 16 x 8 RGBA with its levels (16x8, 8x4, 4x2, 2x1, 1x1), kept up to 4: from 4x2 on.
+        let mut i = img(16, 8, |x, y| [x as u8, y as u8, 7, 255], TextureFormat::Rgba8UnormSrgb);
+        chain(&mut i);
+        let old = i.data.clone().unwrap();
+        assert_eq!(keep_up_to(&mut i, 4), (128 + 32) * 4, "16x8 and 8x4 went");
+        let d = &i.texture_descriptor;
+        assert_eq!((d.size.width, d.size.height, d.mip_level_count), (4, 2, 3));
+        assert_eq!(i.data.as_deref().unwrap(), &old[(128 + 32) * 4..], "the same bytes of the levels kept");
+        // Already small enough, or without levels: as it was.
+        assert_eq!(keep_up_to(&mut i, 4), 0);
+        let mut flat = img(16, 16, |_, _| [1; 4], TextureFormat::Rgba8UnormSrgb);
+        assert_eq!(keep_up_to(&mut flat, 4), 0);
+        // A compressed one (BC7, blocks of 4 x 4, 16 bytes): only down to whole blocks. With a cap of 2 it stops at 4 x 4,
+        // one block: 2 x 2 would be part of a block.
+        let lv = core::texture::mip_count(32, 32);
+        let size: usize = (0..lv).map(|l| ((32u32 >> l).max(1).div_ceil(4) as usize).pow(2) * 16).sum();
+        let mut c = Image::new(Extent3d { width: 32, height: 32, depth_or_array_layers: 1 }, TextureDimension::D2, (0..size).map(|b| b as u8).collect(),
+            TextureFormat::Bc7RgbaUnormSrgb, RenderAssetUsages::all());
+        c.texture_descriptor.mip_level_count = lv;
+        let old = c.data.clone().unwrap();
+        assert_eq!(keep_up_to(&mut c, 2), (64 + 16 + 4) * 16, "32, 16 and 8 went");
+        let d = &c.texture_descriptor;
+        assert_eq!((d.size.width, d.size.height, d.mip_level_count), (4, 4, lv - 3));
+        assert_eq!(c.data.as_deref().unwrap(), &old[(64 + 16 + 4) * 16..]);
+        // Bytes missing (a level short): left alone.
+        let mut short = img(8, 8, |_, _| [1; 4], TextureFormat::Rgba8UnormSrgb);
+        chain(&mut short);
+        short.data.as_mut().unwrap().pop();
+        assert_eq!(keep_up_to(&mut short, 2), 0);
     }
 
     /// Repeat (texture_tile) is kept; filters become linear, between levels too, with the quality's angled filter.

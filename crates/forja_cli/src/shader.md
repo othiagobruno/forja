@@ -92,7 +92,7 @@ Up to 4:
   anywhere.
 - The image repeats at the edges and gets smaller versions (mipmaps): far away `tex_stone(uv)` reads an averaged
   version, with no shimmer. A table read at an exact spot (palette, color ramp) uses `tex_stone_level(uv, 0.0)`,
-  which always reads the full image. The value in the scene is the image path.
+  which always reads the full image (on medium and low, up to 2048 and 1024 pixels on its biggest side). The value in the scene is the image path.
 
 ## Options
 
