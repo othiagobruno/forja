@@ -66,6 +66,27 @@ fn real_time_follows_the_clock() {
     let _ = std::fs::remove_dir_all(&tmp);
 }
 
+/// After a long stall the game goes on at the speed of the clock. Running faster to make up for it, it would get ahead of its
+/// server and of the other player.
+#[test]
+fn real_time_does_not_hurry_after_a_stall() {
+    use bevy::prelude::*;
+    let tmp = std::env::temp_dir().join(format!("forja-stall-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    forja_core::ops::create_project(&tmp, "Stall", "com.test.stall").unwrap();
+    let out = tmp.join("out");
+    let plan = RunPlan { frames: 90, real_time: true, ..Default::default() };
+    assert!(forja_runtime::auto::run_with(&tmp, plan, &out, |app| {
+        app.add_systems(Update, |time: Res<Time<Virtual>>, mut done: Local<bool>| {
+            if !*done && time.elapsed_secs() > 0.5 { *done = true; std::thread::sleep(std::time::Duration::from_secs(1)); }
+        });
+    }));
+    let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    let ms = r["simulate_ms"].as_f64().unwrap_or_else(|| panic!("no time in the report: {r:#}"));
+    assert!(ms > 2300.0, "90 frames of the clock and a stall of 1 second took {ms} ms: the game ran faster after the stall");
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
 /// A plan without pictures plays without the video card. When the game itself takes a picture, the run starts over with
 /// the card: the picture is there and the game played the plan once, from the start.
 #[test]
