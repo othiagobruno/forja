@@ -598,38 +598,51 @@ pub fn set_fade(world: &mut World, e: Entity, alpha: f32) -> bool {
 }
 
 /// `set_shader_param(id, nome, valor)`: confere contra o arquivo e escreve so o uniform.
+/// A script may call it for many objects every frame: it reads the file's header where it is and writes the value
+/// into the object's parameters without copying them (in a big scene the copies were most of its cost).
 pub fn set_param(world: &mut World, e: Entity, name: &str, v: serde_json::Value) -> Result<(), String> {
-    let Some(mut s) = world.get::<Active>(e).map(|a| a.0.clone()) else { return Err("the object has no shader".into()) };
-    let (_, h) = file(world, &s.path);
-    let Some(h) = h else { return Err(format!("shader {} has an error; see the Console", s.path)) };
-    let Some((kind, i)) = h.slot(name) else {
-        let names: Vec<&str> = h.params.iter().map(|p| p.name.as_str()).collect();
-        return Err(format!("shader {} has no parameter '{name}' (it has: {})", s.path, names.join(", ")));
+    let Some(a) = world.get::<Active>(e) else { return Err("the object has no shader".into()) };
+    if !world.resource::<Files>().by_path.contains_key(&a.0.path) { let p = a.0.path.clone(); file(world, &p); }
+    let (kind, i) = {
+        let Some(a) = world.get::<Active>(e) else { return Err("the object has no shader".into()) };
+        let path = &a.0.path;
+        let Some(h) = world.resource::<Files>().by_path.get(path).and_then(|f| f.header.as_ref()) else {
+            return Err(format!("shader {path} has an error; see the Console"));
+        };
+        let Some(found) = h.slot(name) else {
+            let names: Vec<&str> = h.params.iter().map(|p| p.name.as_str()).collect();
+            return Err(format!("shader {path} has no parameter '{name}' (it has: {})", names.join(", ")));
+        };
+        found
     };
     let v = vec_from_map(v, kind.count());
-    if kind == sh::Kind::Texture {
-        let mut one = serde_json::Map::new();
-        one.insert(name.into(), v.clone());
-        let list = sh::textures(&h, &one)?;
-        let path = list.get(i).cloned().flatten();
-        if let (Some(f), Some(root)) = (&path, world.get_resource::<DiskRoot>()) && !core::ops::inside(&root.0, f).is_ok_and(|x| x.is_file()) {
-            return Err(format!("parameter '{name}': image '{f}' doesn't exist"));
-        }
-        // Trocar imagem e raro (nao e todo quadro): remonta o material, que espera a imagem nova carregar com a
-        // antiga na tela e vira xadrez se ela nao existir.
-        s.params.insert(name.into(), v);
-        if let Some(mut a) = world.get_mut::<Active>(e) { a.0 = s; }
-        return Ok(());
-    }
+    if kind == sh::Kind::Texture { return set_image(world, e, name, i, v); }
     let packed = sh::pack(kind, &v).map_err(|e| format!("parameter '{name}': {e}"))?;
-    s.params.insert(name.into(), v);
     // Sem marcar mudanca: remontar o material a cada quadro seria desperdicio; o uniform basta.
-    if let Some(mut a) = world.get_mut::<Active>(e) { a.bypass_change_detection().0 = s; }
+    if let Some(mut a) = world.get_mut::<Active>(e) {
+        let params = &mut a.bypass_change_detection().0.params;
+        if let Some(x) = params.get_mut(name) { *x = v; } else { params.insert(name.into(), v); }
+    }
     let packed = Vec4::from_array(packed);
     // A script that repeats the value every frame writes nothing.
     let now = world.get::<Mat>(e).and_then(|m| world.get_resource::<Assets<ProjectMaterial>>()?.get(&m.of)).map(|m| m.values[i]);
     if now == Some(packed) { return Ok(()); }
     if let Some(h) = own(world, e) && let Some(mut m) = world.resource_mut::<Assets<ProjectMaterial>>().get_mut(&h) { m.values[i] = packed; }
+    Ok(())
+}
+/// An image parameter. Trocar imagem e raro (nao e todo quadro): remonta o material, que espera a imagem nova carregar
+/// com a antiga na tela e vira xadrez se ela nao existir.
+fn set_image(world: &mut World, e: Entity, name: &str, i: usize, v: serde_json::Value) -> Result<(), String> {
+    let Some(path) = world.get::<Active>(e).map(|a| a.0.path.clone()) else { return Err("the object has no shader".into()) };
+    let Some(h) = world.resource::<Files>().by_path.get(&path).and_then(|f| f.header.clone()) else { return Err(format!("shader {path} has an error; see the Console")) };
+    let mut one = serde_json::Map::new();
+    one.insert(name.into(), v.clone());
+    let list = sh::textures(&h, &one)?;
+    let image = list.get(i).cloned().flatten();
+    if let (Some(f), Some(root)) = (&image, world.get_resource::<DiskRoot>()) && !core::ops::inside(&root.0, f).is_ok_and(|x| x.is_file()) {
+        return Err(format!("parameter '{name}': image '{f}' doesn't exist"));
+    }
+    if let Some(mut a) = world.get_mut::<Active>(e) { a.0.params.insert(name.into(), v); }
     Ok(())
 }
 /// `position(id)` devolve #{x, y, z}: vira lista para o shader.

@@ -78,8 +78,19 @@ impl Input {
 
 pub fn plugin(app: &mut App) {
     // The trackpad pinch (Mac) is a pinch too; registered here for runs without the input plugin.
-    app.init_resource::<Input>().add_message::<bevy::input::gestures::PinchGesture>()
-        .add_systems(PreUpdate, gather.after(bevy::input::InputSystems).after(screen_size));
+    app.init_resource::<Input>().init_resource::<Controls>().add_message::<bevy::input::gestures::PinchGesture>()
+        .add_systems(PreUpdate, (controls, gather).chain().after(bevy::input::InputSystems).after(screen_size));
+}
+
+/// The objects with a control (tilt, button, joystick). A big scene has thousands of objects and a few controls: the
+/// list is made again only when an object changes, is born or goes away, not every frame.
+#[derive(Resource, Default)]
+struct Controls { list: Vec<Entity>, made: bool }
+fn controls(mut c: ResMut<Controls>, changed: Query<(), Changed<Obj>>, mut gone: RemovedComponents<Obj>, objs: Query<(Entity, &Obj)>) {
+    let left = gone.read().count() > 0;
+    if c.made && !left && changed.is_empty() { return; }
+    c.made = true;
+    c.list = objs.iter().filter(|(_, o)| { let k = &o.def.components; k.tilt.is_some() || k.button.is_some() || k.joystick.is_some() }).map(|(e, _)| e).collect();
 }
 
 const MOUSE: u64 = u64::MAX;
@@ -87,7 +98,7 @@ const MOUSE: u64 = u64::MAX;
 #[allow(clippy::too_many_arguments)] // sistema do Bevy: cada parametro e um recurso
 fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel: MessageReader<bevy::input::mouse::MouseWheel>, mut gesture: MessageReader<bevy::input::gestures::PinchGesture>, mouse: Option<Res<ButtonInput<MouseButton>>>, keys: Option<Res<ButtonInput<KeyCode>>>,
     windows: Query<&Window>, objs: Query<&Obj>, screen: Res<Screen>, flow: Res<Flow>, off: Option<Res<OffscreenTarget>>, hits: Res<crate::screen::Hits>,
-    pads: Query<&bevy::input::gamepad::Gamepad>) {
+    pads: Query<&bevy::input::gamepad::Gamepad>, controls: Res<Controls>) {
     if !matches!(*flow, Flow::Running) { msgs.clear(); inp.touches.clear(); inp.just.clear(); inp.taps.clear(); inp.ui.clear(); inp.typed.clear(); inp.wheel.clear(); wheel.clear(); gesture.clear(); inp.pinch = Pinch::default(); inp.fingers.clear(); crate::device::want_tilt(false); return; }
     for g in gesture.read() { inp.pinch.scale *= (1.0 + g.0).max(0.1); inp.pinch.active = true; }
     let mut ev: Vec<(u64, TouchPhase, Vec2)> = msgs.read().map(|m| (m.id, m.phase, m.position)).collect();
@@ -113,7 +124,7 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel
                 // de painel ou de lista acha o lugar certo). Sem layout (testes sem tela), a conta pelo componente.
                 let hit = if hits.ready { hits.pick(pos).cloned() } else { None };
                 inp.ui.push(UiTouch { id, phase: Phase::Start, pos, hit: hit.clone() });
-                let owner = if hits.ready { hit.map(|h| match h { crate::screen::Hit::Action(a) => a, _ => String::new() }) } else { objs.iter().find_map(|o| {
+                let owner = if hits.ready { hit.map(|h| match h { crate::screen::Hit::Action(a) => a, _ => String::new() }) } else { controls.list.iter().filter_map(|e| objs.get(*e).ok()).find_map(|o| {
                     let c = &o.def.components;
                     if let Some(b) = &c.button && !b.disabled && rect(ui_rect(b.anchor, b.offset, b.size, scr)).contains(pos) { return Some(b.action.clone()); }
                     if let Some(j) = &c.joystick && rect(ui_rect(j.anchor, j.offset, [j.size; 2], scr)).inflate(16.0).contains(pos) { return Some(j.action.clone()); }
@@ -147,7 +158,7 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel
         }
     }
     let mut tilting = false;
-    for o in &objs {
+    for o in controls.list.iter().filter_map(|e| objs.get(*e).ok()) {
         // Inclinacao do aparelho: um eixo como o do joystick. No computador, I J K L.
         if let Some(t) = &o.def.components.tilt {
             tilting = true;

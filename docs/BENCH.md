@@ -1442,6 +1442,23 @@ rounds in turns, both without the cut of what is hidden behind walls:
 The photos of the 120 test scenes are the same, and the test `nearby_follows_everything_that_moves` compares the two ways of asking
 with objects that fall, change parent, come and go.
 
+**A shader value set every frame copies nothing (20/12).** `set_shader_param` copied all the parameters of the object and the
+header of its shader file at each call, to change one value. Now it reads the header where it is and writes the value in place.
+And the engine looked at every object of the scene in every frame to find the buttons, joysticks and tilts (2,866 objects in the
+open map); now it keeps the list and makes it again only when an object changes, comes or goes. The same game and map, 2,400
+frames, 2 rounds in turns:
+
+| | Before | After |
+|---|---|---|
+| Scripts in each frame | 0.76 ms | **0.70 ms** |
+| The rest of the game's work (`other` in the profiler) | 0.20 ms | **0.17 ms** |
+| Frame, average | 3.28 ms | **3.24 ms** |
+| Frame, p50 | 3.19 ms | 3.20 ms |
+
+In a sample of the game's thread (frames 600 to 2,400), the step that carries out what the scripts asked went from 3.2% to 0.8%
+of the thread, and reading the controls from 0.94% to 0.05%. Tests: `wgsl::tests::equal_objects_share_the_material` (the value
+the object already has writes nothing, another one goes only to that object) and `input::tests::gamepad_drives_joystick_and_buttons`.
+
 ## Objects hidden behind walls (20/12/2026)
 In a city the camera has hundreds of objects in front of it, and most of them are behind a building. In 160 places of an open map there
 were 416 objects in view, and 302 of them were completely hidden, on average. All of them were drawn. What Bevy has for this runs on
