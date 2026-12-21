@@ -8,9 +8,10 @@ copy and the patch line once a release has the fix.
 
 - Change 1: where the memory of the entities goes, in lines marked "(Forja)". `src/archetype.rs`: the paths from a kind of
   entity to the next ones are a short list, not a place for each bundle that exists. `src/storage/sparse_set.rs`: the lists
-  that find a component use 4 bytes per place, not 8, and a component kept apart (every resource is one) starts with one
-  place, not 64. `src/storage/table/` and `src/world/mod.rs`: the new `World::trim_tables` gives back, a few tables at a
-  time, what the tables reserve for rows that they do not have. The engine calls it in every frame (`spare_rows` in
+  that find a component use 4 bytes per place, not 8, and the ones of a table or of a kind of entity, which never change after
+  they are made, use one byte. A component kept apart (every resource is one) starts with one place, not 64.
+  `src/storage/table/` and `src/world/mod.rs`: the new `World::trim_tables` gives back, a few tables at a time, what the
+  tables reserve for rows that they do not have. The engine calls it in every frame (`spare_rows` in
   `crates/forja_runtime/src/thrift.rs`).
 - Why: each component that an object gets moves it to another kind of entity, with its own table and lists, and the ones on
   the way stay. Numbers in `docs/BENCH.md`, "Memory of a big open map".
@@ -21,15 +22,23 @@ copy and the patch line once a release has the fix.
   (`drawing` in `crates/forja_runtime/src/thrift.rs`), except on the web, where there is no other thread to call.
 - Why: drawing a frame is about 300 systems, and most take less than handing one over. Numbers in `docs/BENCH.md`, "Threads of
   the game".
-- Test: its own, with the new ones `a_few_bundles_in_order`, `places_grow_with_use`, `trim_gives_back_what_no_row_uses` and the ones
+- Change 3: `World::compact` in `src/world/mod.rs` is new, with its parts in `src/storage/table/`, `src/archetype.rs` and
+  `src/component/`. It keeps only the kinds of entity and the tables that have entities, without room to spare. The engine
+  calls it once for the world of each model file, when the file finished loading (`crates/forja_runtime/src/model_files.rs`).
+  The kinds and the tables get new numbers, so the world gets a new id: a query made before stops with a message, and never
+  reads the wrong place.
+- Why: a model is a small world that nobody changes, and most of its memory was the kinds of entity on the way to the last
+  one. Numbers in `docs/BENCH.md`, "The common memory, a second round".
+- Test: its own, with the new ones `a_few_bundles_in_order`, `places_grow_with_use`, `an_immutable_set_finds_the_same`,
+  `trim_gives_back_what_no_row_uses`, `compact_keeps_only_what_the_entities_use`, `a_query_from_before_compact_stops` and the ones
   of `sharing.rs` (500 groups put together at random, among others), which run only with this feature:
   `scripts/queue.sh cargo test --manifest-path third_party/bevy_ecs/Cargo.toml --features multi_threaded`.
   With Rust 1.100 one test of the release fails, `filtered_backtrace_test`: it compares names of the standard library letter
   by letter, and one of them changed. The copy also has to compile without threads, as on the web:
   `scripts/queue.sh cargo check --lib --manifest-path third_party/bevy_ecs/Cargo.toml`.
 - Removed from the copy: `examples/`, `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
-- Drop when: a release keeps only the paths that were used, gives back the memory of empty tables, and does not hand over
-  systems that take a few microseconds.
+- Drop when: a release keeps only the paths that were used, gives back the memory of empty tables and kinds of entity, and does
+  not hand over systems that take a few microseconds.
 
 ## bevy_pbr 0.20.1 (MIT or Apache-2.0)
 

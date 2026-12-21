@@ -980,6 +980,40 @@ impl Archetypes {
         }
     }
 
+    /// (Forja) Lets go of the archetypes without entities, except the one without components, and of the known paths between
+    /// the others. The ones that stay keep their order and get new numbers. `tables`: the new number of each table.
+    pub(crate) fn compact(&mut self, tables: &[TableId]) {
+        let mut new = Vec::with_capacity(self.archetypes.len());
+        let mut stayed = 0;
+        self.archetypes.retain_mut(|archetype| {
+            let stays = new.is_empty() || !archetype.is_empty();
+            new.push(stays.then(|| ArchetypeId::new(stayed)));
+            if stays {
+                archetype.id = ArchetypeId::new(stayed);
+                archetype.table_id = tables[archetype.table_id.as_usize()];
+                archetype.edges = Edges::default();
+                archetype.entities.shrink_to_fit();
+                stayed += 1;
+            }
+            stays
+        });
+        self.archetypes.shrink_to_fit();
+        self.by_components.retain(|_, id| {
+            let stays = new[id.index()];
+            *id = stays.unwrap_or(ArchetypeId::EMPTY);
+            stays.is_some()
+        });
+        self.by_components.shrink_to_fit();
+        for archetypes in self.by_component.values_mut() {
+            *archetypes = core::mem::take(archetypes)
+                .into_iter()
+                .filter_map(|(id, record)| Some((new[id.index()]?, record)))
+                .collect();
+        }
+        self.by_component.retain(|_, all| !all.is_empty());
+        self.by_component.shrink_to_fit();
+    }
+
     /// Clears all entities from all archetypes.
     pub(crate) fn clear_entities(&mut self) {
         for archetype in &mut self.archetypes {

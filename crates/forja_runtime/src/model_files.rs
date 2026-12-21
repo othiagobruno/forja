@@ -94,6 +94,8 @@ impl GltfExtensionHandler for Held {
         }
         async {}
     }
+    /// The small world with the nodes of the scene stays in memory as long as the model: only with what its nodes use.
+    fn on_scene_completed(&mut self, _: &mut LoadContext<'_>, _: &gltf::Scene, _: Entity, nodes: &mut World) { nodes.compact(); }
 }
 /// The mesh that a common file would give. `bones`: a node with a skeleton shows it.
 fn open(g: Geometry, usage: RenderAssetUsages, bones: bool) -> Mesh {
@@ -147,7 +149,7 @@ mod tests {
     use super::*;
     use bevy::{asset::{AssetPlugin, RenderAssetUsages, io::{AssetReader, AssetReaderError, AssetSourceBuilder, AssetSourceId, PathStream, Reader, file::FileAssetReader}},
         gltf::{Gltf, GltfPlugin}, image::{CompressedImageFormats, ImageLoader, ImagePlugin}, mesh::MeshPlugin, render::render_resource::{Extent3d, TextureDimension, TextureFormat}, tasks::futures_lite::future::yield_now,
-        world_serialization::WorldSerializationPlugin};
+        world_serialization::{WorldAsset, WorldSerializationPlugin}};
     use std::{path::Path, sync::atomic::{AtomicBool, Ordering}, time::Duration};
 
     /// A disk where the images only come when `open` says so.
@@ -229,6 +231,12 @@ mod tests {
         assert_eq!(packed.unwrap().open(), Some((p.clone(), list.iter().map(|i| *i as u32).collect())), "what stays in memory is the same");
         let (m, About { light, packed, .. }) = load("cut");
         assert!(matches!(m.attribute(Mesh::ATTRIBUTE_POSITION), Some(VertexAttributeValues::Float32x3(p)) if *p == [[0.0; 3]; 3]) && light.is_empty() && packed.is_none(), "nothing shows, and the game goes on");
+        // The small world of its nodes: every kind of entity in it has one, and the node shows the mesh.
+        let scene: Handle<WorldAsset> = app.world().resource::<AssetServer>().load("floor.gltf#Scene0");
+        assert!((0..2000).any(|_| { app.update(); std::thread::sleep(Duration::from_millis(1)); app.world().resource::<Assets<WorldAsset>>().get(&scene).is_some() }), "the nodes load");
+        let nodes = &app.world().resource::<Assets<WorldAsset>>().get(&scene).unwrap().world;
+        assert!(nodes.archetypes().iter().skip(1).all(|a| !a.is_empty()) && nodes.storages().tables.iter().skip(1).all(|t| t.entity_count() as usize == t.entity_capacity()));
+        assert_eq!(nodes.try_query::<&Mesh3d>().map(|mut q| q.iter(nodes).count()), Some(1));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

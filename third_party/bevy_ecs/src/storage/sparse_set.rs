@@ -5,7 +5,7 @@ use crate::{
     query::DebugCheckedUnwrap,
     storage::{AbortOnPanic, Column, TableRow, VecExtensions},
 };
-use alloc::{boxed::Box, vec::Vec};
+use alloc::{boxed::Box, vec, vec::Vec};
 use bevy_ptr::{OwningPtr, Ptr};
 use core::{cell::UnsafeCell, hash::Hash, marker::PhantomData, num::NonZero, panic::Location};
 use nonmax::NonMaxU32;
@@ -26,25 +26,49 @@ pub(crate) struct SparseArray<I, V = I> {
     marker: PhantomData<I>,
 }
 
-/// A map from `I` to `V` implemented as a `Box<[Option<V>]>`.
-///
-/// This uses less space than [`SparseArray`] because it does not
-/// need to store both length and capacity,
-/// but it cannot be changed after construction.
-///
-/// The key type, `I`, must implement [`SparseSetIndex`]
-/// to allow conversion to and from array indexes.
-///
-/// This supports fast O(1) lookups, since they are simple
-/// array indexing operations with no calculations.
-///
-/// However, it may use a lot of excess memory if the
-/// values are large or the set is sparsely populated.
+/// (Forja) Finds the values of an [`ImmutableSparseSet`]. It has a place for each key, as in [`SparseArray`], so it is as long as
+/// the highest key. Every table and every archetype has one, of up to 7 KB with four bytes in each place. Here a place takes
+/// one byte: the ones with more than some tens of components are rare.
+#[derive(Debug, Default)]
+struct Places {
+    /// The dense index of each key, or [`Places::NOBODY`].
+    bytes: Box<[u8]>,
+    /// For a set with too many values for a byte, and empty in the others: the dense index of each key plus one, or 0.
+    wide: Box<[u32]>,
+}
 
-#[derive(Debug)]
-pub(crate) struct ImmutableSparseArray<I, V = I> {
-    values: Box<[Option<V>]>,
-    marker: PhantomData<I>,
+impl Places {
+    const NOBODY: u8 = u8::MAX;
+
+    /// `indices`: the keys, in the order of the dense list.
+    fn new<I: SparseSetIndex>(indices: &[I]) -> Self {
+        let keys = indices.iter().map(SparseSetIndex::sparse_set_index);
+        let len = keys.clone().max().map_or(0, |last| last + 1);
+        let mut places = Self::default();
+        if indices.len() <= Self::NOBODY as usize {
+            places.bytes = vec![Self::NOBODY; len].into();
+            for (place, key) in keys.enumerate() {
+                places.bytes[key] = place as u8;
+            }
+        } else {
+            places.wide = vec![0; len].into();
+            for (place, key) in keys.enumerate() {
+                places.wide[key] = place as u32 + 1;
+            }
+        }
+        places
+    }
+
+    /// The dense index of a key. It is always less than the number of keys given to [`Places::new`].
+    #[inline]
+    fn get<I: SparseSetIndex>(&self, index: &I) -> Option<usize> {
+        let index = index.sparse_set_index();
+        match self.bytes.get(index) {
+            Some(&Self::NOBODY) => None,
+            Some(place) => Some(*place as usize),
+            None => (*self.wide.get(index)? as usize).checked_sub(1),
+        }
+    }
 }
 
 impl<I: SparseSetIndex, V> Default for SparseArray<I, V> {
@@ -63,32 +87,23 @@ impl<I, V> SparseArray<I, V> {
     }
 }
 
-macro_rules! impl_sparse_array {
-    ($ty:ident) => {
-        impl<I: SparseSetIndex, V> $ty<I, V> {
-            /// Returns `true` if the collection contains a value for the specified `index`.
-            #[inline]
-            pub fn contains(&self, index: I) -> bool {
-                let index = index.sparse_set_index();
-                self.values.get(index).is_some_and(Option::is_some)
-            }
-
-            /// Returns a reference to the value at `index`.
-            ///
-            /// Returns `None` if `index` does not have a value or if `index` is out of bounds.
-            #[inline]
-            pub fn get(&self, index: I) -> Option<&V> {
-                let index = index.sparse_set_index();
-                self.values.get(index).and_then(Option::as_ref)
-            }
-        }
-    };
-}
-
-impl_sparse_array!(SparseArray);
-impl_sparse_array!(ImmutableSparseArray);
-
 impl<I: SparseSetIndex, V> SparseArray<I, V> {
+    /// Returns `true` if the collection contains a value for the specified `index`.
+    #[inline]
+    pub fn contains(&self, index: I) -> bool {
+        let index = index.sparse_set_index();
+        self.values.get(index).is_some_and(Option::is_some)
+    }
+
+    /// Returns a reference to the value at `index`.
+    ///
+    /// Returns `None` if `index` does not have a value or if `index` is out of bounds.
+    #[inline]
+    pub fn get(&self, index: I) -> Option<&V> {
+        let index = index.sparse_set_index();
+        self.values.get(index).and_then(Option::as_ref)
+    }
+
     /// Inserts `value` at `index` in the array.
     ///
     /// # Panics
@@ -126,14 +141,6 @@ impl<I: SparseSetIndex, V> SparseArray<I, V> {
     /// Removes all of the values stored within.
     pub fn clear(&mut self) {
         self.values.clear();
-    }
-
-    /// Converts the [`SparseArray`] into an immutable variant.
-    pub(crate) fn into_immutable(self) -> ImmutableSparseArray<I, V> {
-        ImmutableSparseArray {
-            values: self.values.into_boxed_slice(),
-            marker: PhantomData,
-        }
     }
 
     /// Returns an iterator over the non-empty values in the array.
@@ -524,11 +531,11 @@ pub struct SparseSet<I, V: 'static> {
 
 /// A map from `I` to `V` that combines dense and sparse storage.
 ///
-/// This is implemented as a sparse array mapping keys to dense indexes,
+/// This is implemented as a list mapping keys to dense indexes ([`Places`]),
 /// plus dense arrays of indexes and keys.
 ///
 /// This uses less space than [`SparseSet`] because it does not
-/// need to store both length and capacity,
+/// need to store both length and capacity, and its list is smaller,
 /// but it cannot be changed after construction.
 ///
 /// The key type, `I`, must implement [`SparseSetIndex`]
@@ -558,8 +565,8 @@ pub(crate) struct ImmutableSparseSet<I, V: 'static> {
 
     /// The mapping from keys to dense indexes.
     ///
-    /// (Forja) In 4 bytes, see [`SparseSet`].
-    sparse: ImmutableSparseArray<I, NonMaxU32>,
+    /// (Forja) See [`Places`].
+    sparse: Places,
 }
 
 /// (Forja) The place of a value in the dense list, as the sparse list keeps it.
@@ -578,33 +585,6 @@ macro_rules! impl_sparse_set {
             #[inline]
             pub fn len(&self) -> usize {
                 self.dense.len()
-            }
-
-            /// Returns `true` if the sparse set contains a value for `index`.
-            #[inline]
-            pub fn contains(&self, index: I) -> bool {
-                self.sparse.contains(index)
-            }
-
-            /// Returns a reference to the value for `index`.
-            ///
-            /// Returns `None` if `index` does not have a value in the sparse set.
-            pub fn get(&self, index: I) -> Option<&V> {
-                self.sparse.get(index).map(|dense_index| {
-                    // SAFETY: if the sparse index points to something in the dense vec, it exists
-                    unsafe { self.dense.get_unchecked(dense_index.get() as usize) }
-                })
-            }
-
-            /// Returns a mutable reference to the value for `index`.
-            ///
-            /// Returns `None` if `index` does not have a value in the sparse set.
-            pub fn get_mut(&mut self, index: I) -> Option<&mut V> {
-                let dense = &mut self.dense;
-                self.sparse.get(index).map(move |dense_index| {
-                    // SAFETY: if the sparse index points to something in the dense vec, it exists
-                    unsafe { dense.get_unchecked_mut(dense_index.get() as usize) }
-                })
             }
 
             /// Returns an iterator visiting all keys (indices) in arbitrary order.
@@ -637,6 +617,66 @@ macro_rules! impl_sparse_set {
 
 impl_sparse_set!(SparseSet);
 impl_sparse_set!(ImmutableSparseSet);
+
+impl<I: SparseSetIndex, V> SparseSet<I, V> {
+    /// Returns `true` if the sparse set contains a value for `index`.
+    #[inline]
+    pub fn contains(&self, index: I) -> bool {
+        self.sparse.contains(index)
+    }
+
+    /// Returns a reference to the value for `index`.
+    ///
+    /// Returns `None` if `index` does not have a value in the sparse set.
+    pub fn get(&self, index: I) -> Option<&V> {
+        self.sparse.get(index).map(|dense_index| {
+            // SAFETY: if the sparse index points to something in the dense vec, it exists
+            unsafe { self.dense.get_unchecked(dense_index.get() as usize) }
+        })
+    }
+
+    /// Returns a mutable reference to the value for `index`.
+    ///
+    /// Returns `None` if `index` does not have a value in the sparse set.
+    pub fn get_mut(&mut self, index: I) -> Option<&mut V> {
+        let dense = &mut self.dense;
+        self.sparse.get(index).map(move |dense_index| {
+            // SAFETY: if the sparse index points to something in the dense vec, it exists
+            unsafe { dense.get_unchecked_mut(dense_index.get() as usize) }
+        })
+    }
+}
+
+impl<I: SparseSetIndex, V> ImmutableSparseSet<I, V> {
+    /// Returns `true` if the sparse set contains a value for `index`.
+    #[inline]
+    pub fn contains(&self, index: I) -> bool {
+        self.sparse.get(&index).is_some()
+    }
+
+    /// Returns a reference to the value for `index`.
+    ///
+    /// Returns `None` if `index` does not have a value in the sparse set.
+    #[inline]
+    pub fn get(&self, index: I) -> Option<&V> {
+        self.sparse.get(&index).map(|dense_index| {
+            // SAFETY: `sparse` was made of the keys of `dense`, which never changes its length
+            unsafe { self.dense.get_unchecked(dense_index) }
+        })
+    }
+
+    /// Returns a mutable reference to the value for `index`.
+    ///
+    /// Returns `None` if `index` does not have a value in the sparse set.
+    #[inline]
+    pub fn get_mut(&mut self, index: I) -> Option<&mut V> {
+        let dense = &mut self.dense;
+        self.sparse.get(&index).map(move |dense_index| {
+            // SAFETY: `sparse` was made of the keys of `dense`, which never changes its length
+            unsafe { dense.get_unchecked_mut(dense_index) }
+        })
+    }
+}
 
 impl<I: SparseSetIndex, V> Default for SparseSet<I, V> {
     fn default() -> Self {
@@ -754,9 +794,9 @@ impl<I: SparseSetIndex, V> SparseSet<I, V> {
     /// Converts the sparse set into its immutable variant.
     pub(crate) fn into_immutable(self) -> ImmutableSparseSet<I, V> {
         ImmutableSparseSet {
+            sparse: Places::new(&self.indices),
             dense: self.dense.into_boxed_slice(),
             indices: self.indices.into_boxed_slice(),
-            sparse: self.sparse.into_immutable(),
         }
     }
 }
@@ -926,6 +966,49 @@ mod tests {
 
         *set.get_mut(e1).unwrap() = Foo(11);
         assert_eq!(set.get(e1), Some(&Foo(11)));
+    }
+
+    /// (Forja) The same answers after it becomes immutable: keys in order and out of it, close and far.
+    #[test]
+    fn an_immutable_set_finds_the_same() {
+        let all: [&[usize]; 7] = [
+            &[],
+            &[0],
+            &[63],
+            &[0, 1, 63, 64, 65, 127, 128, 1799],
+            &[1799, 3, 64, 0, 200, 63],
+            &[5, 9, 700, 2, 6, 701],
+            &[640],
+        ];
+        for keys in all {
+            let mut set = SparseSet::<usize, Foo>::default();
+            for key in keys {
+                set.insert(*key, Foo(key * 10));
+            }
+            let mut fixed = set.into_immutable();
+            assert_eq!((fixed.len(), fixed.indices()), (keys.len(), keys));
+            for key in (0..2000).chain([usize::MAX]) {
+                let there = keys.contains(&key);
+                assert_eq!(fixed.contains(key), there, "{key} of {keys:?}");
+                let value = there.then(|| Foo(key * 10));
+                assert_eq!(fixed.get(key), value.as_ref(), "{key} of {keys:?}");
+                assert_eq!(fixed.get_mut(key).map(|v| &*v), value.as_ref());
+            }
+        }
+        // The most values that fit in bytes, one more, and many.
+        for (values, fits) in [(255, true), (256, false), (4000, false)] {
+            let mut set = SparseSet::<usize, Foo>::default();
+            for key in 0..values {
+                set.insert(key * 3, Foo(key));
+            }
+            let fixed = set.into_immutable();
+            assert_eq!(fixed.sparse.wide.is_empty(), fits, "{values}");
+            assert_ne!(fixed.sparse.bytes.is_empty(), fits, "{values}");
+            for key in 0..values * 3 + 9 {
+                let value = (key % 3 == 0 && key / 3 < values).then(|| Foo(key / 3));
+                assert_eq!(fixed.get(key), value.as_ref(), "{key} of {values}");
+            }
+        }
     }
 
     #[test]

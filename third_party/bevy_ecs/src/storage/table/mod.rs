@@ -729,6 +729,31 @@ impl Tables {
         *at = if to == self.tables.len() { 0 } else { to };
     }
 
+    /// (Forja) Lets go of the tables without rows, except the one without columns, and of what the others reserve. The ones
+    /// that stay keep their order and get new numbers. The answer has the new number of each table; the ones that left have
+    /// the one without columns there.
+    pub(crate) fn compact(&mut self) -> Vec<TableId> {
+        let mut new = Vec::with_capacity(self.tables.len());
+        let mut stayed = 0;
+        self.tables.retain_mut(|table| {
+            let stays = new.is_empty() || !table.is_empty();
+            new.push(TableId::from_usize(if stays { stayed } else { 0 }));
+            if stays {
+                table.trim();
+                stayed += 1;
+            }
+            stays
+        });
+        self.tables.shrink_to_fit();
+        // The one without columns is not in this list.
+        self.table_ids.retain(|_, id| {
+            *id = new[id.as_usize()];
+            *id != TableId::empty()
+        });
+        self.table_ids.shrink_to_fit();
+        new
+    }
+
     /// Iterates through all of the tables stored within in [`TableId`] order.
     pub fn iter(&self) -> core::slice::Iter<'_, Table> {
         self.tables.iter()

@@ -391,6 +391,12 @@ pub struct Components {
 }
 
 impl Components {
+    /// (Forja) Lets go of the room for components that the world does not have.
+    pub(crate) fn shrink_to_fit(&mut self) {
+        self.components.shrink_to_fit();
+        self.indices.shrink_to_fit();
+    }
+
     /// This registers any descriptor, component or resource.
     ///
     /// # Safety

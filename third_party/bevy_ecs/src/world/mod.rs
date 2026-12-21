@@ -3456,6 +3456,32 @@ impl World {
         self.storages.tables.trim(at, count);
     }
 
+    /// (Forja) Keeps only what the entities of this world need: the archetypes and the tables without entities leave, and
+    /// the others have no room to spare. It is for a world that only holds what a file has. Each component that an entity
+    /// gets moves it to another archetype, and the ones on the way were most of the memory of a small world.
+    ///
+    /// The world goes on as one that never had the others, with the entities in the same order. Its archetypes and tables
+    /// have new numbers, so it also has a new [`WorldId`]: a query or a system prepared before, the observers of the world
+    /// among them, stops with the message that it is of another world.
+    pub fn compact(&mut self) {
+        self.flush();
+        self.id = WorldId::new().expect("More `bevy` `World`s have been created than is supported");
+        let tables = self.storages.tables.compact();
+        self.archetypes.compact(&tables);
+        for archetype in self.archetypes.iter() {
+            for (entity, location) in archetype.entities_with_location() {
+                // SAFETY: the entity is in this archetype, so it has a location. This is the same one, with the new numbers.
+                unsafe {
+                    self.entities
+                        .update_existing_location(entity.index(), Some(location));
+                }
+            }
+        }
+        // They are found again by their types and components: only the paths between archetypes kept their numbers.
+        self.bundles = Bundles::default();
+        self.components.shrink_to_fit();
+    }
+
     /// Clears all resources in this [`World`].
     ///
     /// **Note:** Any resource fetch to this [`World`] will fail unless they are re-initialized,
@@ -4119,6 +4145,146 @@ mod tests {
     use bevy_ecs_macros::Component;
     use bevy_platform::collections::{HashMap, HashSet};
     use bevy_utils::prelude::DebugName;
+
+    /// (Forja) The world of a file: entities that got their components one by one, one that left, relations, a component
+    /// kept apart and a resource.
+    #[test]
+    fn compact_keeps_only_what_the_entities_use() {
+        use crate::{
+            entity::Entity,
+            hierarchy::{ChildOf, Children},
+            query::With,
+        };
+
+        #[derive(Component, PartialEq, Debug)]
+        struct Place(u32, [u8; 40]);
+        #[derive(Component, PartialEq, Debug)]
+        struct Named(String);
+        #[derive(Component)]
+        struct Mark;
+        #[derive(Component)]
+        #[component(storage = "SparseSet")]
+        struct Loose(u32);
+        #[derive(Resource)]
+        struct Holds(Arc<()>);
+
+        let alive = Arc::new(());
+        let mut world = World::new();
+        world.insert_resource(Holds(alive.clone()));
+        let root = world.spawn_empty().id();
+        let make = |world: &mut World, n: u32| {
+            let entity = world.spawn(Place(n, [n as u8; 40])).id();
+            world
+                .entity_mut(entity)
+                .insert(Named(n.to_string()))
+                .insert(ChildOf(root));
+            if n % 3 == 0 {
+                world.entity_mut(entity).insert(Mark).remove::<Mark>();
+            }
+            if n % 4 == 0 {
+                world.entity_mut(entity).insert(Loose(n));
+            }
+            entity
+        };
+        let mut all = (0..20).map(|n| make(&mut world, n)).collect::<Vec<_>>();
+        world.despawn(all.remove(19));
+
+        let right = |world: &World, all: &[Entity]| {
+            // Each archetype and each table knows its own number, and each entity is where its location says.
+            for (n, archetype) in world.archetypes().iter().enumerate() {
+                assert_eq!(archetype.id().index(), n);
+                for (entity, location) in archetype.entities_with_location() {
+                    assert_eq!(world.entity(entity).location(), location);
+                    let table = &world.storages().tables[location.table_id];
+                    assert_eq!(table.entities()[location.table_row.index()], entity);
+                }
+                for component in archetype.iter_components() {
+                    assert!(world.archetypes().component_index()[&component].contains_key(&archetype.id()));
+                }
+            }
+            for (n, entity) in all.iter().enumerate() {
+                let n = n as u32;
+                let entity = world.entity(*entity);
+                assert_eq!(entity.get::<Place>(), Some(&Place(n, [n as u8; 40])));
+                assert_eq!(entity.get::<Named>(), Some(&Named(n.to_string())));
+                assert_eq!(entity.get::<ChildOf>().map(ChildOf::parent), Some(root));
+                assert_eq!(entity.get::<Loose>().map(|l| l.0), (n % 4 == 0).then_some(n));
+                assert!(!entity.contains::<Mark>());
+            }
+            assert_eq!(world.get::<Children>(root).map(|c| c.to_vec()).as_deref(), Some(all));
+            assert!(Arc::ptr_eq(&world.resource::<Holds>().0, &alive));
+        };
+        right(&world, &all);
+
+        let kinds = |world: &World| (world.archetypes().len(), world.storages().tables.len());
+        let (id, before) = (world.id(), kinds(&world));
+        world.compact();
+        let after = kinds(&world);
+        assert_ne!(world.id(), id);
+        assert!(after.0 < before.0 && after.1 < before.1, "{before:?} {after:?}");
+        assert!(world.archetypes().iter().skip(1).all(|a| !a.is_empty()));
+        for table in world.storages().tables.iter() {
+            assert_eq!(table.entity_count() as usize, table.entity_capacity());
+        }
+        right(&world, &all);
+        // Again, with nothing to let go of.
+        world.compact();
+        assert_eq!(kinds(&world), after);
+        right(&world, &all);
+
+        // Queries see everything, once.
+        let mut found = world
+            .query_filtered::<&Place, With<ChildOf>>()
+            .iter(&world)
+            .map(|place| place.0)
+            .collect::<Vec<_>>();
+        found.sort_unstable();
+        assert_eq!(found, (0..19).collect::<Vec<_>>());
+        assert_eq!(world.query::<&Loose>().iter(&world).count(), 5);
+
+        // And it goes on: the same kinds of entity come back, and the ones that stayed are found, not made again.
+        for n in 19..30 {
+            all.push(make(&mut world, n));
+        }
+        right(&world, &all);
+        let mut components = world
+            .archetypes()
+            .iter()
+            .map(|a| {
+                let mut all = a.iter_components().collect::<Vec<_>>();
+                all.sort_unstable();
+                all
+            })
+            .collect::<Vec<_>>();
+        let len = components.len();
+        components.sort_unstable();
+        components.dedup();
+        assert_eq!(components.len(), len);
+        world.compact();
+        right(&world, &all);
+        assert_eq!(kinds(&world), after);
+
+        world.despawn(root);
+        assert_eq!(world.query::<&Place>().iter(&world).count(), 0);
+        world.compact();
+        assert!(kinds(&world) < after);
+        assert_eq!(Arc::strong_count(&alive), 2);
+        drop(world);
+        assert_eq!(Arc::strong_count(&alive), 1);
+    }
+
+    #[test]
+    #[should_panic(expected = "mismatched World")]
+    fn a_query_from_before_compact_stops() {
+        #[derive(Component)]
+        struct Here;
+
+        let mut world = World::new();
+        world.spawn(Here);
+        let mut before = world.query::<&Here>();
+        world.compact();
+        before.iter(&world).count();
+    }
     use core::{
         any::TypeId,
         panic,

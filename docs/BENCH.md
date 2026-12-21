@@ -1125,11 +1125,25 @@ program asked for and still holds (`heap`), "written" the part of it that the fo
 |---|---|---|---|---|
 | Before | 296.5 MB | 1,129,000 | 165 MB | 1,226 MB |
 | A file of `data/` is read one item at a time | 275.2 MB | 959,000 | 148 MB | 1,201 MB |
+| The world of a model has only what its nodes use, and shorter lists of components | 254.8 MB | 846,000 | 134 MB | 1,186 MB |
+
+The last row is from 3 rounds of its own, where the one before it took 272.9 MB, 964,000 pieces, 147 MB and 1,199 MB. The peak goes from
+1,246 to 1,233 MB.
 
 - **Files of `data/`** (`crates/forja_runtime/src/data.rs`): the map has 189, with 6.6 MB of text. A value of a script takes three to four
   times its text, and each file became values whole on the first question, with the text next to them: 38 MB. Scripts ask the big
   tables for one item by its id, so now only that item becomes a value. A file that is asked for whole becomes values as before,
   and its text leaves. The answers and the errors are the same.
+- **The world of a model** (`World::compact` in `third_party/bevy_ecs`, called in `crates/forja_runtime/src/model_files.rs`): the nodes of
+  a model are a small world, which stays in memory as long as the model. Each component that a node gets moves it to another kind
+  of entity, with its own table, so a model with a few nodes had tens of them, and most had nothing inside. When the file finished
+  loading, only the ones with nodes stay, without room to spare.
+- **Lists of components** (`ImmutableSparseSet` in `third_party/bevy_ecs`): each table and each kind of entity finds a component by its
+  number, in a list as long as the highest one, which is 1,800 in a game. A place had 4 bytes, up to 7 KB in each list, for some
+  tens of components. Now it has 1.
+- **The time of a frame is the same**: 4.30 ms before and after (median of 4 rounds of 900 frames in turns), with 11.2 and 11.1 ms of
+  processor. The lists alone, in a world with 4,096 kinds of entity: a system that asks for one component takes 2.5 ns for each
+  kind, and took 3.8. With four components it is 6.8 and 7.0 ns, and to get a component of one entity 2.2 both ways.
 
 ### The cost of a frame, before and after those four changes
 Release, high quality, 1280x576, 900 frames, 4 rounds in turns (3 in the street), no thread limit. Median of a frame and the slowest
