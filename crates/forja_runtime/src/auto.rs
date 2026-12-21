@@ -383,8 +383,13 @@ fn step(world: &mut World) {
         // Foto pedida pelo script (screenshot) tambem: desenha ate ela sair.
         // Uma camera que suaviza com os quadros anteriores (temporal.rs) precisa de mais quadros antes da foto.
         let photo = world.resource::<rig::Captures>().pending() || world.query::<&Screenshot>().iter(world).next().is_some();
-        let soon = t..=t + temporal::warm_up(world, 4);
-        let draw = photo || a.plan.profile || a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(soon.clone())).any(|f| soon.contains(f));
+        let few = temporal::warm_up(world, 4);
+        let soon = t..=t + few;
+        // `until` can end the run in any frame, and the last picture needs the frames before it: it draws them all. With no
+        // list of pictures there is no last one, and the camera rests until a script takes a picture. That one waits for 2
+        // frames (rig.rs): a camera that smooths over time needs more, so it does not rest.
+        let last = a.plan.until.is_some() && (!a.plan.screenshots.is_empty() || few > 4);
+        let draw = photo || a.plan.profile || last || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(soon.clone())).any(|f| soon.contains(f));
         // A camera_view liga a propria camera so nos quadros em que redesenha.
         for mut c in world.query_filtered::<&mut Camera, Without<crate::view::ViewCam>>().iter_mut(world) { if c.is_active != draw { c.is_active = draw; } }
         if a.plan.inspect.contains(&t) || a.plan.closeups.iter().any(|c| c.frame == t) {

@@ -87,6 +87,34 @@ fn real_time_does_not_hurry_after_a_stall() {
     let _ = std::fs::remove_dir_all(&tmp);
 }
 
+/// A run that can end in any frame (`until`) draws them all for its last picture. With no list of pictures there is none,
+/// and the camera rests, unless it smooths over time: a picture that a script takes would come before it is done.
+#[test]
+fn an_early_end_draws_only_for_its_pictures() {
+    use bevy::prelude::*;
+    use std::sync::{Arc, atomic::{AtomicU32, Ordering}};
+    let tmp = std::env::temp_dir().join(format!("forja-early-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    forja_core::ops::create_project(&tmp, "Early", "com.test.early").unwrap();
+    let drawn = |antialias: &str, screenshots: Vec<u32>| -> u32 {
+        let mut scene = forja_core::ops::load_scene(&tmp, "main").unwrap();
+        forja_core::ops::upsert(&mut scene, &[json!({"id": "camera", "components": {"visual": {"antialias": antialias}}})]).unwrap();
+        forja_core::ops::save_scene(&tmp, "main", &scene).unwrap();
+        let count = Arc::new(AtomicU32::new(0));
+        let c = count.clone();
+        let plan = RunPlan { frames: 60, until: Some("false".into()), quality: Some(forja_core::Quality::High), screenshots, ..Default::default() };
+        assert!(forja_runtime::auto::run_with(&tmp, plan, &tmp.join("out"), move |app| {
+            app.add_systems(Last, move |time: Res<Time<Virtual>>, cameras: Query<&Camera>| {
+                if time.elapsed_secs() > 0.1 && cameras.iter().any(|c| c.is_active) { c.fetch_add(1, Ordering::Relaxed); }
+            });
+        }));
+        count.load(Ordering::Relaxed)
+    };
+    let (none, all, smooth) = (drawn("msaa", vec![]), drawn("msaa", vec![10]), drawn("taa", vec![]));
+    assert!(none == 0 && all > 45 && smooth > 45, "frames drawn of 60: {none} without pictures, {all} with one, {smooth} without but smoothing over time");
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
 /// A plan without pictures plays without the video card. When the game itself takes a picture, the run starts over with
 /// the card: the picture is there and the game played the plan once, from the start.
 #[test]

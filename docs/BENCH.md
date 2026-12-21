@@ -913,6 +913,7 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
 | The same 18 with these 3 changes: CPU and time, added up | 194 s of CPU, 166 s | **172 s of CPU, 152 s** |
 | A test that follows the clock: 25 s of a small scene | wait in a script loop: 25.0 s of CPU | **`"real_time": true`: 1.6 s of CPU** |
 | The same option, after a short stall: the next 54 frames (0.90 s of the clock) | 0.76 s: faster than the clock | **0.87 s** |
+| 3 tests of a large game that end by themselves (`until`) and take pictures from the script: CPU and time, added up | 67 s of CPU, 50 s | **41 s of CPU, 28 s** |
 | Largest process of the build (memory) | 2.2 to 2.4 GB | the same |
 | Builds at the same time | 2, with 4 cores each | **1, with 2 cores** |
 | Pieces compiled again by `cargo build -p forja_player` after `check.sh` | 153 (50 of Bevy) | **1 (the program)** |
@@ -951,6 +952,10 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
   (21/12). Before, the game ran as fast as it could until it reached the clock again: 90 frames with a stall of 1 s in the
   middle took 1.5 s, as if nothing had happened. For that time it was ahead of its server and of the other copy, and in a
   test with two copies the one that had stalled acted before the server let it.
+- A plan with `until` drew every frame, for the picture of the last one. A plan with no list of pictures has no such picture:
+  now the camera rests between the pictures that the script takes, as in a plan without `until` (21/12). A camera that smooths
+  over time (`antialias: "taa"`) does not rest: its picture needs the frames before it. Debug player, by turns with the same
+  plan drawing every frame, 1 or 2 rounds: same checks, and at most 0.14% of the points of a picture differ.
 - `scripts/warm.sh` keeps one folder compiled, in `~/Library/Caches/forja-warm` (18 GB, safe to delete), and checks your
   commit there without the edits of others. `--copy` gives a folder of your own that shares the disk with it until a file
   changes, and takes no turn in the queue. Our programs that keep the path of their folder are compiled again in the copy:
