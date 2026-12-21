@@ -1,7 +1,7 @@
 //! Reflection probe (U5, docs/EFFECTS.md): a box in the scene whose metal and glass reflect the place itself, not
 //! only the sky. The runtime captures a cube (6 photos) from the object's position; **Calculate** saves it to
 //! `probes/<scene>/<id>.probe`, and the game loads the file instead of capturing (nothing to draw at the start). Without
-//! a file, the game captures once when the scene starts. `update_every` captures again while playing.
+//! a file, the game captures once when the scene starts, one face per frame. `update_every` captures again while playing.
 //!
 //! The file: `FPRB`, version (u32 = 1), side in pixels (u32), then the 6 faces (+X, -X, +Y, -Y, +Z, -Z in the cube's
 //! own space, the order of the GPU), each side x side pixels, row 0 on top, as RGB9E5 (u32, little-endian): HDR color in
@@ -36,8 +36,8 @@ pub struct ReflectionProbe {
     /// Soft edge, from 0 to 1: the part of the box near the edge where this reflection blends with the neighbor box (or the sky)
     #[serde(default = "edge")]
     pub blend: f32,
-    /// Captures again while playing every N frames (things that move show up in the reflection). 0 = never: uses the
-    /// calculated file, or captures once at the start. Each capture draws the scene 6 times
+    /// Captures again while playing, N frames after the last capture ended (things that move show up in the reflection).
+    /// 0 = never: uses the calculated file, or captures once at the start. A capture draws one face per frame, in 6 frames
     #[serde(default, skip_serializing_if = "is_zero_u")]
     pub update_every: u32,
     /// Render layers this reflection draws (the objects' render_layer, 0 to 31). Empty = all

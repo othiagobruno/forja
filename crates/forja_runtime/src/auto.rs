@@ -4,7 +4,7 @@ use bevy::{app::{AppExit, ScheduleRunnerPlugin}, audio::AudioPlugin, input::touc
     render::{Render, RenderApp, RenderPlugin, RenderSystems, renderer::RenderDevice, render_resource::{CachedPipelineState, PipelineCache, PipelineDescriptor, PollType, TextureFormat}, settings::WgpuSettings, view::screenshot::{Screenshot, save_to_disk}}, time::TimeUpdateStrategy, window::ExitCondition, winit::WinitPlugin};
 use bevy::shader::ShaderCacheError;
 use serde_json::{Value, json};
-use std::{path::{Path, PathBuf}, sync::{Arc, Mutex}, time::Duration};
+use std::{path::{Path, PathBuf}, sync::{Arc, Mutex, atomic::{AtomicUsize, Ordering}}, time::Duration};
 use bevy::platform::time::Instant;
 
 #[derive(Resource)]
@@ -28,6 +28,10 @@ pub(crate) struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Dura
     read: Duration,
     /// Multiplayer step (sync.rs): what arrived, ownership and the updates sent.
     pub(crate) net: Duration,
+    /// Render pipelines ready at the last frame, and the frames after the first in which new ones came (frame, how many).
+    ready: Option<usize>, compiled: Vec<(u32, usize)>,
+    /// With `FORJA_PERF`: how many rows of phases there were when each frame ended (the phases of the longest frames).
+    rows: Vec<usize>,
     /// Animacao de esqueleto (o passo de animacao do Bevy, por quadro, sem o IK): tempo somado e quadros.
     skel: Duration, skel_t: Option<Instant>, skel_n: u32,
     /// FORJA_SERIE=1 (prova da cena pela camera, `forja bench midia`): um ponto por segundo no relatorio.
@@ -54,10 +58,26 @@ impl Timing {
         let at = |q: f32| f.get(((f.len() as f32 - 1.0) * q).round() as usize).copied().map(r2);
         let avg = |d: Duration| (self.steps > 0).then(|| r2(d.as_secs_f32() * 1000.0 / self.steps as f32));
         let parts: serde_json::Map<String, Value> = ["tree", "pairs", "contacts", "solver"].iter().zip(self.parts).map(|(n, d)| ((*n).into(), json!(avg(d)))).collect();
+        // The 5 longest frames and their numbers: where a spike is (a capture, a model that arrives).
+        let mut worst: Vec<(usize, f32)> = self.frames.iter().copied().enumerate().collect();
+        worst.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let worst: Vec<Value> = worst.iter().take(5).map(|(i, ms)| json!([i + 2, r2(*ms)])).collect();
+        // A shader compiled while playing is a spike (on the Mac Bevy waits for each one): how many, and in which frames.
+        let compiled = json!({"count": self.compiled.iter().map(|c| c.1).sum::<usize>(), "frames": self.compiled.iter().take(20).map(|c| json!([c.0, c.1])).collect::<Vec<Value>>()});
         json!({"physics_parts_ms": parts, "snapshot_ms_avg": avg(self.read), "load_ms": load, "frame_ms": {"p50": at(0.5), "p95": at(0.95), "max": f.last().copied().map(r2),
-            "avg": (!f.is_empty()).then(|| r2(f.iter().sum::<f32>() / f.len() as f32))},
+            "avg": (!f.is_empty()).then(|| r2(f.iter().sum::<f32>() / f.len() as f32)), "worst": worst}, "pipelines_compiled": compiled,
             "scripts_ms_avg": avg(self.script), "physics_ms_avg": avg(self.physics), "animation_ms_avg": avg(self.anim),
             "nav_ms": {"avg": avg(self.nav), "max": r2(self.nav_max.as_secs_f32() * 1000.0)}})
+    }
+    /// The phases of the 5 longest frames: the row that ended inside the frame ("before") and the next one ("after").
+    fn worst_phases(&self, p: &crate::perf::Perf) -> Option<Value> {
+        // Rows dropped (a run of more than 10 000 frames) or started late: the numbers would not match.
+        if self.rows.len() != self.frames.len() || self.rows.last().is_some_and(|n| *n > p.rows.len()) { return None; }
+        let mut w: Vec<usize> = (0..self.frames.len()).collect();
+        w.sort_by(|a, b| self.frames[*b].total_cmp(&self.frames[*a]));
+        let row = |k: usize| p.rows.get(k).map(|r| crate::perf::FASES.iter().zip(r).filter(|(_, v)| **v >= 0.05)
+            .map(|(n, v)| ((*n).to_string(), json!(r2(*v)))).collect::<serde_json::Map<String, Value>>());
+        Some(w.iter().take(5).map(|i| json!({"frame": i + 2, "before": self.rows[*i].checked_sub(1).and_then(row), "after": row(self.rows[*i])})).collect::<Vec<Value>>().into())
     }
     /// Um ponto por segundo de jogo (60 quadros): quadro medio e maior, para achar o pico de uma troca no caminho.
     fn series(&self) -> Option<Value> {
@@ -96,9 +116,11 @@ pub fn start_over(world: &mut World) -> bool {
 
 /// Shaders that the video card refused, at the end of the last frame. Whatever uses one is not in the picture, and nothing
 /// else in the report would say it.
+/// The second field: render pipelines ready (compiled), for `pipelines_compiled` in the report.
 #[derive(Resource, Clone, Default)]
-struct Refused(Arc<Mutex<Vec<String>>>);
+struct Refused(Arc<Mutex<Vec<String>>>, Arc<AtomicUsize>);
 fn refused(all: Res<PipelineCache>, list: Res<Refused>) {
+    list.1.store(all.pipelines().filter(|p| matches!(p.state, CachedPipelineState::Ok(_))).count(), Ordering::Relaxed);
     let now = all.pipelines().filter_map(|p| {
         // The other errors are of files still on the way.
         let CachedPipelineState::Err(ShaderCacheError::ProcessShaderError(why) | ShaderCacheError::CreateShaderModule(why)) = &p.state else { return None };
@@ -293,8 +315,14 @@ fn step(world: &mut World) {
             if let Some(w) = due.checked_duration_since(Instant::now()) { std::thread::sleep(w); }
         }
         let now = Instant::now();
+        let ready = world.resource::<Refused>().1.load(Ordering::Relaxed);
+        let rows = world.get_resource::<crate::perf::Perf>().map(|p| p.rows.len());
         let mut tm = world.resource_mut::<Timing>();
-        if let Some(l) = tm.last.replace(now) { tm.frames.push(l.elapsed().as_secs_f32() * 1000.0); }
+        if let Some(l) = tm.last.replace(now) {
+            tm.frames.push(l.elapsed().as_secs_f32() * 1000.0);
+            if let Some(n) = rows { tm.rows.push(n); }
+        }
+        if let Some(was) = tm.ready.replace(ready) && ready > was { tm.compiled.push((a.tick, ready - was)); }
         let t = a.tick;
         if t.is_multiple_of(10) || t == 1 {
             for id in &a.plan.track {
@@ -403,7 +431,10 @@ fn finish(world: &mut World) {
     if players > 0 && tm.skel_n > 0 { timing["skeleton_ms_avg"] = json!((tm.skel.as_secs_f64() * 1e5 / tm.skel_n as f64).round() / 100.0); timing["animated_models"] = json!(players); }
     // Camera de cinema: so aparece quando a cena usa.
     let cam = world.resource::<rig::Cost>();
-    if let Some(p) = world.get_resource::<crate::perf::Perf>() { timing["fases"] = crate::perf::report(p); }
+    if let Some(p) = world.get_resource::<crate::perf::Perf>() {
+        timing["fases"] = crate::perf::report(p);
+        if let Some(w) = world.resource::<Timing>().worst_phases(p) { timing["fases_worst"] = w; }
+    }
     if let Some(c) = world.get_resource::<crate::ik::Cost>() && c.frames > 0 { timing["ik_ms_avg"] = json!((c.total.as_secs_f64() * 1e5 / c.frames as f64).round() / 100.0); timing["ik_error_cm"] = json!((c.worst as f64 * 1000.0).round() / 10.0); }
     if let Some(c) = world.get_resource::<crate::springs::Cost>() && c.bones > 0 { timing["spring_bones"] = json!({"bones": (c.bones as f64 / c.frames as f64 * 10.0).round() / 10.0, "ms_avg": (c.total.as_secs_f64() * 1e6 / c.frames as f64).round() / 1000.0}); }
     if !tm.net.is_zero() && tm.steps > 0 { timing["net_ms_avg"] = json!((tm.net.as_secs_f64() * 1e5 / tm.steps as f64).round() / 100.0); }

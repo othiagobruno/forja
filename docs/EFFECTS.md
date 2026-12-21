@@ -716,10 +716,19 @@ release player, high, 1280x720.
   editor, `forja run` with `FORJA_BAKE_PROBES=<project folder>` saves every probe of the scene and writes in the report
   `probe sala: saved probes/room/sala.probe (0.4 MB)`. MCP and `forja probes`: Caio.
 - **How:** 6 cameras (one per face) children of the box, so the cube matches a box that is not a cube (Bevy reads the
-  cube in the box's own space, with parallax). The photos come back to the CPU (`ReadbackOnce`), become one RGB9E5 cube,
-  and Bevy filters it on the GPU (`GeneratedEnvironmentMapLight`). Then the cameras leave and the filter is turned off:
-  nothing runs per frame.
-- **Live update (`update_every: N`):** captures again every N frames; the Console says the cost of each capture.
+  cube in the box's own space, with parallax). **One face per frame** (like Unity's "individual faces" time slicing): each
+  camera is on for one frame and its photo comes back to the CPU (`ReadbackOnce`), so a capture takes 6 frames and draws
+  the scene 6 times in all, never 6 in one frame. A photo that does not come back in 30 frames draws its face again. The
+  photos become one RGB9E5 cube, and Bevy filters it on the GPU (`GeneratedEnvironmentMapLight`) **once**: the extract of
+  the render world says when the filter runs on the new cube, and the next frame turns it off (it waits up to 240 frames
+  while a phone still compiles the filter). Then the cameras leave: nothing runs per frame.
+- **The filter's diffuse part is Forja's** (`probe_filter.wesl`, a copy of Bevy's with one change, loaded in its place):
+  256 samples that read the blurred levels of the cube, instead of Bevy's 1024 that read the sharp level. Against a
+  reference of 16384 samples (`room_probe`, 1280x720) its worst channel is 5/255 off, Bevy's 13/255; ~1.7 ms less of the
+  video card per capture here. `FORJA_X_PROBE_FILTER=bevy` puts Bevy's back, only to measure. The copy is tied to
+  bevy_pbr 0.20.1: a test fails when Bevy changes version.
+- **Live update (`update_every: N`):** captures again N frames after the last capture ended; the cameras stay (off)
+  between captures. The Console says the cost of each capture.
 - **Quality:** medium and high; low has none (as before). Phones whose GPU has no binding arrays (Bevy turns off
   per-pixel probes there): the camera takes the cube of the box it is in (`camera_fallback`). Not proven on a device; to see it
   on a computer: `"card": "phone"` in the plan of `forja run`.
@@ -795,10 +804,32 @@ question changed.
 - **Probe, 100 decals and fog:** within the noise (each range covers the base one), on both levels. Criterion "100 decals
   < 1 ms": +0.5 ms on high, +0.09 ms on medium.
 - **Live probe (`update_every: 30`, `room_probe_live`):** p50 5.77 -> 6.25 ms; p95 6.93 -> 16.52 ms (the capture frames:
-  the scene drawn 6 more times, plus 1.0 ms of CPU to build the cube, as the Console says).
+  the scene drawn 6 more times in one frame, plus 1.0 ms of CPU to build the cube, as the Console says). Since 20/12 a
+  capture draws one face per frame: see "Probe capture, one face per frame" below.
 - Memory: probe above; fog: no texture (the pass reads the depth that already exists, plus a 144-byte uniform per
   camera); decals: the image (once) and one mesh per image with the cut triangles.
 
+### Probe capture, one face per frame (20/12)
+Before, a capture drew the scene 6 times in one frame and Bevy's filter ran twice per capture. Now each face draws in a
+frame of its own, the filter runs once per capture, and its diffuse part reads the blurred levels of the cube
+(`probe_filter.wesl`). Release, high, 1280x576, 600 frames, 5 interleaved rounds (first round left out), both queue slots
+free; main `c3f10e5` against the new player:
+
+| `test_scenes/light` | main | now |
+|---|---|---|
+| `room_bare` (no probe), p50 / p95 | 1.26 / 1.39 ms | 1.24 / 1.34 ms |
+| `room_probe` (one capture), largest frame | 17.37 ms | **12.99 ms** |
+| `room_probe_live` (`update_every: 30`), p50 / p95 | 1.32 / 3.28 ms | 1.33 / **2.28 ms** |
+| `room_probe_live`, worst frame after the first 2 s | 4.24 ms | **2.84 ms** |
+| `room_probe_live`, CPU per frame (all threads) | 2.44 ms | 2.27 ms |
+
+- **What is left in the largest frames:** the first shaders of the face cameras (`pipelines_compiled` in the report):
+  5 + 1 pipelines in the first capture (frames 29 and 30: 13.0 and 5.8 ms) and, in a live probe, 2 + 1 more in the
+  second capture (the faces now see the probe itself: frames 68 and 69, 12.8 and 6.5 ms). After that nothing compiles.
+- **The filter pass:** the first one (frame 38 of `room_probe`) takes 4.68 ms with Forja's shader and 6.23 ms with
+  Bevy's (the same player with `FORJA_X_PROBE_FILTER=bevy`, 5 rounds); later ones are under the 2.84 ms above.
+- **Picture:** `room_probe` at frame 120 (1280x720) against a reference filter of 16384 samples: Forja's shader is at most
+  5/255 off on any channel (10 channels over 4/255), Bevy's 13/255 (263 channels over 4/255).
 ## Render options for ports from other engines (Júlio), 18/12
 Asked by the port of a 3D garage from Unity. Four generic options, each one costing nothing in a scene that does not use it.
 
