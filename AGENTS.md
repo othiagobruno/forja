@@ -43,7 +43,7 @@ User decision (17/12/2026): "I don't want our engine niche; it must be configura
 - Git: everyone on `main` in the single folder; commit only your own paths, `git pull --no-rebase`,
   `scripts/check.sh` passing, `git push`. Forbidden: stash, reset --hard, rebase, --force, clean.
 - One build at a time on the Mac, with 2 cores, never use the whole machine: every build
-  (`cargo build/check/test/clippy/run`, `cargo ndk`, gradle), from any folder, copy or worktree, goes through
+  (`cargo build/check/test/clippy/run`, `cargo ndk`, gradle, `forja build`), from any folder, copy or worktree, goes through
   `scripts/queue.sh` (e.g. `scripts/queue.sh cargo test -p forja_core`; `scripts/queue.sh --ver` shows the slots).
   `check.sh`, `dev.sh` and the measuring scripts already use it. The other slot is only for games and measurements.
   Tests use 2 threads (`.cargo/config.toml`; user, 18/12: "RAM and CPU are maxed out, let's be more careful").

@@ -315,7 +315,16 @@ free_mine() {
 # Inside a slot the command runs at once, unless the slot was passed on while the script only waited (back).
 [ -n "$FORJA_FILA_VAGA" ] && { back; take_compiled "$@"; exec "$@"; }
 
-case "$*" in *cargo*|*gradle*|*check.sh*|*warm.sh*|*make-app.sh*) tipo=build ;; *) tipo=game ;; esac
+# `forja build` compiles the app, for a phone or a computer: it is a build. Before, it held the slot of the games for minutes.
+forja_build() {
+    [ "$(basename "$1")" = forja ] || return 1
+    shift
+    while [ $# -gt 0 ]; do
+        case "$1" in -p|--project) shift; [ $# -gt 0 ] && shift ;; -*) shift ;; build) return 0 ;; *) return 1 ;; esac
+    done
+    return 1
+}
+case "$*" in *cargo*|*gradle*|*check.sh*|*warm.sh*|*make-app.sh*) tipo=build ;; *) tipo=game; forja_build "$@" && tipo=build ;; esac
 # A script that compiles is a build too, even when the command does not say so. Not with --no-build.
 case " $* " in *" --no-build "*|*" --sem-build "*) ;; *)
     for a in "$@"; do
