@@ -120,7 +120,7 @@ fn init(mut cmd: Commands, device: Res<RenderDevice>, cache: Res<PipelineCache>)
         storage_buffer_sized(false, std::num::NonZero::new(4)),
     )));
     let adapt = cache.queue_compute_pipeline(ComputePipelineDescriptor {
-        label: Some("forja_auto_exposure".into()), layout: vec![layout.clone()], shader: SHADER, entry_point: Some("adapt".into()), zero_initialize_workgroup_memory: true, ..default()
+        label: Some("forja_auto_exposure".into()), layout: vec![layout.clone()], shader: SHADER, entry_point: Some("adapt".into()), zero_initialize_workgroup_memory: false, ..default()
     });
     let linear = device.create_sampler(&SamplerDescriptor { mag_filter: FilterMode::Linear, min_filter: FilterMode::Linear, ..default() });
     cmd.insert_resource(Pipe { layout, linear, adapt });
@@ -191,6 +191,21 @@ pub(crate) fn pass(view: ViewQuery<(&ViewTarget, &ViewUniformOffset), With<AutoE
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// No compute pipeline of the engine asks the driver to zero its workgroup memory: on Vulkan without
+    /// VK_KHR_zero_initialize_workgroup_memory naga zeroes it with a loop over `WorkgroupSize`, which MoltenVK (the Android
+    /// emulator on a Mac) cannot turn into Metal; the device is lost as the game opens. The shader zeroes it itself.
+    #[test]
+    fn no_compute_pipeline_asks_the_driver_to_zero_workgroup_memory() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let ask = ["zero_initialize_workgroup_memory", ": true"].concat();
+        for f in std::fs::read_dir(&dir).unwrap().flatten() {
+            let text = std::fs::read_to_string(f.path()).unwrap_or_default();
+            assert!(!text.contains(&ask), "{}: zero the workgroup memory in the shader instead", f.path().display());
+        }
+        let shader = include_str!("auto_exposure.wesl");
+        assert!(shader.contains("atomicStore(&all, 0u)") && shader.contains("atomicStore(&steps[me], 0u)"), "the shader zeroes its counts");
+    }
 
     #[test]
     fn it_only_exists_when_asked_for() {

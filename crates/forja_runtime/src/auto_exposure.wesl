@@ -45,6 +45,11 @@ fn light(square: vec2<u32>) -> f32 {
 
 @compute @workgroup_size(128)
 fn adapt(@builtin(local_invocation_index) me: u32) {
+    // The counts start at 0 here, not by the driver (`zero_initialize_workgroup_memory`): Vulkan without that extension gets a
+    // loop from naga that MoltenVK, under the Android emulator on a Mac, cannot turn into Metal, and the game closes as it opens.
+    if me < 65u { atomicStore(&steps[me], 0u); }
+    if me == 0u { atomicStore(&all, 0u); }
+    workgroupBarrier();
     for (var i = me; i < SQUARES.x * SQUARES.y; i += 128u) {
         let square = vec2(i % SQUARES.x, i / SQUARES.x);
         // What is in the middle counts more, as in a camera.
