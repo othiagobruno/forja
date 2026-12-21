@@ -62,13 +62,15 @@ fn places() -> Vec<Vec3> {
 }
 pub fn rays(s: &Settings) -> usize { (s.samples as usize * 2).clamp(32, 1024) }
 
-/// The light at `p`, if the point is inside something, and from there the ways out: on each side (+X, -X, +Y, -Y, +Z, -Z), the
-/// nearest surface that is seen from behind.
-fn look(w: &World3, shown: Option<&Shown>, inp: &Input, dirs: &[Vec3], p: Vec3) -> ([Vec3; 6], f32, bool, [Option<(f32, Vec3)>; 6]) {
+/// The ways out of a wall: on each side (+X, -X, +Y, -Y, +Z, -Z), how far the nearest surface seen from behind is, and the way to it.
+type Exits = [Option<(f32, Vec3)>; 6];
+
+/// The light at `p`, if the point is inside something, and from there the ways out.
+fn look(w: &World3, shown: Option<&Shown>, inp: &Input, dirs: &[Vec3], p: Vec3) -> ([Vec3; 6], f32, bool, Exits) {
     let (mut sum, mut part) = ([Vec3::ZERO; 6], [0.0f32; 6]);
     let (mut sky, mut up) = (0.0, 0.0);
     let (mut front, mut back) = (0, 0);
-    let mut out: [Option<(f32, Vec3)>; 6] = [None; 6];
+    let mut out: Exits = [None; 6];
     for &d in dirs {
         let light = match w.hit(p, d, 1e4) {
             None => { sky += d.y.max(0.0); inp.sky.flat + inp.sky.light.toward(d.y) }
