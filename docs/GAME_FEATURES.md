@@ -48,14 +48,27 @@ Numbering follows `ROADMAP.md`.
 button, without freezing between one and the other."
 
 ### Acceptance criteria
-- [ ] A `.glb` model with several animations shows the list with the file's **names** in the inspector (not numbers).
-- [ ] The script switches animation by name, with a smooth blend in seconds (e.g. 0.2 s); no visible "jump" between poses.
-- [ ] Animation speed can be set from the script (walk faster when running).
-- [ ] An animation that does not loop (jump, attack) tells the script when it ends, so it can go back to "idle".
-- [ ] A wrong animation name shows in Problems and in the Console with the list of valid names; the game does not stop.
-- [ ] In `run`, the report says which animation each object is playing, and `expect` can check it.
-- [ ] 30 animated characters in the same scene at 60 fps in `forja run` and in the editor.
-- [ ] Edit while playing (§15 of `UX_FLOWS.md`): changing the animation in the inspector while the game runs changes it right away.
+- [x] A `.glb` model with several animations shows the list with the file's **names** in the inspector (not numbers).
+  (20/12: `inspector.rs` `clips`, names of the model, of `animations_from` and of the sets, read by `glb::animations`, the
+  same list Problems shows; an old scene that kept a number shows its name.)
+- [x] The script switches animation by name, with a smooth blend in seconds (e.g. 0.2 s); no visible "jump" between poses.
+  (20/12: `animation_scene::switching_by_name_with_a_blend_does_not_jump`: a figure that waves and starts to walk; with
+  no blend its hand jumps 1.13 m in one frame, with the 0.2 s blend the biggest step is 0.15 m, the move spread over the
+  12 frames.)
+- [x] Animation speed can be set from the script (walk faster when running). (`set_animation_speed`;
+  `animation::speed_changes_how_long_it_takes`.)
+- [x] An animation that does not loop (jump, attack) tells the script when it ends, so it can go back to "idle".
+  (`play_once` and `on_animation_end(name)`, once, at the right time: `animation::script_changes_animation_and_hears_the_end`.)
+- [x] A wrong animation name shows in Problems and in the Console with the list of valid names; the game does not stop.
+  (`animation::wrong_name_lists_the_right_ones`.)
+- [x] In `run`, the report says which animation each object is playing, and `expect` can check it. (`animations` in the
+  report, `animation(id)` in `expect`; `test_scenes/animation/proof.json`.)
+- [ ] 30 animated characters in the same scene at 60 fps in `forja run` and in the editor. (`run` done: `thirty`
+  1.85 ms per frame at 1920x1080, `thirty_animator` 2.54 ms, BENCH.md. Missing: the editor, with
+  `scripts/proof-editor.sh animation` and the Mac screen unlocked.)
+- [x] Edit while playing (§15 of `UX_FLOWS.md`): changing the animation in the inspector while the game runs changes it right away.
+  (The inspector sends the scene to the running game with `live::request`, the same path as `edits` in a run plan:
+  `animation::changing_it_in_the_editor_while_playing`.)
 
 **v1:** switch by name, blend, speed, end notice. **Phase 2:** blend two animations (walk + wave), visual state machine.
 

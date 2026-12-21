@@ -60,6 +60,34 @@ fn hand_follows_the_crank_and_feet_stand_on_the_ramp() {
     eprintln!("main: IK {} ms por quadro, maior erro {err} cm", r["timing"]["ik_ms_avg"]);
 }
 
+/// Switching animation by name with a blend has no visible jump. A figure waves, and at 0.66 s the script tells it to
+/// walk; its right hand (an object held by `bone_attachment`) is measured every frame. With no blend the hand jumps the
+/// whole way, more than a meter, in one frame. With the usual blend (0.2 s, 12 frames) the same move is spread over the
+/// frames of the blend: no frame takes more than twice its even share.
+#[test]
+fn switching_by_name_with_a_blend_does_not_jump() {
+    clean("held");
+    let step = |blend: &str| {
+        let bot = format!("fn on_update(dt) {{ let p = world_position(\"hand\"); let t = time(); \
+            if t > 0.66 && get_var(\"switched\", false) == false {{ set_var(\"switched\", true); play_animation(\"waves\", \"walk\"{blend}); }} \
+            if t > 0.3 {{ let dx = p.x - get_var(\"lx\", p.x); let dy = p.y - get_var(\"ly\", p.y); let dz = p.z - get_var(\"lz\", p.z); \
+                let d = sqrt(dx * dx + dy * dy + dz * dz); let k = if t < 0.66 {{ \"before\" }} else if t < 1.1 {{ \"after\" }} else {{ \"later\" }}; \
+                if d > get_var(k, 0.0) {{ set_var(k, d); }} }} \
+            set_var(\"lx\", p.x); set_var(\"ly\", p.y); set_var(\"lz\", p.z); }}");
+        let r = run("switch", RunPlan { scene: Some("held".into()), frames: 90, bot: Some(bot), expect: vec!["animation(\"waves\") == \"walk\"".into()], ..Default::default() });
+        assert_eq!(r["ok"], true, "{r:#}");
+        assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{}", r["errors"]);
+        let v = |k: &str| r["vars"][k].as_f64().unwrap_or_else(|| panic!("{k}: {:#}", r["vars"]));
+        (v("before"), v("after"), v("later"))
+    };
+    let (waving, blended, walking) = step("");
+    let (_, instant, _) = step(", 0.0");
+    eprintln!("hand step per frame: waving {waving:.4} m, walking {walking:.4} m, switch with the blend {blended:.4} m, with none {instant:.4} m");
+    assert!(instant > 0.5, "the two poses should be far apart: {instant} m");
+    let share = instant / (0.2 * 60.0);
+    assert!(blended < 2.0 * share, "the blend jumps: {blended} m in one frame, the even share is {share} m");
+}
+
 /// Custo do IK: a mesma multidao com 10 figuras de pes no chao e sem nenhum IK.
 #[test]
 fn ik_cost_in_the_crowd() {
