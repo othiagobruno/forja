@@ -1,0 +1,230 @@
+{
+ "settings": {
+  "sky_color": "#c9d3de",
+  "ambient_color": "#d8dde6",
+  "ambient_brightness": 400
+ },
+ "objects": [
+  {
+   "id": "sol",
+   "components": {
+    "light": {
+     "kind": "directional",
+     "intensity": 4000,
+     "shadows": true
+    }
+   },
+   "rotation": [
+    -45,
+    140,
+    0
+   ]
+  },
+  {
+   "id": "piso",
+   "components": {
+    "mesh": {
+     "shape": "plane",
+     "size": [
+      40,
+      1,
+      40
+     ],
+     "color": "#4a4d52",
+     "roughness": 0.6
+    },
+    "collider": {}
+   }
+  },
+  {
+   "id": "waves",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ],
+     "animation": "wave"
+    }
+   },
+   "position": [
+    -0.6,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "hat",
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.24,
+      0.1,
+      0.24
+     ],
+     "color": "#2a2e36",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "Head",
+     "offset": [
+      0,
+      0.28,
+      0
+     ]
+    }
+   },
+   "parent": "waves"
+  },
+  {
+   "id": "hand",
+   "components": {
+    "bone_attachment": {
+     "bone": "RightHand",
+     "offset": [
+      0,
+      -0.06,
+      0
+     ]
+    }
+   },
+   "parent": "waves"
+  },
+  {
+   "id": "stick",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.03,
+      0.03,
+      0.45
+     ],
+     "color": "#d9a441",
+     "roughness": 0.6
+    }
+   },
+   "parent": "hand",
+   "position": [
+    0,
+    0,
+    0.18
+   ]
+  },
+  {
+   "id": "walks",
+   "components": {
+    "model": {
+     "path": "models/figure.glb",
+     "animations_from": [
+      "animations/locomotion.glb"
+     ],
+     "animation": "walk"
+    }
+   },
+   "position": [
+    0.6,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    150,
+    0
+   ]
+  },
+  {
+   "id": "cap",
+   "components": {
+    "mesh": {
+     "shape": "cylinder",
+     "size": [
+      0.22,
+      0.08,
+      0.22
+     ],
+     "color": "#b23a2e",
+     "roughness": 0.6
+    },
+    "bone_attachment": {
+     "bone": "mixamorig:Head",
+     "offset": [
+      0,
+      0.27,
+      0
+     ],
+     "rotation": [
+      -10,
+      0,
+      0
+     ]
+    }
+   },
+   "parent": "walks"
+  },
+  {
+   "id": "face",
+   "components": {
+    "model": {
+     "path": "models/face.glb",
+     "blend_shapes": {
+      "smile": 0.0
+     }
+    }
+   },
+   "position": [
+    0.5,
+    1.45,
+    -2.2
+   ],
+   "rotation": [
+    0,
+    180,
+    0
+   ]
+  },
+  {
+   "id": "box",
+   "components": {
+    "mesh": {
+     "shape": "box",
+     "size": [
+      0.15,
+      0.15,
+      0.15
+     ],
+     "color": "#3070ff"
+    }
+   },
+   "position": [
+    -0.75,
+    1.85,
+    -1.4
+   ]
+  },
+  {
+   "id": "camera",
+   "components": {
+    "camera": {
+     "fov": 40
+    }
+   },
+   "position": [
+    0.0,
+    1.3,
+    -3.6
+   ],
+   "rotation": [
+    -6,
+    180,
+    0
+   ]
+  }
+ ]
+}

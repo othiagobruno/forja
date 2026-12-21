@@ -94,9 +94,11 @@ fn switching_by_name_with_a_blend_does_not_jump() {
 /// buffers swap in every frame: a bind group kept with the buffers of the frame before draws the frame before, and this
 /// test fails (checked with a copy whose key leaves out the buffers).
 /// Both clips move the whole body: a clip that moves only some bones leaves the others where the clip before put them.
+/// The face and the box come with the scene: an object put in later waits for its file, and on a busy computer the script
+/// asked for the face before it was there.
 #[test]
 fn a_pose_changed_every_frame_is_drawn_in_its_own_frame() {
-    clean("held");
+    clean("poses");
     let bot = |mode: &str| format!("fn pose(k, n) {{ set_animation_speed(\"waves\", 0.0); set_animation_speed(\"walks\", 0.0); \
             let a = if k == 0 {{ \"idle\" }} else {{ \"walk\" }}; let b = if k == 0 {{ \"walk\" }} else {{ \"idle\" }}; \
             if n % 2 == 0 {{ play_once(\"waves\", a, 0.0); play_once(\"walks\", b, 0.0); }} else {{ play_animation(\"waves\", a, 0.0); play_animation(\"walks\", b, 0.0); }} \
@@ -108,10 +110,8 @@ fn a_pose_changed_every_frame_is_drawn_in_its_own_frame() {
         std::fs::create_dir_all(&out).unwrap();
         // Restarting the clip in every frame (play_once and play_animation in turns) keeps it at its start with any timing.
         // Drawn in every frame, like a game (`until`): without it the run draws only the frames near its photos.
-        let plan: RunPlan = serde_json::from_value(serde_json::json!({"scene": "held", "frames": 43, "screenshots": frames.clone(),
-            "until": "false", "screen": [960, 540], "quality": "high", "bot": bot(mode), "edits": [{"frame": 1, "upsert": [
-                {"id": "face", "components": {"model": {"path": "models/face.glb", "blend_shapes": {"smile": 0.0}}}, "position": [0.5, 1.45, -2.2], "rotation": [0, 180, 0]},
-                {"id": "box", "components": {"mesh": {"shape": "box", "size": [0.15, 0.15, 0.15], "color": "#3070ff"}}, "position": [-0.75, 1.85, -1.4]}]}]})).unwrap();
+        let plan: RunPlan = serde_json::from_value(serde_json::json!({"scene": "poses", "frames": 43, "screenshots": frames.clone(),
+            "until": "false", "screen": [960, 540], "quality": "high", "bot": bot(mode)})).unwrap();
         forja_runtime::auto::run(&root(), plan, &out);
         let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{name}: {}", r["errors"]);
