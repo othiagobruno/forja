@@ -1077,7 +1077,17 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   Every option is within the noise of the rounds. A first measurement (scene `main`, medium, 5 rounds) at three
   screen sizes gave the same: off / FXAA / MSAA 7.68 / 7.96 / 7.95 ms at 1280x720, 8.43 / 8.61 / 8.43 at 2868x1320 and
   10.24 / 10.70 / 10.62 at 4096x2304, memory the same. **Not measured on a phone yet.**
-- Tests: `visual::tests::bordas_por_qualidade_e_por_escolha`.
+- **Where the 4 colors live** (`one_pass.rs`, 21/12): MSAA keeps 4 colors for each pixel until the end of the picture. The solid
+  objects, the sky and the see-through objects are now drawn in one pass, so on the Mac and on the iPhone those colors stay in
+  the small memory inside the video card, and only the smooth picture is written. On a big map that is 42 MB less
+  at 1280x576 and 181 MB less at 2560x1440, with 0.2 ms less for each frame, and the picture is the same point by point
+  (`docs/BENCH.md`). On medium and low the depth stays there too, unless the fog or a blur reads it.
+  - Two passes stay where something reads the picture in the middle: the shade of the corners (`ambient_occlusion`), glass, the
+    sky with air, or a second camera on the same picture.
+  - The memory inside the card has room for a number of triangles. When a picture has more, Metal does not draw that pass: a
+    few frames come out black, once, the log says it, and from then on the 4 colors use common memory as before. On an M5 Max, at
+    2560x1440, 60 million triangles still fit and 120 million did not. Not measured on a phone.
+- Tests: `visual::tests::bordas_por_qualidade_e_por_escolha`, `one_pass::*`.
 
 ![Poles at 3 times their size: off, FXAA, SMAA, FXAA + sharpen 0.4, MSAA 4x](img/effects/edges.jpg)
 

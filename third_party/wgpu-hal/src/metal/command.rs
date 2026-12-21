@@ -677,7 +677,7 @@ impl crate::CommandEncoder for super::CommandEncoder {
                     targets.stores &= at.ops.contains(crate::AttachmentOps::STORE);
                     let at_descriptor =
                         unsafe { descriptor.colorAttachments().objectAtIndexedSubscript(i) };
-                    at_descriptor.setTexture(Some(&at.target.view.raw));
+                    at_descriptor.setTexture(Some(at.target.view.attachment()));
                     if let Some(depth_slice) = at.depth_slice {
                         at_descriptor.setDepthPlane(depth_slice as usize);
                     }
@@ -711,7 +711,7 @@ impl crate::CommandEncoder for super::CommandEncoder {
                     targets.loads &= at.depth_ops.contains(crate::AttachmentOps::LOAD);
                     targets.stores &= at.depth_ops.contains(crate::AttachmentOps::STORE);
                     let at_descriptor = descriptor.depthAttachment();
-                    at_descriptor.setTexture(Some(&at.target.view.raw));
+                    at_descriptor.setTexture(Some(at.target.view.attachment()));
 
                     let load_action = if at.depth_ops.contains(crate::AttachmentOps::LOAD) {
                         MTLLoadAction::Load
@@ -740,7 +740,7 @@ impl crate::CommandEncoder for super::CommandEncoder {
                     targets.loads &= at.stencil_ops.contains(crate::AttachmentOps::LOAD);
                     targets.stores &= at.stencil_ops.contains(crate::AttachmentOps::STORE);
                     let at_descriptor = descriptor.stencilAttachment();
-                    at_descriptor.setTexture(Some(&at.target.view.raw));
+                    at_descriptor.setTexture(Some(at.target.view.attachment()));
 
                     let load_action = if at.stencil_ops.contains(crate::AttachmentOps::LOAD) {
                         MTLLoadAction::Load

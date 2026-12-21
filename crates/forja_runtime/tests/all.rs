@@ -35,6 +35,7 @@ mod model_vertices;
 mod light_shafts;
 mod motion_blur;
 mod nav;
+mod one_pass;
 mod paths;
 mod phone;
 mod physics;

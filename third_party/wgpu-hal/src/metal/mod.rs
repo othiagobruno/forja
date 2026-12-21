@@ -34,7 +34,12 @@ use alloc::{
     sync::Arc,
     vec::Vec,
 };
-use core::{fmt, iter, ops, ptr::NonNull};
+use core::{
+    fmt, iter, ops,
+    ptr::NonNull,
+    sync::atomic::{AtomicBool, Ordering},
+};
+use std::sync::OnceLock;
 
 use bitflags::bitflags;
 use hashbrown::HashMap;
@@ -47,12 +52,12 @@ use objc2::{
 use objc2_foundation::ns_string;
 use objc2_metal::{
     MTLAccelerationStructure, MTLArgumentBuffersTier, MTLBuffer, MTLCommandBuffer,
-    MTLCommandBufferStatus, MTLCommandQueue, MTLComputePipelineState, MTLCounterSampleBuffer,
+    MTLCommandBufferError, MTLCommandBufferStatus, MTLCommandQueue, MTLComputePipelineState, MTLCounterSampleBuffer,
     MTLCullMode, MTLDepthClipMode, MTLDepthStencilState, MTLDevice, MTLDrawable, MTLIndexType,
     MTLLanguageVersion, MTLLibrary, MTLPrimitiveType, MTLReadWriteTextureTier,
     MTLRenderPipelineState, MTLRenderStages, MTLResidencySet, MTLResidencySetDescriptor,
-    MTLResource, MTLResourceUsage, MTLSamplerState, MTLSharedEvent, MTLSize, MTLTexture,
-    MTLTextureType, MTLTriangleFillMode, MTLWinding,
+    MTLResource, MTLResourceUsage, MTLSamplerState, MTLSharedEvent, MTLSize, MTLStorageMode,
+    MTLTexture, MTLTextureDescriptor, MTLTextureType, MTLTriangleFillMode, MTLWinding,
 };
 use objc2_quartz_core::CAMetalLayer;
 use parking_lot::{Condvar, Mutex, RwLock};
@@ -591,6 +596,22 @@ impl core::borrow::Borrow<dyn crate::DynTexture> for SurfaceTexture {
 unsafe impl Send for SurfaceTexture {}
 unsafe impl Sync for SurfaceTexture {}
 
+type Finished = NonNull<ProtocolObject<dyn MTLCommandBuffer>>;
+
+/// Forja: a picture had more triangles than fit in the memory inside the card next to the attachments that live only
+/// there (memoryless). From then on they get memory of their own (`TextureView::attachment`).
+static CROWDED: AtomicBool = AtomicBool::new(false);
+
+/// Forja: Metal does not draw a pass like that, and says it here, one or two frames later. The rest of the frame runs.
+fn crowded(done: &ProtocolObject<dyn MTLCommandBuffer>) {
+    let Some(error) = done.error() else { return };
+    if error.code() == MTLCommandBufferError::Memoryless.0 as isize
+        && !CROWDED.swap(true, Ordering::Relaxed)
+    {
+        log::warn!("a picture had too many triangles for the memory inside the card: from now on the smooth edges use common memory");
+    }
+}
+
 impl crate::Queue for Queue {
     type A = Api;
 
@@ -638,7 +659,8 @@ impl crate::Queue for Queue {
             }
 
             let fence_sync = Arc::clone(&signal_fence.sync);
-            let block = block2::RcBlock::new(move |_cmd_buf| {
+            let block = block2::RcBlock::new(move |done: Finished| {
+                crowded(unsafe { done.as_ref() });
                 *fence_sync.0.lock() = signal_value;
                 fence_sync.1.notify_all();
             });
@@ -758,6 +780,8 @@ unsafe impl Sync for Texture {}
 pub struct TextureView {
     raw: Retained<ProtocolObject<dyn MTLTexture>>,
     aspects: crate::FormatAspects,
+    // Forja: see `attachment`.
+    in_memory: OnceLock<Retained<ProtocolObject<dyn MTLTexture>>>,
 }
 
 impl crate::DynTextureView for TextureView {}
@@ -768,6 +792,31 @@ unsafe impl Sync for TextureView {}
 impl TextureView {
     fn as_raw(&self) -> NonNull<ProtocolObject<dyn MTLTexture>> {
         unsafe { NonNull::new_unchecked(Retained::as_ptr(&self.raw) as *mut _) }
+    }
+
+    /// Forja: the texture that a render pass draws on. It is another one, equal but with memory, for a texture that lives
+    /// only inside the card after a picture that did not fit there (`CROWDED`). Nobody sees the difference: what is in a
+    /// texture like that never outlives the pass.
+    fn attachment(&self) -> &ProtocolObject<dyn MTLTexture> {
+        if !CROWDED.load(Ordering::Relaxed) || self.raw.storageMode() != MTLStorageMode::Memoryless {
+            return &self.raw;
+        }
+        self.in_memory.get_or_init(|| {
+            autoreleasepool(|_| {
+                let like = MTLTextureDescriptor::new();
+                like.setTextureType(self.raw.textureType());
+                like.setPixelFormat(self.raw.pixelFormat());
+                unsafe {
+                    like.setWidth(self.raw.width());
+                    like.setHeight(self.raw.height());
+                    like.setSampleCount(self.raw.sampleCount());
+                }
+                like.setUsage(self.raw.usage());
+                like.setStorageMode(MTLStorageMode::Private);
+                let made = self.raw.device().newTextureWithDescriptor(&like);
+                made.unwrap_or_else(|| self.raw.clone())
+            })
+        })
     }
 }
 

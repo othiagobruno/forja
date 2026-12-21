@@ -1635,3 +1635,49 @@ time in the other order). The median of the runs without a stall of the machine:
   in `compiling.rs` (it waits for the versions in the making and 3 frames after them, ends at the longest wait, has no cover
   in the editor, waits without the cover).
 - Not measured on a phone: on the Mac Bevy always makes the versions inside the frame, so the wait itself never happens here.
+
+## The smooth edges stay inside the video card (21/12/2026)
+`one_pass.rs`. With MSAA each pixel has 4 colors and 4 depths until the end of the picture. Bevy draws the solid objects and the
+see-through ones in two passes, and what is between them waits in memory: 118 MB of colors at 2560x1440. Now both are one pass. On the
+Mac and the iPhone the 4 colors never leave the small memory inside the card, and where no other pass uses the depth (medium and low,
+without fog and blurs) it does not leave it either.
+
+Memory of the same big open map as in the memory section, with the same programs in turns (`FORJA_X_ONE_PASS=0` draws in two passes),
+20 s after it opens, 2 rounds. This map asks for MSAA on every quality. The street of `test_scenes/light` uses what each quality
+brings: FXAA on medium, nothing on low.
+
+| Scene | Quality | Screen | Two passes | One pass |
+|---|---|---|---|---|
+| Big open map | high | 1280x576 | 1,181 MB | **1,139 MB** |
+| | high | 2560x1440 | 1,424 MB | **1,243 MB** |
+| | medium | 1280x576 | 1,179 MB | **1,133 MB** |
+| | medium | 2560x1440 | 1,401 MB | **1,225 MB** |
+| Street | medium | 2560x1440 | 520 MB | **505 MB** |
+| | low | 2560x1440 | 472 MB | **457 MB** |
+
+At 1280x576 the street takes 2.5 MB less. In the map the difference is bigger than the 4 colors: the driver also keeps less memory of its
+own for each picture, and we did not look further into it.
+
+Time of a frame of the map on high, median of the rounds in turns:
+
+| Screen | | Two passes | One pass |
+|---|---|---|---|
+| 1280x576 (900 frames, 4 rounds) | p50 | 4.29 ms | **4.11 ms** |
+| | p95 | 5.94 ms | **5.76 ms** |
+| | processor, all the threads | 11.09 ms | **10.90 ms** |
+| 2560x1440 (1,500 frames, 8 rounds) | p50 | 4.45 ms | **4.24 ms** |
+| | p95 | 5.46 ms | **5.24 ms** |
+| | processor, all the threads | 9.38 ms | **9.29 ms** |
+
+- **The picture is the same:** the 260 photos of the 130 test scenes are equal byte for byte on high, and the 260 on medium too.
+- **Too many triangles:** the memory inside the card also holds the triangles of the pass. A model of 200,000 triangles seen 300 times
+  at 2560x1440 fits. Seen 600 times it does not: Metal refuses the pass, and from the next frames on the 4 colors use common
+  memory (`third_party/README.md`, wgpu-hal, change 4). There it happened in the warm-up, so 10 photos in the first 14 frames, with
+  the camera walking, are equal to the ones of two passes. Without that change every photo is black. In a game that gets to that
+  point while it plays, a few frames come out black, once.
+- **Not done:** the depth in the card also on high, without the pass that draws it before the colors. In a small program that draws the
+  same passes it saves 85 MB more with half a million triangles at 2560x1440. But with 2 million at 1280x576 the card takes almost twice
+  the time (1.8 → 3.2 ms, and 1.9 → 3.8 ms when half of them have holes).
+- Tests: `one_pass::one_pass_draws_the_same_picture_as_two` (10 choices of quality, smoothing, fog, blur and size: not one pixel changes),
+  `one_pass::whoever_reads_the_picture_in_the_middle_gets_two_passes` and the unit test of `one_pass.rs`.
+- Not measured on a phone.

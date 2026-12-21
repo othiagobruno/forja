@@ -683,7 +683,11 @@ impl crate::Device for super::Device {
 
         self.counters.texture_views.add(1);
 
-        Ok(super::TextureView { raw, aspects })
+        Ok(super::TextureView {
+            raw,
+            aspects,
+            in_memory: Default::default(),
+        })
     }
 
     unsafe fn destroy_texture_view(&self, _view: super::TextureView) {

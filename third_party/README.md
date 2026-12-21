@@ -192,6 +192,13 @@ copy and the patch line once a release has the fix.
 - Change 3: `build.rs` says that it only reads itself (`rerun-if-changed`).
 - Why: without it, a change in any file of the crate compiled Bevy again (17 minutes of CPU), also one that the Mac does not
   use, like the code for Vulkan on Android.
+- Change 4, Metal (`src/metal/`): a texture that lives only inside the card (`TRANSIENT_ATTACHMENT`) gets common memory after a picture
+  that did not fit there. The end of each command buffer looks at its error (`crowded`), and from then on a render pass draws on
+  an equal texture with memory (`TextureView::attachment`).
+- Why: the memory inside the card has room for a number of triangles. When a pass has more, Metal does not draw it (error 10,
+  `Memoryless`), and wgpu tells nobody: the objects would be missing in every frame. `one_pass.rs` of the engine draws like that.
+- Test: a model of 200,000 triangles, seen 600 times at 2560x1440 with MSAA, with the camera walking. The log has the warning, and
+  10 photos in the first 14 frames are the same byte for byte as with two passes. Without the change every photo is black.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
-- Drop when: a wgpu release sends one command buffer per submit (its CHANGELOG, "Metal"), and Bevy or wgpu keeps the pipelines
-  of Vulkan in a file by itself.
+- Drop when: a wgpu release sends one command buffer per submit (its CHANGELOG, "Metal") and says when a pass did not fit in the
+  memory inside the card, and Bevy or wgpu keeps the pipelines of Vulkan in a file by itself.
