@@ -160,6 +160,7 @@ real=$(printf %s "$PATH" | tr : '\n' | grep -v '/scripts/in_slot$' | paste -sd :
 export PATH
 
 # Everything under the process $1 only waits: shells, sleep, git and small text tools. Not a build, a test or a game.
+# ps writes the name of a process that is starting or ending in parentheses, like (git).
 waits() {
     kill -0 "$1" 2>/dev/null || return 1
     ps -axo pid=,ppid=,comm= | awk -v r="$1" '
@@ -169,7 +170,7 @@ waits() {
                 x = q; k = 0
                 while (x != r && (x in up) && x > 1 && k < 99) { x = up[x]; k++ }
                 if (x != r) continue
-                n = name[q]; sub(/.*\//, "", n)
+                n = name[q]; sub(/.*\//, "", n); gsub(/^[(]|[)]$/, "", n)
                 if (n !~ /^(sh|bash|dash|zsh|sleep|git|git-[a-z-]+|ssh|cat|tee|grep|sed|awk|date|head|tail|tr|wc|cut|sort|uniq|expr|test|ls|stat|readlink|dirname|basename|env|printf|echo|true|false|xargs)$/) exit 1
             }
         }'
