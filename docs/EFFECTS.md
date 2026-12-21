@@ -540,7 +540,8 @@ got the light of baked lamps through the walls, showed the sky in its shine insi
 - **A light baked before this** looks exactly as it did. `validate` and the editor say that it is out of date (`lightmap_old`), and baking
   again brings the grid. `lightmap_no_grid` is for a fresh light without one: the scene is too big for it.
 - **Limits:** the edge of the shade on what moves is as wide as the space between two points, and a wall thinner than that lets a little
-  light through. A baked model does not throw a real-time shadow on what moves any more: the grid gives its shade. Off the box of the
+  light through. The points inside such a wall take the room, so its outside can get a little of the shade of the room, in the shine
+  and in the shadow of what moves. A baked model does not throw a real-time shadow on what moves any more: the grid gives its shade. Off the box of the
   `static` objects the light is the one of the open scene. In a browser there is no grid (Bevy has no light volumes there).
 
 ![The same yard with baked light, before and now: what is under the roof, behind the wall and beside the red wall gets the light of its place, and throws a shadow on the baked floor](img/effects/light_grid.jpg)
@@ -558,6 +559,28 @@ from 1.91 to 2.26 ms on low and from 2.91 to 3.64 ms on medium (in real time: 2.
 the reflections are 0.02 and 0.21 ms, and the light of the place is the rest. The bake of `neighborhood` takes 2.3 s, 0.6 of them for
 the grid. `"grid": 0` takes all of it away. Tests: `tests/light_grid.rs` (a yard, a night with lamps and a closed room, each one with and without the grid) and
 `bake_grid.rs`.
+
+**Points inside walls (20/12/2026).** A point of the grid that falls inside a wall, a floor or a ceiling takes the light of a place right
+outside it. It took the nearest side, and a wall halfway between two points has both sides at the same distance: often it was the
+outside, and a closed room got the sky in the shine of its floor and of its ceiling, most of all where they meet the walls (a bluish
+line on medium and high, where there is a sky to shine). Now it takes the side with something under it (never the empty space under
+the world) that is the most closed in. The surfaces also read the grid half a point off them along their normal (it was a quarter of
+a point, and a mirror read it along the way it looks): a wall, a floor or a ceiling halfway between two points reads none of the
+points inside it, so a roof does not get the dark of the room under it.
+
+![A room with a window, before and now: the blue line where the left wall meets the floor and the ceiling is gone, and the ceiling no longer shines with the sky](img/effects/grid_walls.jpg)
+
+| What | before | now |
+|---|---|---|
+| Closed room of the tests, medium: blue over red and green where the walls meet the floor and the ceiling (4 places) | 0.0017 to 0.0046 | 0 |
+| Room with a window, 960x540: bluish pixels out of the window, high / medium / low | 1355 / 1378 / 0 | 0 / 0 / 0 |
+| The same picture on high: whole / band of the ceiling | 0.106 / 0.142 | 0.100 / 0.123 |
+| Bake of `yard` / `neighborhood` (release, median of 3) | 51 ms / 2.62 s | 55 ms / 2.74 s |
+
+Each frame does the same three reads of the grid, and the files are the same size. To choose the side, a quick look with 32 rays says
+whether a place is open and how much sky it sees; only the side it takes gets the full look. Tests: `bake_grid.rs` (the points inside
+a wall take the room, the ones inside the ground take the air above it) and `tests/light_grid.rs` (no blue where the walls of the
+closed room meet the floor and the ceiling).
 
 ## U5 Light, part 1: lamps and spotlights with shadows in the project shader (Júlio), 18/12
 - **What changed:** `forja_light` (used by `textured`, `water`, `reflection` and any project file) now also adds the

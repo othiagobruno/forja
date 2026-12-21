@@ -209,7 +209,7 @@ const FIXES: [Fix; 7] = [
             radiance_sample_dir,
             radiance_level).rgb * query_result.intensity;
         @if(IRRADIANCE_VOLUME)
-        if forja_sky { forja_seen = light_grid::reflection(forja_seen, world_position, radiance_sample_direction(N, R, roughness)); }
+        if forja_sky { forja_seen = light_grid::reflection(forja_seen, world_position, N, radiance_sample_direction(N, R, roughness)); }
         radiances.radiance += forja_seen * query_result.weight;
 ",
             ),
@@ -219,7 +219,7 @@ const FIXES: [Fix; 7] = [
 ",
                 r"@@    @if(IRRADIANCE_VOLUME)
     if light_probes.view_environment_map_affects_lightmapped_mesh_diffuse != 0u {
-        radiances.radiance = light_grid::reflection(radiances.radiance, world_position, radiance_sample_direction(N, R, roughness));
+        radiances.radiance = light_grid::reflection(radiances.radiance, world_position, N, radiance_sample_direction(N, R, roughness));
     }
 
 ",

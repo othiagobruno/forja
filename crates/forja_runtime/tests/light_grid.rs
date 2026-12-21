@@ -312,7 +312,8 @@ fn a_polished_floor_does_not_shine_with_a_sun_that_does_not_get_in() {
 }
 
 /// The walls are boxes, and the 6 faces of a box share one square of the image: the light of the faces that are outside, in the sun,
-/// does not show at the edges of the ones that are inside, dark as their middle.
+/// does not show at the edges of the ones that are inside, dark as their middle. Nor does the sky outside show in the shine of the
+/// floor and of the walls where they meet: there they take the points of the light grid that are inside the wall.
 #[test]
 fn the_inside_of_a_wall_has_no_light_of_the_outside() {
     let root = room("edges", vec![]);
@@ -321,6 +322,9 @@ fn the_inside_of_a_wall_has_no_light_of_the_outside() {
     let edges = [[-3.9, 1.5, -4.0], [3.9, 1.5, -4.0], [0.0, 0.1, -4.0], [0.0, 2.9, -4.0], [-4.0, 1.5, -3.7], [4.0, 1.5, -3.7], [1.0, 0.0, -3.6], [1.0, 3.0, -3.6]];
     let seen: Vec<String> = edges.iter().map(|e| format!("{e:?} {:.3}", p.lum(*e))).collect();
     assert!(middle < DARK && edges.iter().all(|e| p.lum(*e) < DARK), "middle of the wall {middle:.3}, edges {seen:#?}");
+    // Blue that the rest of the room does not have: the sky outside, in the shine of the floor and of the ceiling by the walls.
+    let blue = [[-3.9, 0.0, -2.0], [-3.9, 0.0, -3.0], [-3.9, 3.0, -2.0], [1.0, 0.0, -3.9]].map(|c| { let c = p.at(c); c.z - c.x.max(c.y) });
+    assert!(blue.iter().all(|b| *b < 0.001), "the sky shows where the walls meet the floor and the ceiling: {blue:?}");
     let _ = std::fs::remove_dir_all(&root);
 }
 

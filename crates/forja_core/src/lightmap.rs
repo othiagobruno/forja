@@ -110,8 +110,9 @@ fn fnv(s: &str) -> u64 { s.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as 
 
 /// Goes up when the baker itself gives another light: what was baked before is old then, and `validate` asks to bake again.
 /// 1: the light that bounces has the color of what it hits. 2: no daylight at the edges of the inside of a wall. 3: the light
-/// bounces as many times as `bounces` says, and none of the sky gets into a closed room.
-const BAKER: u32 = 3;
+/// bounces as many times as `bounces` says, and none of the sky gets into a closed room. 4: a point of the light grid inside a
+/// wall takes the closed room, not the sky and the sun outside.
+const BAKER: u32 = 4;
 
 /// O que entra no assado: objetos `static` (forma, modelo, material, posicao) e luzes `baked`, com o ceu e os ajustes.
 pub fn hash(scene: &Scene, s: &Settings) -> String {

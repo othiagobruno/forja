@@ -13,6 +13,8 @@ const PLACES: usize = 16;
 const SPARE: u32 = 2;
 /// Longest side of the image. Almost every graphics card takes 2048 (the game checks it).
 const MAX_SIDE: u32 = 1024;
+/// Rays that tell whether a place right outside a wall is open, and how much of the sky it sees: only to choose it.
+const PROBE: usize = 32;
 
 /// What gets to one point: the light of each side, as in the images (cd/m2 that a white surface facing that side gives back),
 /// and how much is seen from 0 to 1: of the sun, of the sky, of the lamps.
@@ -60,12 +62,13 @@ fn places() -> Vec<Vec3> {
 }
 pub fn rays(s: &Settings) -> usize { (s.samples as usize * 2).clamp(32, 1024) }
 
-/// The light at `p`, if the point is inside something, and from there the way out (the nearest side that is seen from behind).
-fn look(w: &World3, shown: Option<&Shown>, inp: &Input, dirs: &[Vec3], p: Vec3) -> ([Vec3; 6], f32, bool, Option<(f32, Vec3)>) {
+/// The light at `p`, if the point is inside something, and from there the ways out: on each side (+X, -X, +Y, -Y, +Z, -Z), the
+/// nearest surface that is seen from behind.
+fn look(w: &World3, shown: Option<&Shown>, inp: &Input, dirs: &[Vec3], p: Vec3) -> ([Vec3; 6], f32, bool, [Option<(f32, Vec3)>; 6]) {
     let (mut sum, mut part) = ([Vec3::ZERO; 6], [0.0f32; 6]);
     let (mut sky, mut up) = (0.0, 0.0);
     let (mut front, mut back) = (0, 0);
-    let mut out: Option<(f32, Vec3)> = None;
+    let mut out: [Option<(f32, Vec3)>; 6] = [None; 6];
     for &d in dirs {
         let light = match w.hit(p, d, 1e4) {
             None => { sky += d.y.max(0.0); inp.sky.flat + inp.sky.light.toward(d.y) }
@@ -75,7 +78,10 @@ fn look(w: &World3, shown: Option<&Shown>, inp: &Input, dirs: &[Vec3], p: Vec3) 
                 if behind { n = -n; }
                 if behind && !w.thin[f] {
                     back += 1;
-                    if out.is_none_or(|(o, _)| far < o) { out = Some((far, d)); }
+                    let a = d.abs();
+                    let axis = if a.x >= a.y && a.x >= a.z { 0 } else if a.y >= a.z { 1 } else { 2 };
+                    let side = &mut out[axis * 2 + (d[axis] < 0.0) as usize];
+                    if side.is_none_or(|(o, _)| far < o) { *side = Some((far, d)); }
                 } else { front += 1; }
                 let q = p + d * far;
                 // The images have the light of the front of each triangle. The back of one drawn on one side sends nothing back.
@@ -90,9 +96,30 @@ fn look(w: &World3, shown: Option<&Shown>, inp: &Input, dirs: &[Vec3], p: Vec3) 
             part[side] += c.abs();
         }
     }
-    // Under a floor there is nothing in front; a room whose ceiling has only the upper side still has its floor and walls.
-    let inside = back * 4 > dirs.len() && back > front;
-    (std::array::from_fn(|i| sum[i] / part[i].max(1e-6)), sky / up.max(1e-6), inside, out)
+    (std::array::from_fn(|i| sum[i] / part[i].max(1e-6)), sky / up.max(1e-6), shut(back, front, dirs.len()), out)
+}
+
+/// Inside something: most rays see the back of a surface. Under a floor there is nothing in front; a room whose ceiling has only
+/// the upper side still has its floor and walls.
+fn shut(back: usize, front: usize, rays: usize) -> bool { back * 4 > rays && back > front }
+
+/// Whether `p` is inside something, and how much of the sky is seen from there: `look` without the light, with few rays.
+fn probe(w: &World3, dirs: &[Vec3], p: Vec3) -> (bool, f32) {
+    let (mut front, mut back, mut sky, mut up) = (0, 0, 0.0f32, 0.0f32);
+    for &d in dirs {
+        match w.hit(p, d, 1e4) {
+            None => sky += d.y.max(0.0),
+            Some((_, f)) => if w.normal[f].dot(d) > 0.0 && !w.thin[f] { back += 1 } else { front += 1 },
+        }
+        up += d.y.max(0.0);
+    }
+    (shut(back, front, dirs.len()), sky / up.max(1e-6))
+}
+
+/// Whether something is under a place: a floor, the ground. Under the world there is nothing, nor beside a wall over nothing.
+fn ground(w: &World3, p: Vec3) -> bool {
+    [(0.0, 0.0), (0.2, 0.0), (-0.2, 0.0), (0.0, 0.2), (0.0, -0.2)].into_iter()
+        .filter(|&(x, z)| w.hit(p, Vec3::new(x, -1.0, z).normalize(), 1e4).is_some()).count() >= 3
 }
 
 /// How much of the baked sun and of the baked lamps is seen from around `p`, weighted by the light of each one (1 = no lamp).
@@ -119,17 +146,23 @@ fn seen(w: &World3, lamps: &[Lamp], places: &[Vec3], p: Vec3, step: f32) -> [f32
 /// Everything that gets to each point of the grid. `tick` hears how many points are done.
 pub fn points(w: &World3, shown: Option<&Shown>, inp: &Input, grid: &Grid, cancel: &AtomicBool, tick: impl Fn(u64) + Sync) -> Vec<Point> {
     use rayon::prelude::*;
-    let (dirs, places) = (around(rays(&inp.settings)), places());
+    let (dirs, few, places) = (around(rays(&inp.settings)), around(PROBE), places());
     let n = UVec3::from(grid.points);
     let mut all: Vec<Option<Point>> = (0..n.element_product()).into_par_iter().map(|i| {
         if cancel.load(Ordering::Relaxed) { return None; }
         let at = UVec3::new(i % n.x, i / n.x % n.y, i / (n.x * n.y));
         let mut p = Vec3::from(grid.min) + (at.as_vec3() + 0.5) * grid.step;
         let (mut light, mut sky, mut inside, out) = look(w, shown, inp, &dirs, p);
-        // Just under a floor or inside a wall: what is right outside counts, if it is near.
-        if inside && let Some((far, d)) = out && far < grid.step {
-            p += d * (far + 0.05);
-            (light, sky, inside, _) = look(w, shown, inp, &dirs, p);
+        // Just under a floor or inside a wall: the point takes a place right outside, if one is near. The card mixes it with the
+        // points on both sides, so it takes the side with something under it (never the empty space under the world) that is the
+        // most closed in: a room gets none of the sun and the sky outside its walls, and the ground none of the dark under it.
+        if inside {
+            let near: Vec<Vec3> = out.into_iter().flatten().filter(|(far, _)| *far < grid.step).map(|(far, d)| p + d * (far + 0.05)).collect();
+            let best = if near.len() < 2 { near.first().copied() } else {
+                near.into_iter().filter_map(|q| { let (ins, s) = probe(w, &few, q); (!ins).then(|| (!ground(w, q), s, q)) })
+                    .min_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))).map(|b| b.2)
+            };
+            if let Some(q) = best { p = q; (light, sky, inside, _) = look(w, shown, inp, &dirs, p); }
         }
         tick(1);
         (!inside).then(|| { let [sun, lamps] = seen(w, &inp.lamps, &places, p, grid.step); Point { light, seen: [sun, sky, lamps] } })
@@ -190,12 +223,14 @@ mod tests {
         Part { id: id.into(), cell: None, pos: vec![c - a - b, c + a - b, c + a + b, c - a + b], nor: vec![a.cross(b).normalize(); 4], uv: vec![[0.0; 2]; 4], idx: vec![[0, 1, 2], [0, 2, 3]], albedo: albedo.into(), thin, boxed: false }
     }
     fn floor(side: f32, albedo: [f32; 3]) -> Part { sheet("floor", [0.0; 3], [0.0, 0.0, side / 2.0], [side / 2.0, 0.0, 0.0], albedo, false) }
-    fn block(center: [f32; 3], half: f32) -> Part {
-        let c = Vec3::from(center);
+    fn block(center: [f32; 3], half: f32) -> Part { slab(center, [half; 3]) }
+    /// A box, `half` of its size on each side.
+    fn slab(center: [f32; 3], half: [f32; 3]) -> Part {
+        let (c, h) = (Vec3::from(center), Vec3::from(half));
         let mut all = Part { id: "block".into(), cell: None, pos: vec![], nor: vec![], uv: vec![], idx: vec![], albedo: Vec3::splat(0.5), thin: false, boxed: false };
         for (a, b) in [(Vec3::X, Vec3::Y), (Vec3::Y, Vec3::Z), (Vec3::Z, Vec3::X)] { for s in [1.0, -1.0] {
             let n = a.cross(b) * s;
-            let p = sheet("", (c + n * half).to_array(), (a * half).to_array(), (b * half * s).to_array(), [0.5; 3], false);
+            let p = sheet("", (c + n * h).to_array(), (a * h).to_array(), (b * h * s).to_array(), [0.5; 3], false);
             let base = all.pos.len() as u32;
             all.pos.extend(p.pos); all.nor.extend(p.nor); all.uv.extend(p.uv);
             all.idx.extend(p.idx.iter().map(|t| t.map(|i| i + base)));
@@ -211,6 +246,15 @@ mod tests {
         let p = points(&World3::new(&inp.parts), None, inp, &g, &AtomicBool::new(false), |_| {});
         assert_eq!(p.len(), g.points.iter().product::<u32>() as usize);
         (g, p)
+    }
+    /// Where the point `i` is.
+    fn place(g: &Grid, i: usize) -> Vec3 {
+        let [nx, ny, _] = g.points.map(|n| n as usize);
+        Vec3::from(g.min) + (Vec3::new((i % nx) as f32, (i / nx % ny) as f32, (i / (nx * ny)) as f32) + 0.5) * g.step
+    }
+    /// The points inside a box, with where they are.
+    fn within((g, all): &(Grid, Vec<Point>), lo: [f32; 3], hi: [f32; 3]) -> Vec<(Vec3, Point)> {
+        all.iter().enumerate().map(|(i, p)| (place(g, i), *p)).filter(|(at, _)| at.cmpgt(Vec3::from(lo)).all() && at.cmplt(Vec3::from(hi)).all()).collect()
     }
     /// The point nearest to a place.
     fn near((g, all): &(Grid, Vec<Point>), p: [f32; 3]) -> Point {
@@ -250,6 +294,32 @@ mod tests {
         assert!((below.light[2] - above.light[2]).length() < 5.0, "{:?} {:?}", below.light, above.light);
         let inside = near(&g, [4.0, 2.0, 4.0]);
         assert!(inside.light.iter().all(|c| c.x > 20.0), "{inside:?}");
+    }
+
+    /// A point inside a wall between a closed room and the sun outside takes the room, even where the outside is nearer: the card
+    /// mixes it with the points of the room, and the floor at the foot of the wall took the sun and the sky of the outside.
+    #[test]
+    fn points_inside_a_wall_take_the_closed_room() {
+        // 8 x 3 x 8 m inside, closed by boxes. The points of the grid are 1 m apart, 0.3 m from the outside of the walls.
+        let parts = vec![
+            slab([0.0, -0.5, 0.0], [5.0, 0.5, 5.0]), slab([0.0, 3.5, 0.0], [5.0, 0.5, 5.0]),
+            slab([-4.4, 1.5, 0.0], [0.4, 1.5, 5.0]), slab([4.4, 1.5, 0.0], [0.4, 1.5, 5.0]),
+            slab([0.0, 1.5, -4.4], [4.0, 1.5, 0.4]), slab([0.0, 1.5, 4.4], [4.0, 1.5, 0.4]),
+        ];
+        let g = bake(&input(parts, vec![sun([1.0, -1.0, 0.3])], 100.0));
+        let walls = [within(&g, [-4.8, 0.0, -4.0], [-4.0, 3.0, 4.0]), within(&g, [4.0, 0.0, -4.0], [4.8, 3.0, 4.0]),
+            within(&g, [-4.0, 0.0, -4.8], [4.0, 3.0, -4.0]), within(&g, [-4.0, 0.0, 4.0], [4.0, 3.0, 4.8])].concat();
+        assert!(g.0.step == 1.0 && walls.len() == 96, "{:?}, {} points", g.0, walls.len());
+        for (at, p) in walls { assert!(p.seen[0] < 0.05 && p.seen[1] < 0.05, "inside the wall at {at}: {p:?}"); }
+    }
+
+    /// A point inside the ground takes the open air above it, never the empty space under the world: what stands on it keeps the sun.
+    #[test]
+    fn points_inside_the_ground_take_the_air_above_it() {
+        let g = bake(&input(vec![slab([0.0, -0.5, 0.0], [8.0, 0.5, 8.0])], vec![sun([0.3, -1.0, 0.2])], 100.0));
+        let ground = within(&g, [-7.0, -1.0, -7.0], [7.0, 0.0, 7.0]);
+        assert!(ground.len() == 196, "{:?}, {} points", g.0, ground.len());
+        for (at, p) in ground { assert!(p.seen[0] > 0.9 && p.seen[1] > 0.9, "inside the ground at {at}: {p:?}"); }
     }
 
     /// A ceiling that only exists from above (a plane) over a room: the room is not "inside something".

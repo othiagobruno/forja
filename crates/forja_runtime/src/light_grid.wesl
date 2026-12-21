@@ -12,7 +12,10 @@ struct Place { light: vec3<f32>, weight: f32, sun: f32, sky: f32, lamps: f32 }
 fn nowhere() -> Place { return Place(vec3(0.0), 0.0, 1.0, 1.0, 1.0); }
 
 /// The light that a white surface facing `normal` gives back here, and what is seen.
-fn place(position: vec3<f32>, normal: vec3<f32>) -> Place {
+fn place(position: vec3<f32>, normal: vec3<f32>) -> Place { return toward(position, normal, normal); }
+
+/// The light that comes to a surface here from the side that `side` faces, and what is seen. The surface faces `normal`.
+fn toward(position: vec3<f32>, normal: vec3<f32>, side: vec3<f32>) -> Place {
     let volume = &light_probes.irradiance_volumes[0];
     @if(MULTIPLE_LIGHT_PROBES_IN_ARRAY)
     let image = irradiance_volumes[(*volume).cubemap_index];
@@ -25,20 +28,22 @@ fn place(position: vec3<f32>, normal: vec3<f32>) -> Place {
     let edge = min(at, points - at);
     let weight = saturate(min(edge.x, min(edge.y, edge.z)) * 0.5);
     if weight <= 0.0 { return nowhere(); }
-    // A step away from the surface, for less of what is behind it. Half a point from the ends, not to read the side next to it.
-    let c = clamp(at + normal * 0.25, vec3(0.5), points - 0.5);
-    let y = ((vec3(0.0, 2.0, 4.0) + select(vec3(0.0), vec3(1.0), normal < vec3(0.0))) * points.y + c.y) / size.y;
+    // Half a point away from the surface, so that what is behind it counts little: a wall halfway between two points shows none
+    // of the points inside it. Half a point from the ends, not to read the side next to it.
+    let c = clamp(at + normal * 0.5, vec3(0.5), points - 0.5);
+    let y = ((vec3(0.0, 2.0, 4.0) + select(vec3(0.0), vec3(1.0), side < vec3(0.0))) * points.y + c.y) / size.y;
     let sun = textureSampleLevel(image, irradiance_volume_sampler, vec3(c.x / size.x, y.x, c.z / size.z), 0.0);
     let sky = textureSampleLevel(image, irradiance_volume_sampler, vec3(c.x / size.x, y.y, c.z / size.z), 0.0);
     let lamps = textureSampleLevel(image, irradiance_volume_sampler, vec3(c.x / size.x, y.z, c.z / size.z), 0.0);
-    let part = normal * normal;
+    let part = side * side;
     let light = sun.rgb * sun.rgb * part.x + sky.rgb * sky.rgb * part.y + lamps.rgb * lamps.rgb * part.z;
     return Place(light * (*volume).intensity, weight, sun.a, sky.a, lamps.a);
 }
 
-/// What a mirror shows: the open sky, or the light of the place where the sky is not seen.
-fn reflection(open: vec3<f32>, position: vec3<f32>, direction: vec3<f32>) -> vec3<f32> {
-    let here = place(position, normalize(direction));
+/// What a mirror shows: the open sky, or the light of the place where the sky is not seen. The place is off the surface along its
+/// `normal`, not along the mirror: a mirror that looks along a ceiling does not see what is inside it.
+fn reflection(open: vec3<f32>, position: vec3<f32>, normal: vec3<f32>, direction: vec3<f32>) -> vec3<f32> {
+    let here = toward(position, normal, normalize(direction));
     return mix(open, mix(here.light, open, here.sky), here.weight);
 }
 
