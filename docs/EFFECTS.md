@@ -719,6 +719,8 @@ release player, high, 1280x720.
   cube in the box's own space, with parallax). **One face per frame** (like Unity's "individual faces" time slicing): each
   camera is on for one frame and its photo comes back to the CPU (`ReadbackOnce`), so a capture takes 6 frames and draws
   the scene 6 times in all, never 6 in one frame. A photo that does not come back in 30 frames draws its face again. The
+  faces reflect the sky as the game camera does. A capture in which a shader was still compiling (Android, Windows,
+  Linux) draws its faces again once every shader is ready (see "Probe faces with the sky's reflection" below). The
   photos become one RGB9E5 cube, and Bevy filters it on the GPU (`GeneratedEnvironmentMapLight`) **once**: the extract of
   the render world says when the filter runs on the new cube, and the next frame turns it off (it waits up to 240 frames
   while a phone still compiles the filter). Then the cameras leave: nothing runs per frame.
@@ -823,13 +825,43 @@ free; main `c3f10e5` against the new player:
 | `room_probe_live`, worst frame after the first 2 s | 4.24 ms | **2.84 ms** |
 | `room_probe_live`, CPU per frame (all threads) | 2.44 ms | 2.27 ms |
 
-- **What is left in the largest frames:** the first shaders of the face cameras (`pipelines_compiled` in the report):
-  5 + 1 pipelines in the first capture (frames 29 and 30: 13.0 and 5.8 ms) and, in a live probe, 2 + 1 more in the
-  second capture (the faces now see the probe itself: frames 68 and 69, 12.8 and 6.5 ms). After that nothing compiles.
+- **What is left in the largest frames:** the first shaders of the face cameras (`pipelines_compiled` in the report,
+  with their names in `names`): 5 + 1 pipelines in the first capture (frames 29 and 30): 2 of Bevy's PBR mesh pipelines,
+  tonemapping, blit and Bevy's post-processing stack, then 1 more mesh pipeline. The faces draw in HDR and the game camera
+  of this scene does not, so none of them is shared. After that nothing compiles (see the next section for the second
+  capture).
 - **The filter pass:** the first one (frame 38 of `room_probe`) takes 4.68 ms with Forja's shader and 6.23 ms with
   Bevy's (the same player with `FORJA_X_PROBE_FILTER=bevy`, 5 rounds); later ones are under the 2.84 ms above.
 - **Picture:** `room_probe` at frame 120 (1280x720) against a reference filter of 16384 samples: Forja's shader is at most
   5/255 off on any channel (10 channels over 4/255), Bevy's 13/255 (263 channels over 4/255).
+### Probe faces with the sky's reflection, and every shader ready (20/12)
+- **The faces reflect the sky** as the game camera does (envmap.rs): Unity's default reflection in a capture. Before, a
+  face had no reflection until a live probe's second capture, where it began to see the probe itself, and 2 + 1 more
+  pipelines compiled then (frames 68 and 69 of `room_probe_live`). Now the faces keep the same shaders from the first
+  capture on. The sphere of `room_probe`, seen through the probe, is a little brighter (at most 30/255 in a few pixels).
+- **Every shader ready:** on Android, Windows and Linux Bevy compiles a new pipeline in the background and leaves out
+  whatever uses it until it is ready; on the Mac it waits. The first capture always brings new pipelines (above), so its
+  photos could miss walls and keep the sky in their place, and a probe without a calculated file would keep that
+  reflection. The extract of the render world counts, while a probe captures, the frames that ended with a pipeline on the
+  way (waiting, compiling, or its shader file still loading). A capture with such a frame waits until a frame ends with
+  none and draws its faces again: up to 3 times, and it keeps its photos after 2 s of waiting (a shader file that never
+  comes). Each new try writes a line to the Console and counts in the probe report (`again`). On the Mac nothing
+  changes: same frames, the same picture (0 channels differ).
+- **Release, 1280x576, 600 frames, 4 interleaved rounds, both queue slots free;** `29dd6e2` (before) against the new
+  player:
+
+| `test_scenes/light` | before | now |
+|---|---|---|
+| `room_probe_live`, high: pipelines compiled | 9 (frames 27, 28, 68, 69) | **6** (frames 27, 28) |
+| `room_probe_live`, high: frames 68 / 69 | 12.6 / 6.5 ms | normal frames |
+| `room_probe_live`, high: largest frame (first capture) | 13.23 ms | 14.11 ms |
+| `room_probe`, high: largest frame | 13.34 ms | 14.40 ms |
+| `room_probe`, medium: largest frame | 12.47 ms | 13.62 ms |
+| `room_probe_live`, medium: p50 / p95 | 1.04 / 2.01 ms | 1.04 / 2.02 ms |
+
+- The first capture's shaders are ~1 ms longer to compile: they now include the reflection. The live probe pays it once
+  instead of a second 13 ms frame.
+
 ## Render options for ports from other engines (Júlio), 18/12
 Asked by the port of a 3D garage from Unity. Four generic options, each one costing nothing in a scene that does not use it.
 

@@ -8,7 +8,13 @@
 //!   capture (the extract of the render world says when it runs, `Filtered`), with the diffuse part of the filter replaced by
 //!   `probe_filter.wesl` (it reads the cube's blurred levels: less noise and ~1.7 ms less of the video card per capture).
 //! - **One face per frame** (Unity's "individual faces" time slicing): each face camera is on for one frame, draws once
-//!   and is copied after that frame's drawing, so a capture spreads over 6 frames and draws the scene 6 times in all.
+//!   and is copied after that frame's drawing, so a capture spreads over 6 frames and draws the scene 6 times in all. The
+//!   faces reflect the sky as the game camera does (envmap.rs), so their shaders stay the same from capture to capture.
+//! - **Every shader ready** (`Shaders`): on Android, Windows and Linux Bevy compiles a new shader in the background and
+//!   leaves out what uses it until it is ready (on the Mac it waits for it). The first capture brings new shaders (the
+//!   faces draw in HDR, the game camera may not), so its photos could miss walls and show the sky in their place. A
+//!   capture whose frames had a shader on the way waits until nothing is on the way and draws its faces again (up to 3
+//!   times; after 2 s of waiting it keeps what it has).
 //! - **Blend:** Bevy's light probe: boxes with a soft edge (`blend`) mix with their neighbors; outside every box, the
 //!   camera's sky cube (envmap.rs).
 //! - **LEVE:** after the capture the cameras leave and the filter is turned off: nothing runs per frame. With
@@ -26,7 +32,7 @@ use bevy::{
     render::{
         Extract, ExtractSchedule, RenderApp,
         render_asset::RenderAssets,
-        render_resource::PipelineCache,
+        render_resource::{CachedPipelineState, PipelineCache},
         texture::GpuImage,
         gpu_readback::{ReadbackComplete, ReadbackOnce},
         render_resource::{Extent3d, TextureDimension, TextureFormat, TextureUsages, TextureViewDescriptor, TextureViewDimension},
@@ -52,11 +58,18 @@ pub struct Probe {
     /// Write the file when this capture ends (Calculate).
     save: bool,
     started: Option<Instant>,
+    /// Whether every shader was ready while the faces drew (`Shaders`).
+    pass: Pass,
 }
+/// `seen` and `missing`: `Shaders` when the last face turned on (or at the last look while `Compiling`) and when the
+/// faces began to draw. `tries`: how many times this capture drew its faces again.
+#[derive(Clone, Copy, Default, Debug, PartialEq)]
+struct Pass { seen: u32, missing: u32, tries: u8 }
 /// `Draw(i)`: this frame draws the next face from `i` on that has no photo yet. `Reading(n)`: every face has drawn,
 /// `n` frames waiting for the last photos.
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Step { Loading, Faces, Wait(u16), Draw(u8), Reading(u8), Filter(u8), Idle }
+/// `Compiling(n)`: a frame of the faces had a shader on the way; `n` frames waiting until nothing is on the way.
+enum Step { Loading, Faces, Wait(u16), Draw(u8), Reading(u8), Compiling(u8), Filter(u8), Idle }
 
 /// Frames the filter may wait for Bevy's (its pipelines still compiling, ~4 s) before the probe takes it off: a device
 /// without compute shaders never filters, and the box stays without a reflection.
@@ -90,10 +103,38 @@ pub const WAIT: u16 = 30;
 struct Face(Entity, usize);
 /// Frames `Reading` waits for a photo before it draws the missing faces again (a copy the GPU never sent back).
 const LOST: u8 = 30;
+/// Times a capture draws its faces again because a shader was still on the way, and frames it waits for the shaders
+/// each time (2 s at 60 fps) before it keeps the photos it has (a shader whose file never comes).
+const TRIES: u8 = 3;
+const COMPILING: u8 = 120;
 
-/// Results for `forja run` and the editor: ms of CPU per capture (readback to cube) and how many captures.
+/// Render frames seen while a probe captures (`.0`), and those of them that ended with a shader on the way (`.1`):
+/// compiling in the background (Android, Windows, Linux) or its file still loading. A face drawn in such a frame may
+/// lack whatever uses that shader. Counted in the extract, where the main world waits, from the render frame that just
+/// ended: pipelines change state only in its render step, before it draws.
+#[derive(Resource, Clone, Default)]
+struct Shaders(std::sync::Arc<std::sync::atomic::AtomicU32>, std::sync::Arc<std::sync::atomic::AtomicU32>);
+fn shaders(q: Extract<Query<&Probe>>, cache: Res<PipelineCache>, out: Res<Shaders>) {
+    use std::sync::atomic::Ordering::Relaxed;
+    if !q.iter().any(|p| matches!(p.step, Step::Draw(_) | Step::Reading(_) | Step::Compiling(_))) { return; }
+    out.0.fetch_add(1, Relaxed);
+    if cache.pipelines().any(|p| on_the_way(&p.state)) { out.1.fetch_add(1, Relaxed); }
+}
+/// Not drawn yet: waiting, compiling, or its shader file still loading (Bevy tries again). A shader that failed is not
+/// on the way: it never comes.
+fn on_the_way(s: &CachedPipelineState) -> bool {
+    use bevy::shader::ShaderCacheError as E;
+    matches!(s, CachedPipelineState::Queued | CachedPipelineState::Creating(_) | CachedPipelineState::Err(E::ShaderNotLoaded(_) | E::ShaderImportNotYetAvailable))
+}
+fn counts(world: &World) -> (u32, u32) {
+    use std::sync::atomic::Ordering::Relaxed;
+    world.get_resource::<Shaders>().map_or((0, 0), |s| (s.0.load(Relaxed), s.1.load(Relaxed)))
+}
+
+/// Results for `forja run` and the editor: ms of CPU per capture (readback to cube), how many captures, and how many
+/// times a capture drew its faces again (a shader was still on the way).
 #[derive(Resource, Default, Debug, Clone)]
-pub struct Report { pub captures: u32, pub cpu_ms: f32, pub saved: Vec<String>, pub bytes: u64 }
+pub struct Report { pub captures: u32, pub cpu_ms: f32, pub saved: Vec<String>, pub bytes: u64, pub again: u32 }
 
 pub fn plugin(app: &mut App) {
     app.add_plugins(FilterShader).init_resource::<Report>().init_asset_loader::<ProbeLoader>()
@@ -111,11 +152,12 @@ struct FilterShader;
 /// Where Bevy keeps that shader (`embedded_asset!` in bevy_pbr light_probe/generate.rs).
 const FILTER_PATH: &str = "bevy_pbr/light_probe/environment_filter.wesl";
 impl Plugin for FilterShader {
-    fn build(&self, app: &mut App) { app.init_resource::<Filtered>(); }
+    fn build(&self, app: &mut App) { app.init_resource::<Filtered>().init_resource::<Shaders>(); }
     /// After every plugin's `build`, so the render world is there if this game has one.
     fn finish(&self, app: &mut App) {
         let done = app.world().resource::<Filtered>().clone();
-        if let Some(r) = app.get_sub_app_mut(RenderApp) { r.insert_resource(done).add_systems(ExtractSchedule, filtered); }
+        let seen = app.world().resource::<Shaders>().clone();
+        if let Some(r) = app.get_sub_app_mut(RenderApp) { r.insert_resource(done).insert_resource(seen).add_systems(ExtractSchedule, (filtered, shaders)); }
     }
     /// After every plugin's `finish`, where Bevy puts its shader, and before the first frame asks for it.
     fn cleanup(&self, app: &mut App) {
@@ -220,7 +262,7 @@ fn spawn(world: &mut World, owner: Entity, def: pr::ReflectionProbe) {
     } else { vec![] };
     let file = file.filter(|_| faces.is_empty());
     let step = if !faces.is_empty() { Step::Faces } else if file.is_some() { Step::Loading } else { Step::Wait(wait) };
-    world.entity_mut(owner).insert(Probe { def, region, cube: None, file, faces, cams: vec![], got: vec![], step, since: 0, save: rebake && step != Step::Faces, started: None });
+    world.entity_mut(owner).insert(Probe { def, region, cube: None, file, faces, cams: vec![], got: vec![], step, since: 0, save: rebake && step != Step::Faces, started: None, pass: Pass::default() });
 }
 
 /// Where the calculated file goes: the editor's project folder, or the folder in `FORJA_BAKE_PROBES` (a `forja run`
@@ -263,6 +305,10 @@ fn start(world: &mut World, owner: Entity) {
                 if let Some(f) = world.get::<bevy::pbr::DistanceFog>(m).cloned() { world.entity_mut(cam).insert(f); }
                 if let Some(a) = world.get::<bevy::pbr::AtmosphereSettings>(m).cloned() { world.entity_mut(cam).insert(a); }
             }
+            // The sky's reflection, as the game camera has it: what shines in the photo reflects the sky (Unity's default
+            // reflection in a capture), and the faces keep the same shaders from one capture to the next. Without it they
+            // began to see the probe itself in the second capture, and 3 more shaders compiled then (a 13 ms frame).
+            crate::envmap::camera(world, cam, crate::visual::device_quality(world));
             // Render layers the reflection draws (empty = all once some layer is in use).
             crate::render_layers::view(world, cam, &layers);
             world.entity_mut(cam).observe(got_face);
@@ -270,10 +316,12 @@ fn start(world: &mut World, owner: Entity) {
         }
         world.get_mut::<Probe>(owner).unwrap().cams = cams;
     }
+    let (_, missing) = counts(world);
     let mut p = world.get_mut::<Probe>(owner).unwrap();
     p.got = vec![None; 6];
     p.step = Step::Draw(0);
     p.started = Some(Instant::now());
+    p.pass = Pass { seen: 0, missing, tries: 0 };
 }
 
 fn got_face(ev: On<ReadbackComplete>, faces: Query<&Face>, mut probes: Query<&mut Probe>) {
@@ -295,7 +343,10 @@ fn draw_face(world: &mut World, e: Entity, from: u8) {
         Some(k) => { world.entity_mut(cams[k].0).insert(ReadbackOnce::texture(cams[k].1.clone())); Step::Draw(k as u8 + 1) }
         None => Step::Reading(0),
     };
-    world.get_mut::<Probe>(e).unwrap().step = step;
+    let (seen, _) = counts(world);
+    let mut p = world.get_mut::<Probe>(e).unwrap();
+    if next.is_some() { p.pass.seen = seen; }
+    p.step = step;
 }
 
 /// Moves each probe forward: draw, read back, build the cube, filter, rest.
@@ -329,10 +380,44 @@ fn step(world: &mut World) {
             Step::Wait(n) => world.get_mut::<Probe>(e).unwrap().step = Step::Wait(n - 1),
             Step::Draw(i) => draw_face(world, e, i),
             Step::Reading(n) => {
-                let ready = world.get::<Probe>(e).unwrap().got.iter().all(Option::is_some);
+                let (seen, missing) = counts(world);
+                let p = world.get::<Probe>(e).unwrap();
+                let ready = p.got.iter().all(Option::is_some);
+                // The render frame of the last face is counted in the extract after it: two frames seen since it turned on.
+                let checked = seen >= p.pass.seen + 2 || n >= LOST;
+                let clean = missing == p.pass.missing || p.pass.tries >= TRIES;
                 // A photo that never came back (its image was not on the GPU yet): the missing faces draw again.
-                let next = if ready { None } else if n >= LOST { Some(Step::Draw(0)) } else { Some(Step::Reading(n + 1)) };
-                match next { None => built(world, e), Some(s) => world.get_mut::<Probe>(e).unwrap().step = s }
+                let next = if !ready { if n >= LOST { Some(Step::Draw(0)) } else { Some(Step::Reading(n + 1)) } }
+                    else if !checked { Some(Step::Reading(n + 1)) } else if clean { None } else { Some(Step::Compiling(0)) };
+                match next {
+                    None => built(world, e),
+                    Some(s) => {
+                        let mut p = world.get_mut::<Probe>(e).unwrap();
+                        if s == Step::Compiling(0) { p.pass.seen = seen; p.pass.missing = missing; }
+                        p.step = s;
+                    }
+                }
+            }
+            // A frame of the faces had a shader on the way: once a frame ends with none, every face draws again.
+            Step::Compiling(n) => {
+                let (seen, missing) = counts(world);
+                let pass = world.get::<Probe>(e).unwrap().pass;
+                if seen > pass.seen && missing == pass.missing {
+                    let mut p = world.get_mut::<Probe>(e).unwrap();
+                    p.pass = Pass { seen, missing, tries: pass.tries + 1 };
+                    p.got = vec![None; 6];
+                    p.step = Step::Draw(0);
+                    let id = world.get::<Obj>(e).map(|o| o.def.id.clone()).unwrap_or_default();
+                    world.resource_mut::<Report>().again += 1;
+                    say(world, format!("probe {id}: a shader was still compiling while the faces drew; they draw again"));
+                } else if n >= COMPILING {
+                    built(world, e);
+                } else {
+                    let mut p = world.get_mut::<Probe>(e).unwrap();
+                    p.pass.seen = seen;
+                    p.pass.missing = missing;
+                    p.step = Step::Compiling(n + 1);
+                }
             }
             // Bevy's filter runs on this cube in the render frame extracted last (`filtered`), or never will: it leaves.
             Step::Filter(n) if ran.contains(&region) || n >= NO_FILTER => {
@@ -586,6 +671,9 @@ mod tests {
         w.init_resource::<Report>();
         w.init_resource::<Assets<Image>>();
         w.init_resource::<Filtered>();
+        w.init_resource::<Shaders>();
+        // A frame as the game runs it: the extract counts the render frame that ended (nothing on the way here), then the step.
+        let tick = |w: &mut World| { w.resource::<Shaders>().0.fetch_add(1, std::sync::atomic::Ordering::Relaxed); w.run_system_once(step).unwrap(); };
         let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": "sala", "components": {"reflection_probe": {"size": [8, 3, 6], "resolution": 64, "update_every": 100}}})).unwrap();
         let e = w.spawn((Obj { def: def.into() }, GlobalTransform::default())).id();
         w.run_system_once(attach).unwrap();
@@ -595,25 +683,25 @@ mod tests {
         let on = |w: &World| cams.iter().map(|(c, _)| w.get::<Camera>(*c).unwrap().is_active).collect::<Vec<bool>>();
         let photo = |w: &mut World, k: usize| w.trigger(ReadbackComplete { entity: cams[k].0, data: vec![0; 64 * 64 * 8] });
         for (i, (c, _)) in cams.iter().enumerate() {
-            w.run_system_once(step).unwrap();
+            tick(&mut w);
             assert_eq!(on(&w), (0..6).map(|k| k == i).collect::<Vec<bool>>(), "frame {i}: only face {i} on");
             assert!(w.get::<Readback>(*c).is_some(), "face {i} asks its photo");
             // As Bevy in the next frame (First): the request is gone. Face 3's photo never comes back.
             w.entity_mut(*c).remove::<(Readback, ReadbackOnce)>();
             if i != 3 { photo(&mut w, i); }
         }
-        w.run_system_once(step).unwrap();
+        tick(&mut w);
         assert_eq!((on(&w), w.get::<Probe>(e).unwrap().step), (vec![false; 6], Step::Reading(0)), "all drawn: off, waiting");
-        for _ in 0..=LOST { w.run_system_once(step).unwrap(); }
+        for _ in 0..=LOST { tick(&mut w); }
         assert_eq!(w.get::<Probe>(e).unwrap().step, Step::Draw(0), "lost photo: draw again");
-        w.run_system_once(step).unwrap();
+        tick(&mut w);
         assert_eq!(on(&w), (0..6).map(|k| k == 3).collect::<Vec<bool>>(), "only the missing face draws again");
         assert_eq!(w.get::<Probe>(e).unwrap().step, Step::Draw(4));
         photo(&mut w, 3);
         photo(&mut w, 3); // A second copy of the same face changes nothing.
-        w.run_system_once(step).unwrap();
+        tick(&mut w);
         assert_eq!(w.get::<Probe>(e).unwrap().step, Step::Reading(0));
-        w.run_system_once(step).unwrap();
+        tick(&mut w);
         let p = w.get::<Probe>(e).unwrap();
         assert_eq!((p.step, p.cams.len(), p.cube.is_some()), (Step::Filter(0), 6, true), "cube built, cameras kept for update_every");
         assert_eq!(on(&w), vec![false; 6]);
@@ -625,15 +713,100 @@ mod tests {
         // on this cube, then leaves at once (one pass per capture).
         let region = w.get::<Probe>(e).unwrap().region;
         for n in 1..4 {
-            w.run_system_once(step).unwrap();
+            tick(&mut w);
             assert_eq!(w.get::<Probe>(e).unwrap().step, Step::Filter(n));
             assert!(w.get::<GeneratedEnvironmentMapLight>(region).is_some(), "filter waits for the render world");
         }
         w.resource::<Filtered>().0.lock().unwrap().push(region);
-        w.run_system_once(step).unwrap();
+        tick(&mut w);
         assert_eq!(w.get::<Probe>(e).unwrap().step, Step::Idle, "filtered once: the filter leaves");
         assert!(w.get::<GeneratedEnvironmentMapLight>(region).is_none());
         assert!(w.resource::<Filtered>().0.lock().unwrap().is_empty());
+    }
+
+    /// A shader still on the way while the faces drew (Android, Windows, Linux compile in the background): the capture
+    /// waits until a frame ends with none on the way, then draws every face again. After `TRIES` it keeps its photos, and a
+    /// shader that never comes holds it `COMPILING` frames at most.
+    #[test]
+    fn draws_again_after_a_shader_on_the_way() {
+        use std::sync::atomic::Ordering::Relaxed;
+        let mut w = World::new();
+        w.insert_resource(crate::visual::QualityLevel(Quality::Medium));
+        w.init_resource::<Report>();
+        w.init_resource::<Assets<Image>>();
+        w.init_resource::<Filtered>();
+        w.init_resource::<Shaders>();
+        let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": "sala", "components": {"reflection_probe": {"size": [8, 3, 6], "resolution": 64, "update_every": 100}}})).unwrap();
+        let e = w.spawn((Obj { def: def.into() }, GlobalTransform::default())).id();
+        w.run_system_once(attach).unwrap();
+        // The cameras stay between captures (update_every).
+        let cams: Vec<(Entity, Handle<Image>)> = (0..6).map(|i| (w.spawn((Camera { is_active: false, ..default() }, Face(e, i))).id(), Handle::default())).collect();
+        for (c, _) in &cams { w.entity_mut(*c).observe(got_face); }
+        w.get_mut::<Probe>(e).unwrap().cams = cams.clone();
+        // One frame: the extract counts the render frame that ended (with a shader on the way or not), then the step.
+        let frame = |w: &mut World, on_the_way: bool| {
+            let s = w.resource::<Shaders>().clone();
+            s.0.fetch_add(1, Relaxed);
+            if on_the_way { s.1.fetch_add(1, Relaxed); }
+            w.run_system_once(step).unwrap();
+        };
+        let photo = |w: &mut World, k: usize| w.trigger(ReadbackComplete { entity: cams[k].0, data: vec![0; 64 * 64 * 8] });
+        let at = |w: &World| w.get::<Probe>(e).unwrap().step;
+        // The faces draw; one of their frames had a shader still compiling.
+        start(&mut w, e);
+        for i in 0..6 { frame(&mut w, i == 3); photo(&mut w, i); }
+        frame(&mut w, false);
+        assert_eq!(at(&w), Step::Reading(0));
+        frame(&mut w, false);
+        assert_eq!(at(&w), Step::Compiling(0), "every photo is in, but one frame had a shader on the way");
+        frame(&mut w, true);
+        assert_eq!(at(&w), Step::Compiling(1), "still compiling: waits");
+        frame(&mut w, false);
+        let p = w.get::<Probe>(e).unwrap();
+        assert_eq!((p.step, p.pass.tries), (Step::Draw(0), 1), "a frame with nothing on the way: the faces draw again");
+        assert!(p.got.iter().all(Option::is_none), "the old photos are dropped");
+        assert_eq!((w.resource::<Report>().again, w.resource::<Report>().captures), (1, 0));
+        // Drawn again with every shader ready: the cube is built.
+        for i in 0..6 { frame(&mut w, false); photo(&mut w, i); }
+        frame(&mut w, false);
+        assert_eq!(at(&w), Step::Reading(0));
+        frame(&mut w, false);
+        assert_eq!(at(&w), Step::Filter(0), "clean: the cube is built");
+        assert_eq!(w.resource::<Report>().captures, 1);
+        // A shader that never comes: after COMPILING frames the capture keeps the photos it has.
+        start(&mut w, e);
+        for i in 0..6 { frame(&mut w, true); photo(&mut w, i); }
+        frame(&mut w, true);
+        frame(&mut w, true);
+        assert_eq!(at(&w), Step::Compiling(0));
+        for _ in 0..COMPILING { frame(&mut w, true); }
+        assert_eq!(at(&w), Step::Compiling(COMPILING));
+        frame(&mut w, true);
+        assert_eq!(at(&w), Step::Filter(0), "kept the photos");
+        assert_eq!((w.resource::<Report>().again, w.resource::<Report>().captures), (1, 2));
+        // The last of the tries keeps its photos at once.
+        start(&mut w, e);
+        w.get_mut::<Probe>(e).unwrap().pass.tries = TRIES;
+        for i in 0..6 { frame(&mut w, true); photo(&mut w, i); }
+        frame(&mut w, true);
+        frame(&mut w, true);
+        assert_eq!(at(&w), Step::Filter(0));
+        assert_eq!(w.resource::<Report>().captures, 3);
+    }
+
+    /// The face cameras reflect the sky as the game camera does (envmap.rs), from the first capture on.
+    #[test]
+    fn faces_reflect_the_sky() {
+        let mut w = World::new();
+        w.insert_resource(crate::visual::QualityLevel(Quality::High));
+        w.init_resource::<Assets<Image>>();
+        let def: core::GameObject = serde_json::from_value(serde_json::json!({"id": "sala", "components": {"reflection_probe": {"size": [8, 3, 6]}}})).unwrap();
+        let e = w.spawn((Obj { def: def.into() }, GlobalTransform::default())).id();
+        w.run_system_once(attach).unwrap();
+        start(&mut w, e);
+        let cams: Vec<Entity> = w.get::<Probe>(e).unwrap().cams.iter().map(|(c, _)| *c).collect();
+        assert_eq!(cams.len(), 6);
+        for c in cams { assert!(w.get::<EnvironmentMapLight>(c).is_some_and(|m| m.intensity == crate::envmap::INTENSITY), "face {c} reflects the sky"); }
     }
 
     /// Ready-made faces: 6 square images of the same size become the cube in their order; wrong sizes say why.

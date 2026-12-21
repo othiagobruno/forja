@@ -29,7 +29,7 @@ pub(crate) struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Dura
     /// Multiplayer step (sync.rs): what arrived, ownership and the updates sent.
     pub(crate) net: Duration,
     /// Render pipelines ready at the last frame, and the frames after the first in which new ones came (frame, how many).
-    ready: Option<usize>, compiled: Vec<(u32, usize)>,
+    ready: Option<usize>, compiled: Vec<(u32, usize)>, compiled_names: Vec<(u32, Vec<String>)>,
     /// With `FORJA_PERF`: how many rows of phases there were when each frame ended (the phases of the longest frames).
     rows: Vec<usize>,
     /// Animacao de esqueleto (o passo de animacao do Bevy, por quadro, sem o IK): tempo somado e quadros.
@@ -63,7 +63,13 @@ impl Timing {
         worst.sort_by(|a, b| b.1.total_cmp(&a.1));
         let worst: Vec<Value> = worst.iter().take(5).map(|(i, ms)| json!([i + 2, r2(*ms)])).collect();
         // A shader compiled while playing is a spike (on the Mac Bevy waits for each one): how many, and in which frames.
-        let compiled = json!({"count": self.compiled.iter().map(|c| c.1).sum::<usize>(), "frames": self.compiled.iter().take(20).map(|c| json!([c.0, c.1])).collect::<Vec<Value>>()});
+        // Which ones, by name (Bevy's labels, the same name repeats with its count): what each spike compiled.
+        let names: Vec<Value> = self.compiled_names.iter().map(|(t, n)| {
+            let mut count: Vec<(&String, usize)> = vec![];
+            for x in n { match count.iter_mut().find(|c| c.0 == x) { Some(c) => c.1 += 1, None => count.push((x, 1)) } }
+            json!([t, count.iter().map(|(x, k)| if *k > 1 { format!("{x} x{k}") } else { (*x).clone() }).collect::<Vec<String>>()])
+        }).collect();
+        let compiled = json!({"count": self.compiled.iter().map(|c| c.1).sum::<usize>(), "frames": self.compiled.iter().take(20).map(|c| json!([c.0, c.1])).collect::<Vec<Value>>(), "names": names});
         json!({"physics_parts_ms": parts, "snapshot_ms_avg": avg(self.read), "load_ms": load, "frame_ms": {"p50": at(0.5), "p95": at(0.95), "max": f.last().copied().map(r2),
             "avg": (!f.is_empty()).then(|| r2(f.iter().sum::<f32>() / f.len() as f32)), "worst": worst}, "pipelines_compiled": compiled,
             "scripts_ms_avg": avg(self.script), "physics_ms_avg": avg(self.physics), "animation_ms_avg": avg(self.anim),
@@ -116,11 +122,30 @@ pub fn start_over(world: &mut World) -> bool {
 
 /// Shaders that the video card refused, at the end of the last frame. Whatever uses one is not in the picture, and nothing
 /// else in the report would say it.
-/// The second field: render pipelines ready (compiled), for `pipelines_compiled` in the report.
+/// The second field: render pipelines ready (compiled), for `pipelines_compiled` in the report. The third: which ones
+/// were seen ready (by their place in the cache), and the names of those that came since the frame read them.
 #[derive(Resource, Clone, Default)]
-struct Refused(Arc<Mutex<Vec<String>>>, Arc<AtomicUsize>);
+struct Refused(Arc<Mutex<Vec<String>>>, Arc<AtomicUsize>, Arc<Mutex<(Vec<bool>, Vec<String>)>>);
 fn refused(all: Res<PipelineCache>, list: Res<Refused>) {
-    list.1.store(all.pipelines().filter(|p| matches!(p.state, CachedPipelineState::Ok(_))).count(), Ordering::Relaxed);
+    let mut ready = 0;
+    {
+        let mut new = list.2.lock().unwrap();
+        let (seen, names) = &mut *new;
+        for (i, p) in all.pipelines().enumerate() {
+            if !matches!(p.state, CachedPipelineState::Ok(_)) { continue; }
+            ready += 1;
+            if seen.len() <= i { seen.resize(i + 1, false); }
+            if seen[i] { continue; }
+            seen[i] = true;
+            let label = match &p.descriptor {
+                PipelineDescriptor::RenderPipelineDescriptor(d) => &d.label,
+                PipelineDescriptor::ComputePipelineDescriptor(d) => &d.label,
+                PipelineDescriptor::MeshPipelineDescriptor(d) => &d.label,
+            };
+            if names.len() < 400 { names.push(label.as_deref().unwrap_or("no name").to_string()); }
+        }
+    }
+    list.1.store(ready, Ordering::Relaxed);
     let now = all.pipelines().filter_map(|p| {
         // The other errors are of files still on the way.
         let CachedPipelineState::Err(ShaderCacheError::ProcessShaderError(why) | ShaderCacheError::CreateShaderModule(why)) = &p.state else { return None };
@@ -316,13 +341,17 @@ fn step(world: &mut World) {
         }
         let now = Instant::now();
         let ready = world.resource::<Refused>().1.load(Ordering::Relaxed);
+        let names = std::mem::take(&mut world.resource::<Refused>().2.lock().unwrap().1);
         let rows = world.get_resource::<crate::perf::Perf>().map(|p| p.rows.len());
         let mut tm = world.resource_mut::<Timing>();
         if let Some(l) = tm.last.replace(now) {
             tm.frames.push(l.elapsed().as_secs_f32() * 1000.0);
             if let Some(n) = rows { tm.rows.push(n); }
         }
-        if let Some(was) = tm.ready.replace(ready) && ready > was { tm.compiled.push((a.tick, ready - was)); }
+        if let Some(was) = tm.ready.replace(ready) && ready > was {
+            tm.compiled.push((a.tick, ready - was));
+            if tm.compiled_names.len() < 20 { tm.compiled_names.push((a.tick, names)); }
+        }
         let t = a.tick;
         if t.is_multiple_of(10) || t == 1 {
             for id in &a.plan.track {
