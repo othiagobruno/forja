@@ -31,12 +31,19 @@ pub struct Settings {
     /// It takes up to 1/8 of max_mb: in a bigger scene the points are farther apart
     #[serde(skip_serializing_if = "standard_grid")]
     pub grid: f32,
+    /// Times the light bounces between surfaces: more = lighter corners, and rooms lit through a door or by a lamp, slower bake.
+    /// 1 = only once, and the light of the sky does not bounce
+    #[serde(skip_serializing_if = "standard_bounces")]
+    pub bounces: u32,
 }
 /// Meters between the points of the light grid, when the project does not say.
 const GRID: f32 = 2.0;
 // Not written when it is the standard one: the file of a project does not change by itself.
 fn standard_grid(v: &f32) -> bool { *v == GRID }
-impl Default for Settings { fn default() -> Self { Self { density: 2.0, max_mb: 32, samples: 64, grid: GRID } } }
+/// Times the light bounces, when the project does not say.
+pub const BOUNCES: u32 = 3;
+fn standard_bounces(v: &u32) -> bool { *v == BOUNCES }
+impl Default for Settings { fn default() -> Self { Self { density: 2.0, max_mb: 32, samples: 64, grid: GRID, bounces: BOUNCES } } }
 
 /// Where an object found its light: the file, and its rectangle there (from 0 to 1).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -102,8 +109,9 @@ pub fn load(root: &std::path::Path, scene: &str) -> Option<Map> { find(root, sce
 fn fnv(s: &str) -> u64 { s.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100000001b3)) }
 
 /// Goes up when the baker itself gives another light: what was baked before is old then, and `validate` asks to bake again.
-/// 1: the light that bounces has the color of what it hits. 2: no daylight at the edges of the inside of a wall.
-const BAKER: u32 = 2;
+/// 1: the light that bounces has the color of what it hits. 2: no daylight at the edges of the inside of a wall. 3: the light
+/// bounces as many times as `bounces` says, and none of the sky gets into a closed room.
+const BAKER: u32 = 3;
 
 /// O que entra no assado: objetos `static` (forma, modelo, material, posicao) e luzes `baked`, com o ceu e os ajustes.
 pub fn hash(scene: &Scene, s: &Settings) -> String {
@@ -142,6 +150,7 @@ mod tests {
         assert_ne!(hash(&b, &Settings::default()), h, "chao fixo mudou: luz velha");
         assert_ne!(hash(&s, &Settings { density: 4.0, ..Default::default() }), h);
         assert_ne!(hash(&s, &Settings { grid: 1.0, ..Default::default() }), h);
+        assert_ne!(hash(&s, &Settings { bounces: 1, ..Default::default() }), h);
     }
 
     /// The mesh of a ball turned: only the scenes with a still one have to bake again.

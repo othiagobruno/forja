@@ -78,9 +78,9 @@ fn look(w: &World3, shown: Option<&Shown>, inp: &Input, dirs: &[Vec3], p: Vec3) 
                     if out.is_none_or(|(o, _)| far < o) { out = Some((far, d)); }
                 } else { front += 1; }
                 let q = p + d * far;
-                // The images have the light of the front of each triangle. Of its other side they know nothing.
-                let there = if behind { None } else { shown.and_then(|s| s.light(w, f, q)) };
-                w.albedo[f] * there.unwrap_or_else(|| direct(w, &inp.lamps, q, n) + (inp.sky.flat + inp.sky.light.at(n.y)) * 0.5)
+                // The images have the light of the front of each triangle. The back of one drawn on one side sends nothing back.
+                let there = if behind { (!w.thin[f]).then_some(Vec3::ZERO) } else { shown.and_then(|s| s.light(w, f, q)) };
+                w.albedo[f] * there.unwrap_or_else(|| direct(w, &inp.lamps, q, n))
             }
         };
         up += d.y.max(0.0);

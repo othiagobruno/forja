@@ -201,3 +201,58 @@ fn projeto_antigo_ainda_acende_e_o_novo_assado_troca_os_nomes() {
     assert_eq!(lit(&root).0, 3);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A closed room of 6 boxes, with a rug on its floor and a panel under its ceiling that looks down, and a lawn outside in the sun.
+/// The walls go a bit into the floor, the ceiling and each other: no ray gets out between two of them. `bounces`: in forja.json.
+fn closed_room(inside: Vec<serde_json::Value>, bounces: Option<u32>) -> PathBuf {
+    let wall = |id: &str, at: [f32; 3], size: [f32; 3]| json!({"id": id, "static": true, "position": at, "components": {"mesh": {"shape": "box", "size": size, "color": "#c0c0c0"}}});
+    let sheet = |id: &str, at: [f32; 3], rotation: [f32; 3]| json!({"id": id, "static": true, "position": at, "rotation": rotation, "components": {"mesh": {"shape": "plane", "size": [2, 1, 2], "color": "#c0c0c0"}}});
+    let mut objs = vec![
+        wall("floor", [0.0, -0.25, 0.0], [6.0, 0.5, 6.0]), wall("ceiling", [0.0, 3.25, 0.0], [6.0, 0.5, 6.0]),
+        wall("left", [-2.75, 1.5, 0.0], [0.5, 3.2, 6.0]), wall("right", [2.75, 1.5, 0.0], [0.5, 3.2, 6.0]),
+        wall("back", [0.0, 1.5, -2.75], [5.2, 3.2, 0.5]), wall("front", [0.0, 1.5, 2.75], [5.2, 3.2, 0.5]),
+        sheet("rug", [0.0, 0.01, 0.0], [0.0; 3]), sheet("panel", [0.0, 2.99, 0.0], [180.0, 0.0, 0.0]), sheet("lawn", [10.0, 0.0, 0.0], [0.0; 3]),
+        json!({"id": "sun", "rotation": [-50, 30, 0], "components": {"light": {"kind": "directional", "intensity": 10000, "shadows": true, "baked": true}}}),
+    ];
+    objs.extend(inside);
+    let root = project(objs, None);
+    if let Some(n) = bounces {
+        let f = root.join("forja.json");
+        let mut p: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&f).unwrap()).unwrap();
+        p["lightmap"]["bounces"] = json!(n);
+        ops::write(&f, &p.to_string()).unwrap();
+    }
+    bake(&root);
+    root
+}
+/// Mean light (linear) of the image of an object.
+fn mean(root: &Path, id: &str) -> f32 { let t = texels(root, id); t.iter().map(|c| c.iter().sum::<f32>() / 3.0).sum::<f32>() / t.len().max(1) as f32 }
+
+/// None of the sky and of the sun gets into a closed room: its floor has no light, and the same floor outside has. Before, each ray
+/// that hit a wall brought half of the light of the sky with it, and a closed room was never dark.
+#[test]
+fn a_closed_room_gets_none_of_the_sky() {
+    let root = closed_room(vec![], None);
+    let (rug, lawn) = (mean(&root, "rug"), mean(&root, "lawn"));
+    println!("light of the rug inside {rug:.5}, of the lawn outside {lawn:.2}");
+    assert!(lawn > 1.0 && rug < lawn * 0.002, "inside {rug}, outside {lawn}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A lamp shines down in a closed room: the panel under the ceiling gets only light that bounced. Each bounce adds to the ones
+/// before, on the panel and on the rug under the lamp, and the two together get less from each bounce than from the one before it.
+/// One of them alone may not: the light goes from the floor to the ceiling and back.
+#[test]
+fn the_light_bounces_as_many_times_as_the_project_says() {
+    let lamp = json!({"id": "lamp", "position": [0, 2.8, 0], "rotation": [-90, 0, 0], "components": {"light": {"kind": "spot", "intensity": 100000, "range": 20, "angle": 60, "shadows": true, "baked": true}}});
+    let got = [1, 2, 3].map(|n| {
+        let root = closed_room(vec![lamp.clone()], Some(n));
+        let (panel, rug) = (mean(&root, "panel"), mean(&root, "rug"));
+        println!("{n} bounces: panel under the ceiling {panel:.3}, rug under the lamp {rug:.2}");
+        let _ = std::fs::remove_dir_all(&root);
+        (panel, rug)
+    });
+    assert!(got[0].0 > 0.0 && (1..3).all(|i| got[i].0 > got[i - 1].0 && got[i].1 > got[i - 1].1), "(panel, rug): {got:?}");
+    let both = got.map(|(panel, rug)| panel + rug);
+    assert!(both[2] - both[1] < both[1] - both[0], "panel and rug together: {both:?}");
+}

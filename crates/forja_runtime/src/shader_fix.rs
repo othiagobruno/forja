@@ -97,8 +97,9 @@ const FIXES: [Fix; 7] = [
         @if(IRRADIANCE_VOLUME && LIGHTMAP)
         if forja_baked {
             let one = light_grid::lamp(light_id, false, in.world_position.xyz, in.world_normal);
-            forja_held_lamps += one * (1.0 - shadow);
-            shadow *= light_grid::lit(in.lightmap_light, one) * mix(1.0, forja.lamps, forja.weight);
+            let has = light_grid::lit(in.lightmap_light, one);
+            forja_held_lamps += one * (1.0 - shadow) * has;
+            shadow *= has * mix(1.0, forja.lamps, forja.weight);
         }
 @@",
             ),
@@ -111,8 +112,9 @@ const FIXES: [Fix; 7] = [
         @if(IRRADIANCE_VOLUME && LIGHTMAP)
         if forja_baked {
             let one = light_grid::lamp(light_id, true, in.world_position.xyz, in.world_normal);
-            forja_held_lamps += one * (1.0 - shadow);
-            shadow *= light_grid::lit(in.lightmap_light, one) * mix(1.0, forja.lamps, forja.weight);
+            let has = light_grid::lit(in.lightmap_light, one);
+            forja_held_lamps += one * (1.0 - shadow) * has;
+            shadow *= has * mix(1.0, forja.lamps, forja.weight);
         }
 @@",
             ),
@@ -125,8 +127,9 @@ const FIXES: [Fix; 7] = [
         @if(IRRADIANCE_VOLUME && LIGHTMAP)
         if forja_baked {
             let one = (*light).color.rgb * max(dot(in.world_normal, (*light).direction_to_light), 0.0) / 3.14159265;
-            forja_held_sun += one * (1.0 - shadow);
-            shadow *= light_grid::lit(in.lightmap_light, one) * mix(1.0, forja.sun, forja.weight);
+            let has = light_grid::lit(in.lightmap_light, one);
+            forja_held_sun += one * (1.0 - shadow) * has;
+            shadow *= has * mix(1.0, forja.sun, forja.weight);
         }
 @@",
             ),

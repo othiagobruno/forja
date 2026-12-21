@@ -462,7 +462,7 @@ With the prepass, the fog and smoke in the `macio` scene stop cutting straight t
 
 ## Baked light (piece 30, 17/12/2026, André)
 Optional feature: only those who mark objects `static` and a light `baked` pay for it; a scene without `lightmaps/` stays the same (the systems do not run).
-Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s (2.3 s since 20/12, with the light grid and the edges of the walls).
+Bake: `forja_bake <project> <scene>` (or the editor button), 4 cores, deterministic; the neighborhood took 1.4 s (2.3 s since 20/12, with the light grid and the edges of the walls; the light that bounces 3 times adds 31% to it).
 
 **Light that bounces (20/12/2026).** Each ray that hit something took the color and the direction of the first triangle of the scene, not
 the ones of what it hit. A red wall gave no red to the floor beside it, and a red object that came first in the scene painted all the
@@ -492,6 +492,31 @@ Now each face has half a point to spare all around, the blur that takes out the 
 takes the light of a bit further in, not the one behind the next wall. Bake again to get it: a light baked before looks as it did.
 
 ![The inside of a closed room with baked light: before, daylight at the edges of the walls; now none](img/effects/bake_edges.jpg)
+
+**Light that bounces again and again (20/12/2026).** Each ray that hit a wall brought back the direct light of that wall and half of
+the light of the sky. It was a guess: no room ever got dark, and the back of a house had as much light as its door. Now the light
+bounces for real, as many times as `lightmap.bounces` in `forja.json` says (3 when it does not say; 1 = once, with no guess). The
+first bounce is the one of before, with the shadows of the baked lights. Each other one casts a quarter of the rays of `samples`, takes
+the light that the place it hits got in the bounce before, and is blurred twice as much, because that light changes slowly. Only what
+comes in through openings and from baked lamps lights a room:
+- a closed room with no lamp: its floor had 4% of the light of the lawn outside (125 against 3056), and now has 0;
+- a room of 8 x 8 m lit by one window (photo below, light of the photo from 0 to 1): the patch of sun stays (0.48 to 0.44), and the
+  floor and the walls far from it go from 0.05 to 0.006. The light that comes in spreads over about 40 times the area of the patch,
+  and takes the color of what it hits. A lamp, `auto_exposure` or `exposure` lights it up again;
+- open scenes barely change: the photo of `neighborhood` gets 2% lighter, the one of `yard` 0.1%.
+
+The images have the same size and nothing changes per frame. The bake of `neighborhood` goes from 3.3 to 4.3 s and the one of `yard`
+from 68 to 76 ms (median of 3 rounds, in turns). Bake again to get it: `validate` and the editor say that a light baked before is out
+of date. Tests: `a_closed_room_gets_none_of_the_sky` and `the_light_bounces_as_many_times_as_the_project_says` in
+`tests/baked_light.rs`.
+
+What moves no longer leaves a mark in a baked shade. Where its shadow fell, it took out of the image the light of the sun that the grid
+saw there, and the grid, coarser than the image, sees a bit of the sun next to the shade of a wall. Now it only takes the part of the
+sun that the image has. Beside a metal ball in the shade of a wall, the floor is 0.45% darker than without the ball. The test
+`metal_in_the_open_shines_as_before` now compares the same place with and without the ball: two places of the floor differ by the
+grain of the bake and by the angle of the camera.
+
+![A room lit by one window, with baked light: before, the walls and the floor far from the window are almost as light as near it; now the light comes from the patch of sun](img/effects/bounces.jpg)
 
 ### Light grid: what moves in a scene with baked light (20/12/2026)
 Baked light was only on the `static` objects. In the same scene, whatever moves stayed in full sun inside the shade of a baked wall,

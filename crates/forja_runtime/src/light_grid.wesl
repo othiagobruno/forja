@@ -58,8 +58,9 @@ fn lamp(id: u32, spot: bool, position: vec3<f32>, normal: vec3<f32>) -> vec3<f32
     return (*light).color_inverse_square_range.rgb * k;
 }
 
-/// How much of one light there can be in the baked image here: in its baked shade, its shine goes away too. The light around is also
-/// in the image, so less than 2/7 of this one is all shade: whoever is there leaves no mark on the floor.
+/// How much of one light there can be in the baked image here: in its baked shade, its shine goes away too, and what moves holds
+/// none of it. The light around is also in the image, so less than 2/7 of this one is all shade: whoever is there leaves no mark on
+/// the floor, even where the grid, coarser than the image, sees a part of the light.
 fn lit(image: vec3<f32>, one: vec3<f32>) -> f32 {
     return saturate(1.4 * (max(image.r, max(image.g, image.b)) + 0.001) / (max(one.r, max(one.g, one.b)) + 0.001) - 0.4);
 }

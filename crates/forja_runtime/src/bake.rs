@@ -1,8 +1,9 @@
-//! Assador da luz (peca 30, feature "bake": so o editor liga; o jogo no celular so le). Le as malhas dos objetos
-//! `static` ja carregados, lanca raios contra elas na CPU (luz direta com sombra das luzes `baked`, ceu e um rebote)
-//! e grava `lightmaps/<cena>/<regiao>.lightmap` (RGB9E5) e `lightmaps/<cena>/map.lightmap.json`. Um arquivo por regiao da peca 20:
-//! a regiao que sai solta a luz dela. Deterministico: cada ponto tem a sua semente, a ordem das linhas nao muda nada.
-//! Roda num pool proprio de 4 nucleos, com cancelamento.
+//! Light baker (piece 30, feature "bake": only the editor turns it on; the game on the phone only reads). It reads the meshes of the
+//! `static` objects already loaded, casts rays at them on the CPU (direct light with the shadow of the `baked` lights, the sky, and the
+//! light that bounces as many times as `lightmap.bounces` says) and writes `lightmaps/<scene>/<region>.lightmap` (RGB9E5) and
+//! `lightmaps/<scene>/map.lightmap.json`. One file per region of piece 20: a region that goes away takes its light with it.
+//! Deterministic: each point has its own seed, and the order of the lines changes nothing. Runs in a pool of its own with 4 cores,
+//! and can be canceled.
 use crate::*;
 use parry3d::{math::Vector as PV, query::{Ray, RayCast}, shape::TriMesh};
 use std::{collections::BTreeMap, path::Path, sync::{Arc, Mutex, atomic::{AtomicBool, AtomicU64, Ordering}}};
@@ -270,34 +271,64 @@ fn rng(seed: u64) -> impl FnMut() -> f32 {
     move || { s ^= s << 13; s ^= s >> 7; s ^= s << 17; (s >> 40) as f32 / (1u64 << 24) as f32 }
 }
 
-/// Luz de um ponto: direta (media de 4 pontos dentro do texel, para a borda da sombra nao virar escada) e o
-/// indireto (ceu e rebote, com ruido) separados: o indireto ainda passa por um borrao.
+/// The two ways along a surface, around its normal.
+fn sides(n: Vec3) -> (Vec3, Vec3) {
+    let t = if n.x.abs() > 0.9 { Vec3::Y } else { Vec3::X }.cross(n).normalize();
+    (t, n.cross(t))
+}
+/// A way out of a point, with more weight near the normal (cosine): the mean of what comes from these ways is already the light that
+/// gets there divided by pi.
+fn cosine(r: &mut impl FnMut() -> f32, n: Vec3, (t, b): (Vec3, Vec3)) -> Vec3 {
+    let (u1, u2) = (r(), r());
+    let (rad, phi) = (u1.sqrt(), std::f32::consts::TAU * u2);
+    t * (rad * phi.cos()) + b * (rad * phi.sin()) + n * (1.0 - u1).max(0.0).sqrt()
+}
+
+/// Light of a point: the direct one (mean of 4 places inside the texel, so the edge of a shadow is not a staircase) and the indirect
+/// one, with grain, that still goes through a blur: the sky seen from there and the direct light of what the rays hit. The back of
+/// a surface drawn on one side sends nothing back.
 fn shade(w: &World3, inp: &Input, s: &Sample, samples: u32, texel: f32) -> (Vec3, Vec3) {
     let mut r = rng(((s.page as u64) << 32) ^ s.texel as u64 ^ 0x5EED);
     let n = s.nor;
-    let t = if n.x.abs() > 0.9 { Vec3::Y } else { Vec3::X }.cross(n).normalize();
-    let b = n.cross(t);
+    let (t, b) = sides(n);
     let mut d = Vec3::ZERO;
     for (i, j) in [(-0.25, -0.25), (0.25, -0.25), (-0.25, 0.25), (0.25, 0.25)] { d += direct(w, &inp.lamps, s.pos + (t * i + b * j) * texel, n); }
     let d = d / 4.0;
     let o = s.pos + n * 0.02;
     let mut ind = Vec3::ZERO;
     for _ in 0..samples {
-        // Direcao com mais peso perto da normal (cosseno): a media ja e a luz que chega dividida por pi.
-        let (u1, u2) = (r(), r());
-        let (rad, phi) = (u1.sqrt(), std::f32::consts::TAU * u2);
-        let dir = t * (rad * phi.cos()) + b * (rad * phi.sin()) + n * (1.0 - u1).max(0.0).sqrt();
+        let dir = cosine(&mut r, n, (t, b));
         match w.hit(o, dir, 1e4) {
             None => ind += inp.sky.flat + inp.sky.light.toward(dir.y),
             Some((toi, f)) => {
                 let mut fnor = w.normal[f];
-                if fnor.dot(dir) > 0.0 { fnor = -fnor; }
-                let q = o + dir * toi;
-                ind += w.albedo[f] * (direct(w, &inp.lamps, q, fnor) + (inp.sky.flat + inp.sky.light.at(fnor.y)) * 0.5);
+                if fnor.dot(dir) > 0.0 {
+                    if !w.thin[f] { continue; }
+                    fnor = -fnor;
+                }
+                ind += w.albedo[f] * direct(w, &inp.lamps, o + dir * toi, fnor);
             }
         }
     }
     (d, ind / samples.max(1) as f32)
+}
+
+/// One more bounce at a point: what the rays hit sends back the light that got there in the bounce before (`last`, read from its
+/// images). Bounce `k` has its own seed.
+fn bounce(w: &World3, last: &Shown, s: &Sample, rays: u32, k: u32) -> Vec3 {
+    let mut r = rng((((s.page as u64) << 32) ^ s.texel as u64 ^ 0xB0B0) ^ ((k as u64) << 56));
+    let n = s.nor;
+    let sides = sides(n);
+    let o = s.pos + n * 0.02;
+    let mut sum = Vec3::ZERO;
+    for _ in 0..rays {
+        let dir = cosine(&mut r, n, sides);
+        // The images have the light of the front of each triangle.
+        if let Some((toi, f)) = w.hit(o, dir, 1e4) && w.normal[f].dot(dir) < 0.0 {
+            sum += w.albedo[f] * last.light(w, f, o + dir * toi).unwrap_or_default();
+        }
+    }
+    sum / rays.max(1) as f32
 }
 
 /// 3 x 3 blur (it takes the grain out of the sky and of the bounce), only between points that are neighbors in the scene too: next to
@@ -317,6 +348,33 @@ fn smooth(v: &mut [Option<Vec3>], who: &[u32], samples: &[Sample], w: u32, h: u3
         } }
         if k > 0.0 { v[i] = Some(sum / k); }
     } }
+}
+
+/// The light of each sample in images (one for each page), smoothed `times` times. `who`: the sample of each point.
+fn images(samples: &[Sample], light: impl Iterator<Item = Vec3>, pages: &[Page], who: &[Vec<u32>], times: usize) -> Vec<Vec<Option<Vec3>>> {
+    let mut img: Vec<Vec<Option<Vec3>>> = pages.iter().map(|p| vec![None; (p.w * p.h) as usize]).collect();
+    for (s, c) in samples.iter().zip(light) { img[s.page as usize][s.texel as usize] = Some(c); }
+    for (pi, p) in pages.iter().enumerate() { for _ in 0..times { smooth(&mut img[pi], &who[pi], samples, p.w, p.h); } }
+    img
+}
+
+/// Two rings of points around the ones that have light take the mean of their neighbors: the graphics card mixes each place with
+/// the points around it, and a ray that hits the edge of a triangle may read one of them.
+fn border(img: &mut [Option<Vec3>], w: u32, h: u32) {
+    for _ in 0..2 {
+        let prev = img.to_vec();
+        for y in 0..h as i64 { for x in 0..w as i64 {
+            let i = (y * w as i64 + x) as usize;
+            if prev[i].is_some() { continue; }
+            let (mut sum, mut k) = (Vec3::ZERO, 0.0);
+            for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
+                let (nx, ny) = (x + dx, y + dy);
+                if nx < 0 || ny < 0 || nx >= w as i64 || ny >= h as i64 { continue; }
+                if let Some(c) = prev[(ny * w as i64 + nx) as usize] { sum += c; k += 1.0; }
+            }
+            if k > 0.0 { img[i] = Some(sum / k); }
+        } }
+    }
 }
 
 /// Assa e grava. `progress` vai de 0 a 1000; `cancel` para no meio sem gravar nada.
@@ -340,7 +398,11 @@ pub fn bake(mut inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU
     let total = samples.len().max(1) as u64;
     // A point of the grid casts as many rays as a few texels, and counts as them.
     let each = bake_grid::rays(&inp.settings) as u64 / inp.settings.samples.max(1) as u64;
-    let work = total + grid.as_ref().map_or(0, |g| g.points.iter().map(|n| *n as u64).product::<u64>() * each);
+    // The first bounce comes with the direct light. Each other one is a pass of its own, with a quarter of the rays and no lamps:
+    // the light that bounced more is soft, and the blur takes the rest of its grain.
+    let bounces = inp.settings.bounces.clamp(1, 16);
+    let rays = (inp.settings.samples / 4).max(8);
+    let work = total * bounces as u64 + grid.as_ref().map_or(0, |g| g.points.iter().map(|n| *n as u64).product::<u64>() * each);
     let done = AtomicU64::new(0);
     let tick = |n: u64| {
         let to = done.fetch_add(n, Ordering::Relaxed) + n;
@@ -354,29 +416,30 @@ pub fn bake(mut inp: Input, root: &Path, cancel: &AtomicBool, progress: &AtomicU
         c
     }).collect());
     if cancel.load(Ordering::Relaxed) { return Err("assado cancelado".into()); }
-    // Imagens: texels cobertos e uma borda de 2 em volta (o filtro da placa le os vizinhos).
-    let mut img: Vec<Vec<Option<Vec3>>> = pages.iter().map(|p| vec![None; (p.w * p.h) as usize]).collect();
-    let mut ind = img.clone();
+    // Images: the points that have a sample. The border of 2 around them is filled at the end (the card reads the neighbors).
     let mut who: Vec<Vec<u32>> = pages.iter().map(|p| vec![u32::MAX; (p.w * p.h) as usize]).collect();
-    for (n, (s, (_, i))) in samples.iter().zip(&lit).enumerate() { (ind[s.page as usize][s.texel as usize], who[s.page as usize][s.texel as usize]) = (Some(*i), n as u32); }
-    for (pi, p) in pages.iter().enumerate() { for _ in 0..2 { smooth(&mut ind[pi], &who[pi], &samples, p.w, p.h); } }
-    for (s, (d, _)) in samples.iter().zip(&lit) { img[s.page as usize][s.texel as usize] = Some(*d + ind[s.page as usize][s.texel as usize].unwrap_or_default()); }
-    for (pi, p) in pages.iter().enumerate() {
-        for _ in 0..2 {
-            let prev = img[pi].clone();
-            for y in 0..p.h as i64 { for x in 0..p.w as i64 {
-                let i = (y * p.w as i64 + x) as usize;
-                if prev[i].is_some() { continue; }
-                let (mut sum, mut k) = (Vec3::ZERO, 0.0);
-                for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-                    let (nx, ny) = (x + dx, y + dy);
-                    if nx < 0 || ny < 0 || nx >= p.w as i64 || ny >= p.h as i64 { continue; }
-                    if let Some(c) = prev[(ny * p.w as i64 + nx) as usize] { sum += c; k += 1.0; }
-                }
-                if k > 0.0 { img[pi][i] = Some(sum / k); }
-            } }
-        }
+    for (n, s) in samples.iter().enumerate() { who[s.page as usize][s.texel as usize] = n as u32; }
+    let mut last = images(&samples, lit.iter().map(|(_, i)| *i), &pages, &who, 2);
+    let mut img = last.clone();
+    for (s, (d, _)) in samples.iter().zip(&lit) { if let Some(c) = &mut img[s.page as usize][s.texel as usize] { *c += *d; } }
+    for k in 1..bounces {
+        for (pi, p) in pages.iter().enumerate() { border(&mut last[pi], p.w, p.h); }
+        let more: Vec<Vec3> = {
+            let shown = Shown::new(&inp.parts, &slots, &pages, &last);
+            pool.install(|| samples.par_iter().map(|s| {
+                if cancel.load(Ordering::Relaxed) { return Vec3::ZERO; }
+                let c = bounce(&w3, &shown, s, rays, k);
+                tick(1);
+                c
+            }).collect())
+        };
+        if cancel.load(Ordering::Relaxed) { return Err("assado cancelado".into()); }
+        // The light that bounced more changes slowly from one point to the next: twice the blur takes the grain of its few rays.
+        last = images(&samples, more.into_iter(), &pages, &who, 4);
+        for (all, new) in img.iter_mut().zip(&last) { for (a, n) in all.iter_mut().zip(new) { if let (Some(a), Some(n)) = (a, n) { *a += *n; } } }
     }
+    drop(last);
+    for (pi, p) in pages.iter().enumerate() { border(&mut img[pi], p.w, p.h); }
     let shown = Shown::new(&inp.parts, &slots, &pages, &img);
     let points = grid.as_ref().map(|g| pool.install(|| bake_grid::points(&w3, Some(&shown), &inp, g, cancel, |n| tick(n * each))));
     if cancel.load(Ordering::Relaxed) { return Err("assado cancelado".into()); }

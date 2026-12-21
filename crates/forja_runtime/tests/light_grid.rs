@@ -60,6 +60,19 @@ fn without_grid(root: &Path) -> PathBuf {
     ops::write(&to.join(lightmap::map_path("main")), &serde_json::to_string(&map).unwrap()).unwrap();
     to
 }
+/// The same scene and the same baked light, without an object that moves: it is not in the bake.
+fn without(root: &Path, id: &str) -> PathBuf {
+    let to = root.with_extension("alone");
+    let _ = std::fs::remove_dir_all(&to);
+    for f in ["forja.json", "shaders/plain.wgsl"] { ops::write(&to.join(f), &std::fs::read_to_string(root.join(f)).unwrap()).unwrap(); }
+    let mut scene: Value = serde_json::from_str(&std::fs::read_to_string(root.join("scenes/main.scene.json")).unwrap()).unwrap();
+    scene["objects"].as_array_mut().unwrap().retain(|o| o["id"] != id);
+    ops::write(&to.join("scenes/main.scene.json"), &scene.to_string()).unwrap();
+    let dir = "lightmaps/main";
+    std::fs::create_dir_all(to.join(dir)).unwrap();
+    for f in std::fs::read_dir(root.join(dir)).unwrap().flatten() { std::fs::copy(f.path(), to.join(dir).join(f.file_name())).unwrap(); }
+    to
+}
 /// Codes of the warnings about the baked light.
 fn warnings(root: &Path) -> Vec<&'static str> { validate(root, &ops::load_scene(root, "main").unwrap()).iter().map(|i| i.code).filter(|c| c.starts_with("lightmap")).collect() }
 
@@ -189,7 +202,7 @@ fn the_wall_holds_the_light_of_the_lamps() {
 }
 
 /// Metal in the open shines as without the bake: not darker, and the light of the sky does not come twice. In the shade of the wall,
-/// where the sun does not get in, the ball leaves no mark on the floor.
+/// where the sun does not get in, the ball leaves no mark on the floor: the place is as light as in the same scene without the ball.
 #[test]
 fn metal_in_the_open_shines_as_before() {
     let metal = |id: &str, at: [f32; 3]| json!({"id": id, "position": at, "components": {"mesh": {"shape": "sphere", "size": [1, 1, 1], "color": "#f0f0f0", "metallic": 1, "roughness": 0.15}}});
@@ -203,17 +216,18 @@ fn metal_in_the_open_shines_as_before() {
     for (sky_light, ambient) in [(0, 500), (1, 80)] {
         let name = format!("metal{sky_light}");
         let root = project(&name, json!({"sky": "gradient", "sky_color": "#4080d8", "horizon_color": "#c8d8e8", "ambient_brightness": ambient, "sky_light": sky_light}), objects.clone());
-        let old = without_grid(&root);
+        let (old, alone) = (without_grid(&root), without(&root, "in_shade"));
+        assert_eq!(warnings(&alone), warnings(&root), "the scene without the ball has the same baked light");
         for q in ["low", "medium", "high"] {
             let p = photo(&root, q, ABOVE, &name);
             let (now, before) = (look(&p), look(&photo(&old, q, ABOVE, &format!("{name}_old"))));
             // On low there is no picture of the sky: the side of the ball shows the floor in the sun, that was not there before.
             let far = if q == "low" { [0.25, 0.9] } else { [0.12, 0.12] };
             assert!((0..2).all(|i| (now[i] / before[i] - 1.0).abs() < far[i]), "{q}, sky_light {sky_light}: metal in the open, its top and its side, with the grid {now:?}, without it {before:?}");
-            let (beside, alone) = (p.lum([-2.6, 0.0, 5.0]), p.lum([-2.6, 0.0, -5.0]));
-            assert!((beside / alone - 1.0).abs() < 0.035, "{q}, sky_light {sky_light}: baked shade beside the ball {beside}, the same place without a ball {alone}");
+            let (beside, empty) = (p.lum([-2.6, 0.0, 5.0]), photo(&alone, q, ABOVE, &format!("{name}_alone")).lum([-2.6, 0.0, 5.0]));
+            assert!((beside / empty - 1.0).abs() < 0.015, "{q}, sky_light {sky_light}: baked shade beside the ball {beside}, the same place without the ball {empty}");
         }
-        for r in [root, old] { let _ = std::fs::remove_dir_all(r); }
+        for r in [root, old, alone] { let _ = std::fs::remove_dir_all(r); }
     }
 }
 
@@ -241,6 +255,8 @@ fn a_decal_shows_on_a_baked_floor() {
     for r in [root, old] { let _ = std::fs::remove_dir_all(r); }
 }
 
+/// As dark as a photo gets: 5 steps of 255.
+const DARK: f32 = 0.02;
 /// Where one looks at the back wall of the room from.
 const INSIDE: Eye = Eye { at: [0.0, 1.5, 3.2], pitch: 0.0 };
 /// A closed room of 8 x 8 x 3 m, made of boxes, under the sun and a blue sky.
@@ -255,8 +271,8 @@ fn room(name: &str, objects: Vec<Value>) -> PathBuf {
     project(name, json!({"sky": "gradient", "sky_color": "#3060ff", "horizon_color": "#80a0ff", "ambient_brightness": 1500}), all)
 }
 
-/// Nothing of the sky gets into a closed room: the matte ball and the mirror are as bright as the walls, and as gray, and they do not
-/// throw on the floor the shadow of a sun that does not get in.
+/// Nothing of the sky gets into a closed room, and with no lamp all of it is dark: the walls, the floor, the matte ball and the mirror.
+/// Without the grid, the balls take the sky and the sun that do not get in.
 #[test]
 fn a_closed_room_does_not_shine_with_the_sky() {
     let root = room("room", vec![
@@ -269,18 +285,14 @@ fn a_closed_room_does_not_shine_with_the_sky() {
     assert!(matte.min_element() > 0.8 && mirror.z - mirror.x > 0.1, "without the grid the sun and the sky get in: {matte} {mirror}");
     for q in ["low", "medium", "high"] {
         let p = photo(&root, q, INSIDE, "room");
-        let wall = p.lum([-2.5, 1.5, -4.0]);
-        for ball in look(&p) {
-            assert!((ball.z - ball.x).abs() < 0.02 && (ball.element_sum() / 3.0 / wall - 1.0).abs() < 0.25, "{q}: ball {ball}, wall {wall}");
-        }
         // Where the line from the sun through each ball gets to the floor, and a place where nothing is in between.
-        let open = p.lum([2.2, 0.0, -1.1]);
-        for x in [0.17, -1.43] { assert!((p.lum([x, 0.0, -1.1]) / open - 1.0).abs() < 0.05, "{q}: floor behind a ball {}, beside it {open}", p.lum([x, 0.0, -1.1])); }
+        let (wall, floor, balls) = (p.lum([-2.5, 1.5, -4.0]), [0.17, -1.43, 2.2].map(|x| p.lum([x, 0.0, -1.1])), look(&p));
+        assert!(wall < DARK && floor.iter().all(|f| *f < DARK) && balls.iter().all(|b| b.max_element() < DARK), "{q}: wall {wall}, floor {floor:?}, balls {balls:?}");
     }
     for r in [root, old] { let _ = std::fs::remove_dir_all(r); }
 }
 
-/// A polished floor, with the sun right where its mirror image would be seen from the camera: not in a closed room.
+/// A polished floor, with the sun right where its mirror image would be seen from the camera: not in a closed room, as dark as the rest.
 #[test]
 fn a_polished_floor_does_not_shine_with_a_sun_that_does_not_get_in() {
     let root = room("polished", vec![
@@ -294,13 +306,13 @@ fn a_polished_floor_does_not_shine_with_a_sun_that_does_not_get_in() {
     assert!(shine > beside * 2.0, "without the grid the sun shows on the floor: {shine}, beside it {beside}");
     for q in ["low", "medium", "high"] {
         let (shine, beside) = look(&photo(&root, q, INSIDE, "polished"));
-        assert!((shine / beside - 1.0).abs() < 0.15, "{q}: where the sun would show {shine}, beside it {beside}");
+        assert!(shine < DARK && beside < DARK, "{q}: where the sun would show {shine}, beside it {beside}");
     }
     for r in [root, old] { let _ = std::fs::remove_dir_all(r); }
 }
 
 /// The walls are boxes, and the 6 faces of a box share one square of the image: the light of the faces that are outside, in the sun,
-/// does not show at the edges of the ones that are inside.
+/// does not show at the edges of the ones that are inside, dark as their middle.
 #[test]
 fn the_inside_of_a_wall_has_no_light_of_the_outside() {
     let root = room("edges", vec![]);
@@ -308,7 +320,7 @@ fn the_inside_of_a_wall_has_no_light_of_the_outside() {
     let middle = p.lum([-1.0, 1.5, -4.0]);
     let edges = [[-3.9, 1.5, -4.0], [3.9, 1.5, -4.0], [0.0, 0.1, -4.0], [0.0, 2.9, -4.0], [-4.0, 1.5, -3.7], [4.0, 1.5, -3.7], [1.0, 0.0, -3.6], [1.0, 3.0, -3.6]];
     let seen: Vec<String> = edges.iter().map(|e| format!("{e:?} {:.3}", p.lum(*e))).collect();
-    assert!(edges.iter().all(|e| (p.lum(*e) / middle - 1.0).abs() < 0.1), "middle of the wall {middle:.3}, edges {seen:#?}");
+    assert!(middle < DARK && edges.iter().all(|e| p.lum(*e) < DARK), "middle of the wall {middle:.3}, edges {seen:#?}");
     let _ = std::fs::remove_dir_all(&root);
 }
 
