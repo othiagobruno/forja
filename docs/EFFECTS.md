@@ -1045,7 +1045,7 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 | One 4096 x 1536 texture (a plant sheet), seen up close | medium | 39.7 -> **15.7 MB** | 474.9 -> **433.4 MB** | 1.17 -> 1.17 ms |
 | | low | 39.7 -> **9.7 MB** | 471.2 -> **424.6 MB** | 0.80 -> 0.79 ms |
 | | high | 39.7 -> 39.7 MB (as it came) | 512.5 -> 512.7 MB | 1.12 -> 1.12 ms |
-| Open-map game scene (no 3D texture above 2048) | medium | 999.6 -> 999.6 MB (nothing changes) | 1,937.3 -> 1,968.0 MB (noise of ± 20 MB) | 6.34 -> 6.29 ms |
+| Open-map game scene (PNG and JPG textures, no 3D one above 2048) | medium | 999.6 -> 999.6 MB (nothing changes) | 1,937.3 -> 1,968.0 MB (noise of ± 20 MB) | 6.34 -> 6.29 ms |
 | | low | 999.6 -> **982.2 MB** (2 textures) | 1,958.5 -> 1,950.9 MB | 6.37 -> 6.37 ms |
 
 - **The picture:** on medium the photo of the 4096 texture up close is the same, pixel for pixel (at 1280 pixels the
