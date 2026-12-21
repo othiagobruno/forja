@@ -76,6 +76,7 @@ mod trail;
 mod tween;
 mod timeline;
 mod fade;
+pub mod compiling;
 mod envmap;
 pub mod probe;
 pub mod fog;
@@ -242,7 +243,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(SceneSwitch, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, still::plugin, letters::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin, springs::plugin, bone_attachment::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
             .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, shader_fix::plugin, style::plugin, probe::plugin, fog::plugin, render_scale::plugin, decal::plugin, render_layers::plugin, mips::plugin, offscreen::plugin, ambient_occlusion::plugin))
-            .add_plugins((draws::plugin, scatter::plugin, auto_scale::plugin, profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, auto_lod::plugin, ui_blend::plugin, (lamp_grid::plugin, hidden::plugin), image_bits::plugin, (motion::plugin, motion_blur::plugin, temporal::plugin, auto_exposure::plugin, light_shafts::plugin)));
+            .add_plugins((draws::plugin, scatter::plugin, auto_scale::plugin, profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, auto_lod::plugin, ui_blend::plugin, (lamp_grid::plugin, hidden::plugin, compiling::Compiling), image_bits::plugin, (motion::plugin, motion_blur::plugin, temporal::plugin, auto_exposure::plugin, light_shafts::plugin)));
     }
 }
 
@@ -418,17 +419,20 @@ fn flow(world: &mut World) {
                 spawn::scene(world, def);
                 world.resource_mut::<Current>().files.retain(|(p, _)| !regional.contains(p));
                 thrift::sweep(world);
+                compiling::start(world);
                 Flow::Warmup(5)
             }
         }
-        Flow::Warmup(0) => { if !world.contains_resource::<EditMode>() { world.resource_mut::<Time<Virtual>>().unpause(); } Flow::Running }
-        Flow::Warmup(n) => Flow::Warmup(n - 1),
+        // Also until the shaders that the scene's first frame uses are made (compiling.rs).
+        Flow::Warmup(n) if !compiling::done(world, n) => Flow::Warmup(n.saturating_sub(1)),
+        Flow::Warmup(_) => { if !world.contains_resource::<EditMode>() { world.resource_mut::<Time<Virtual>>().unpause(); } Flow::Running }
         Flow::Running => match script::take_scene_request(world) {
             Some(name) => { world.resource_mut::<Time<Virtual>>().pause(); spawn::clear(world); open(world, &server, name) }
             None => Flow::Running,
         },
         Flow::Failed => Flow::Failed,
     };
+    if !matches!(next, Flow::Warmup(_)) { compiling::finish(world); }
     *world.resource_mut::<Flow>() = next;
 }
 /// A pasta existe entre os arquivos do jogo (pasta do projeto ou pacote do celular)?

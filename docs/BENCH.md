@@ -1557,3 +1557,43 @@ turns. The middle round of each:
   whose key leaves out the buffers fails it.
 - Phones without the card's preprocessing (`draws.rs`: older Adreno and Mali drivers, OpenGL) keep one set for all the phases
   and use it again the same way. Not measured on a phone.
+
+## The warm-up waits for the shaders still being made (21/12/2026)
+`compiling.rs`. Bevy makes the version of a shader that a kind of object needs (a pipeline) the first time a camera draws
+one. On phones, Windows and Linux it makes it in the background, and the object is not drawn until it is ready, so a scene
+started after its 5 frames of warm-up with its objects still appearing one by one, the game already playing. Now the warm-up
+goes on until no version has been in the making for 3 frames (4 seconds at most), with the game's time stopped as before,
+and there a black cover hides the screen meanwhile. The cover's own version is made when the game opens, before any scene's.
+A version whose shader can't load fails at once each time Bevy tries it, so it never holds the start.
+
+On the Mac and on the web Bevy makes the versions inside the frame, and so it does everywhere when the game asks for it
+(`forja run` and the tests): there the warm-up keeps its 6 frames and has no cover (`compiling::WarmCover` turns it on). The
+open map of the memory section, release, high, 1280x576, 2,400 frames drawn, 12 runs (3 times 2 rounds in turns, the third
+time in the other order). The median of the runs without a stall of the machine:
+
+| | Before | After |
+|---|---|---|
+| Warm-up frames on the Mac | 6 | 6 |
+| Load, until the game starts | 559 ms | 552 ms |
+| Frame, average | 3.29 ms | 3.29 ms |
+| Frame, p50 | 3.23 ms | 3.23 ms |
+| Frame, p95 | 4.11 ms | 4.13 ms |
+
+- 4 of the 12 runs had one frame of about 320 ms (3 of the new build, 1 of the old one). It came from the machine: in the
+  other order it went to the old build. They are left out of the medians.
+- While the game plays nothing more is done: the extract reads one resource and goes on. The versions are counted only
+  during a warm-up.
+- A first try covered the screen on the Mac too. There the load took about 40 ms more (571 → 609 ms and 525 → 569 ms), to
+  make the cover's own version, which that map does not use otherwise. The Mac gains nothing from the cover, so it has none.
+- What the game's scripts turn on after the start is not in the warm-up: on that map the people, the cars and the pieces
+  that show by distance still make 25 versions in the 3rd frame of the game (about 77 ms on the Mac), before and after.
+- Photos: 249 of the 258 photos of the 129 test scenes are equal byte for byte. In 7 of the other 9, some people in the back
+  of a group hold another step of their animation: resources are entities in Bevy 0.20, so the new ones give the objects
+  made after them other numbers, and `offscreen.rs` spreads the updates of people out of view by that number. The people in
+  front are the same. In the last 2 (a yard with baked light) about 10 pixels on the edges of spheres change, by at most 12
+  of 255.
+- Tests: `scene_switch::a_scene_opens_covered_until_it_starts` (with the cover turned on: each warm-up covered with the time
+  stopped, the cover never in a frame of the game, 6 frames each, at the first scene and after a switch) and the unit tests
+  in `compiling.rs` (it waits for the versions in the making and 3 frames after them, ends at the longest wait, has no cover
+  in the editor, waits without the cover).
+- Not measured on a phone: on the Mac Bevy always makes the versions inside the frame, so the wait itself never happens here.

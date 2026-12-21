@@ -66,3 +66,57 @@ fn scene_switch_with_commands_queued_for_the_old_scene() {
     let _ = std::fs::remove_dir_all(&root);
     assert_eq!(r["ok"], true, "{r:#}");
 }
+
+/// A scene that opens is covered while it warms up (on phones, until its shaders are made), with the game's time stopped,
+/// and the cover never reaches a frame of the game. The tests make shaders inside the frame and have no cover by themselves:
+/// here it is turned on, and each warm-up keeps the 6 frames it always had, at the first scene and after a switch.
+#[test]
+fn a_scene_opens_covered_until_it_starts() {
+    use forja_runtime::Flow;
+    use std::sync::{Arc, Mutex};
+    let root = std::env::temp_dir().join(format!("forja-cover-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    ops::create_project(&root, "Cover", "com.test.cover").unwrap();
+    let models = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/animation/models/figure.glb");
+    std::fs::create_dir_all(root.join("models")).unwrap();
+    std::fs::copy(&models, root.join("models/figure.glb")).unwrap();
+    for n in ["a", "b"] {
+        let mut s = ops::load_scene(&root, "main").unwrap();
+        s.objects.clear();
+        ops::upsert(&mut s, &scene(&format!("so_{n}"))).unwrap();
+        ops::save_scene(&root, n, &s).unwrap();
+    }
+    let mut p: Value = serde_json::from_str(&std::fs::read_to_string(root.join("forja.json")).unwrap()).unwrap();
+    p["start_scene"] = json!("a");
+    ops::write(&root.join("forja.json"), &serde_json::to_string_pretty(&p).unwrap()).unwrap();
+    let out = root.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    let bot = r#"fn on_update(dt) { let n = get_var("n", 0) + 1; set_var("n", n); if n == 5 { load_scene("b"); } }"#;
+    // Each frame, at its end: the step of the scene (loading, warm-up, game), the covers, and whether the time is stopped.
+    let seen: Arc<Mutex<Vec<(char, usize, bool)>>> = Default::default();
+    let mine = seen.clone();
+    let plan = RunPlan { frames: 20, bot: Some(bot.into()), ..Default::default() };
+    forja_runtime::auto::run_with(&root, plan, &out, move |app| {
+        app.insert_resource(forja_runtime::compiling::WarmCover(true));
+        app.add_systems(Last, move |flow: Res<Flow>, names: Query<&Name>, time: Res<Time<Virtual>>| {
+            let step = match &*flow { Flow::Warmup(_) => 'w', Flow::Running => 'g', _ => 'l' };
+            let covers = names.iter().filter(|n| n.as_str() == "warm-up cover").count();
+            mine.lock().unwrap().push((step, covers, time.is_paused()));
+        });
+    });
+    let _ = std::fs::remove_dir_all(&root);
+    let seen = seen.lock().unwrap();
+    for (i, &(step, covers, stopped)) in seen.iter().enumerate() {
+        match step {
+            'w' => assert!(covers == 1 && stopped, "frame {i}, warm-up: {covers} covers, time stopped {stopped}"),
+            _ => assert_eq!(covers, 0, "frame {i}, step {step}"),
+        }
+    }
+    // The cover goes away in the frame the game starts: its time runs from that frame on (the plan stops it at its end).
+    for (i, w) in seen.windows(2).enumerate().filter(|(_, w)| w[0].0 == 'w' && w[1].0 != 'w') {
+        assert!(w[1].0 == 'g' && !w[1].2, "frame {}, after the warm-up: step {}, time stopped {}", i + 1, w[1].0, w[1].2);
+    }
+    let warmups: Vec<usize> = seen.split(|x| x.0 != 'w').map(|r| r.len()).filter(|&n| n > 0).collect();
+    assert_eq!(warmups, [6, 6], "the frames of each warm-up (first scene, then the switch)");
+    assert!(seen.iter().filter(|x| x.0 == 'g').count() >= 20, "the game ran");
+}
