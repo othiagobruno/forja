@@ -1530,3 +1530,30 @@ M5 Max, high, 1280x576, 600 frames, 5 rounds in turns, both without the cut of w
 - Tests: `screens_at_rest_are_the_same_screens` makes 1,000 changes at random (sizes, texts, parents, order, items that come and go) in two
   games, one with this and one without, and every item has the same place, size and order in both. `a_screen_at_rest_does_not_run`
   counts the frames that did the work. The photos of the 120 test scenes are the same.
+
+## Mesh bind groups made again only when they change (21/12/2026)
+Our copy of `bevy_pbr` (`third_party/README.md`). Bevy made all the mesh bind groups again in every frame, for each phase
+(the picture, the shadows, the depth), and let go of the old ones. They change only when a buffer, a mesh slab or a lightmap
+that goes into them changes. The buffers of the objects, of the bones and of the blend shapes swap in every frame, so each
+phase keeps the set of the frame before and uses it again when it matches. A buffer that grows is a new buffer, so its sets
+are made again.
+
+The open map of the memory section (2,864 objects, 32 animated people), release, high, 1280x576, 2,400 frames, 3 rounds in
+turns. The middle round of each:
+
+| | Before | After |
+|---|---|---|
+| Processor for each frame, all the threads together | 6.64 ms | **6.52 ms** |
+| Drawing (`drawing` in the profiler) | 1.48 ms | **1.45 ms** |
+| Frame, p50 | 3.19 ms | **3.17 ms** |
+| Frame, p95 | 4.02 ms | **3.99 ms** |
+
+- In a sample of all the threads (frames 600 to 2,400), `prepare_mesh_bind_groups` went from 3.23% of the samples to 0.14%.
+- In its first round the new build had some slow frames (average 3.75 ms, p50 3.23 ms) that its other two rounds did not have.
+- The picture is the same: the 258 photos of the 129 test scenes are equal byte for byte (the scene that shows today's date
+  taken again on the same day).
+- Test: `animation_scene::a_pose_changed_every_frame_is_drawn_in_its_own_frame`. Two figures change their pose, a face its
+  blend shape and a box its place in every frame, and each photo is equal to the one of a run that holds that pose. A copy
+  whose key leaves out the buffers fails it.
+- Phones without the card's preprocessing (`draws.rs`: older Adreno and Mali drivers, OpenGL) keep one set for all the phases
+  and use it again the same way. Not measured on a phone.

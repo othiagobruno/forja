@@ -74,6 +74,7 @@ panic = "abort"
 # third_party/README.md.
 [patch.crates-io]
 bevy_ecs = { path = "third_party/bevy_ecs" }
+bevy_pbr = { path = "third_party/bevy_pbr" }
 bevy_shader = { path = "third_party/bevy_shader" }
 offset-allocator = { path = "third_party/offset-allocator" }
 rhai = { path = "third_party/rhai" }

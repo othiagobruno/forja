@@ -88,6 +88,50 @@ fn switching_by_name_with_a_blend_does_not_jump() {
     assert!(blended < 2.0 * share, "the blend jumps: {blended} m in one frame, the even share is {share} m");
 }
 
+/// A pose asked for in a frame is drawn in that frame: the bones of two figures, the blend shape of a face, a box, and
+/// their shadows. A run that changes the pose in every frame gives, in each frame, the same photo as a run that holds that
+/// pose. The engine keeps the bind groups of the meshes from one frame to the next (our copy of bevy_pbr), and their
+/// buffers swap in every frame: a bind group kept with the buffers of the frame before draws the frame before, and this
+/// test fails (checked with a copy whose key leaves out the buffers).
+/// Both clips move the whole body: a clip that moves only some bones leaves the others where the clip before put them.
+#[test]
+fn a_pose_changed_every_frame_is_drawn_in_its_own_frame() {
+    clean("held");
+    let bot = |mode: &str| format!("fn pose(k, n) {{ set_animation_speed(\"waves\", 0.0); set_animation_speed(\"walks\", 0.0); \
+            let a = if k == 0 {{ \"idle\" }} else {{ \"walk\" }}; let b = if k == 0 {{ \"walk\" }} else {{ \"idle\" }}; \
+            if n % 2 == 0 {{ play_once(\"waves\", a, 0.0); play_once(\"walks\", b, 0.0); }} else {{ play_animation(\"waves\", a, 0.0); play_animation(\"walks\", b, 0.0); }} \
+            if n > 5 {{ set_blend_shape(\"face\", \"smile\", if k == 0 {{ 0.0 }} else {{ 1.0 }}); set_position(\"box\", if k == 0 {{ -0.75 }} else {{ -0.45 }}, 1.85, -1.4); }} }} \
+        fn on_update(dt) {{ let n = (get_var(\"n\") ?? 0) + 1; set_var(\"n\", n); pose({mode}, n); }}");
+    let photos = |name: &str, mode: &str, frames: Vec<u32>| -> Vec<Vec<u8>> {
+        let out = std::env::temp_dir().join(format!("forja-pose-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&out);
+        std::fs::create_dir_all(&out).unwrap();
+        // Restarting the clip in every frame (play_once and play_animation in turns) keeps it at its start with any timing.
+        // Drawn in every frame, like a game (`until`): without it the run draws only the frames near its photos.
+        let plan: RunPlan = serde_json::from_value(serde_json::json!({"scene": "held", "frames": 43, "screenshots": frames.clone(),
+            "until": "false", "screen": [960, 540], "quality": "high", "bot": bot(mode), "edits": [{"frame": 1, "upsert": [
+                {"id": "face", "components": {"model": {"path": "models/face.glb", "blend_shapes": {"smile": 0.0}}}, "position": [0.5, 1.45, -2.2], "rotation": [0, 180, 0]},
+                {"id": "box", "components": {"mesh": {"shape": "box", "size": [0.15, 0.15, 0.15], "color": "#3070ff"}}, "position": [-0.75, 1.85, -1.4]}]}]})).unwrap();
+        forja_runtime::auto::run(&root(), plan, &out);
+        let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        assert!(r["errors"].as_array().is_none_or(Vec::is_empty), "{name}: {}", r["errors"]);
+        let shots = frames.iter().map(|f| {
+            let bytes = std::fs::read(out.join(format!("frame_{f:05}.png"))).unwrap_or_else(|e| panic!("{name}: no photo of frame {f} ({e})"));
+            if let Some(keep) = std::env::var_os("FORJA_FOTOS") { let _ = std::fs::write(Path::new(&keep).join(format!("pose_{name}_{f}.png")), &bytes); }
+            bevy::image::Image::from_buffer(&bytes, bevy::image::ImageType::Extension("png"), bevy::image::CompressedImageFormats::NONE, true,
+                bevy::image::ImageSampler::Default, bevy::asset::RenderAssetUsages::all()).unwrap().data.unwrap()
+        }).collect();
+        let _ = std::fs::remove_dir_all(&out);
+        shots
+    };
+    let differ = |a: &[u8], b: &[u8]| a.chunks(4).zip(b.chunks(4)).filter(|(x, y)| x[..3] != y[..3]).count();
+    let (first, second) = (photos("first", "0", vec![41]).remove(0), photos("second", "1", vec![41]).remove(0));
+    let turns = photos("turns", "n % 2", vec![40, 41]);
+    assert!(differ(&first, &second) > 20_000, "the two poses should look different: {} pixels", differ(&first, &second));
+    assert_eq!(differ(&turns[0], &first), 0, "frame 40 asks for the first pose: pixels that differ from the run that holds it");
+    assert_eq!(differ(&turns[1], &second), 0, "frame 41 asks for the second pose: pixels that differ from the run that holds it");
+}
+
 /// Custo do IK: a mesma multidao com 10 figuras de pes no chao e sem nenhum IK.
 #[test]
 fn ik_cost_in_the_crowd() {

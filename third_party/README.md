@@ -28,6 +28,23 @@ copy and the patch line once a release has the fix.
 - Drop when: a release keeps only the paths that were used, gives back the memory of empty tables, and does not hand over
   systems that take a few microseconds.
 
+## bevy_pbr 0.20.1 (MIT or Apache-2.0)
+
+- Change: `src/render/mesh.rs`, in lines marked "(Forja)". `prepare_mesh_bind_groups` makes the mesh bind groups of a
+  phase again only when a buffer, a slab or a lightmap that goes into them changed (`made_from`). The instance buffers of
+  each phase and the buffers of the bones and of the blend shapes swap in every frame, so the set of the frame before
+  waits and is used again when it matches (`refresh_phase`). A buffer that grows is a new buffer: its sets are made
+  again. Where each mesh keeps its morph targets in an image of its own (no storage buffers), they are made in every
+  frame, as before. Also `src/transmission/mod.rs`: an example in a comment loses a word that `scripts/guard-generic.sh`
+  does not allow.
+- Why: the release made all of them again in every frame, for each phase (picture, shadows, depth...), and let go of the
+  old ones. Numbers in `docs/BENCH.md`, "Mesh bind groups made again only when they change".
+- Test: `animation_scene::a_pose_changed_every_frame_is_drawn_in_its_own_frame` (bones, blend shapes, a box and shadows
+  that change in every frame give the same photos as the same poses held). A copy whose key leaves out the buffers fails
+  it. The photos of the test scenes are the same.
+- Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
+- Drop when: a release keeps the mesh bind groups that did not change.
+
 ## bevy_shader 0.20.1 (MIT or Apache-2.0)
 
 - Change: `src/shader_cache.rs`. The cache holds the code of a shader (read, checked, ready to become a version of the
