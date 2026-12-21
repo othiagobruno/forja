@@ -2,7 +2,9 @@
 
 use alloc::{boxed::Box, vec::Vec};
 use bevy_platform::{cell::SyncUnsafeCell, time::Instant};
-use bevy_tasks::{futures_lite::future::yield_now, ComputeTaskPool, Scope, TaskPool};
+use bevy_tasks::{
+    futures_lite::future::yield_now, ComputeTaskPool, Scope, TaskPool, ThreadExecutor,
+};
 use core::{
     any::Any,
     cell::Cell,
@@ -33,6 +35,17 @@ const MEANWHILE: u32 = 20_000;
 /// How long the systems take is measured on the first runs, and then on one of every so many.
 const FIRST: u32 = 4;
 const EVERY: u32 = 16;
+
+/// This is the main thread.
+#[cfg(all(not(target_arch = "wasm32"), feature = "multi_threaded"))]
+fn is_main(main: &ThreadExecutor) -> bool {
+    main.ticker().is_some()
+}
+/// This is the main thread: here there is no other.
+#[cfg(not(all(not(target_arch = "wasm32"), feature = "multi_threaded")))]
+fn is_main(_: &ThreadExecutor) -> bool {
+    true
+}
 
 thread_local! {
     /// This thread has the state of a run in its hands.
@@ -293,7 +306,7 @@ impl SystemExecutor for SharingExecutor {
             }),
             world: world.as_unsafe_world_cell(),
             error_handler,
-            home_is_main: main.is_none_or(|e| e.ticker().is_some()),
+            home_is_main: main.is_none_or(is_main),
             pool: pool.thread_num(),
             measure,
         };
@@ -653,7 +666,7 @@ fn find(set: &FixedBitSet, other: &FixedBitSet, inside: bool, from: usize) -> Op
     None
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_arch = "wasm32"), feature = "multi_threaded"))]
 mod tests {
     use alloc::vec::Vec;
     use core::{

@@ -18,12 +18,15 @@ copy and the patch line once a release has the fix.
   task of every system and hands it to another thread. Here the thread of the group runs the systems one after the other and
   calls another thread only for a system that takes long, when there is something else to do meanwhile. What may run together
   and what comes first is the same. `multi_threaded.rs` only lends it three functions. The groups that draw use it
-  (`drawing` in `crates/forja_runtime/src/thrift.rs`).
+  (`drawing` in `crates/forja_runtime/src/thrift.rs`), except on the web, where there is no other thread to call.
 - Why: drawing a frame is about 300 systems, and most take less than handing one over. Numbers in `docs/BENCH.md`, "Threads of
   the game".
 - Test: its own, with the new ones `a_few_bundles_in_order`, `places_grow_with_use`, `trim_gives_back_what_no_row_uses` and the ones
-  of `sharing.rs` (500 groups put together at random, among others):
-  `scripts/queue.sh cargo test --manifest-path third_party/bevy_ecs/Cargo.toml`.
+  of `sharing.rs` (500 groups put together at random, among others), which run only with this feature:
+  `scripts/queue.sh cargo test --manifest-path third_party/bevy_ecs/Cargo.toml --features multi_threaded`.
+  With Rust 1.100 one test of the release fails, `filtered_backtrace_test`: it compares names of the standard library letter
+  by letter, and one of them changed. The copy also has to compile without threads, as on the web:
+  `scripts/queue.sh cargo check --lib --manifest-path third_party/bevy_ecs/Cargo.toml`.
 - Removed from the copy: `examples/`, `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
 - Drop when: a release keeps only the paths that were used, gives back the memory of empty tables, and does not hand over
   systems that take a few microseconds.

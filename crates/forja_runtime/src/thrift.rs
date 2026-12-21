@@ -74,7 +74,8 @@ pub(crate) fn in_order(app: &mut App) {
 /// Nothing in the game sees their order, so a long one may go to another thread while this one goes on with the small ones.
 fn drawing(render: &mut SubApp) {
     for g in [ExtractSchedule.intern(), Render.intern(), RenderGraph.intern(), Core3d.intern(), Core2d.intern()] {
-        render.edit_schedule(g, |s| { s.set_executor(SharingExecutor::new()); });
+        // On the web there is no other thread to call.
+        render.edit_schedule(g, |s| { if cfg!(target_arch = "wasm32") { s.set_executor(SingleThreadedExecutor::new()); } else { s.set_executor(SharingExecutor::new()); } });
     }
     // What is taken from the game is applied later, in the thread that draws (`apply_extract_commands`), and not while the game waits.
     render.edit_schedule(ExtractSchedule, |s| { s.set_apply_final_deferred(false); });
