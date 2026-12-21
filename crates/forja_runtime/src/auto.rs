@@ -9,8 +9,9 @@ use bevy::platform::time::Instant;
 
 #[derive(Resource)]
 struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map,
-    /// In a multiplayer room the run keeps real time (60 steps per second), as the other players do: (start, step).
-    pace: Option<(Instant, u32)>, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32,
+    /// In a multiplayer room, and with `real_time`, the run keeps the time of the clock (60 steps per second), as the other
+    /// players do: when the last step was due.
+    pace: Option<Instant>, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32,
     /// The game was running at the start of this frame, so its scripts ran: the frame counts even when a script
     /// asked for another scene in it (the change starts before `step` looks).
     live: bool,
@@ -92,6 +93,9 @@ impl Timing {
     }
 }
 fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
+
+/// The most time that a run in the pace of the clock (`real_time`) makes up for after a slow frame: two frames.
+const LATE: Duration = Duration::from_millis(33);
 
 /// How a run ends when it plays without the video card and the game asks for a picture.
 const WANTS_CARD: u8 = 77;
@@ -335,9 +339,12 @@ fn step(world: &mut World) {
         if v.delta().is_zero() && v.relative_speed() > 0.0 { world.insert_resource(a); return; }
         a.tick += 1;
         if a.plan.real_time || world.contains_resource::<crate::sync::Room>() {
-            let (t0, k) = *a.pace.get_or_insert((Instant::now(), a.tick));
-            let due = t0 + Duration::from_secs_f64((a.tick - k) as f64 / 60.0);
-            if let Some(w) = due.checked_duration_since(Instant::now()) { std::thread::sleep(w); }
+            // Each frame is due 1/60 s after the one before. A small delay is made up for in the next frames, a long one is not:
+            // a game that runs faster than the clock gets ahead of its server and of the other player.
+            let now = Instant::now();
+            let due = a.pace.map_or(now, |p| p + Duration::from_secs_f64(1.0 / 60.0)).max(now.checked_sub(LATE).unwrap_or(now));
+            if let Some(w) = due.checked_duration_since(now) { std::thread::sleep(w); }
+            a.pace = Some(due);
         }
         let now = Instant::now();
         let ready = world.resource::<Refused>().1.load(Ordering::Relaxed);
@@ -376,8 +383,13 @@ fn step(world: &mut World) {
         // Foto pedida pelo script (screenshot) tambem: desenha ate ela sair.
         // Uma camera que suaviza com os quadros anteriores (temporal.rs) precisa de mais quadros antes da foto.
         let photo = world.resource::<rig::Captures>().pending() || world.query::<&Screenshot>().iter(world).next().is_some();
-        let soon = t..=t + temporal::warm_up(world, 4);
-        let draw = photo || a.plan.profile || a.plan.until.is_some() || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(soon.clone())).any(|f| soon.contains(f));
+        let few = temporal::warm_up(world, 4);
+        let soon = t..=t + few;
+        // `until` can end the run in any frame, and the last picture needs the frames before it: it draws them all. With no
+        // list of pictures there is no last one, and the camera rests until a script takes a picture. That one waits for 2
+        // frames (rig.rs): a camera that smooths over time needs more, so it does not rest.
+        let last = a.plan.until.is_some() && (!a.plan.screenshots.is_empty() || few > 4);
+        let draw = photo || a.plan.profile || last || a.plan.screenshots.iter().chain(&a.plan.inspect).chain(a.film.range(soon.clone())).any(|f| soon.contains(f));
         // A camera_view liga a propria camera so nos quadros em que redesenha.
         for mut c in world.query_filtered::<&mut Camera, Without<crate::view::ViewCam>>().iter_mut(world) { if c.is_active != draw { c.is_active = draw; } }
         if a.plan.inspect.contains(&t) || a.plan.closeups.iter().any(|c| c.frame == t) {

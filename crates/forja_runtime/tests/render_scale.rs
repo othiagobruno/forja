@@ -100,8 +100,8 @@ fn the_scale_follows_the_card() {
         let mut scene: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
         scene["objects"][0]["components"]["visual"]["render_scale_min"] = json!(least);
         ops::write(&file, &scene.to_string()).unwrap();
-        // Each frame counts as 28 ms at full size: 400 of them are more than 7 seconds. With `until` the camera is on in all.
-        let plan: RunPlan = serde_json::from_value(json!({"frames": 400, "until": "false", "screen": SCREEN, "bot": format!("fn on_update(dt) {{ this.n = (this.n ?? 0) + 1; {bot} }}"),
+        // Each frame counts as 28 ms at full size: 400 of them are more than 7 seconds. With `until` and a picture the camera is on in all.
+        let plan: RunPlan = serde_json::from_value(json!({"frames": 400, "until": "false", "screenshots": [400], "screen": SCREEN, "bot": format!("fn on_update(dt) {{ this.n = (this.n ?? 0) + 1; {bot} }}"),
             "expect": [format!("abs(render_scale() - {want}) < 0.001")]})).unwrap();
         let got: Arc<Mutex<(f32, f32)>> = Default::default();
         let g = got.clone();
