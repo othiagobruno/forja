@@ -104,6 +104,16 @@ impl Map {
     pub const fn new() -> Self {
         Self(Kind::Few(Vec::new()))
     }
+    /// An empty map with room for this many entries.
+    #[inline]
+    #[must_use]
+    pub fn with_capacity(entries: usize) -> Self {
+        Self(if entries > FEW {
+            Kind::Many(Box::default())
+        } else {
+            Kind::Few(Vec::with_capacity(entries))
+        })
+    }
     /// How many entries it has.
     #[inline(always)]
     #[must_use]

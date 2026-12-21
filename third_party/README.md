@@ -111,6 +111,8 @@ copy and the patch line once a release has the fix.
   `Engine::call_fn_with_caches`). The release imports every module and makes every constant again before each call of a function.
   A script that does something else outside its functions, or with a module that changed (`ModuleResolver::version`, new), still
   goes the old way.
+- Change 8, `src/serde/ser.rs` and `src/types/map.rs` (`Map::with_capacity`): a list or a map that comes from `to_dynamic` (a file of
+  `data/`, a save) asks for the room that it needs. The release lets it grow, and the last growth leaves up to half of it empty.
 - One thing is now allowed that was an error in some places: a copy of a constant that goes into a list can be changed there.
 - Test: `forja_runtime` `script_rules` (programs with the answers that the release gives, in both forms) and
   `script::tests::runaway_scripts_stop`. It was also compared with the release on 215,000 programs made at random: what they

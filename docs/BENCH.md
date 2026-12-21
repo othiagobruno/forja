@@ -1117,6 +1117,20 @@ Who asked for the common memory of the big map (debug player, `malloc_history`):
   driver never gives them back. `ioreg -l -w0 -c IOAccelerator` shows it as `Allocated PB Size`. The way down is fewer
   triangles far away.
 
+### The common memory, a second round (21/12/2026)
+The same map, debug player with the profiler on, high quality, 1280x576, 20 s after it opens, 2 rounds in turns. "In use" is what the
+program asked for and still holds (`heap`), "written" the part of it that the footprint counts.
+
+| Version | In use | Pieces | Written | Total |
+|---|---|---|---|---|
+| Before | 296.5 MB | 1,129,000 | 165 MB | 1,226 MB |
+| A file of `data/` is read one item at a time | 275.2 MB | 959,000 | 148 MB | 1,201 MB |
+
+- **Files of `data/`** (`crates/forja_runtime/src/data.rs`): the map has 189, with 6.6 MB of text. A value of a script takes three to four
+  times its text, and each file became values whole on the first question, with the text next to them: 38 MB. Scripts ask the big
+  tables for one item by its id, so now only that item becomes a value. A file that is asked for whole becomes values as before,
+  and its text leaves. The answers and the errors are the same.
+
 ### The cost of a frame, before and after those four changes
 Release, high quality, 1280x576, 900 frames, 4 rounds in turns (3 in the street), no thread limit. Median of a frame and the slowest
 5%, in ms.

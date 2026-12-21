@@ -361,7 +361,8 @@ impl Serializer for &mut DynamicSerializer {
     #[inline]
     fn serialize_seq(self, _len: Option<usize>) -> RhaiResultOf<Self::SerializeSeq> {
         #[cfg(not(feature = "no_index"))]
-        return Ok(DynamicSerializer::new(crate::Array::new().into()));
+        // Forja: only the room that it needs
+        return Ok(DynamicSerializer::new(crate::Array::with_capacity(_len.unwrap_or(0)).into()));
         #[cfg(feature = "no_index")]
         return Err(ERR::ErrorMismatchDataType(
             "".into(),
@@ -411,7 +412,7 @@ impl Serializer for &mut DynamicSerializer {
     #[inline]
     fn serialize_map(self, _len: Option<usize>) -> RhaiResultOf<Self::SerializeMap> {
         #[cfg(not(feature = "no_object"))]
-        return Ok(DynamicSerializer::new(crate::Map::new().into()));
+        return Ok(DynamicSerializer::new(crate::Map::with_capacity(_len.unwrap_or(0)).into()));
         #[cfg(feature = "no_object")]
         return Err(ERR::ErrorMismatchDataType(
             "".into(),

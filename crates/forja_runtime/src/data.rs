@@ -1,11 +1,20 @@
 //! Dados do projeto para os scripts (`data/*.json`, formato em forja_core::data) e data e hora reais.
-//! Os arquivos sao lidos uma vez (do disco no editor; do pacote no celular) e viram valor do Rhai so no
-//! primeiro `data()` de cada um.
+//! Os arquivos sao lidos uma vez (do disco no editor; do pacote no celular). O que o script pede vira valor do Rhai no
+//! primeiro pedido, e so isso: values take three to four times the memory of the text, and most tables are only read by id.
 use bevy::asset::{AssetServer, io::AssetSourceId};
 use forja_core::data as core;
 use rhai::{Array, Dynamic, Map};
-use std::collections::HashMap;
-use std::path::Path;
+use std::{collections::HashMap, ops::Range, path::Path};
+
+/// A file of `data/`.
+enum File {
+    /// As it came: nobody asked for it yet.
+    Text(Box<str>),
+    /// Asked by id only: each item becomes a value when the script asks for it.
+    Items(Items),
+    /// Asked whole.
+    Whole(Table),
+}
 
 struct Table {
     all: Dynamic,
@@ -13,21 +22,131 @@ struct Table {
     /// Posicao de cada id na lista; vazio quando o arquivo e um objeto de itens (o id e a chave).
     at: HashMap<String, usize>,
 }
+impl Table {
+    fn new(name: &str, text: &str, key: &str) -> Result<Self, String> {
+        let v = read(name, text)?;
+        let rows = core::rows(&v, key).unwrap_or_default();
+        let ids: Vec<String> = rows.iter().filter_map(|(id, _)| id.clone()).collect();
+        let at = if v.is_array() { rows.iter().enumerate().filter_map(|(i, (id, _))| Some((id.clone()?, i))).collect() } else { HashMap::new() };
+        Ok(Table { all: value(name, &v)?, ids, at })
+    }
+    fn item(&self, id: &str) -> Dynamic {
+        let found = match self.at.get(id) {
+            Some(&i) => self.all.read_lock::<Array>().and_then(|a| a.get(i).cloned()),
+            None => self.all.read_lock::<Map>().and_then(|m| m.get(id).cloned()),
+        };
+        found.unwrap_or(Dynamic::UNIT)
+    }
+}
+
+fn read(name: &str, text: &str) -> Result<serde_json::Value, String> { core::parse(&format!("{name}.json"), text).map_err(|e| format!("{}:{}: {}", e.file, e.line, e.message)) }
+fn value(name: &str, v: &serde_json::Value) -> Result<Dynamic, String> { rhai::serde::to_dynamic(v).map_err(|e| format!("data/{name}.json: {e}")) }
+
+/// A piece of the text of a file.
+type Piece = Range<u32>;
+struct Items {
+    text: Box<str>,
+    /// In the order of the file: the id, if it has one, and the item.
+    list: Vec<(Option<Piece>, Piece)>,
+    /// The places in `list` of the ones with an id, in the order of the ids. Of two items with the same id the last one wins.
+    by_id: Vec<u32>,
+    /// The file is a table: it has a list of ids to give.
+    table: bool,
+    /// The items that the script asked for.
+    ready: HashMap<String, Dynamic>,
+}
+impl Items {
+    /// `Err` gives the text back: it is not a list or an object of items, it is not valid, or it writes an id in an unusual way
+    /// (`"\u0061"`, `1e3`). Whoever reads the whole file deals with all of these.
+    fn new(text: Box<str>, key: &str) -> Result<Self, Box<str>> {
+        let named = match text.trim_start().as_bytes().first() { Some(b'{') => true, Some(b'[') => false, _ => return Err(text) };
+        if u32::try_from(text.len()).is_err() || serde_json::from_str::<serde::de::IgnoredAny>(&text).is_err() { return Err(text); }
+        let piece = |r: Range<usize>| r.start as u32..r.end as u32;
+        let (mut list, mut plain) = (vec![], true);
+        each(&text, |name, item| {
+            let id = if named { name } else {
+                let mut id = None;
+                if text.as_bytes()[item.start] == b'{' {
+                    each(&text[item.clone()], |field, v| {
+                        let Some(f) = field.map(|f| &text[item.start + f.start..item.start + f.end]) else { return };
+                        plain &= !f.contains('\\');
+                        if f == key { id = Some(item.start + v.start..item.start + v.end); }
+                    });
+                }
+                id.and_then(|v| match text.as_bytes()[v.start] {
+                    b'"' => Some(v.start + 1..v.end - 1),
+                    b'-' | b'0'..=b'9' => { plain &= usual(&text[v.clone()]); Some(v) }
+                    _ => None,
+                })
+            };
+            plain &= id.clone().is_none_or(|id| !text[id].contains('\\'));
+            list.push((id.map(piece), piece(item)));
+        });
+        list.shrink_to_fit();
+        let id = |i: &u32| list[*i as usize].0.as_ref().map(|r| &text[r.start as usize..r.end as usize]);
+        let mut by_id: Vec<u32> = (0..list.len() as u32).filter(|i| id(i).is_some()).collect();
+        by_id.sort_by_key(|i| id(i));
+        // An object keeps one of two equal names, and in the place of the first.
+        plain &= !named || by_id.windows(2).all(|w| id(&w[0]) != id(&w[1]));
+        let table = !named || !list.is_empty() && list.iter().all(|(_, v)| text.as_bytes()[v.start as usize] == b'{');
+        if plain { Ok(Items { list, by_id, table, ready: HashMap::new(), text }) } else { Err(text) }
+    }
+    fn piece(&self, r: &Piece) -> &str { &self.text[r.start as usize..r.end as usize] }
+    fn id(&self, i: u32) -> Option<&str> { self.list[i as usize].0.as_ref().map(|r| self.piece(r)) }
+    fn ids(&self) -> impl Iterator<Item = &str> { (0..if self.table { self.list.len() as u32 } else { 0 }).filter_map(|i| self.id(i)) }
+    fn item(&mut self, name: &str, id: &str) -> Result<Dynamic, String> {
+        if let Some(d) = self.ready.get(id) { return Ok(d.clone()); }
+        let after = self.by_id.partition_point(|i| self.id(*i) <= Some(id));
+        let Some(i) = after.checked_sub(1).map(|i| self.by_id[i]).filter(|i| self.id(*i) == Some(id)) else { return Ok(Dynamic::UNIT) };
+        // What only shows in the value (a number that is too big): the whole file says the line.
+        let Ok(v) = serde_json::from_str(self.piece(&self.list[i as usize].1)) else { return read(name, &self.text).map(|_| Dynamic::UNIT) };
+        let d = value(name, &v)?;
+        self.ready.insert(id.into(), d.clone());
+        Ok(d)
+    }
+}
+/// Is `to_string` of this number the same text?
+fn usual(n: &str) -> bool { n != "-0" && (n.parse::<i64>().is_ok() || n.parse::<u64>().is_ok()) }
+/// Calls `f` with the name (in an object) and the value of each item of the first level. The text is a list or an object, and
+/// valid JSON.
+fn each(text: &str, mut f: impl FnMut(Option<Range<usize>>, Range<usize>)) {
+    let b = text.as_bytes();
+    let skip = |mut i: usize, also: u8| { while matches!(b[i], b' ' | b'\n' | b'\r' | b'\t') || b[i] == also { i += 1; } i };
+    let after_text = |mut i: usize| { i += 1; while b[i] != b'"' { i += 1 + (b[i] == b'\\') as usize; } i + 1 };
+    let mut i = skip(0, b' ');
+    let named = b[i] == b'{';
+    i += 1;
+    loop {
+        i = skip(i, b',');
+        if matches!(b[i], b']' | b'}') { return; }
+        let name = named.then(|| { let end = after_text(i); let n = i + 1..end - 1; i = skip(end, b':'); n });
+        let from = i;
+        let mut depth = 0;
+        loop {
+            match b[i] {
+                b'"' => i = after_text(i),
+                b'[' | b'{' => { depth += 1; i += 1; }
+                b']' | b'}' => { depth -= 1; i += 1; }
+                _ => { i += 1; while depth == 0 && !matches!(b[i], b',' | b']' | b'}' | b' ' | b'\n' | b'\r' | b'\t') { i += 1; } }
+            }
+            if depth == 0 { break; }
+        }
+        f(name, from..i);
+    }
+}
 
 #[derive(Default)]
 pub struct Store {
-    /// Texto de cada arquivo, pelo nome sem `.json`.
-    raw: HashMap<String, String>,
+    /// Pelo nome sem `.json`.
+    files: HashMap<String, File>,
     /// Campo do id de cada arquivo, das regras.
     keys: HashMap<String, String>,
-    ready: HashMap<String, Table>,
 }
 
 impl Store {
     /// Troca todos os arquivos. Devolve os erros de leitura (arquivo e linha).
     pub fn set(&mut self, files: Vec<(String, String)>) -> Vec<String> {
-        self.raw.clear();
-        self.ready.clear();
+        self.files.clear();
         self.keys.clear();
         let mut errors = vec![];
         for (file, text) in files {
@@ -38,42 +157,55 @@ impl Store {
                     Err(e) => errors.push(format!("{}:{}: {}", e.file, e.line, e.message)),
                 }
             } else if !name.starts_with('_') {
-                self.raw.insert(name.into(), text);
+                self.files.insert(name.into(), File::Text(text.into()));
             }
         }
         errors
     }
 
-    fn table(&mut self, name: &str) -> Result<&Table, String> {
-        if !self.ready.contains_key(name) {
-            let text = self.raw.get(name).ok_or_else(|| {
-                let mut have: Vec<&str> = self.raw.keys().map(String::as_str).collect();
-                have.sort();
-                if have.is_empty() { format!("the game has no data/{name}.json (the data/ folder is empty or missing)") }
-                else { format!("the game has no data/{name}.json; it has: {}", have.join(", ")) }
-            })?;
-            let v = core::parse(&format!("{name}.json"), text).map_err(|e| format!("{}:{}: {}", e.file, e.line, e.message))?;
-            let key = self.keys.get(name).map_or(core::KEY, String::as_str);
-            let rows = core::rows(&v, key).unwrap_or_default();
-            let ids: Vec<String> = rows.iter().filter_map(|(id, _)| id.clone()).collect();
-            let at = if v.is_array() { rows.iter().enumerate().filter_map(|(i, (id, _))| Some((id.clone()?, i))).collect() } else { HashMap::new() };
-            let all = rhai::serde::to_dynamic(&v).map_err(|e| format!("data/{name}.json: {e}"))?;
-            self.ready.insert(name.into(), Table { all, ids, at });
-        }
-        Ok(&self.ready[name])
-    }
     /// O arquivo inteiro.
-    pub fn all(&mut self, name: &str) -> Result<Dynamic, String> { Ok(self.table(name)?.all.clone()) }
+    pub fn all(&mut self, name: &str) -> Result<Dynamic, String> {
+        let Some(f) = self.files.get_mut(name) else { return Err(missing(&self.files, name)) };
+        let text = match f { File::Whole(t) => return Ok(t.all.clone()), File::Text(t) => &*t, File::Items(i) => &i.text };
+        let t = Table::new(name, text, field(&self.keys, name))?;
+        let all = t.all.clone();
+        *f = File::Whole(t);
+        Ok(all)
+    }
     /// Um item pelo id; () quando nao existe.
     pub fn row(&mut self, name: &str, id: &str) -> Result<Dynamic, String> {
-        let t = self.table(name)?;
-        let found = match t.at.get(id) {
-            Some(&i) => t.all.read_lock::<Array>().and_then(|a| a.get(i).cloned()),
-            None => t.all.read_lock::<Map>().and_then(|m| m.get(id).cloned()),
-        };
-        Ok(found.unwrap_or(Dynamic::UNIT))
+        let Some(f) = self.files.get_mut(name) else { return Err(missing(&self.files, name)) };
+        match f.by_id(name, &self.keys)? { File::Items(i) => i.item(name, id), File::Whole(t) => Ok(t.item(id)), File::Text(_) => Ok(Dynamic::UNIT) }
     }
-    pub fn ids(&mut self, name: &str) -> Result<Array, String> { Ok(self.table(name)?.ids.iter().map(|s| Dynamic::from(s.clone())).collect()) }
+    pub fn ids(&mut self, name: &str) -> Result<Array, String> {
+        let Some(f) = self.files.get_mut(name) else { return Err(missing(&self.files, name)) };
+        Ok(match f.by_id(name, &self.keys)? {
+            File::Items(i) => i.ids().map(|s| Dynamic::from(s.to_string())).collect(),
+            File::Whole(t) => t.ids.iter().map(|s| Dynamic::from(s.clone())).collect(),
+            File::Text(_) => Array::new(),
+        })
+    }
+}
+impl File {
+    /// The file, ready for who asks for an item, or for the ids.
+    fn by_id(&mut self, name: &str, keys: &HashMap<String, String>) -> Result<&mut Self, String> {
+        if let File::Text(text) = self {
+            let key = field(keys, name);
+            *self = match Items::new(std::mem::take(text), key) {
+                Ok(i) => File::Items(i),
+                Err(t) => { *text = t; File::Whole(Table::new(name, text, key)?) }
+            };
+        }
+        Ok(self)
+    }
+}
+/// The field with the ids of a file.
+fn field<'a>(keys: &'a HashMap<String, String>, name: &str) -> &'a str { keys.get(name).map_or(core::KEY, String::as_str) }
+fn missing(files: &HashMap<String, File>, name: &str) -> String {
+    let mut have: Vec<&str> = files.keys().map(String::as_str).collect();
+    have.sort();
+    if have.is_empty() { format!("the game has no data/{name}.json (the data/ folder is empty or missing)") }
+    else { format!("the game has no data/{name}.json; it has: {}", have.join(", ")) }
 }
 
 /// Os arquivos de `data/` do disco (editor e pasta do projeto).
@@ -238,7 +370,42 @@ mod tests {
         assert_eq!(s.row("itens", "b").unwrap().read_lock::<Map>().unwrap()["n"].as_int().unwrap(), 2);
         assert!(s.row("itens", "z").unwrap().is_unit());
         assert_eq!(s.row("grupos", "x").unwrap().read_lock::<Map>().unwrap()["cor"].clone().into_string().unwrap(), "azul");
-        assert!(s.all("quebrado").unwrap_err().contains("data/quebrado.json:2"));
+        for r in [s.all("quebrado").map(|_| ()), s.row("quebrado", "x").map(|_| ()), s.ids("quebrado").map(|_| ())] { assert!(r.unwrap_err().contains("data/quebrado.json:2")); }
         assert!(s.all("nada").unwrap_err().contains("it has: grupos, itens, quebrado"));
+    }
+
+    /// Asking by id gives the same as reading the whole file, for every kind of file, and leaves the rest as text.
+    #[test]
+    fn an_item_by_id_is_the_same_as_in_the_whole_file() {
+        let files = [
+            r#"[{"id": "a", "n": 1, "deep": {"id": "z", "l": [1, 2.5, "x]", {"q": "\"}\\"}]}}, {"n": 2}, 7, {"id": 5, "x": null}, {"id": "a", "n": 3}, {"id": "", "n": 4}, {"id": true}, {"id": "last", "id": "b"}]"#,
+            r#" { "a" : { "n" : 1 } , "b" : { } } "#, r#"{"a": 1, "b": [1, 2], "c": "t", "d": {"id": 1}, "e": null, "f": -2.5e3, "g": true}"#, "[]", "{}", " [ ] ", "[[1], [2]]", r#"[{"id": -7}, {"id": 18446744073709551615}, {"id": "çã"}]"#,
+            // Read whole: not a list or an object, an id that is not written in the usual way, two names that are the same.
+            "7", r#""text""#, "null", r#"[{"id": "\u0061"}, {"id": "b"}]"#, r#"{"\u0061": {"n": 1}, "b": {"n": 2}}"#, r#"[{"\u0069d": "a"}, {"id": "b"}]"#, r#"[{"id": 1.0}, {"id": 1e3}, {"id": -0}]"#, r#"[{"id": 99999999999999999999}]"#,
+            r#"{"a": {"n": 1}, "b": {"n": 2}, "a": {"n": 3}}"#,
+            // Not valid.
+            "[1 2]", r#"[{"id": "a"}"#, r#"{"a": tru}"#, "", "  ", "[1,]", "\u{feff}[]",
+        ];
+        let asked = ["a", "b", "c", "d", "e", "f", "g", "5", "", "z", "last", "true", "çã", r"\u0061", "1", "1.0", "1000", "1000.0", "1e3", "-0", "-0.0", "-7", "18446744073709551615", "1e20", "100000000000000000000", "id", "0"];
+        let (mut pieces, text_of) = (0, |d: Result<Dynamic, String>| d.map(|d| d.to_string()));
+        for text in files {
+            let store = || { let mut s = Store::default(); s.set(vec![("t.json".into(), text.into())]); s };
+            let (mut whole, mut by_id) = (store(), store());
+            let all = text_of(whole.all("t"));
+            for _ in 0..2 {
+                for id in asked { assert_eq!(text_of(by_id.row("t", id)), text_of(whole.row("t", id)), "{id:?} of {text}"); }
+                assert_eq!(text_of(by_id.ids("t").map(Dynamic::from)), text_of(whole.ids("t").map(Dynamic::from)), "{text}");
+            }
+            pieces += matches!(by_id.files["t"], File::Items(_)) as usize;
+            // Whoever asks for the whole file later gets it, and the items go on.
+            assert_eq!(text_of(by_id.all("t")), all, "{text}");
+            for id in asked { assert_eq!(text_of(by_id.row("t", id)), text_of(whole.row("t", id)), "{id:?} of {text}, after all"); }
+        }
+        assert_eq!(pieces, 8, "the usual files stay as text");
+        // Only the item with the fault is lost, and the message has the line in the file.
+        let mut s = Store::default();
+        s.set(vec![("big.json".into(), "[{\"id\": \"a\", \"n\": 1},\n\n{\"id\": \"b\", \"n\": 1e999}]".into())]);
+        assert!(!s.row("big", "a").unwrap().is_unit());
+        assert!(s.row("big", "b").unwrap_err().contains("data/big.json:3"));
     }
 }
