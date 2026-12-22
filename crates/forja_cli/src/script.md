@@ -22,6 +22,12 @@ fn on_arrive() { set_var("state", "lose"); }
 fn on_no_path() { log("no path to the player"); }
 ```
 ```rust
+// Phone: the player left for another app. Save now, and pause until the game comes back.
+fn on_app(state) {
+    if state == "background" { save("coins", get_var("coins", 0)); set_time_scale(0); } else { set_time_scale(1); }
+}
+```
+```rust
 // Tile map: breaks the tile under the tapped point and creates a coin in its place.
 fn break_tile(x, y) {
     let c = tile_at("map", x, y);

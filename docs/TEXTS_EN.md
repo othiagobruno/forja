@@ -1579,6 +1579,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.product_isn_t_in_services` | product '{id}' isn't in services.store.products of forja.json; it has: {a} | |
 | `cli.jogo.notify_seconds_from_1_to` | notify: seconds from 1 to 30 days (2592000) | |
 | `cli.jogo.ad_result` | ad result | |
+| `cli.jogo.app_state` | app state | |
 | `cli.jogo.purchase_result` | purchase result | |
 | `cli.jogo.script_didn_t_load` | script '{a}' didn't load | |
 | `cli.jogo.the_game_keeps_the_previous` | {path}: {a} (the game keeps the previous version) | |

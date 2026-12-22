@@ -2359,6 +2359,8 @@ pub mod cli {
     pub const JOGO_NOTIFY_SECONDS_FROM_1_TO: Txt = Txt(["notify: segundos de 1 a 30 dias (2592000)", "notify: seconds from 1 to 30 days (2592000)"]);
     /// `cli.jogo.ad_result`
     pub const JOGO_AD_RESULT: Txt = Txt(["resultado de anúncio", "ad result"]);
+    /// `cli.jogo.app_state`
+    pub const JOGO_APP_STATE: Txt = Txt(["estado do app", "app state"]);
     /// `cli.jogo.purchase_result`
     pub const JOGO_PURCHASE_RESULT: Txt = Txt(["resultado de compra", "purchase result"]);
     /// `cli.jogo.script_didn_t_load`
@@ -7461,6 +7463,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.product_isn_t_in_services", cli::JOGO_PRODUCT_ISN_T_IN_SERVICES),
     ("cli.jogo.notify_seconds_from_1_to", cli::JOGO_NOTIFY_SECONDS_FROM_1_TO),
     ("cli.jogo.ad_result", cli::JOGO_AD_RESULT),
+    ("cli.jogo.app_state", cli::JOGO_APP_STATE),
     ("cli.jogo.purchase_result", cli::JOGO_PURCHASE_RESULT),
     ("cli.jogo.script_didn_t_load", cli::JOGO_SCRIPT_DIDN_T_LOAD),
     ("cli.jogo.the_game_keeps_the_previous", cli::JOGO_THE_GAME_KEEPS_THE_PREVIOUS),

@@ -83,3 +83,17 @@ fn on_update(dt) {
     assert!(errors.contains("'file:///etc/hosts' can't be opened") && errors.contains("less than 1 second ago"), "{errors}");
     assert_eq!(logs.matches("open link").count(), 1, "{logs}");
 }
+
+/// on_app: every script hears that the app left the screen and that it came back, once each. bot_app does it in a run.
+#[test]
+fn leaving_the_screen_and_coming_back() {
+    let bot = r#"
+fn on_update(dt) {
+    let n = get_var("n", 0); set_var("n", n + 1);
+    if n == 3 { bot_app("background"); } else if n == 20 { bot_app("foreground"); } else if n == 30 { bot_app("closed"); }
+}
+fn on_app(state) { set_var("seen", get_var("seen", "") + state + " "); }"#;
+    let r = play(bot, 40, &["get_var(\"seen\") == \"background foreground \""], "front");
+    assert_eq!(r["expect"][0]["pass"], true, "{r:#}");
+    assert!(r["errors"].to_string().contains("app state 'closed' doesn't exist"), "{r:#}");
+}

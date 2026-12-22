@@ -1,5 +1,6 @@
 //! Scripts Rhai. Cada objeto com script tem seu proprio `this`, com `this.id` e `this.params`.
 use crate::{input::Input, *};
+use bevy::window::AppLifecycle;
 use rhai::{AST, Array, CallFnOptions, Dynamic, Engine, EvalAltResult, Map, Scope};
 use std::{collections::{BTreeMap, BTreeSet, HashSet}, sync::{Arc, Mutex}};
 
@@ -422,6 +423,7 @@ pub fn reset(world: &mut World) {
 /// Zera o jogo inteiro, como se o app abrisse de novo. O progresso gravado fica.
 pub fn restart(world: &mut World) {
     with(world, |s| { s.vars.clear(); s.logs.clear(); s.errors.clear(); s.time = 0.0; s.next_scene = None; });
+    world.insert_resource(Front::default());
 }
 
 pub fn plugin(app: &mut App) {
@@ -434,7 +436,8 @@ pub fn plugin(app: &mut App) {
     app.insert_resource(Scripts { engine: Arc::new(eng), shared, list: vec![], asts: default(), modules })
         .init_resource::<Contacts>().init_resource::<Gone>().insert_resource(places)
         .insert_resource(LiveScripts(Mutex::new(core::live::Hub::global().subscribe("jogo-scripts"))))
-        .add_systems(Update, live_scripts)
+        .init_resource::<Front>().add_message::<AppLifecycle>()
+        .add_systems(Update, (live_scripts, tell_front.run_if(front)))
         .add_systems(PreUpdate, crate::modules::follow)
         .add_systems(Startup, load_saves)
         .add_systems(FixedUpdate, (contacts, snapshot, run).chain().run_if(running));
@@ -1475,6 +1478,12 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("cancel_notifications", |s| -> () { svc(s, "notify.cancel", serde_json::json!({}), Ask::Silent).map(|_| ()) });
     f!("ask_push", |s| -> () { svc(s, "push.ask", serde_json::json!({}), Ask::Silent).map(|_| ()) });
     f!("ask_review", |s| -> () { svc(s, "review.ask", serde_json::json!({}), Ask::Silent).map(|_| ()) });
+    f!("bot_app", |s, state: &str| -> () {
+        sv::check_one("app state", state, &["background", "foreground"])?;
+        let out = state == "background";
+        s.cmds.push(Cmd::Ui(Box::new(move |w| w.resource_mut::<Front>().bot = Some(out))));
+        Ok(())
+    });
     f!("bot_ad", |s, res: &str| -> () {
         sv::check_one("ad result", res, &sv::AD_RESULTS)?;
         s.device.answers.insert("ad.show".into(), serde_json::json!({"ok": res != "failed", "result": res}));
@@ -1622,6 +1631,37 @@ pub fn attach_bot(world: &mut World, src: &str) {
 }
 pub fn has_bot(world: &World) -> bool { world.resource::<Scripts>().list.iter().any(|i| i.id == BOT) }
 
+/// Whether the app is out of the screen, as the scripts know it, and what the test bot says (bot_app).
+#[derive(Resource, Default)]
+struct Front { out: bool, bot: Option<bool> }
+/// The app left the screen or came back: another screen covers the game (device::away) or the phone is stopping it. By frame and
+/// not by step: before it stops a game, the phone gives it one last frame, and that frame may have no step.
+fn front(flow: Res<Flow>, mut life: MessageReader<AppLifecycle>, f: Res<Front>, mut stopped: Local<bool>) -> bool {
+    for l in life.read() { *stopped = matches!(l, AppLifecycle::WillSuspend | AppLifecycle::Suspended); }
+    f.bot.unwrap_or(*stopped || crate::device::away()) != f.out && matches!(*flow, Flow::Running)
+}
+/// on_app in every script. What they save and send there goes out in this same frame: there may be no other.
+fn tell_front(world: &mut World) {
+    let mut f = world.resource_mut::<Front>();
+    f.out = !f.out;
+    let state = if f.out { "background" } else { "foreground" };
+    let (sh, engine) = { let s = world.resource::<Scripts>(); (s.shared.clone(), s.engine.clone()) };
+    let mut list = std::mem::take(&mut world.resource_mut::<Scripts>().list);
+    ray::scope(world, || for inst in list.iter_mut().filter(|i| i.started && i.ast.has("on_app", 1)) {
+        let ast = inst.ast.clone();
+        {
+            let mut s = sh.lock().unwrap();
+            if inst.id != BOT && (!s.objs.contains_key(&inst.id) || s.asleep.contains(&inst.id)) { continue; }
+            s.current = Some((inst.id.clone(), ast.clone()));
+        }
+        invoke(&engine, &sh, None, &ast, inst, "on_app", vec![state.into()]);
+    });
+    sh.lock().unwrap().current = None;
+    world.resource_mut::<Scripts>().list = list;
+    apply(world);
+    save(world);
+}
+
 fn contacts(mut r: MessageReader<CollisionStart>, mut c: ResMut<Contacts>) {
     c.0.extend(r.read().map(|e| (e.body1.unwrap_or(e.collider1), e.body2.unwrap_or(e.collider2))));
 }
@@ -1757,6 +1797,21 @@ fn due(s: &mut Shared, id: &str, dt: f32) -> Vec<String> {
     out
 }
 
+/// Calls a function of a script that has it with this many arguments. An error goes to the Console with its place.
+fn invoke(engine: &Engine, sh: &Mutex<Shared>, clock: Option<&Mutex<crate::profiler::Clock>>, ast: &Code, inst: &mut Inst, f: &str, args: Vec<Dynamic>) {
+    if !ast.has(f, args.len()) { return; }
+    let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
+    let t = clock.map(|_| bevy::platform::time::Instant::now());
+    let mut found = std::mem::take(&mut *ast.found.lock().unwrap());
+    let r = engine.call_fn_with_caches::<Dynamic>(opt, &mut found, &mut Scope::new(), &ast.ast, f, args);
+    *ast.found.lock().unwrap() = found;
+    if let Err(e) = r {
+        let e = core::validate::runtime_error(&e);
+        sh.lock().unwrap().error(format!("{} ({}) in {f}: {e}", inst.path, inst.id));
+    }
+    if let (Some(c), Some(t)) = (clock, t) { c.lock().unwrap().add(&inst.path, f, t.elapsed().as_secs_f32() * 1000.0); }
+}
+
 pub fn run(world: &mut World) {
     let (taps, screen) = (std::mem::take(&mut world.resource_mut::<Input>().taps), world.resource::<Screen>().0);
     let taps = tapped(world, taps);
@@ -1835,19 +1890,7 @@ pub fn run(world: &mut World) {
         if !alive(&inst.id) { continue; }
         let ast = inst.ast.clone();
         sh.lock().unwrap().current = Some((inst.id.clone(), ast.clone()));
-        let call = |inst: &mut Inst, f: &str, args: Vec<Dynamic>| {
-            if !ast.has(f, args.len()) { return; }
-            let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
-            let t = clock.as_ref().map(|_| bevy::platform::time::Instant::now());
-            let mut found = std::mem::take(&mut *ast.found.lock().unwrap());
-            let r = engine.call_fn_with_caches::<Dynamic>(opt, &mut found, &mut Scope::new(), &ast.ast, f, args);
-            *ast.found.lock().unwrap() = found;
-            if let Err(e) = r {
-                let e = core::validate::runtime_error(&e);
-                sh.lock().unwrap().error(format!("{} ({}) in {f}: {e}", inst.path, inst.id));
-            }
-            if let (Some(c), Some(t)) = (&clock, t) { c.lock().unwrap().add(&inst.path, f, t.elapsed().as_secs_f32() * 1000.0); }
-        };
+        let call = |inst: &mut Inst, f: &str, args: Vec<Dynamic>| invoke(&engine, &sh, clock.as_deref(), &ast, inst, f, args);
         for (r, on) in &regions { if alive(&inst.id) { call(inst, "on_region", vec![r.clone().into(), (if *on { "entrou" } else { "saiu" }).into()]); } }
         // Dormindo (longe da camera, region.rs): nada roda e as chamadas marcadas esperam ate acordar.
         if sh.lock().unwrap().asleep.contains(&inst.id) { continue; }
@@ -2364,6 +2407,43 @@ fn save(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The last frame that a phone gives a game before it stops may have no step: on_app runs in it anyway, once, and what it
+    /// saves is on the disk when the frame ends.
+    #[test]
+    fn the_last_frame_tells_the_scripts() {
+        let dir = std::env::temp_dir().join(format!("forja-front-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins).insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::ZERO)).insert_resource(Flow::Running);
+        plugin(&mut app);
+        app.update();
+        app.insert_resource(DiskRoot(dir.clone()));
+        let engine = app.world().resource::<Scripts>().engine.clone();
+        let code = |src: &str| Code::new(engine.compile(src).unwrap());
+        let one = |src: &str, started| Inst { id: BOT.into(), path: "a".into(), ast: code(src), this: Map::new().into(), started };
+        app.world_mut().resource_mut::<Scripts>().list = vec![one("fn on_app(s) { save(\"seen\", load(\"seen\", \"\") + s + \" \"); }", true), one("fn on_app(s) { save(\"early\", s); }", false)];
+        let disk = || std::fs::read_to_string(dir.join(".forja").join(SAVE_FILE)).unwrap_or_default();
+        app.update();
+        assert_eq!(disk(), "", "nothing happened yet");
+        for l in [AppLifecycle::WillSuspend, AppLifecycle::Suspended] { app.world_mut().write_message(l); }
+        app.update();
+        assert_eq!(disk(), "{\"seen\":\"background \"}", "a script that has not started is not told");
+        app.update();
+        for l in [AppLifecycle::WillResume, AppLifecycle::Running] { app.world_mut().write_message(l); }
+        app.update();
+        app.update();
+        assert_eq!(disk(), "{\"seen\":\"background foreground \"}");
+        // What each frame pays to know that nothing changed.
+        let mut quiet = IntoSystem::into_system(front);
+        quiet.initialize(app.world_mut());
+        let t = bevy::platform::time::Instant::now();
+        for _ in 0..100_000 { assert!(!quiet.run((), app.world_mut()).unwrap()); }
+        let ns = t.elapsed().as_nanos() as f64 / 100_000.0;
+        eprintln!("on_app, per frame with nothing new: {ns:.0} ns");
+        assert!(ns < 5_000.0, "{ns} ns");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// Toda funcao registrada esta na tabela de core::script_api, e vice-versa.
     #[test]

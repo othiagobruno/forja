@@ -2584,6 +2584,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.product_isn_t_in_services` | o produto '{id}' não está em services.store.products do forja.json; tem: {a} |
 | `cli.jogo.notify_seconds_from_1_to` | notify: segundos de 1 a 30 dias (2592000) |
 | `cli.jogo.ad_result` | resultado de anúncio |
+| `cli.jogo.app_state` | estado do app |
 | `cli.jogo.purchase_result` | resultado de compra |
 | `cli.jogo.script_didn_t_load` | script '{a}' não carregou |
 | `cli.jogo.the_game_keeps_the_previous` | {path}: {a} (o jogo segue com a versão anterior) |
