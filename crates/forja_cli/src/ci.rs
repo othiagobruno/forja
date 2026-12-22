@@ -25,11 +25,11 @@ fn secrets(s: Service) -> Value {
             {"name": "FORJA_ANDROID_KEY_ALIAS", "what": "key name (alias), for example upload"},
             {"name": "FORJA_ANDROID_STORE_PASSWORD", "what": "key password"},
             {"name": "FORJA_ANDROID_KEY_PASSWORD", "what": "alias password (can be the same)"},
-            {"name": "FORJA_ENGINE_TOKEN", "what": "only while the Forja repository is private: a token that can read it"},
+            {"name": "FORJA_ENGINE_TOKEN", "what": "only while the Forja repository is private: a token that can only read it (Contents: read-only)"},
         ]),
         Service::Codemagic => json!([
             {"name": "forja_upload", "what": "Code signing identities > Android keystores: the upload key with this reference"},
-            {"name": "FORJA_ENGINE_TOKEN", "what": "forja variable group; only while the Forja repository is private"},
+            {"name": "FORJA_ENGINE_TOKEN", "what": "forja variable group; only while the Forja repository is private: a token that can only read it (Contents: read-only)"},
         ]),
     }
 }
@@ -42,8 +42,11 @@ pub fn setup(root: &Path, s: Service, forja_ref: Option<String>, force: bool) ->
     if file.exists() && !force {
         return Ok(json!({"ok": false, "file": file, "error": "The file already exists. Use --force to replace it with the Forja template"}));
     }
-    let r = forja_ref.filter(|r| !r.trim().is_empty()).unwrap_or_else(|| "main".into());
-    if !r.chars().all(|c| c.is_ascii_alphanumeric() || "._-/".contains(c)) { return Err(format!("Invalid Forja version: {r}. Use a tag, branch or commit, like v1.0.0")); }
+    // O motor vem pronto da release (crate::prebuilt): um ramo ou um commit nao tem o que baixar.
+    let r = forja_ref.filter(|r| !r.trim().is_empty()).ok_or("Say which Forja version builds the app: --forja-ref v1.2.3 (forja_ref in MCP). It is the tag of a Forja release that has the engine ready")?;
+    if !r.strip_prefix('v').is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()) && n.chars().all(|c| c.is_ascii_alphanumeric() || ".-".contains(c))) {
+        return Err(format!("Invalid Forja version: {r}. Use the tag of a Forja release, like v1.2.3. A branch or a commit does not have the engine ready"));
+    }
     forja_core::ops::write(&file, &model.replace("__FORJA_REF__", &r))?;
     // O que o Forja gera (build, registro, app) nao vai para o repositorio do jogo.
     let ignore = root.join(".gitignore");
@@ -71,10 +74,13 @@ mod tests {
         let y = std::fs::read_to_string(d.join(".github/workflows/forja.yml")).unwrap();
         assert!(y.contains("FORJA_REF: v0.3.0") && !y.contains("__"));
         assert!(y.contains("build android_release") && !y.contains("publishing:"), "so gera, nao publica");
-        assert_eq!(setup(&d, Service::Github, None, false).unwrap()["ok"], false, "nao troca sem --force");
+        assert!(y.contains("scripts/prebuilt.sh ci") && !y.contains("rustup") && !y.contains("cargo"), "never compiles the engine");
+        assert_eq!(setup(&d, Service::Github, Some("v0.3.0".into()), false).unwrap()["ok"], false, "nao troca sem --force");
         assert_eq!(std::fs::read_to_string(d.join(".gitignore")).unwrap(), ".forja/\n");
-        let c = setup(&d, Service::Codemagic, None, false).unwrap();
-        assert!(std::fs::read_to_string(d.join("codemagic.yaml")).unwrap().contains("FORJA_REF: main"));
+        for no in [None, Some("main".to_string()), Some("vista".into())] { assert!(setup(&d, Service::Codemagic, no, false).unwrap_err().contains("release")); }
+        let c = setup(&d, Service::Codemagic, Some("v0.3.0".into()), false).unwrap();
+        let y = std::fs::read_to_string(d.join("codemagic.yaml")).unwrap();
+        assert!(y.contains("FORJA_REF: v0.3.0") && y.contains("scripts/prebuilt.sh\" ci") && !y.contains("rustup") && !y.contains("cargo"), "never compiles the engine");
         assert!(c["secrets"].as_array().unwrap().iter().any(|s| s["name"] == "forja_upload"));
         assert!(setup(&d, Service::Github, Some("x; rm -rf /".into()), true).is_err());
         let _ = std::fs::remove_dir_all(&d);

@@ -6,7 +6,7 @@
 #   FORJA_ANDROID_KEY_ALIAS        key name (alias), for example upload
 #   FORJA_ANDROID_STORE_PASSWORD   key password
 #   FORJA_ANDROID_KEY_PASSWORD     alias password (if it is the same as above, repeat it)
-#   FORJA_ENGINE_TOKEN             (only while the Forja repository is private) a token that can read it
+#   FORJA_ENGINE_TOKEN             (only while the Forja repository is private) a token that can only read it (Contents: read-only)
 name: Forja - build app
 
 on:
@@ -15,15 +15,15 @@ on:
     tags: ["v*"]
 
 env:
-  # Forja version used for the build: change it to a tag (e.g. v0.3.0) so the build does not change on its own.
+  # Forja version that builds the app: the tag of a release. To use a newer one, change it here.
   FORJA_REF: __FORJA_REF__
 
 jobs:
   android:
     name: Android (AAB for Google Play)
-    # Linux: cheaper than macOS; the machine already has the Android SDK and NDK.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    # The ready engine is for a Mac with Apple chip. The machine already has the Android SDK.
+    runs-on: macos-26
+    timeout-minutes: 30
     steps:
       - name: Game project
         uses: actions/checkout@v4
@@ -50,22 +50,19 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Rust cache
-        uses: actions/cache@v4
+      # Converted textures and models: only what changed is converted again.
+      - uses: actions/cache@v4
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/cargo-ndk
-            forja/target
-          key: forja-${{ runner.os }}-${{ hashFiles('forja/Cargo.lock', 'forja/rust-toolchain.toml') }}
+          path: jogo/.forja/textures
+          key: textures-${{ github.run_id }}
+          restore-keys: textures-
 
-      - name: Rust, Android target and cargo-ndk
-        working-directory: forja
-        run: |
-          rustup toolchain install
-          rustup target add aarch64-linux-android
-          command -v cargo-ndk || cargo install cargo-ndk --locked --version 4.1.2
+      # The engine comes ready in the release: nothing is compiled, and this machine does not need Rust. It stops here when the
+      # release does not have it. Leaves the program in $FORJA for the next steps.
+      - name: Forja engine
+        env:
+          FORJA_ENGINE_TOKEN: ${{ secrets.FORJA_ENGINE_TOKEN || github.token }}
+        run: sh forja/scripts/prebuilt.sh ci jogo android_release
 
       - name: Upload key
         env:
@@ -75,23 +72,16 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
           echo "FORJA_ANDROID_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
-      - name: Check the project and the tools
-        working-directory: forja
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
-        run: |
-          cargo run --release -q -p forja_cli -- -p "$GITHUB_WORKSPACE/jogo" check
-          cargo run --release -q -p forja_cli -- doctor android
+      - name: Check the project
+        run: '"$FORJA" -p jogo check'
 
       - name: Build the AAB
-        working-directory: forja
         env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
           FORJA_ANDROID_KEY_ALIAS: ${{ secrets.FORJA_ANDROID_KEY_ALIAS }}
           FORJA_ANDROID_STORE_PASSWORD: ${{ secrets.FORJA_ANDROID_STORE_PASSWORD }}
           FORJA_ANDROID_KEY_PASSWORD: ${{ secrets.FORJA_ANDROID_KEY_PASSWORD }}
         run: |
-          cargo run --release -q -p forja_cli -- -p "$GITHUB_WORKSPACE/jogo" build android_release --stream | tee "$RUNNER_TEMP/build.jsonl"
+          "$FORJA" -p jogo build android_release --stream | tee "$RUNNER_TEMP/build.jsonl"
           tail -n 1 "$RUNNER_TEMP/build.jsonl" | grep -q '"ok":true'
 
       - name: Keep the AAB and the build log

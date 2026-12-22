@@ -62,7 +62,9 @@ fn home(p: &str) -> PathBuf { PathBuf::from(std::env::var_os("HOME").unwrap_or_d
 /// Build ao vivo: etapa, progresso de 0 a 1 e cada linha do log, para o painel Build e `forja build --stream`.
 /// Tudo tambem vai para .forja/build.log do projeto.
 pub(crate) struct Feed<'a> { on: &'a mut dyn FnMut(Value), log: Option<fs::File>, stage: &'static str, last: f64, marks: Vec<(&'static str, std::time::Instant)> }
-impl Feed<'_> {
+impl<'a> Feed<'a> {
+    /// Without a log file: for work outside a project.
+    pub(crate) fn new(on: &'a mut dyn FnMut(Value)) -> Feed<'a> { Feed { on, log: None, stage: "compile", last: 0.0, marks: vec![] } }
     pub(crate) fn stage(&mut self, stage: &'static str, label: &str, progress: f64) {
         self.stage = stage;
         self.last = progress;
@@ -316,7 +318,7 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     f.stage("validate", "Checking scenes and scripts", 0.0);
     let release = t == Target::AndroidRelease;
     // Nada mudou desde o ultimo build (projeto, motor, icone, forja.json, chave): o mesmo arquivo, na hora.
-    if matches!(t, Target::Android | Target::AndroidRelease) && let Ok(p) = ops::load_project(&root).map(|p| auto_permissions(&root, p)) && let Some(out) = crate::quick::unchanged(&root, &p, release) {
+    if matches!(t, Target::Android | Target::AndroidRelease) && !crate::prebuilt::on() && let Ok(p) = ops::load_project(&root).map(|p| auto_permissions(&root, p)) && let Some(out) = crate::quick::unchanged(&root, &p, release) {
         f.line("nothing changed since the last build: same file, no new compile or packaging");
         f.stage("done", "Done", 1.0);
         let mut v = android_result(&p, &out, release);
@@ -343,8 +345,10 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
     }
     // Falta de ferramenta vira lista com o conserto, e nao um erro do cargo ou do Gradle no meio do build.
     f.stage("environment", "Checking the tools on this computer", 0.05);
-    let env = crate::doctor::report(Some(t));
-    if env["ok"] != true { return Ok(json!({"ok": false, "stage": "environment", "issues": env["missing"], "log": log})); }
+    // With the engine ready (crate::prebuilt), it has to match this app, and what only compiles it is not asked for.
+    let mut missing = crate::prebuilt::problems(t, &p);
+    missing.extend(crate::prebuilt::still_missing(&crate::doctor::report(Some(t))["missing"], crate::prebuilt::on()));
+    if !missing.is_empty() { return Ok(json!({"ok": false, "stage": "environment", "issues": missing, "log": log})); }
     let r = match t {
         Target::IosSimulator => ios(&root, &p, &mut f),
         Target::IosRelease => ios_store(&root, &p, &mut f),
@@ -398,22 +402,19 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
 /// distribuicao (crate::store::signing). Fica em .forja/ios/Game.ipa, onde o `forja store plan apple` procura.
 /// Nao instala em aparelho nem envia: o envio e a acao build:upload_ipa do plano, com a aprovacao da pessoa.
 fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
-    const T: &str = "aarch64-apple-ios";
     // Assinatura conferida antes de compilar: sem certificado ou perfil, minutos de build iam para o lixo.
     let st = forja_core::store::load(root);
     let signer = match crate::store::signing::ready(&crate::store::cred::Vault::from_env(), &st.settings.credential.apple, &p.bundle_id) {
         Ok(s) => s,
         Err(issues) => return Ok(json!({"ok": false, "stage": "environment", "issues": issues})),
     };
-    f.stage("compile", "Compiling the game for iPhone (the first time takes a few minutes)", 0.10);
-    // O binario leva o mesmo iOS minimo do Info.plist (senao o rustc usa o 10.0).
-    exec(in_engine(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player"]).env("IPHONEOS_DEPLOYMENT_TARGET", &p.ios.min_ios)),
-        "compile for iPhone", f, (0.10, 0.80), "Compiling ", crates())?;
-    f.stage("package", "Packaging the app with the game files", 0.80);
+    f.stage("compile", crate::prebuilt::label("Compiling the game for iPhone (the first time takes a few minutes)"), 0.10);
     let stage = root.join(".forja/ios-store");
     let app = stage.join("Payload/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
-    fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
+    let game = app.join("Game");
+    if crate::prebuilt::on() { crate::prebuilt::place(crate::prebuilt::Player::Iphone, p, &game, f)?; } else { compile_iphone(&p.ios.min_ios, &game, f)?; }
+    f.stage("package", "Packaging the app with the game files", 0.80);
     let swap = textures_if(root, Card::Phone, p, p.ios.compress_textures, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
     f.line(&folders_line(&app.join("assets")));
@@ -435,6 +436,18 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     exec(Command::new("zip").args(["-qry", "-X"]).arg(&ipa).arg("Payload").current_dir(&stage), "make the .ipa", f, (0.96, 0.99), "", 1)?;
     Ok(json!({"ok": true, "ipa": ipa, "bundle_id": p.bundle_id, "version": p.version, "build": code(p).to_string(), "bytes": size(&ipa), "app_bytes": size(&app),
         "next": "Run forja store plan apple: it lists build:upload_ipa, which sends this file only after you approve it. Forja does not publish on its own."}))
+}
+
+/// Compiles the player of the App Store app into `to`. Gives back the list of sources that Cargo wrote.
+pub(crate) fn compile_iphone(min_ios: &str, to: &Path, f: &mut Feed) -> Result<PathBuf, String> {
+    const T: &str = "aarch64-apple-ios";
+    // O binario leva o mesmo iOS minimo do Info.plist (senao o rustc usa o 10.0).
+    exec(in_engine(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player"]).env("IPHONEOS_DEPLOYMENT_TARGET", min_ios)),
+        "compile for iPhone", f, (0.10, 0.80), "Compiling ", crates())?;
+    let out = target_dir().join(T).join("release");
+    if let Some(d) = to.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())?; }
+    fs::copy(out.join("forja_player"), to).map_err(|e| e.to_string())?;
+    Ok(out.join("forja_player.d"))
 }
 
 /// Icone do app no catalogo de assets (a App Store exige): um PNG de 1024 sem canal de transparencia, compilado pelo
@@ -538,7 +551,7 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     let installed = Command::new("rustup").args(["target", "list", "--installed"]).current_dir(engine()).output().map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
     let missing: Vec<Value> = p.android.abis.iter().filter(|a| !installed.lines().any(|l| l.trim() == a.rust_target()))
         .map(|a| json!({"id": "rust_target", "label": format!("Rust target for {}", a.android()), "detail": "not installed", "fix": format!("rustup target add {}", a.rust_target())})).collect();
-    if !missing.is_empty() && !installed.is_empty() { return Ok(json!({"ok": false, "stage": "environment", "issues": missing})); }
+    if !missing.is_empty() && !installed.is_empty() && !crate::prebuilt::on() { return Ok(json!({"ok": false, "stage": "environment", "issues": missing})); }
     cargo_ndk(p, &main, release, f)?;
     // O Gradle reaproveita o APK anterior e deixa buracos no arquivo (165 MB no disco com 88 MB de
     // conteudo). Apagando antes, o tamanho mostrado e o real.
@@ -577,17 +590,30 @@ fn android_result(p: &Project, out: &Path, release: bool) -> Value {
         "next": format!("adb install -r '{}' && adb shell monkey -p {} 1", out.display(), p.bundle_id)})
 }
 
-/// Compila o motor para cada arquitetura e deixa os .so em jniLibs (incremental: so o que mudou).
+/// O motor de cada arquitetura em jniLibs: o pronto da release (crate::prebuilt) ou compilado do codigo (incremental: so o que mudou).
 fn cargo_ndk(p: &Project, main: &Path, release: bool, f: &mut Feed) -> Result<(), String> {
+    f.stage("compile", crate::prebuilt::label("Compiling the game for Android (the first time takes a few minutes)"), 0.10);
+    let part = 0.70 / p.android.abis.len().max(1) as f64;
+    for (i, a) in p.android.abis.iter().enumerate() {
+        let lib = main.join("jniLibs").join(a.android()).join(crate::prebuilt::ANDROID_LIB);
+        let from = 0.10 + part * i as f64;
+        if crate::prebuilt::on() { crate::prebuilt::place(crate::prebuilt::Player::Android, p, &lib, f)?; } else { compile_android(*a, p.android.min_sdk, !release, &lib, f, (from, from + part))?; }
+    }
+    Ok(())
+}
+/// Compiles the player of one Android processor into `to`. Gives back the list of sources that Cargo wrote.
+pub(crate) fn compile_android(abi: forja_core::native::Abi, min_sdk: u32, dev: bool, to: &Path, f: &mut Feed, span: (f64, f64)) -> Result<PathBuf, String> {
     let sdk = android_sdk();
     let ndk = android_ndk(&sdk).ok_or("Android NDK not found. Run: forja doctor android")?;
-    f.stage("compile", "Compiling the game for Android (the first time takes a few minutes)", 0.10);
-    let mut ndk_cmd = Command::new("cargo");
-    ndk_cmd.arg("ndk");
-    for a in &p.android.abis { ndk_cmd.args(["-t", a.android()]); }
-    exec(ndk_cmd.args(["-P", &p.android.min_sdk.to_string(), "-o"]).arg(main.join("jniLibs"))
-        .args(["build", "--release", "-p", "forja_player", "--lib"]).args(if release { &[][..] } else { &["--features", "dev"][..] }).env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()).env("CARGO_TARGET_DIR", target_dir()),
-        "compile for Android", f, (0.10, 0.80), "Compiling ", crates())
+    exec(Command::new("cargo").args(["ndk", "-t", abi.android(), "-P", &min_sdk.to_string(), "build", "--release", "-p", "forja_player", "--lib"]).args(if dev { &["--features", "dev"][..] } else { &[][..] })
+        .env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()).env("CARGO_TARGET_DIR", target_dir()),
+        "compile for Android", f, span, "Compiling ", crates())?;
+    let out = target_dir().join(abi.rust_target()).join("release");
+    let made = out.join(crate::prebuilt::ANDROID_LIB);
+    // With its date: the quick build replaces in the APK only what changed.
+    if let Some(d) = to.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())?; }
+    copy_new(&made, &fs::metadata(&made).map_err(|e| format!("{}: {e}", made.display()))?, to, &mut Synced::default())?;
+    Ok(out.join("libforja_player.d"))
 }
 
 /// APK de teste sem Gradle: arquivos do jogo sincronizados, motor recompilado so se mudou, e so o que

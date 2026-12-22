@@ -11,6 +11,7 @@ mod geometry;
 mod mcp;
 mod mobile;
 mod native;
+mod prebuilt;
 mod project;
 mod publish;
 mod quick;
@@ -109,6 +110,13 @@ enum Cmd {
     },
     /// Check that this computer has what it needs to build the app (Android SDK, Xcode, Rust) and say how to fix what is missing
     Doctor { target: Option<mobile::Target> },
+    /// Check that the engine of a Forja release, in the folder FORJA_PREBUILT, serves the app of this project. With that folder set,
+    /// `forja build` puts the ready engine in the app and never compiles it. For CI (docs/BUILD_PIPELINE.md)
+    Prebuilt {
+        #[arg(required = true)] targets: Vec<mobile::Target>,
+        /// Compile the engine into the folder. Only to make a Forja release (scripts/prebuilt.sh pack)
+        #[arg(long)] make: bool,
+    },
     /// See on phone (Test mode): start the Android emulator, install the test app only when the engine
     /// changes and connect it to the open editor (or to `forja live`): scenes, scripts, images and sounds update there right away.
     /// --restart sends the game back to the start; --stop turns it off (with --close-emulator it also closes the emulator)
@@ -122,7 +130,7 @@ enum Cmd {
     /// Live updates without the editor: open the project port and send what changes on disk, until Ctrl-C
     Live,
     /// Add to the game project the pipeline that builds the app on GitHub Actions or Codemagic (it only writes the
-    /// file; it publishes nothing). --forja-ref pins the Forja version used for the build
+    /// file; it publishes nothing). --forja-ref is the tag of the Forja release that builds the app, like v1.2.3
     Ci { service: ci::Service, #[arg(long)] forja_ref: Option<String>, #[arg(long)] force: bool },
     /// Android upload key (kept outside the project; the password goes in the macOS Keychain). With no arguments, shows what is missing.
     /// --password-stdin reads the password from standard input and saves it in the Keychain (never on the command line).
@@ -283,6 +291,7 @@ async fn main() {
         },
         Cmd::Build { target, stream: false } => mobile::build(&p, target),
         Cmd::Build { target, stream: true } => mobile::build_with(&p, target, &mut |e| println!("{e}")),
+        Cmd::Prebuilt { targets, make } => prebuilt::command(&p, &targets, make),
         Cmd::Doctor { target } => Ok(doctor::report(target)),
         Cmd::Device { target, stream, restart, stop, close_emulator } => {
             let a = if stop { device::Action::Stop { close: close_emulator } } else if restart { device::Action::Restart } else { device::Action::Open };

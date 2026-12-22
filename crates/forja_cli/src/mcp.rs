@@ -101,7 +101,7 @@ struct Probes {
 struct CiSetup {
     /// github (GitHub Actions) or codemagic
     service: crate::ci::Service,
-    /// Forja version used in the build, like v0.3.0. Without it, main
+    /// The Forja release that builds the app, like v0.3.0: the pipeline takes the engine ready from it. Required
     #[serde(default)]
     forja_ref: Option<String>,
     /// Replaces the pipeline file if it already exists

@@ -163,8 +163,9 @@ INSTALL=1 make app             # builds it and installs it in /Applications
 ```
 
 **Releases:** every tag `v*` pushed to GitHub runs the "Forja - release" workflow
-(`.github/workflows/release.yml`). It builds Forja.app for Mac (Apple chip) and publishes a release with the zip and
-its SHA-256. Every release takes a new number: change `version` in `Cargo.toml`, run `cargo update --workspace`, commit
+(`.github/workflows/release.yml`). It publishes a release with Forja.app for Mac (Apple chip) and the ready
+engine that the games' pipelines use ([docs/BUILD_PIPELINE.md](docs/BUILD_PIPELINE.md), section 9.1), each with its
+SHA-256. Every release takes a new number: change `version` in `Cargo.toml`, run `cargo update --workspace`, commit
 and push, then use the same number in the tag. `forja --version` and the app show it:
 
 ```sh

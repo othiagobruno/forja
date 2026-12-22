@@ -3,13 +3,14 @@
 #
 # In Codemagic (Team settings):
 #   Code signing identities > Android keystores: upload the upload key with the reference forja_upload.
-#   Environment variables, forja group: FORJA_ENGINE_TOKEN (only while the Forja repository is private).
+#   Environment variables, forja group: FORJA_ENGINE_TOKEN (only while the Forja repository is private):
+#   a token that can only read it (Contents: read-only).
 workflows:
   forja-android:
     name: Forja - Android (AAB for Google Play)
-    # Linux: the machine already has the Android SDK and NDK.
-    instance_type: linux_x2
-    max_build_duration: 90
+    # The ready engine is for a Mac with Apple chip. The machine already has the Android SDK.
+    instance_type: mac_mini_m2
+    max_build_duration: 30
     environment:
       groups:
         - forja
@@ -17,18 +18,17 @@ workflows:
         - forja_upload
       java: 21
       vars:
-        # Forja version used for the build: change it to a tag (e.g. v0.3.0) so the build does not change on its own.
+        # Forja version that builds the app: the tag of a release. To use a newer one, change it here.
         FORJA_REF: __FORJA_REF__
+    cache:
+      cache_paths:
+        # Converted textures and models: only what changed is converted again.
+        - $CM_BUILD_DIR/.forja/textures
     triggering:
       events:
         - tag
       tag_patterns:
         - pattern: "v*"
-    cache:
-      cache_paths:
-        - $HOME/.cargo/registry
-        - $HOME/.cargo/git
-        - $HOME/forja/target
     scripts:
       - name: Tag matches the forja.json version
         script: |
@@ -40,14 +40,11 @@ workflows:
         script: |
           URL=https://github.com/othiagobruno/forja.git
           if [ -n "$FORJA_ENGINE_TOKEN" ]; then URL=https://x-access-token:$FORJA_ENGINE_TOKEN@github.com/othiagobruno/forja.git; fi
-          rm -rf "$HOME/forja-src" && git clone --depth 1 --branch "$FORJA_REF" "$URL" "$HOME/forja-src"
-          mkdir -p "$HOME/forja" && rsync -a --delete --exclude target "$HOME/forja-src/" "$HOME/forja/"
-      - name: Rust, Android target and cargo-ndk
-        script: |
-          command -v rustup || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
-          . "$HOME/.cargo/env"
-          cd "$HOME/forja" && rustup toolchain install && rustup target add aarch64-linux-android
-          command -v cargo-ndk || cargo install cargo-ndk --locked --version 4.1.2
+          git clone --depth 1 --branch "$FORJA_REF" "$URL" "$HOME/forja"
+      # The engine comes ready in the release: nothing is compiled, and this machine does not need Rust. It stops here when the
+      # release does not have it. Leaves the program in $FORJA for the next steps.
+      - name: Forja engine
+        script: sh "$HOME/forja/scripts/prebuilt.sh" ci "$CM_BUILD_DIR" android_release
       - name: Upload key
         script: |
           # Codemagic gives the forja_upload key in CM_KEYSTORE_PATH, CM_KEY_ALIAS and the passwords.
@@ -55,15 +52,11 @@ workflows:
           echo "FORJA_ANDROID_KEY_ALIAS=$CM_KEY_ALIAS" >> "$CM_ENV"
           echo "FORJA_ANDROID_STORE_PASSWORD=$CM_KEYSTORE_PASSWORD" >> "$CM_ENV"
           echo "FORJA_ANDROID_KEY_PASSWORD=$CM_KEY_PASSWORD" >> "$CM_ENV"
-      - name: Check the project and the tools
-        script: |
-          . "$HOME/.cargo/env" && cd "$HOME/forja"
-          cargo run --release -q -p forja_cli -- -p "$CM_BUILD_DIR" check
-          cargo run --release -q -p forja_cli -- doctor android
+      - name: Check the project
+        script: '"$FORJA" -p "$CM_BUILD_DIR" check'
       - name: Build the AAB
         script: |
-          . "$HOME/.cargo/env" && cd "$HOME/forja"
-          cargo run --release -q -p forja_cli -- -p "$CM_BUILD_DIR" build android_release --stream | tee "$CM_BUILD_OUTPUT_DIR/build.jsonl"
+          "$FORJA" -p "$CM_BUILD_DIR" build android_release --stream | tee "$CM_BUILD_OUTPUT_DIR/build.jsonl"
           tail -n 1 "$CM_BUILD_OUTPUT_DIR/build.jsonl" | grep -q '"ok":true'
     artifacts:
       - .forja/android/app/build/outputs/bundle/release/*.aab

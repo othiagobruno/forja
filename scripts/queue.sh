@@ -321,7 +321,7 @@ forja_build() {
     [ "$(basename "$1")" = forja ] || return 1
     shift
     while [ $# -gt 0 ]; do
-        case "$1" in -p|--project) shift; [ $# -gt 0 ] && shift ;; -*) shift ;; build|textures) return 0 ;; *) return 1 ;; esac
+        case "$1" in -p|--project) shift; [ $# -gt 0 ] && shift ;; -*) shift ;; build|textures|prebuilt) return 0 ;; *) return 1 ;; esac
     done
     return 1
 }

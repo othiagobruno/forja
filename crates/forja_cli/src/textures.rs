@@ -473,8 +473,12 @@ impl Tool {
     }
 }
 
-/// Cores for this work. Inside the build queue (AGENTS.md) the same number as cargo; on its own, 4.
-fn cores() -> usize { std::env::var("CARGO_BUILD_JOBS").ok().and_then(|v| v.parse().ok()).unwrap_or(4) }
+/// Cores for this work. Inside the build queue (AGENTS.md) the same number as cargo; on its own, 4. In a game's pipeline (the
+/// engine comes ready, crate::prebuilt) the machine is only for this build: all of them.
+fn cores() -> usize {
+    let all = || if crate::prebuilt::on() { std::thread::available_parallelism().map_or(4, |n| n.get()) } else { 4 };
+    std::env::var("CARGO_BUILD_JOBS").ok().and_then(|v| v.parse().ok()).unwrap_or_else(all)
+}
 
 /// Models in work at the same time. One that becomes lighter takes up to 20 times the size of its files in memory, so the ones
 /// in work have up to this many bytes of files together. A bigger one works alone.
