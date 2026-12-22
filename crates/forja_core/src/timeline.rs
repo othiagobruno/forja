@@ -14,7 +14,7 @@ pub enum Field {
     Rotation,
     /// Size [x, y, z]; 1 = original
     Scale,
-    /// "#rrggbb" color of the mesh, sprite, text or light
+    /// "#rrggbb" color of the mesh, sprite, light, text or screen item
     Color,
     /// Light strength: lux for the sun, lumens for point and spot
     Intensity,

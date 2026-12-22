@@ -22,9 +22,12 @@ impl Styled {
 /// Texto filho de um item com estilo: recebe a cor, o tamanho e a fonte do estilo.
 #[derive(Component, Clone, Copy, Debug, Default)]
 pub struct StyledText;
+/// The color that a script gave to the item (`set_color`, `color_to`), from 0 to 1: it goes over the one of the style until `set_style`.
+#[derive(Component, Clone, Copy)]
+pub(crate) struct Dye(pub Vec4);
 /// A imagem do item veio do estilo (sai quando o estilo deixa de ter imagem).
 #[derive(Component)]
-struct FromStyle;
+pub(crate) struct FromStyle;
 
 /// Estilos que valem agora (biblioteca + styles/ do projeto) e o tema atual.
 #[derive(Resource, Clone, Debug)]
@@ -151,10 +154,10 @@ fn press(inp: Res<Input>, mut q: Query<(&fx::ButtonFace, &mut Styled)>) {
 
 /// Filhos que recebem `fill`: parte cheia da barra e alca da rolagem da lista.
 type Fills = Or<(With<fx::BarFill>, With<crate::screen::Thumb>)>;
-type Look<'a> = (Option<&'a mut Node>, Option<&'a mut BackgroundColor>, Option<&'a mut TextColor>, Option<&'a mut TextFont>, Option<&'a mut fx::TextLabel>, Option<&'a mut TextShadow>, Option<&'a FromStyle>);
+type Look<'a> = (Option<&'a mut Node>, Option<&'a mut BackgroundColor>, Option<&'a mut TextColor>, Option<&'a mut TextFont>, Option<&'a mut fx::TextLabel>, Option<&'a mut TextShadow>, Option<&'a FromStyle>, Has<ImageNode>);
 #[allow(clippy::too_many_arguments)]
 fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<DiskRoot>>, server: Res<AssetServer>, mut images: ResMut<Assets<Image>>, mut lib: Local<HashMap<String, Handle<Image>>>,
-    mut errors: ResMut<Errors>, gamma: Option<Res<crate::ui_blend::UiGamma>>, items: Query<(Entity, Ref<Styled>, Option<&Children>)>, texts: Query<(), With<StyledText>>, fills: Query<(), Fills>, mut looks: Query<Look>, mut c: Commands) {
+    mut errors: ResMut<Errors>, gamma: Option<Res<crate::ui_blend::UiGamma>>, items: Query<(Entity, Ref<Styled>, Option<&Children>)>, texts: Query<(), With<StyledText>>, fills: Query<(), Fills>, dyes: Query<&Dye>, mut looks: Query<Look>, mut c: Commands) {
     let Some(st) = styles else { return };
     let all = st.is_changed() || screen.is_changed();
     let k = if screen.0.min_element() > 0.0 { screen.0.min_element() / core::UI_SHORT_SIDE } else { 1.0 };
@@ -163,8 +166,9 @@ fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<Disk
         if !all && !s.is_changed() { continue; }
         let p = match st.book.paint(&s.name, st.theme.as_deref(), s.states()) { Ok(p) => p, Err(m) => { errors.new.push(m); continue } };
         let a = |c: [f32; 4]| Color::srgba(c[0], c[1], c[2], c[3] * p.opacity);
-        let Ok((node, bg, tc, tf, label, tsh, from)) = looks.get_mut(e) else { continue };
+        let Ok((node, bg, tc, tf, label, tsh, from, picture)) = looks.get_mut(e) else { continue };
         let is_text = tc.is_some();
+        let dye = |x: Entity| dyes.get(x).ok().map(|d| d.0.to_array());
         if let Some(mut n) = node {
             if let Some(r) = p.radius { n.border_radius = BorderRadius::all(pt(r)); }
             n.border = UiRect::all(pt(p.border_width));
@@ -172,8 +176,10 @@ fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<Disk
             if is_text && let Some([x, y]) = p.padding { n.padding = UiRect::axes(pt(x), pt(y)); }
         }
         // Com estilo, o estilo manda: sem background, o item fica sem fundo (a cor do componente nao aparece).
-        let fill = p.background.map_or(Color::NONE, a);
-        match bg { Some(mut b) => if b.0 != fill { b.0 = fill; }, None => if p.background.is_some() { c.entity(e).try_insert(BackgroundColor(fill)); } }
+        // The color of a script is for the picture, the item's or the style's, and without a picture for the background.
+        let own = dye(e).filter(|_| !is_text && p.image.is_none() && (!picture || from.is_some()));
+        let fill = own.or(p.background).map_or(Color::NONE, a);
+        match bg { Some(mut b) => if b.0 != fill { b.0 = fill; }, None => if fill != Color::NONE { c.entity(e).try_insert(BackgroundColor(fill)); } }
         c.entity(e).try_insert((BorderColor::all(p.border_color.map_or(Color::NONE, a)), UiTransform { scale: Vec2::splat(p.scale), ..default() }));
         match p.shadow {
             Some((col, [x, y, blur, spread])) if !is_text || p.background.is_some() => { c.entity(e).try_insert(BoxShadow(vec![ShadowStyle { color: a(col), x_offset: pt(x), y_offset: pt(y), blur_radius: pt(blur), spread_radius: pt(spread) }])); }
@@ -185,23 +191,23 @@ fn paint(styles: Option<Res<Styles>>, screen: Res<Screen>, root: Option<Res<Disk
             Some(path) => if let Some(h) = image(path, root.as_deref(), st.packed.as_ref(), &server, &mut images, &mut lib, &mut errors, gamma.is_some()) {
                 let [t, r, b, l] = p.slices;
                 let mode = if p.slices == [0.0; 4] { NodeImageMode::Stretch } else { NodeImageMode::Sliced(TextureSlicer { border: BorderRect { min_inset: Vec2::new(l, t), max_inset: Vec2::new(r, b) }, center_scale_mode: SliceScaleMode::Stretch, sides_scale_mode: SliceScaleMode::Stretch, max_corner_scale: k }) };
-                c.entity(e).try_insert((ImageNode { image: h, color: a(p.image_color), image_mode: mode, visual_box: VisualBox::BorderBox, ..default() }, FromStyle));
+                c.entity(e).try_insert((ImageNode { image: h, color: a(dye(e).unwrap_or(p.image_color)), image_mode: mode, visual_box: VisualBox::BorderBox, ..default() }, FromStyle));
             },
             None => if from.is_some() { c.entity(e).try_remove::<(ImageNode, FromStyle)>(); },
         }
-        let text = |x: Entity, looks: &mut Query<Look>| if let Ok((_, _, tc, tf, label, ..)) = looks.get_mut(x) { set_text(&p, &a, tc, tf, label, &server); };
+        let text = |x: Entity, looks: &mut Query<Look>| if let Ok((_, _, tc, tf, label, ..)) = looks.get_mut(x) { set_text(&p, &a, dye(x), tc, tf, label, &server); };
         if is_text { let _ = (tf, label); text(e, &mut looks); }
         for x in kids.into_iter().flatten() {
             if texts.contains(*x) { text(*x, &mut looks); }
             if fills.contains(*x) && let Ok((n, bg, ..)) = looks.get_mut(*x) {
-                if let (Some(mut b), Some(f)) = (bg, p.fill) { b.0 = a(f); }
+                if let (Some(mut b), Some(f)) = (bg, dye(*x).or(p.fill)) { b.0 = a(f); }
                 if let (Some(mut n), Some(r)) = (n, p.radius) { n.border_radius = BorderRadius::all(pt(r)); }
             }
         }
     }
 }
-fn set_text(p: &Paint, a: &dyn Fn([f32; 4]) -> Color, tc: Option<Mut<TextColor>>, tf: Option<Mut<TextFont>>, label: Option<Mut<fx::TextLabel>>, server: &AssetServer) {
-    if let (Some(mut t), Some(col)) = (tc, p.text_color) { t.0 = a(col); }
+fn set_text(p: &Paint, a: &dyn Fn([f32; 4]) -> Color, own: Option<[f32; 4]>, tc: Option<Mut<TextColor>>, tf: Option<Mut<TextFont>>, label: Option<Mut<fx::TextLabel>>, server: &AssetServer) {
+    if let (Some(mut t), Some(col)) = (tc, own.or(p.text_color)) { t.0 = a(col); }
     if let (Some(mut l), Some(sz)) = (label, p.font_size) && l.size != sz { l.size = sz; }
     if let (Some(mut f), Some(path)) = (tf, &p.font) { f.font = server.load::<Font>(path.clone()).into(); }
 }
@@ -223,7 +229,17 @@ fn image(path: &str, root: Option<&DiskRoot>, packed: Option<&std::collections::
 /// Troca o estilo dos itens de tela de um objeto (`set_style`). What is inside of its panel, image or list are other objects, with their
 /// own styles.
 pub fn set_style(world: &mut World, e: Entity, name: &str) {
-    for x in owned(world, e, false) { if let Some(mut s) = world.get_mut::<Styled>(x) && s.name != name { s.name = name.to_string(); } }
+    let items = owned(world, e, false);
+    let mut new = false;
+    for x in &items { if let Some(mut s) = world.get_mut::<Styled>(*x) && s.name != name { s.name = name.to_string(); new = true; } }
+    // The new style brings its own colors.
+    if new { for x in items { world.entity_mut(x).remove::<Dye>(); } }
+}
+/// How much the style lets the colors of an item show now (`opacity`). 1 without a style.
+pub(crate) fn opacity(world: &World, x: Entity) -> f32 {
+    let styled = world.get::<Styled>(x).or_else(|| world.get::<Styled>(world.get::<ChildOf>(x)?.parent()));
+    let (Some(s), Some(all)) = (styled, world.get_resource::<Styles>()) else { return 1.0 };
+    all.book.opacity(&s.name, s.states())
 }
 /// Liga ou desliga os botoes de um objeto (`set_enabled`): desligado nao responde ao toque e usa `disabled`.
 pub fn set_enabled(world: &mut World, e: Entity, on: bool) {

@@ -2500,7 +2500,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.can_t_animate` | {a}: não dá para animar '{b}' ({c}) |
 | `cli.jogo.was_just_read` | acabou de ler |
 | `cli.jogo.needs_light` | precisa de light |
-| `cli.jogo.needs_mesh_sprite_text_or` | precisa de mesh, sprite, text ou light |
+| `cli.jogo.needs_mesh_sprite_text_or` | precisa de mesh, sprite, light ou um item de tela com cor |
 | `cli.jogo.invalid_value` | valor inválido |
 | `cli.jogo.file_doesn_t_exist` | arquivo '{path}' não existe |
 | `cli.jogo.file_didn_t_load_2` | arquivo '{path}' não carregou{a} |
@@ -2554,7 +2554,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.has_no_rigidbody_the_joint` | '{x}' não tem rigidbody: a junta precisa dele nos dois lados |
 | `cli.jogo.came_from_a_map` | veio de um mapa |
 | `cli.jogo.every_needs_a_time_above` | every precisa de um tempo maior que zero |
-| `cli.jogo.has_no_color_needs_mesh` | '{id}' não tem cor (precisa de mesh, sprite, text ou light) |
+| `cli.jogo.has_no_color_needs_mesh` | '{id}' não tem cor (precisa de mesh, sprite, light ou um item de tela com cor) |
 | `cli.jogo.has_no_light` | '{id}' não tem light |
 | `cli.jogo.has_no_timeline` | '{id}' não tem timeline |
 | `cli.jogo.camera_zoom_needs_a_value` | camera_zoom precisa de um valor maior que zero: 1 = normal, 2 = aproxima o dobro |

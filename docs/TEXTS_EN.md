@@ -1495,7 +1495,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.can_t_animate` | {a}: can't animate '{b}' ({c}) | |
 | `cli.jogo.was_just_read` | was just read | |
 | `cli.jogo.needs_light` | needs light | |
-| `cli.jogo.needs_mesh_sprite_text_or` | needs mesh, sprite, text or light | |
+| `cli.jogo.needs_mesh_sprite_text_or` | needs mesh, sprite, light or a screen item with a color | |
 | `cli.jogo.invalid_value` | invalid value | |
 | `cli.jogo.file_doesn_t_exist` | file '{path}' doesn't exist | |
 | `cli.jogo.file_didn_t_load_2` | file '{path}' didn't load{a} | |
@@ -1549,7 +1549,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.has_no_rigidbody_the_joint` | '{x}' has no rigidbody: the joint needs one on both sides | |
 | `cli.jogo.came_from_a_map` | came from a map | |
 | `cli.jogo.every_needs_a_time_above` | every needs a time above zero | |
-| `cli.jogo.has_no_color_needs_mesh` | '{id}' has no color (needs mesh, sprite, text or light) | |
+| `cli.jogo.has_no_color_needs_mesh` | '{id}' has no color (needs mesh, sprite, light or a screen item with a color) | |
 | `cli.jogo.has_no_light` | '{id}' has no light | |
 | `cli.jogo.has_no_timeline` | '{id}' has no timeline | |
 | `cli.jogo.camera_zoom_needs_a_value` | camera_zoom needs a value above zero: 1 = normal, 2 = twice as close | |

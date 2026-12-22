@@ -1,15 +1,11 @@
 //! Transparencia de um objeto, dos filhos e da interface dele. Quem anima e o tween (`fade_to`,
 //! `tween(id, "alpha", ...)`, linha do tempo); aqui so se aplica o valor. Vale para objetos com `mesh`,
-//! sprites, textos e paineis da tela; modelos 3D (.glb) ficam como estao.
+//! sprites e itens da tela (texto, imagem, fundo); modelos 3D (.glb) ficam como estao.
 use crate::*;
-use bevy::color::Alpha as _;
 
 /// Transparencia aplicada agora (1 = inteiro, 0 = invisivel). Sem o componente, vale 1.
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
 pub struct Opacity(pub f32);
-/// Transparencia original de um fundo da interface, para o fade multiplicar e nao acumular.
-#[derive(Component, Clone, Copy)]
-struct BaseAlpha(f32);
 
 /// Degraus de transparencia: no maximo 51 materiais por cor no cache, e nada muda a cada quadro a toa.
 const STEPS: f32 = 50.0;
@@ -31,11 +27,7 @@ pub fn set(world: &mut World, e: Entity, a: f32) {
             let h = spawn::mesh_material(world, &m);
             world.entity_mut(x).insert(MeshMaterial3d(h));
         }
-        if let Some(mut t) = world.get_mut::<TextColor>(x) { t.0.set_alpha(a); }
-        if let Some(bg) = world.get::<BackgroundColor>(x).map(|b| b.0.alpha()) {
-            let base = match world.get::<BaseAlpha>(x) { Some(b) => b.0, None => { world.entity_mut(x).insert(BaseAlpha(bg)); bg } };
-            if let Some(mut b) = world.get_mut::<BackgroundColor>(x) { b.0.set_alpha(base * a); }
-        }
+        if world.get::<BackgroundColor>(x).is_some() { screen::see_through(world, x, |b| b.fade = a); }
         if let Some(o) = world.get::<fx::Owns>(x) { todo.extend(o.iter()); }
     }
 }

@@ -88,9 +88,9 @@ pub(crate) struct Focus(pub Option<Entity>);
 /// Transparencia do item e de tudo dentro dele (ui_to com alpha).
 #[derive(Component)]
 pub(crate) struct Alpha(pub f32);
-/// Alfa de cada cor do no antes do ui_to (todo no de tela tem fundo, mesmo transparente).
+/// Alfa de cada cor do no por si so (todo no de tela tem fundo, mesmo transparente), e o que o `fade_to` e o `ui_to` pedem por cima.
 #[derive(Component, Clone, Copy)]
-struct BaseAlpha { bg: f32, text: Option<f32>, image: Option<f32>, shadow: Option<f32> }
+pub(crate) struct BaseAlpha { bg: f32, text: Option<f32>, image: Option<f32>, shadow: Option<f32>, pub fade: f32, pub ui: f32 }
 /// Animacao de item de tela (ui_to), no tempo real.
 #[derive(Component)]
 pub(crate) struct Anim { to: Look, from: Option<Look>, secs: f32, curve: tween::Curve, t: f32, id: String }
@@ -678,21 +678,66 @@ fn fade(world: &mut World) {
     for (e, a) in changed {
         let mut stack = vec![e];
         while let Some(x) = stack.pop() {
-            let base = match world.get::<BaseAlpha>(x) {
-                Some(b) => *b,
-                None => {
-                    let b = BaseAlpha { bg: world.get::<BackgroundColor>(x).map_or(0.0, |c| c.0.alpha()), text: world.get::<TextColor>(x).map(|c| c.0.alpha()), image: world.get::<ImageNode>(x).map(|c| c.color.alpha()), shadow: world.get::<TextShadow>(x).map(|c| c.color.alpha()) };
-                    world.entity_mut(x).insert(b);
-                    b
-                }
-            };
-            if let Some(mut c) = world.get_mut::<BackgroundColor>(x) && base.bg > 0.0 { c.0.set_alpha(base.bg * a); }
-            if let (Some(mut c), Some(t)) = (world.get_mut::<TextColor>(x), base.text) { c.0.set_alpha(t * a); }
-            if let (Some(mut c), Some(t)) = (world.get_mut::<ImageNode>(x), base.image) { c.color.set_alpha(t * a); }
-            if let (Some(mut c), Some(t)) = (world.get_mut::<TextShadow>(x), base.shadow) { c.color.set_alpha(t * a); }
+            see_through(world, x, |b| b.ui = a);
             stack.extend(world.get::<Children>(x).map(|c| c.iter().collect::<Vec<_>>()).unwrap_or_default());
         }
     }
+}
+/// Changes what the game asks over the colors of a screen node (`fade_to`, `ui_to`), or the transparency that a color has by itself, and
+/// writes the result in the node.
+pub(crate) fn see_through(world: &mut World, x: Entity, change: impl FnOnce(&mut BaseAlpha)) {
+    let mut b = world.get::<BaseAlpha>(x).copied().unwrap_or_else(|| BaseAlpha { bg: world.get::<BackgroundColor>(x).map_or(0.0, |c| c.0.alpha()), text: world.get::<TextColor>(x).map(|c| c.0.alpha()),
+        image: None, shadow: world.get::<TextShadow>(x).map(|c| c.color.alpha()), fade: 1.0, ui: 1.0 });
+    // The picture of a style can come after the first call.
+    if b.image.is_none() { b.image = world.get::<ImageNode>(x).map(|c| c.color.alpha()); }
+    change(&mut b);
+    world.entity_mut(x).insert(b);
+    let a = b.fade * b.ui;
+    if let Some(mut c) = world.get_mut::<BackgroundColor>(x) && b.bg > 0.0 { c.0.set_alpha(b.bg * a); }
+    if let (Some(mut c), Some(t)) = (world.get_mut::<TextColor>(x), b.text) { c.0.set_alpha(t * a); }
+    if let (Some(mut c), Some(t)) = (world.get_mut::<ImageNode>(x), b.image) { c.color.set_alpha(t * a); }
+    if let (Some(mut c), Some(t)) = (world.get_mut::<TextShadow>(x), b.shadow) { c.color.set_alpha(t * a); }
+}
+
+/// What has the color of an object on the screen, for `set_color` and `color_to`: its letters (the text, the words of its button). An object
+/// without letters, and with nothing to paint in the 3D world: the item in front, which is the picture of an image, the full part of a bar
+/// or the background of a panel, a list, a text field or tabs.
+fn colored(world: &World, e: Entity) -> Vec<Entity> {
+    let tops: Vec<Entity> = world.get::<fx::Owns>(e).map(|o| o.iter().collect()).unwrap_or_default();
+    let kid = |t: Entity, is: &dyn Fn(Entity) -> bool| world.get::<Children>(t).and_then(|c| c.iter().find(|x| is(*x)));
+    let letters: Vec<Entity> = tops.iter().filter(|t| world.get::<fx::TextBox>(**t).is_some() || world.get::<fx::ButtonFace>(**t).is_some())
+        .filter_map(|t| kid(*t, &|x| world.get::<fx::TextLabel>(x).is_some())).collect();
+    if !letters.is_empty() || tween::solid(world, e).is_some() { return letters; }
+    let boxed = |t: Entity| world.get::<ListView>(t).is_some() || world.get::<Field>(t).is_some() || world.get::<TabRow>(t).is_some() || kid(t, &|x| world.get::<Inner>(x).is_some()).is_some();
+    tops.iter().rev().find_map(|t| kid(*t, &|x| world.get::<fx::BarFill>(x).is_some()).or(boxed(*t).then_some(*t))).into_iter().collect()
+}
+/// Gives the color `c` (sRGB, 0 to 1) to what `colored` finds. The transparency that `fade_to` and `ui_to` gave stays, and the color goes over
+/// the one of the style until `set_style`.
+pub(crate) fn dye(world: &mut World, e: Entity, c: Vec4) {
+    for x in colored(world, e) {
+        let picture = world.get::<ImageNode>(x).is_some();
+        // The style paints everything except the picture that is the item's own.
+        let a = if picture && world.get::<crate::style::FromStyle>(x).is_none() { c.w } else { c.w * crate::style::opacity(world, x) };
+        let col = Color::srgba(c.x, c.y, c.z, a);
+        let mut n = world.entity_mut(x);
+        n.insert(crate::style::Dye(c));
+        let letters = if let Some(mut t) = n.get_mut::<TextColor>() { t.0 = col; true } else { false };
+        if letters {} else if let Some(mut i) = n.get_mut::<ImageNode>() { i.color = col; } else if let Some(mut b) = n.get_mut::<BackgroundColor>() { b.0 = col; }
+        if n.contains::<BaseAlpha>() { see_through(world, x, |b| if letters { b.text = Some(a) } else if picture { b.image = Some(a) } else { b.bg = a }); }
+    }
+}
+/// The color that `colored` has, without the transparency of `fade_to` and `ui_to`.
+pub(crate) fn color_of(world: &World, e: Entity) -> Option<Vec4> {
+    let x = *colored(world, e).first()?;
+    if let Some(d) = world.get::<crate::style::Dye>(x) { return Some(d.0); }
+    let b = world.get::<BaseAlpha>(x);
+    let (c, a) = match (world.get::<TextColor>(x), world.get::<ImageNode>(x)) {
+        (Some(t), _) => (t.0, b.and_then(|b| b.text)),
+        (_, Some(i)) => (i.color, b.and_then(|b| b.image)),
+        _ => (world.get::<BackgroundColor>(x)?.0, b.map(|b| b.bg)),
+    };
+    let c = c.to_srgba();
+    Some(Vec4::new(c.red, c.green, c.blue, a.unwrap_or(c.alpha)))
 }
 
 // ---- Pedidos dos scripts (script.rs registra; aqui fica o que eles fazem) ----
@@ -811,6 +856,7 @@ pub fn animate_to(world: &mut World, id: &str, to: Look, secs: f32, curve: tween
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use serde_json::json;
 
     /// Plays a second of a scene and gives what `look` sees in the world at the end.
     pub(crate) fn seen<T: Send + 'static>(name: &str, objects: serde_json::Value, files: &[(&str, &[u8])], look: impl Fn(&mut World) -> T + Send + Sync + 'static) -> T {
@@ -831,6 +877,98 @@ pub(crate) mod tests {
         assert!(ok, "{}", std::fs::read_to_string(root.join("out/report.json")).unwrap_or_default());
         let _ = std::fs::remove_dir_all(&root);
         got.lock().unwrap().take().expect("the run got to its end")
+    }
+    fn hex(c: Color) -> String { let c = c.to_srgba(); tween::hex(Vec4::new(c.red, c.green, c.blue, c.alpha)) }
+    /// The color of the background, of the picture, of the letters and of the full part of the bar of an object: the ones it has.
+    fn colors(w: &World, id: &str) -> [String; 4] {
+        let tops = parts(w, id);
+        let kids: Vec<Entity> = tops.iter().flat_map(|t| w.get::<Children>(*t).into_iter().flat_map(|c| c.iter())).collect();
+        let of = |list: &[Entity], f: &dyn Fn(Entity) -> Option<Color>| list.iter().find_map(|x| f(*x)).map(hex).unwrap_or_default();
+        [of(&tops, &|x| w.get::<BackgroundColor>(x).map(|c| c.0)), of(&tops, &|x| w.get::<ImageNode>(x).map(|c| c.color)),
+            of(&kids, &|x| w.get::<fx::TextLabel>(x).and(w.get::<TextColor>(x)).map(|c| c.0)), of(&kids, &|x| w.get::<fx::BarFill>(x).and(w.get::<BackgroundColor>(x)).map(|c| c.0))]
+    }
+    fn picture() -> &'static [u8] { core::style::library_image("styles/images/panel_frame.png").unwrap() }
+
+    /// `set_color` paints every item that has a color, and only the object itself: what is inside of a panel is another object.
+    #[test]
+    fn set_color_paints_every_item_with_a_color() {
+        let script = r##"fn on_start() { for id in ["box", "photo", "gauge", "rows", "name", "pages", "word", "go", "both", "lamp", "card"] { set_color(id, "#ff0000"); } }"##;
+        let got = seen("set-color", json!([
+            {"id": "box", "components": {"panel": {"size": [300, 200], "color": "#102030"}, "script": {"path": "scripts/t.rhai"}}},
+            {"id": "inside", "parent": "box", "components": {"panel": {"size": [100, 40], "color": "#405060"}}},
+            {"id": "photo", "components": {"image": {"path": "images/a.png", "size": [100, 100]}}},
+            {"id": "gauge", "components": {"bar": {"value": 0.5}}},
+            {"id": "row", "active": false, "components": {"panel": {"size": [280, 40]}}},
+            {"id": "rows", "components": {"list": {"item": "row"}}},
+            {"id": "name", "components": {"text_field": {}}},
+            {"id": "pages", "components": {"tabs": {"labels": ["A", "B"]}}},
+            {"id": "word", "components": {"text": {"text": "Hi"}}},
+            {"id": "go", "components": {"button": {"label": "Go", "action": "go", "color": "#112233"}}},
+            {"id": "both", "components": {"panel": {"size": [100, 40], "color": "#102030"}, "text": {"text": "Hi"}}},
+            {"id": "lamp", "components": {"light": {"kind": "point", "intensity": 1000}}},
+            {"id": "card", "components": {"sprite": {"image": "images/a.png"}}},
+        ]), &[("scripts/t.rhai", script.as_bytes()), ("images/a.png", picture())], |w| {
+            let screen = ["box", "inside", "photo", "gauge", "rows", "name", "pages", "word", "go", "both"].map(|id| (id, colors(w, id)));
+            let solid = |id: &str| w.resource::<Index>().0[id];
+            let lamp = hex(w.get::<PointLight>(solid("lamp")).unwrap().color);
+            let card = w.resource::<Assets<StandardMaterial>>().get(&w.get::<MeshMaterial3d<StandardMaterial>>(solid("card")).unwrap().0).map(|m| hex(m.base_color));
+            (screen, lamp, card)
+        });
+        let of = |id: &str| got.0.iter().find(|x| x.0 == id).unwrap().1.clone();
+        let red = "#ff0000";
+        for id in ["box", "rows", "name", "pages"] { assert_eq!(of(id)[0], red, "the background of '{id}'"); }
+        assert_eq!(of("inside")[0], "#405060", "the panel inside of the painted one is another object");
+        assert_eq!(of("photo")[1], red, "the picture");
+        assert_eq!(of("gauge")[3], red, "the full part of the bar");
+        assert_eq!(of("word")[2], red, "the text");
+        assert_eq!((of("go")[2].as_str(), of("go")[0].as_str()), (red, "#112233"), "the words of a button, not its face");
+        assert_eq!((of("both")[2].as_str(), of("both")[0].as_str()), (red, "#102030"), "a panel with a text of its own: the text, or nobody could read it");
+        assert_eq!((got.1.as_str(), got.2.as_deref()), (red, Some(red)), "the light and the sprite, as color_to does");
+    }
+
+    /// The color of a script keeps the transparency of the item and goes over its style, until another style.
+    #[test]
+    fn a_color_from_a_script_keeps_the_transparency_and_stays_over_the_style() {
+        let script = r##"
+            fn on_start() { fade_to("faded", 0.5, 0.0); for id in ["ghost", "back"] { ui_to(id, #{alpha: 0.5}, 0.0); } }
+            fn on_update(dt) {
+                let n = get_var("n", 0) + 1; set_var("n", n);
+                if n == 10 {
+                    for id in ["faded", "ghost", "back", "flat", "framed", "again", "clear"] { set_color(id, "#ff0000"); }
+                    color_to("slow", "#ff0000", 0.4, "linear");
+                }
+                if n == 22 { set_var("half", color("slow")); }
+                if n == 30 { set_theme("night"); set_style("again", "other"); ui_to("back", #{alpha: 1.0}, 0.0); set_color("clear", "#00ff0040"); }
+                if n == 40 { fade_to("again", 0.5, 0.0); }
+                if n == 58 { set_var("read", ["faded", "ghost", "flat", "framed", "clear", "slow"].map(|id| color(id))); }
+            }"##;
+        let panel = |id: &str, style: &str| json!({"id": id, "components": {"panel": {"size": [100, 40], "color": "#102030", "style": style}}});
+        let photo = |id: &str| json!({"id": id, "components": {"image": {"path": "images/a.png", "size": [100, 100]}}});
+        let (got, half, read) = seen("keep-color", json!([
+            {"id": "faded", "components": {"panel": {"size": [100, 40], "color": "#102030"}, "script": {"path": "scripts/t.rhai"}}},
+            photo("ghost"), photo("back"), photo("clear"), panel("flat", "flat"), panel("framed", "framed"), panel("again", "flat"), panel("slow", "flat"),
+        ]), &[
+            ("scripts/t.rhai", script.as_bytes()), ("images/a.png", picture()), ("styles/images/panel_frame.png", picture()),
+            ("styles/flat.style.json", br##"{"background": "#0000ff"}"##), ("styles/other.style.json", br##"{"background": "#00ffff"}"##),
+            ("styles/framed.style.json", br##"{"image": "styles/images/panel_frame.png", "slices": [32, 32, 32, 32], "image_color": "#ffffff"}"##),
+            ("styles/day.theme.json", br##"{"default": true, "colors": {}}"##), ("styles/night.theme.json", br##"{"colors": {}}"##),
+        ], |w| {
+            let got = ["faded", "ghost", "back", "clear", "flat", "framed", "again", "slow"].map(|id| (id, colors(w, id)));
+            let var = |k: &str| script::with(w, |s| s.vars.get(k).cloned());
+            (got, format!("{:?}", var("half")), format!("{:?}", var("read")))
+        });
+        let of = |id: &str, i: usize| got.iter().find(|x| x.0 == id).unwrap().1[i].clone();
+        assert_eq!(of("faded", 0), "#ff000080", "half faded by fade_to: the new color too");
+        assert_eq!(of("ghost", 1), "#ff000080", "half transparent by ui_to: the new color too");
+        assert_eq!(of("back", 1), "#ff0000", "and it comes back whole, in the new color");
+        assert_eq!(of("clear", 1), "#00ff0040", "a color with a transparency of its own");
+        assert_eq!(of("flat", 0), "#ff0000", "another theme paints the item again: the color of the script stays");
+        assert_eq!((of("framed", 1).as_str(), of("framed", 0).as_str()), ("#ff0000", "#00000000"), "a style with a picture: the picture gets the color, with no background behind");
+        assert_eq!(of("again", 0), "#00ffff80", "another style takes over, and fade_to does not bring the old color back");
+        assert_eq!(of("slow", 0), "#ff0000");
+        assert!(half.contains("#80007f") || half.contains("#7f0080") || half.contains("#800080"), "color_to leaves from the color that is on the screen, the one of the style: {half}");
+        assert_eq!(read.matches("#ff0000").count(), 5, "color() gives the color asked for, without the transparency of fade_to and ui_to: {read}");
+        assert!(read.contains("#00ff0040"), "{read}");
     }
 
     #[test]

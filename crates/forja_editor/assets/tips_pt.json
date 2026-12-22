@@ -1,5 +1,5 @@
 {
-"\"#rrggbb\" color of the mesh, sprite, text or light": "Cor \"#rrggbb\" do mesh, do sprite, do texto ou da luz",
+"\"#rrggbb\" color of the mesh, sprite, light, text or screen item": "Cor \"#rrggbb\" do mesh, do sprite, da luz, do texto ou do item de tela",
 "\"if\" (bool true or trigger on, the default), \"not\", \">\", \"<\", \"==\" or \"!=\"": "\"if\" (sim/não ligado ou gatilho ligado, o padrão), \"not\", \">\", \"<\", \"==\" ou \"!=\"",
 ".ogg or .wav": ".ogg ou .wav",
 ".png or .jpg file of the project": "Arquivo .png ou .jpg do projeto",

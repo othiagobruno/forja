@@ -203,7 +203,7 @@ fn advance(world: &mut World, e: Entity, p: &mut Play, dt: f32, b: Body) -> bool
 }
 
 fn need(f: Field) -> &'static str {
-    match f { Field::Intensity => "needs light", Field::Color => "needs mesh, sprite, text or light", _ => "invalid value" }
+    match f { Field::Intensity => "needs light", Field::Color => "needs mesh, sprite, light or a screen item with a color", _ => "invalid value" }
 }
 
 /// Corpo andando: velocidade para chegar em `now` no proximo passo da fisica.
@@ -241,15 +241,17 @@ pub fn read(world: &World, e: Entity, field: Field) -> Option<Val> {
         Field::Intensity if world.get::<visual::Flick>(e).is_some() => Val::F(world.get::<visual::Flick>(e)?.base),
         Field::Intensity => Val::F(world.get::<PointLight>(e).map(|l| l.intensity).or_else(|| world.get::<SpotLight>(e).map(|l| l.intensity))
             .or_else(|| world.get::<DirectionalLight>(e).map(|l| l.illuminance))?),
-        Field::Color => Val::C(match world.get::<Tint>(e) { Some(t) => t.0, None => Vec4::from(base_color(world, e)?) }),
+        // A screen item has its color on the screen, which can be the one of its style.
+        Field::Color => {
+            let asked = world.get::<Tint>(e).map(|t| t.0);
+            Val::C(match solid(world, e) { Some(c) => asked.unwrap_or(c.into()), None => screen::color_of(world, e).or(asked)? })
+        }
     })
 }
-/// Cor da cena: mesh, sprite, luz ou texto, nesta ordem.
-fn base_color(world: &World, e: Entity) -> Option<[f32; 4]> {
+/// Cor que a cena da ao que fica no mundo 3D: mesh, sprite ou luz, nesta ordem.
+pub(crate) fn solid(world: &World, e: Entity) -> Option<[f32; 4]> {
     let c = &world.get::<Obj>(e)?.def.components;
-    let s = c.mesh.as_ref().map(|m| &m.color).or(c.sprite.as_ref().map(|m| &m.color)).or(c.light.as_ref().map(|m| &m.color))
-        .or(c.text.as_ref().map(|m| &m.color)).or(c.button.as_ref().map(|m| &m.color))?;
-    core::parse_color(s)
+    core::parse_color(c.mesh.as_ref().map(|m| &m.color).or(c.sprite.as_ref().map(|m| &m.color)).or(c.light.as_ref().map(|m| &m.color))?)
 }
 
 /// Escreve o valor no objeto.
@@ -271,17 +273,18 @@ pub fn write(world: &mut World, e: Entity, field: Field, v: Val) {
     }
 }
 
-/// Troca a cor do objeto (material proprio), da luz e dos textos dele, mantendo a transparencia.
+/// Troca a cor do objeto (material proprio), da luz e dos itens de tela dele, mantendo a transparencia.
 pub fn paint(world: &mut World, e: Entity, c: Vec4) {
     world.entity_mut(e).insert(Tint(c));
     recolor(world, e);
+    screen::dye(world, e, c);
 }
 /// Volta a valer a cor da cena (set_color): tira a cor animada e o material proprio.
 pub fn untint(world: &mut World, e: Entity) {
     stop(world, e, Some(Field::Color));
     if let Ok(mut w) = world.get_entity_mut(e) { w.remove::<(Tint, OwnMaterial)>(); }
 }
-/// Aplica a `Tint` de novo com a transparencia atual (o fade chama depois de mudar o alfa).
+/// Aplica a `Tint` de novo no material e na luz, com a transparencia atual (o fade chama depois de mudar o alfa).
 pub fn recolor(world: &mut World, e: Entity) {
     let Some(Tint(c)) = world.get::<Tint>(e).copied() else { return };
     let a = world.get::<fade::Opacity>(e).map_or(1.0, |o| o.0);
@@ -309,8 +312,6 @@ pub fn recolor(world: &mut World, e: Entity) {
     if let Some(mut l) = world.get_mut::<PointLight>(e) { l.color = lc; }
     if let Some(mut l) = world.get_mut::<SpotLight>(e) { l.color = lc; }
     if let Some(mut l) = world.get_mut::<DirectionalLight>(e) { l.color = lc; }
-    let parts: Vec<Entity> = world.get::<fx::Owns>(e).map(|o| o.iter().flat_map(|x| std::iter::once(x).chain(world.get::<Children>(x).into_iter().flat_map(|c| c.iter()))).collect()).unwrap_or_default();
-    for x in parts { if let Some(mut t) = world.get_mut::<TextColor>(x) { t.0 = col; } }
 }
 
 /// Texto "#rrggbb" (ou "#rrggbbaa" com transparencia) de uma cor de 0 a 1.

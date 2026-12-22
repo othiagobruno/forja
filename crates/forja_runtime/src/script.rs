@@ -852,7 +852,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.known(id)?;
         match ray::with_world(|w| ent_of(w, id).and_then(|e| tween::read(w, e, Field::Color))).flatten() {
             Some(Val::C(c)) => Ok(tween::hex(c)),
-            _ => Err(format!("'{id}' has no color (needs mesh, sprite, text or light)").into()),
+            _ => Err(format!("'{id}' has no color (needs mesh, sprite, light or a screen item with a color)").into()),
         }
     });
     f!("intensity", |s, id: &str| -> f32 {
@@ -2121,15 +2121,22 @@ fn apply(world: &mut World) {
                 let parts: Vec<Entity> = world.get::<fx::Owns>(e).map(|o| o.iter().collect()).unwrap_or_default();
                 for p in parts { world.entity_mut(p).insert(vis); }
             },
-            Cmd::Color(id, col) => if let Some(e) = ent(world, &id) {
-                tween::untint(world, e);
-                // Guarda a cor pedida: color() le, color_to sai dela e o fade nao volta para a cor da cena.
-                if let Some(c) = core::parse_color(&col) { world.entity_mut(e).insert(tween::Tint(c.into())); }
+            Cmd::Color(id, col) => if let (Some(e), Some(c)) = (ent(world, &id), core::parse_color(&col)) {
                 let def = world.get::<Obj>(e).and_then(|o| o.def.components.mesh.clone());
-                if let Some(mut m) = def { m.color = col.clone(); let h = spawn::mesh_material(world, &m); world.entity_mut(e).insert(MeshMaterial3d(h)); }
-                // Trocar a cor de um objeto meio transparente mantem a transparencia.
-                if let Some(a) = world.get::<fade::Opacity>(e).map(|a| a.0) { world.entity_mut(e).remove::<fade::Opacity>(); fade::set(world, e, a); }
-                for x in ui_parts(world, e) { if let Some(mut c) = world.get_mut::<TextColor>(x) { c.0 = spawn::color(&col); } }
+                if let Some(mut m) = def {
+                    // The objects of one color share a material.
+                    tween::untint(world, e);
+                    m.color = col;
+                    let h = spawn::mesh_material(world, &m);
+                    // Guarda a cor pedida: color() le, color_to sai dela e o fade nao volta para a cor da cena.
+                    world.entity_mut(e).insert((tween::Tint(c.into()), MeshMaterial3d(h)));
+                    // Trocar a cor de um objeto meio transparente mantem a transparencia.
+                    if let Some(a) = world.get::<fade::Opacity>(e).map(|a| a.0) { world.entity_mut(e).remove::<fade::Opacity>(); fade::set(world, e, a); }
+                    screen::dye(world, e, c.into());
+                } else {
+                    tween::stop(world, e, Some(Field::Color));
+                    tween::paint(world, e, c.into());
+                }
             },
             Cmd::Emit(id, n) => if let Some(e) = ent(world, &id) { crate::particles::burst(world, e, n); },
             Cmd::Effect(id, p) => if let Some(e) = ent(world, &id) { crate::particles::shot(world, e, &id, &p); },

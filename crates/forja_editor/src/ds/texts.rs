@@ -2192,7 +2192,7 @@ pub mod cli {
     /// `cli.jogo.needs_light`
     pub const JOGO_NEEDS_LIGHT: Txt = Txt(["precisa de light", "needs light"]);
     /// `cli.jogo.needs_mesh_sprite_text_or`
-    pub const JOGO_NEEDS_MESH_SPRITE_TEXT_OR: Txt = Txt(["precisa de mesh, sprite, text ou light", "needs mesh, sprite, text or light"]);
+    pub const JOGO_NEEDS_MESH_SPRITE_TEXT_OR: Txt = Txt(["precisa de mesh, sprite, light ou um item de tela com cor", "needs mesh, sprite, light or a screen item with a color"]);
     /// `cli.jogo.invalid_value`
     pub const JOGO_INVALID_VALUE: Txt = Txt(["valor inválido", "invalid value"]);
     /// `cli.jogo.file_doesn_t_exist`
@@ -2300,7 +2300,7 @@ pub mod cli {
     /// `cli.jogo.every_needs_a_time_above`
     pub const JOGO_EVERY_NEEDS_A_TIME_ABOVE: Txt = Txt(["every precisa de um tempo maior que zero", "every needs a time above zero"]);
     /// `cli.jogo.has_no_color_needs_mesh`
-    pub const JOGO_HAS_NO_COLOR_NEEDS_MESH: Txt = Txt(["'{id}' não tem cor (precisa de mesh, sprite, text ou light)", "'{id}' has no color (needs mesh, sprite, text or light)"]);
+    pub const JOGO_HAS_NO_COLOR_NEEDS_MESH: Txt = Txt(["'{id}' não tem cor (precisa de mesh, sprite, light ou um item de tela com cor)", "'{id}' has no color (needs mesh, sprite, light or a screen item with a color)"]);
     /// `cli.jogo.has_no_light`
     pub const JOGO_HAS_NO_LIGHT: Txt = Txt(["'{id}' não tem light", "'{id}' has no light"]);
     /// `cli.jogo.has_no_timeline`

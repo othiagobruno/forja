@@ -13,7 +13,8 @@ edits its own copy.
   `set_theme("dark")` repaints the whole screen at once, without redoing anything.
 - In the script: `set_theme(tema)`, `set_style(id, estilo)` and `set_enabled(id, ligado)` (a disabled button doesn't
   respond to touch and uses the `disabled` look). `set_style` changes only that object: what is inside of its panel,
-  image or list keeps its own style.
+  image or list keeps its own style. A color given by `set_color` or `color_to` goes over the style, also after another
+  theme or state, until `set_style`.
 - Saving a file in `styles/` with the game running (or the editor stopped) repaints right away.
 
 ## Files

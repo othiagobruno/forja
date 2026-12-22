@@ -313,6 +313,12 @@ impl Book {
             placeholder_color: col(&look.placeholder_color)?, padding: look.padding, opacity: look.opacity.unwrap_or(1.0).clamp(0.0, 1.0), scale: look.scale.unwrap_or(1.0).max(0.0),
         })
     }
+    /// How much a style lets its colors show in this state: the `opacity` that `paint` gives.
+    pub fn opacity(&self, style: &str, st: States) -> f32 {
+        let Some((_, s)) = self.find(style) else { return 1.0 };
+        let state = |on: bool, o: &Option<Box<Style>>| o.as_ref().filter(|_| on).and_then(|o| o.opacity);
+        state(st.disabled, &s.disabled).or(state(st.pressed, &s.pressed)).or(state(st.selected, &s.selected)).or(s.opacity).unwrap_or(1.0).clamp(0.0, 1.0)
+    }
     /// Problemas de um estilo em todos os temas: cores que nao existem ou estao erradas. (campo, mensagem)
     pub fn check(&self, style: &str) -> Vec<String> {
         let Some((key, s)) = self.find(style) else { return vec![self.missing(style)] };
