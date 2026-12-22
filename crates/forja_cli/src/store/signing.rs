@@ -146,6 +146,12 @@ pub fn ready(v: &Vault, credential: &str, bundle: &str) -> Result<Ready, Vec<Val
 }
 
 impl Ready {
+    /// Whether the App Store profile gives the app this permission. `sign` copies what the profile has: nothing else says that one is missing.
+    pub fn allows(&self, permission: &str) -> bool {
+        let key = format!("<key>{permission}</key>");
+        fs::read(&self.profile).unwrap_or_default().windows(key.len()).any(|w| w == key.as_bytes())
+    }
+
     /// Poe o perfil no app e assina com o codesign: entitlements do perfil, identidade pelo SHA-1 do certificado.
     /// Chave no Keychain da pessoa: o codesign acha sozinho (o macOS pode pedir licenca na 1a vez). Chave em arquivo:
     /// vai para um keychain temporario, fora da lista de busca, apagado no fim.
@@ -275,6 +281,7 @@ mod tests {
         fs::write(inside.join("Info.plist"), "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>ForjaNative</string>\
             <key>CFBundleIdentifier</key><string>com.forja.native</string><key>CFBundlePackageType</key><string>FMWK</string></dict></plist>").unwrap();
         let r = super::ready(&v, "asc", "com.test.game").unwrap();
+        assert!(r.allows("beta-reports-active") && !r.allows(crate::iphone::APPLE_SIGN_IN));
         r.sign(&app, "com.test.game").unwrap();
         assert!(app.join("embedded.mobileprovision").is_file() && app.join("_CodeSignature/CodeResources").is_file());
         let ent = String::from_utf8_lossy(&Command::new("codesign").args(["-d", "--entitlements", "-", "--xml"]).arg(&app).output().unwrap().stdout).to_string();

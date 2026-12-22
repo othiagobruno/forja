@@ -1734,3 +1734,22 @@ Time of a frame of the map on high, median of the rounds in turns:
 - Tests: `one_pass::one_pass_draws_the_same_picture_as_two` (10 choices of quality, smoothing, fog, blur and size: not one pixel changes),
   `one_pass::whoever_reads_the_picture_in_the_middle_gets_two_passes` and the unit test of `one_pass.rs`.
 - Not measured on a phone.
+
+## The phone services weigh nothing in the engine (22/12/2026)
+Ads, purchases, sign-in and Firebase are in the phone apps of the games that ask for them. This is what the engine itself pays for that.
+Before = 0.2.3, after = 0.2.5, both in **release**, in turns, on the same Mac:
+
+| | Before | After |
+|---|---|---|
+| `test_scenes/basic`, `forja run`, 600 frames, 6 rounds: "maximum resident set size" | 81.2 MB | **77.1 MB** |
+| the same: "peak memory footprint" | 22.9 MB | **21.6 MB** |
+| the same: processor (user + system) | 0.13 + 0.02 s | 0.12 + 0.02 s |
+| A game with a whole city, 730 frames, 1600x900, medium, 4 rounds: frame, median of 4 places | 4.91 ms | **4.87 ms** |
+| the same: "maximum resident set size" | 1,016 MB | **1,004 MB** |
+| the same: processor, all the threads | 9.1 s | 9.0 s |
+
+- **It is a draw:** the difference between two rounds of the same engine is bigger than the one between the two engines.
+- **The first run of a new engine doesn't count:** it took 7.3 ms a frame against 4.8 ms, because the Mac still prepares the shaders of a
+  program that it never ran. From the second run on they are equal. Measure a new engine once and throw that round away.
+- What the libraries of each service cost in the size of the app is in `MOBILE_SERVICES.md`.
+- Not measured on a phone.

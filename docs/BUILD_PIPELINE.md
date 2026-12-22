@@ -162,7 +162,8 @@ The phone shows each reason in its own language when `languages/<language>.json`
 Without the translation, it shows the sentence written in `usage`.
 
 Universal links (`associated_domains`) and other special Apple permissions are signing "entitlements": they come from the App Store
-profile of the app.
+profile of the app. With `services.login.apple` on and a profile without Sign in with Apple, `ios_release` stops before it compiles and
+says what to turn on.
 
 ### 7.4 `native/` folder (emergency exit)
 - `native/android/` goes **on top of** the generated Android project, on every build: the same path as in

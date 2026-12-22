@@ -116,6 +116,14 @@ pub fn problem(root: &Path, p: &Project) -> Result<Option<Value>, String> {
         "fix": format!("In the Firebase console, add an Apple app with the bundle ID {}, download GoogleService-Info.plist and put it in {file}", p.bundle_id)})))
 }
 
+/// The permission of Sign in with Apple. It comes from the App Store profile, never from the game.
+pub(crate) const APPLE_SIGN_IN: &str = "com.apple.developer.applesignin";
+/// The game has the button and the profile doesn't let it work: the app would go to the store with a sign-in that always fails.
+pub(crate) fn no_apple_sign_in(p: &Project) -> Value {
+    json!({"id": "apple_sign_in", "label": "Sign in with Apple", "detail": format!("services.login.apple is on, but the App Store profile of {} doesn't have this permission: the sign-in would fail on every iPhone", p.bundle_id),
+        "fix": format!("In Certificates, Identifiers & Profiles (developer.apple.com), open the identifier {}, turn on Sign in with Apple and make the App Store profile again", p.bundle_id)})
+}
+
 /// A project with every service on, with ids that don't exist.
 fn everything() -> Result<(Project, Uses), String> {
     let p = serde_json::from_value(json!({"name": "Game", "bundle_id": "com.studio.game", "start_scene": "main", "services": {

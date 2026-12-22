@@ -415,6 +415,7 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     };
     let uses = script_uses(root);
     if let Some(problem) = crate::iphone::problem(root, p)? { return Ok(json!({"ok": false, "stage": "environment", "issues": [problem]})); }
+    if p.services.login.apple && !signer.allows(crate::iphone::APPLE_SIGN_IN) { return Ok(json!({"ok": false, "stage": "environment", "issues": [crate::iphone::no_apple_sign_in(p)]})); }
     let phone = crate::iphone::build(root, p, &uses, false, f, (0.08, 0.20))?;
     f.stage("compile", crate::prebuilt::label("Compiling the game for iPhone (the first time takes a few minutes)"), 0.20);
     let stage = root.join(".forja/ios-store");
