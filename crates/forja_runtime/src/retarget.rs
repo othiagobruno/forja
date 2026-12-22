@@ -418,6 +418,8 @@ impl Shared {
         }
         match job { Job::Reading(_) => State::Wait, Job::Ready { clips, .. } => State::Ready(clips), Job::Failed(e) => State::Failed(e) }
     }
+    /// The file of some pair is still being read.
+    pub fn reading(&self) -> bool { self.jobs.values().any(|j| matches!(j, Job::Reading(_))) }
     /// Solta os pares de modelos que a cena nao usa.
     pub fn keep(&mut self, models: &std::collections::HashSet<&str>) { self.jobs.retain(|(m, _), _| models.contains(m.as_str())); self.once.sweep(); }
     /// Arquivos de animacao que mudaram no disco (editor): o par e refeito. Devolve os modelos afetados.

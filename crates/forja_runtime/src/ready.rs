@@ -3,12 +3,17 @@
 //! does not come through here.
 use crate::{core::{ready::{FOLDER, Ready}, texture}, *};
 use bevy::{asset::io::{AssetReader, AssetReaderError, AssetSourceBuilder, AssetSourceId, PathStream, Reader, ReaderNotSeekableError, STACK_FUTURE_SIZE, SeekableReader, StackFuture, VecReader},
-    image::{CompressedImageFormatSupport, CompressedImageFormats}, tasks::futures_lite::{AsyncRead, AsyncSeek, stream}};
-use std::{collections::HashSet, fs::File, io::{Read, Seek, SeekFrom}, path::{Path, PathBuf}, pin::Pin, sync::{Arc, RwLock}, task::{Context, Poll}};
+    image::{CompressedImageFormatSupport, CompressedImageFormats}, tasks::{IoTaskPool, futures_lite::{AsyncRead, AsyncSeek, stream}}};
+use std::{collections::HashSet, fs::File, io::{Read, Seek, SeekFrom}, path::{Path, PathBuf}, pin::Pin,
+    sync::{Arc, Condvar, Mutex, PoisonError, RwLock}, task::{Context, Poll}};
+use bevy::platform::time::Instant;
 
 /// The open project. Every copy of this sees the same one.
 #[derive(Resource, Clone, Default)]
-pub struct ProjectFiles(Arc<RwLock<Open>>);
+pub struct ProjectFiles(Arc<RwLock<Open>>, Arc<Busy>);
+/// How many files are being read now.
+#[derive(Default)]
+struct Busy { files: Mutex<usize>, none: Condvar }
 #[derive(Default)]
 struct Open {
     root: Option<PathBuf>,
@@ -50,6 +55,33 @@ impl ProjectFiles {
         if o.originals.contains(&path) { return None; }
         Some(root.join(FOLDER).join(list.find(root, &path)?)).filter(|f| f.is_file())
     }
+    /// Waits until everything that was asked for before has been read. False: `limit` came first.
+    pub fn settle(&self, limit: Instant) -> bool {
+        let time = || limit.saturating_duration_since(Instant::now());
+        // One at a time: two of them would divide the threads, and each would wait for the ones that the other has.
+        static TURN: Mutex<()> = Mutex::new(());
+        let turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+        // The threads that read take what was asked for in order. When all of them are here at the same time, every file of
+        // before has begun: it ended, or it is still open (a model stops in the middle, for its pictures).
+        let pool = IoTaskPool::get();
+        let coming = Arc::new((Mutex::new(pool.thread_num()), Condvar::new()));
+        for _ in 0..pool.thread_num() {
+            let coming = coming.clone();
+            pool.spawn(async move {
+                let mut n = coming.0.lock().unwrap();
+                *n = n.saturating_sub(1);
+                if *n == 0 { coming.1.notify_all(); }
+                drop(coming.1.wait_while(n, |n| *n > 0));
+            }).detach();
+        }
+        let (mut n, late) = coming.1.wait_timeout_while(coming.0.lock().unwrap(), time(), |n| *n > 0).unwrap();
+        // The ones that came do not wait for one that did not.
+        *n = 0;
+        coming.1.notify_all();
+        drop((n, turn));
+        let (files, _) = self.1.none.wait_timeout_while(self.1.files.lock().unwrap(), time(), |n| *n > 0).unwrap();
+        !late.timed_out() && *files == 0
+    }
     /// Where a file or folder of the project is.
     fn place(&self, path: &Path) -> Option<PathBuf> { Some(self.0.read().unwrap().root.as_ref()?.join(path)) }
 }
@@ -61,7 +93,7 @@ pub fn original(world: &World, path: &str) {
 impl AssetReader for ProjectFiles {
     async fn read<'a>(&'a self, path: &'a Path) -> Result<impl Reader + 'a, AssetReaderError> {
         let file = self.ready(path).or_else(|| self.place(path)).filter(|f| f.is_file());
-        file.map(|path| Disk { path, file: None }).ok_or_else(|| AssetReaderError::NotFound(path.into()))
+        file.map(|path| Disk { path, file: None, _reading: Reading::new(&self.1) }).ok_or_else(|| AssetReaderError::NotFound(path.into()))
     }
     /// Only a ready image has one: it says that the file with the name of a .png is a KTX2. A `.meta` in the project is
     /// of another program.
@@ -93,7 +125,22 @@ fn card(files: Res<ProjectFiles>, formats: Option<Res<CompressedImageFormatSuppo
 
 /// A file that opens when somebody reads it and closes at its end: hundreds of loads wait at the same time, and the system
 /// lets a program keep few files open (256 on a Mac). Nothing of it stays in memory besides what the loader keeps.
-struct Disk { path: PathBuf, file: Option<File> }
+struct Disk { path: PathBuf, file: Option<File>, _reading: Reading }
+/// Counts one file for `settle`. Bevy keeps it until the game has what came out of the file.
+struct Reading(Arc<Busy>);
+impl Reading {
+    fn new(all: &Arc<Busy>) -> Self {
+        *all.files.lock().unwrap() += 1;
+        Self(all.clone())
+    }
+}
+impl Drop for Reading {
+    fn drop(&mut self) {
+        let mut n = self.0.files.lock().unwrap_or_else(PoisonError::into_inner);
+        *n -= 1;
+        if *n == 0 { self.0.none.notify_all(); }
+    }
+}
 impl Disk {
     fn file(&mut self) -> std::io::Result<&mut File> {
         Ok(match &mut self.file { Some(f) => f, none => none.insert(File::open(&self.path)?) })

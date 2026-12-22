@@ -1,9 +1,9 @@
-//! Models that arrive while the game plays: a scene that opens in the middle finds them.
+//! Models that arrive while the game plays: `forja run` waits for them, and a scene that opens in the middle finds them.
 use bevy::prelude::*;
 use forja_core::{RunPlan, ops};
 use forja_runtime::auto;
 use serde_json::{Value, json};
-use std::{path::{Path, PathBuf}};
+use std::{path::{Path, PathBuf}, sync::{Arc, Mutex}};
 
 /// A script asks for models and the scene changes while they are still being read: the next scene has the same ones. Bevy stops to
 /// read a file that nobody waits for, and kept saying that it was on its way: the scene never opened. It takes several models with
@@ -25,6 +25,22 @@ fn a_scene_opens_with_the_models_that_the_last_one_was_still_reading() {
         let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
         assert!(r["ok"] == true && r["scene"] == "b", "the scene changes {gap} frames after the models were asked for: {} {}", r["scene"], r["errors"]);
     }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A script changes the model of an object, and the next frames already have it: a run waits for the file. Before, it played
+/// hundreds of frames while the file came, and a picture or a check of those frames found no model.
+#[test]
+fn a_run_waits_for_the_model_that_a_script_asks_for() {
+    let root = project("asked-model", 1, false);
+    let seen = Arc::new(Mutex::new(0));
+    let s = seen.clone();
+    let bot = r#"fn on_update(dt) { let n = get_var("n", 0) + 1; set_var("n", n); if n == 5 { set_model("thing0", "models/m0.glb"); } }"#;
+    let ok = auto::run_with(&root, RunPlan { scene: Some("a".into()), frames: 7, bot: Some(bot.into()), ..default() }, &root.join("out"), move |app| {
+        app.insert_resource(auto::Hook(Box::new(move |w| *s.lock().unwrap() = w.query::<&Name>().iter(w).filter(|n| n.starts_with("piece_")).count())));
+    });
+    assert!(ok, "{}", std::fs::read_to_string(root.join("out/report.json")).unwrap_or_default());
+    assert_eq!(*seen.lock().unwrap(), NODES, "2 frames after a script asked for a model, its parts are in the scene");
     let _ = std::fs::remove_dir_all(&root);
 }
 

@@ -1,6 +1,6 @@
 //! Execucao automatica sem janela: segue um roteiro, tira fotos e escreve um relatorio em JSON.
 use crate::{core::{InputEvent, RunPlan}, input::Input, *};
-use bevy::{app::{AppExit, ScheduleRunnerPlugin}, audio::AudioPlugin, diagnostic::{FrameCount, update_frame_count}, input::touch::{TouchInput, TouchPhase}, log::LogPlugin,
+use bevy::{app::{AppExit, ScheduleRunnerPlugin}, audio::AudioPlugin, diagnostic::{DiagnosticsStore, FrameCount, update_frame_count}, input::touch::{TouchInput, TouchPhase}, log::LogPlugin,
     render::{Render, RenderApp, RenderPlugin, RenderSystems, renderer::RenderDevice, render_resource::{CachedPipelineState, PipelineCache, PipelineDescriptor, PollType, TextureFormat}, settings::WgpuSettings, view::screenshot::{Screenshot, save_to_disk}}, time::TimeUpdateStrategy, window::ExitCondition, winit::WinitPlugin};
 use bevy::shader::ShaderCacheError;
 use serde_json::{Value, json};
@@ -29,6 +29,8 @@ pub(crate) struct Timing { frames: Vec<f32>, last: Option<Instant>, script: Dura
     /// Achar caminho (nav_agent): tempo somado e o passo mais caro.
     nav: Duration, nav_max: Duration, nav_t: Option<Instant>,
     read: Duration,
+    /// Waiting for the files that the game asked for while it played (`arrived`).
+    files: Duration,
     /// Multiplayer step (sync.rs): what arrived, ownership and the updates sent.
     pub(crate) net: Duration,
     /// Render pipelines ready at the last frame, and the frames after the first in which new ones came (frame, how many).
@@ -238,7 +240,7 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
             nav_start.after(script::run).after(tween::run).before(nav::run), nav_end.after(nav::run)))
         .add_systems(PostUpdate, (skel_start.before(bevy::app::AnimationSystems), skel_end.after(bevy::app::AnimationSystems).before(crate::ik::solve)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
-        .add_systems(Last, step.after(sound::tend).after(update_frame_count).before(crate::thrift::cascades));
+        .add_systems(Last, (step, arrived).chain().after(sound::tend).after(update_frame_count).before(crate::thrift::cascades));
     setup(&mut app);
     app.run()
 }
@@ -440,6 +442,30 @@ fn step(world: &mut World) {
         if done { finish(world); }
     }
 }
+/// A run waits here for the files that the game asks for while it plays: the model that a script changes, the pictures of an
+/// object that is born. In the game of a player they come a few frames later, while it goes on. A run plays that second in some
+/// milliseconds: they came hundreds of frames later, and in another one each time. A run at the speed of the clock
+/// (`real_time`, a multiplayer room) goes on too.
+fn arrived(world: &mut World, mut seen: Local<f64>) {
+    let Some(a) = world.get_resource::<Auto>() else { return };
+    if !running(world) || a.plan.real_time || world.contains_resource::<crate::sync::Room>() { return; }
+    let limit = a.born + Duration::from_secs(a.plan.timeout() as u64);
+    let mut more = world.resource::<crate::retarget::Shared>().reading();
+    let start = Instant::now();
+    loop {
+        // How many files the game has asked for since it opened. A file can ask for others, and Bevy counts them before it ends.
+        let _ = world.run_system_cached(bevy::asset::publish_asset_server_diagnostics);
+        let asked = world.resource::<DiagnosticsStore>().get_measurement(&AssetServer::STARTED_LOAD_COUNT).map_or(0.0, |m| m.value);
+        if !more && asked == *seen { break; }
+        (*seen, more) = (asked, false);
+        if !world.resource::<crate::ready::ProjectFiles>().settle(limit) { break; }
+    }
+    // This time is not of the frame.
+    let waited = start.elapsed();
+    let mut tm = world.resource_mut::<Timing>();
+    tm.files += waited;
+    if let Some(l) = &mut tm.last { *l += waited; }
+}
 fn running(w: &World) -> bool { matches!(*w.resource::<Flow>(), Flow::Running) }
 fn r(v: f32) -> f64 { (v as f64 * 1000.0).round() / 1000.0 }
 
@@ -474,6 +500,8 @@ fn finish(world: &mut World) {
     let sim = a.ready.map(|t| t.elapsed().as_millis() as u64);
     let mut timing = world.resource::<Timing>().report(a.ready.map(|t| t.duration_since(a.born).as_millis() as u64));
     if let Some(s) = world.resource::<Timing>().series() { timing["per_second"] = s; }
+    let files = world.resource::<Timing>().files.as_millis() as u64;
+    if files > 0 { timing["files_ms"] = json!(files); }
     // Corpos que a fisica ainda calcula: quem parou tem de dormir.
     let (mut bodies, mut awake) = (0, 0);
     for (b, sleeping) in world.query::<(&RigidBody, Has<avian3d::prelude::Sleeping>)>().iter(world) { if b.is_dynamic() { bodies += 1; awake += !sleeping as u32; } }

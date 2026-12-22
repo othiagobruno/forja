@@ -952,6 +952,11 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
   (21/12). Before, the game ran as fast as it could until it reached the clock again: 90 frames with a stall of 1 s in the
   middle took 1.5 s, as if nothing had happened. For that time it was ahead of its server and of the other copy, and in a
   test with two copies the one that had stalled acted before the server let it.
+- A run waits for the files that the game asks for while it plays: the model that a script changes, the pictures of an object
+  that is born (21/12, `arrived` in `auto.rs`). The faster the runs got, the more frames passed while a file came: 240 frames
+  went from 4.2 to 1.3 s of the clock, and a picture of the last one had no car where there was one before. One test of a
+  game failed in 10 of 40 runs. Now the next frame has the file, in every run. `timing.files_ms` has the time of the wait,
+  and `frame_ms` does not count it. `real_time` and multiplayer rooms do not wait, as in the game of a player.
 - A scene that changed while the models of its scripts were still coming never opened when the next one had the same models
   (21/12, `model_files.rs`), in a run and in the game of a player. The same for a scene that opened again with a .glb that has
   no scene inside. Now the first opens, and the second opens and says what is wrong with the file.
