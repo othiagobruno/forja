@@ -116,6 +116,9 @@ pub struct Shared {
     pub hour: Option<f32>,
     /// Scale the game's camera is drawn at (render_scale.rs); None = full.
     pub render_scale: Option<f32>,
+    /// Frames drawn per second now, and the most the game asked for, 0 = the program's own (frame_rate.rs).
+    pub fps: f32,
+    max_fps: u32,
     next_scene: Option<String>,
     pub logs: Vec<String>,
     pub errors: Vec<String>,
@@ -422,7 +425,8 @@ pub fn reset(world: &mut World) {
 
 /// Zera o jogo inteiro, como se o app abrisse de novo. O progresso gravado fica.
 pub fn restart(world: &mut World) {
-    with(world, |s| { s.vars.clear(); s.logs.clear(); s.errors.clear(); s.time = 0.0; s.next_scene = None; });
+    with(world, |s| { s.vars.clear(); s.logs.clear(); s.errors.clear(); s.time = 0.0; s.next_scene = None; s.max_fps = 0; });
+    world.insert_resource(frame_rate::MaxFps::default());
     world.insert_resource(Front::default());
 }
 
@@ -1022,6 +1026,16 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(())
     });
     f!("render_scale", |s| -> f32 { Ok(s.render_scale.unwrap_or(1.0)) });
+    f!("set_max_fps", |s, fps: Dynamic| -> () {
+        let (v, r) = (num(&fps)?, frame_rate::RANGE);
+        let n = v.round() as u32;
+        if v != 0.0 && !(v > 0.0 && r.contains(&n)) { return Err(format!("set_max_fps: {v} is out of range; use {} to {} (30 saves battery, 60 is the usual), or 0 for the engine's own", r.start(), r.end()).into()); }
+        s.max_fps = n;
+        s.cmds.push(Cmd::Ui(Box::new(move |w| w.insert_resource(frame_rate::MaxFps((n > 0).then_some(n))))));
+        Ok(())
+    });
+    f!("max_fps", |s| -> i64 { Ok(s.max_fps as i64) });
+    f!("fps", |s| -> f32 { Ok(s.fps) });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
     f!("find_tag", |s, tag: &str| -> Array { Ok(s.tagged.get(tag).into_iter().flatten().map(|k| k.clone().into()).collect()) });

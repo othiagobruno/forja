@@ -2621,6 +2621,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.open_url_can_t_be_opened` | open_url: '{url}' não abre; use um endereço completo e sem espaços, como https://example.com/privacy ou mailto:help@example.com |
 | `cli.jogo.open_url_a_link_was_opened` | open_url: um link foi aberto há menos de 1 segundo; chame uma vez por toque |
 | `cli.jogo.copy_text_the_text_has` | copy_text: o texto tem {a} bytes; copie até {b} |
+| `cli.jogo.set_max_fps_is_out_of` | set_max_fps: {a} está fora do limite; use de {b} a {c} (30 poupa bateria, 60 é o comum), ou 0 para o do próprio motor |
 | `cli.jogo.no_app_on_this_device_opens` | nenhum app deste aparelho abre este endereço |
 | `cli.jogo.this_device_didn_t_copy` | este aparelho não copiou o texto |
 

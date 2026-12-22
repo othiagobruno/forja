@@ -2433,6 +2433,8 @@ pub mod cli {
     pub const JOGO_OPEN_URL_A_LINK_WAS_OPENED: Txt = Txt(["open_url: um link foi aberto há menos de 1 segundo; chame uma vez por toque", "open_url: a link was opened less than 1 second ago; call it once per tap"]);
     /// `cli.jogo.copy_text_the_text_has`
     pub const JOGO_COPY_TEXT_THE_TEXT_HAS: Txt = Txt(["copy_text: o texto tem {a} bytes; copie até {b}", "copy_text: the text has {a} bytes; copy up to {b}"]);
+    /// `cli.jogo.set_max_fps_is_out_of`
+    pub const JOGO_SET_MAX_FPS_IS_OUT_OF: Txt = Txt(["set_max_fps: {a} está fora do limite; use de {b} a {c} (30 poupa bateria, 60 é o comum), ou 0 para o do próprio motor", "set_max_fps: {a} is out of range; use {b} to {c} (30 saves battery, 60 is the usual), or 0 for the engine's own"]);
     /// `cli.jogo.no_app_on_this_device_opens`
     pub const JOGO_NO_APP_ON_THIS_DEVICE_OPENS: Txt = Txt(["nenhum app deste aparelho abre este endereço", "no app on this device opens this address"]);
     /// `cli.jogo.this_device_didn_t_copy`
@@ -7500,6 +7502,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.open_url_can_t_be_opened", cli::JOGO_OPEN_URL_CAN_T_BE_OPENED),
     ("cli.jogo.open_url_a_link_was_opened", cli::JOGO_OPEN_URL_A_LINK_WAS_OPENED),
     ("cli.jogo.copy_text_the_text_has", cli::JOGO_COPY_TEXT_THE_TEXT_HAS),
+    ("cli.jogo.set_max_fps_is_out_of", cli::JOGO_SET_MAX_FPS_IS_OUT_OF),
     ("cli.jogo.no_app_on_this_device_opens", cli::JOGO_NO_APP_ON_THIS_DEVICE_OPENS),
     ("cli.jogo.this_device_didn_t_copy", cli::JOGO_THIS_DEVICE_DIDN_T_COPY),
     ("barra.gerar_app.publicar", barra::GERAR_APP_PUBLICAR),

@@ -1616,6 +1616,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.open_url_can_t_be_opened` | open_url: '{url}' can't be opened; use a full address with no spaces, like https://example.com/privacy or mailto:help@example.com | |
 | `cli.jogo.open_url_a_link_was_opened` | open_url: a link was opened less than 1 second ago; call it once per tap | |
 | `cli.jogo.copy_text_the_text_has` | copy_text: the text has {a} bytes; copy up to {b} | |
+| `cli.jogo.set_max_fps_is_out_of` | set_max_fps: {a} is out of range; use {b} to {c} (30 saves battery, 60 is the usual), or 0 for the engine's own | |
 | `cli.jogo.no_app_on_this_device_opens` | no app on this device opens this address | |
 | `cli.jogo.this_device_didn_t_copy` | this device didn't copy the text | |
 

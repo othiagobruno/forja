@@ -83,6 +83,7 @@ pub mod fog;
 pub mod light_shafts;
 pub mod render_scale;
 pub mod auto_scale;
+pub mod frame_rate;
 pub mod ambient_occlusion;
 pub mod one_pass;
 mod motion;
@@ -244,7 +245,7 @@ impl Plugin for ForjaPlugin {
             .add_systems(SceneSwitch, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, still::plugin, letters::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin, springs::plugin, bone_attachment::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
             .add_plugins((particles::plugin, material::plugin, sound::plugin, terrain::plugin, lod::plugin, shader_fix::plugin, style::plugin, probe::plugin, fog::plugin, render_scale::plugin, decal::plugin, render_layers::plugin, mips::plugin, offscreen::plugin, (ambient_occlusion::plugin, one_pass::plugin)))
-            .add_plugins((draws::plugin, scatter::plugin, auto_scale::plugin, profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, auto_lod::plugin, ui_blend::plugin, (lamp_grid::plugin, hidden::plugin, compiling::Compiling), image_bits::plugin, (motion::plugin, motion_blur::plugin, temporal::plugin, auto_exposure::plugin, light_shafts::plugin)));
+            .add_plugins((draws::plugin, scatter::plugin, (auto_scale::plugin, frame_rate::plugin), profiler::plugin, idle::plugin, contacts::plugin, cloth::plugin, ragdoll::plugin, missing_image::plugin, model_files::plugin, auto_lod::plugin, ui_blend::plugin, (lamp_grid::plugin, hidden::plugin, compiling::Compiling), image_bits::plugin, (motion::plugin, motion_blur::plugin, temporal::plugin, auto_exposure::plugin, light_shafts::plugin)));
     }
 }
 

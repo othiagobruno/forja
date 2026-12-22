@@ -6,6 +6,7 @@
 //!   card. No timer inside the card: many phones do not have one, or it is wrong.
 //! - Two slow seconds with the card behind: one step down in `STEPS`, or two. When that does not help, the card was not the
 //!   reason (a phone that saves battery at 30 frames, a screen of 50 Hz): it goes back, and the next try comes much later.
+//! - The goal is 60 frames per second, or fewer when the game asks for fewer (`set_max_fps`).
 //! - A good while without a slow second: one step up. When that is too much it goes down again, and the next try takes twice as
 //!   long.
 //! - Each change makes the images of the 3D again: so there are few steps and few changes, and the next scene starts where this
@@ -27,10 +28,11 @@ impl Between {
 
 /// Where it can stop, as parts of `most`.
 const STEPS: [f32; 9] = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.25];
-/// One frame at 60 per second, in ms. From `SLOW` on the game is slow, and from `MUCH` on one step is not enough.
+/// One frame at 60 per second, in ms: the goal, or a longer one when the game asks for fewer frames (set_max_fps). From `SLOW`
+/// goals on the game is slow, and from `MUCH` on one step is not enough.
 const FRAME: f32 = 1000.0 / 60.0;
-const SLOW: f32 = FRAME * 1.05;
-const MUCH: f32 = FRAME * 1.35;
+const SLOW: f32 = 1.05;
+const MUCH: f32 = 1.35;
 /// What is not measured: the first moments of a scene, and the frames right after a change, in ms.
 const OPENING: f32 = 2000.0;
 const CHANGING: f32 = 300.0;
@@ -43,6 +45,8 @@ const LONG: f32 = 300.0;
 /// The decision. Only numbers: no clock and no graphics card.
 #[derive(Debug)]
 struct Pace {
+    /// How long a frame may take, in ms.
+    goal: f32,
     /// Place in `STEPS`.
     step: usize,
     /// The second being measured: how long each frame took, and the wait for the card in all of them, in ms.
@@ -61,11 +65,16 @@ struct Pace {
     pause: f32,
 }
 impl Default for Pace {
-    fn default() -> Self { Self { step: 0, frames: vec![], wait: 0.0, skip: OPENING, slow: 0, calm: 0.0, patience: CALM, raised: None, before: None, rest: 0.0, pause: PAUSE } }
+    fn default() -> Self { Self { goal: FRAME, step: 0, frames: vec![], wait: 0.0, skip: OPENING, slow: 0, calm: 0.0, patience: CALM, raised: None, before: None, rest: 0.0, pause: PAUSE } }
 }
 impl Pace {
     /// A scene is opening. Only the step stays: this one can be lighter.
-    fn open(&mut self) { *self = Self { step: self.step, frames: std::mem::take(&mut self.frames), ..default() }; self.frames.clear(); }
+    fn open(&mut self) { *self = Self { goal: self.goal, step: self.step, frames: std::mem::take(&mut self.frames), ..default() }; self.frames.clear(); }
+    /// The game asked for another number of frames per second. Above 60 the picture is not made worse to get there.
+    fn aim(&mut self, max: Option<u32>) {
+        let goal = max.map_or(FRAME, |n| 1000.0 / n.clamp(1, 60) as f32);
+        if goal != self.goal { self.goal = goal; self.before = None; self.again(CHANGING); }
+    }
     /// Starts measuring again, after these `ms`.
     fn again(&mut self, ms: f32) { self.frames.clear(); (self.wait, self.skip) = (0.0, self.skip.max(ms)); }
     fn go(&mut self, step: usize) -> bool {
@@ -96,7 +105,7 @@ impl Pace {
     fn second(&mut self, ms: f32, card: bool, took: f32, bottom: usize) -> bool {
         self.rest = (self.rest - took).max(0.0);
         if let Some(r) = &mut self.raised { *r += took; }
-        if ms <= SLOW {
+        if ms <= self.goal * SLOW {
             (self.slow, self.before) = (0, None);
             self.calm += took;
             if self.step == 0 || self.calm < self.patience { return false; }
@@ -119,7 +128,7 @@ impl Pace {
         }
         if !card || self.rest > 0.0 || self.step >= bottom || self.slow < 2 { return false; }
         self.before.get_or_insert((self.step, ms));
-        self.go((self.step + if ms > MUCH { 2 } else { 1 }).min(bottom))
+        self.go((self.step + if ms > self.goal * MUCH { 2 } else { 1 }).min(bottom))
     }
 }
 
@@ -165,13 +174,14 @@ fn next_image(world: &mut World, windows: &mut QueryState<&ExtractedWindow>) {
 /// The scale of a camera that follows the card, as things are now.
 pub(crate) fn now(world: &World, b: &Between) -> f32 { world.get_resource::<Follow>().filter(|f| f.on).map_or(b.most, |f| b.at(f.pace.step)) }
 
-fn tend(mut f: ResMut<Follow>, cams: Query<(Entity, &Between, &Camera)>, flow: Option<Res<Flow>>, edit: Option<Res<EditMode>>, idle: Option<Res<idle::Idle>>, mut cmds: Commands) {
+fn tend(mut f: ResMut<Follow>, cams: Query<(Entity, &Between, &Camera)>, flow: Option<Res<Flow>>, edit: Option<Res<EditMode>>, idle: Option<Res<idle::Idle>>, max: Option<Res<frame_rate::MaxFps>>, mut cmds: Commands) {
     let Some(b) = cams.iter().find(|c| c.2.is_active).map(|c| *c.1).filter(|_| f.on) else { return };
     let (clock, waited) = (Instant::now(), f.wait.take());
     let ms = f.last.replace(clock).map_or(0.0, |l| (clock - l).as_secs_f32() * 1000.0);
     if edit.is_some() || !flow.is_some_and(|f| matches!(*f, Flow::Running)) { f.pace.open(); return; }
     // Nothing moves, and the game only draws now and then.
     if idle.is_some_and(|i| i.resting) { f.pace.again(CHANGING); return; }
+    f.pace.aim(max.and_then(|m| m.0));
     let (ms, waited) = f.card.map_or((ms, waited), |card| card(b.at(f.pace.step)));
     if !f.pace.frame(ms, waited, b.bottom()) { return; }
     for (e, b, _) in &cams {
@@ -236,6 +246,19 @@ mod tests {
         let mut p = Pace::default();
         let tries = play(&mut p, 600.0, 6.0, 2.0 * FRAME, |_, s| 3.0 + 6.0 * s * s);
         assert!(tries.len() <= 12 && tries.chunks(2).all(|t| t == [0.8, 1.0]), "{tries:?}");
+    }
+
+    /// The game asked for 30 frames per second: 33 ms is on time and the picture stays whole, and only a card that does not reach
+    /// 30 makes it smaller. More than 60 does not make the picture worse to get there.
+    #[test]
+    fn it_follows_the_limit_of_the_game() {
+        let mut p = Pace::default();
+        p.aim(Some(30));
+        assert!(play(&mut p, 600.0, 6.0, 2.0 * FRAME, |_, s| 10.0 + 18.0 * s * s).is_empty());
+        assert!(!play(&mut p, 9.0, 6.0, 2.0 * FRAME, |_, s| 10.0 + 40.0 * s * s).is_empty());
+        let mut p = Pace::default();
+        p.aim(Some(120));
+        assert!(p.goal == FRAME && play(&mut p, 600.0, 6.0, FRAME, |_, s| 12.0 * s).is_empty());
     }
 
     /// The phone gets hot and the card slower: it goes down. It cools: back to the full size.

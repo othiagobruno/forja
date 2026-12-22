@@ -142,3 +142,12 @@ fn nearby_follows_everything_that_moves() {
             set_var("checks", this.checks); set_var("wrong", this.wrong); set_var("sizes", this.sizes.len());
         }"#, &["get_var(\"checks\") == 26", "get_var(\"wrong\") == \"\"", "get_var(\"sizes\") >= 4"]);
 }
+
+/// set_max_fps is kept and told back, a number that makes no sense is refused, and the steps stay 60 per second.
+#[test]
+fn frames_per_second_asked_by_the_game() {
+    let script = "fn on_start() { set_var(\"own\", max_fps()); set_max_fps(30); set_var(\"asked\", max_fps()); this.n = 0; }\nfn on_update(dt) { this.n += 1; set_var(\"dt\", dt); if this.n == 5 { set_max_fps(5); } }";
+    let r = run("fps", 60, json!([]), script, &["get_var(\"own\") == 0 && get_var(\"asked\") == 30 && max_fps() == 30", "(fps() - 60.0).abs() < 1.0", "(get_var(\"dt\") - 1.0 / 60.0).abs() < 0.0001"]);
+    assert!(r["expect"].as_array().unwrap().iter().all(|e| e["pass"] == true), "{r:#}");
+    assert!(r["errors"].to_string().contains("set_max_fps: 5 is out of range"), "{r:#}");
+}
