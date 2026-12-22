@@ -224,37 +224,102 @@ automatic signing (App Store Connect API key). On hold by user decision.
 ## 9. Pipeline on GitHub Actions or Codemagic
 
 ```
-forja ci github        -> .github/workflows/forja.yml
-forja ci codemagic     -> codemagic.yaml
-   --forja-ref v0.3.0  pins the Forja version (default: main)
-   --force             replaces a file that already exists
+forja ci github --forja-ref v0.3.0      -> .github/workflows/forja.yml
+forja ci codemagic --forja-ref v0.3.0   -> codemagic.yaml
+   --forja-ref   the Forja release that builds the app (its tag, required)
+   --force       replaces a file that already exists
 ```
 
 The game project must be the **root of the git repository** (`forja.json` at the root). The command also adds
 `.forja/` to the game's `.gitignore`.
 
 What the pipeline does, on both services:
-1. downloads the game and Forja at the pinned version (`FORJA_REF`);
-2. installs Forja's Rust, the Android target and `cargo-ndk` (with a cache between builds);
+1. downloads the game and Forja at the tag of a release (`FORJA_REF`);
+2. takes the engine ready from that release and checks it (`scripts/prebuilt.sh ci`, section 9.1). It never installs Rust
+   and never compiles the engine;
 3. puts the upload key together from the secret, in a temporary folder outside the project;
-4. checks the project (`forja check`) and the tools (`forja doctor android`);
-5. builds the signed AAB (`forja build android_release`);
+4. checks the project (`forja check`);
+5. builds the signed AAB (`forja build android_release`, which checks the tools first);
 6. keeps the `.aab` and the build log as an artifact, and deletes the key from the machine.
 
 | | GitHub Actions | Codemagic |
 |---|---|---|
 | When it runs | `v*` tag or by hand (Run workflow) | `v*` tag or by hand |
-| Machine | Linux (Ubuntu 24.04) | Linux (linux_x2) |
+| Machine | Mac with Apple chip (macos-26) | Mac with Apple chip (mac_mini_m2) |
 | Upload key | `FORJA_ANDROID_KEYSTORE_BASE64` secret + alias and passwords | "Android keystores" with the `forja_upload` reference |
 | Output | `android-aab` artifact of the run | build artifacts |
-| Cost | Linux minutes, the cheapest | Codemagic plan |
+| Cost | Mac minutes: 10 times a Linux one in a private repository | Codemagic plan |
 
-- **Why Linux:** the icons are made in Rust (`image` crate, Lanczos3 filter), without the macOS `sips`.
-  Compared with `sips` on a 1024 icon: average difference of 0.37/255 at 192 px and 0.53/255 at 120 px
-  (PSNR 43.8 and 41.1 dB), so the same to the naked eye.
+- **Why a Mac:** a release has the engine ready for a Mac with Apple chip, which builds both the Android and the iPhone app.
+  Linux used to be here, compiling the whole engine for 20 to 40 min.
 - **Private Forja repository:** today its GitHub is private. While it is, each game needs a
-  `FORJA_ENGINE_TOKEN` secret with read access to the repository. When it goes public, the secret goes away.
-- **First build:** compiles the whole engine (20 to 40 min). With the cache, the next ones take about 10 min.
+  `FORJA_ENGINE_TOKEN` secret with read access to the repository (section 9.1). When it goes public, the secret goes away.
+
+### 9.1 The engine ready in each release
+
+User decision (22/12/2026): a deploy **always** uses the ready engine. It never compiles it, not even as a fallback. Only
+who works on Forja itself compiles from the source.
+
+A CI machine used to compile the engine on every build, even when only the game had changed. What it compiled does not
+depend on the game: the program `forja`, and the player that goes inside the app. Now each release brings them.
+
+| What | Where |
+|---|---|
+| Who makes it | `.github/workflows/release.yml`, for every tag `v*`, with `scripts/prebuilt.sh pack` |
+| File in the release | `Forja-<version>-ready-macos-arm64.tar.gz` (82 MB) and its `.sha256` |
+| What is inside | `forja` for Mac (Apple chip), the Android arm64 player, the iPhone player, and a card for each player (`prebuilt.json`) |
+| Which games it serves | all: the players are made for Android 8 (API 26) and iOS 15.0, the oldest ones that Forja accepts |
+| When one part fails | there is no release: the files go out together or not at all |
+
+**In the game's pipeline.** `FORJA_REF` is the tag of the release. Clone Forja at that tag, then:
+
+```
+sh forja/scripts/prebuilt.sh ci <game folder> android_release ios_release
+```
+
+It downloads the file of that release, checks its SHA-256, opens it in `~/.forja/ready` and checks that it serves this game.
+Then it writes `FORJA`, `FORJA_HOME` and `FORJA_PREBUILT` to `CM_ENV` or `GITHUB_ENV`. With `FORJA_PREBUILT`, `forja build`
+only uses the ready engine. The build log says `engine ready, not compiled: <target> (<what made it>)`.
+
+**It stops at the start, and says why, when:**
+- `FORJA_REF` is a branch, or the release has no ready engine;
+- the download does not match its SHA-256;
+- the players go with another version of `forja`, or of the engine in the clone. The card has the SHA-256 of both;
+- the Xcode has another iPhone SDK than the one of the player. The App Store compares the two. Use the Xcode of the release
+  (26.6, fixed in `release.yml`);
+- the game asks for another Android processor. A release has only arm64;
+- the build is not `android_release` or `ios_release`.
+
+`forja build` checks all this again before it starts, except the download.
+
+**Textures** are the longest part that is left. `forja build` downloads the converter (astcenc, SHA-256 checked) without Rust,
+and in a pipeline it uses every core of the machine. Keep `.forja/textures` of the game in the cache of the pipeline: only
+what changed is converted again (section 17).
+
+**Access.** While Forja's repository is private, the file of a release needs a token. An SSH key only clones. The smallest one
+is a fine-grained GitHub token for the Forja repository alone, with **Contents: read-only**. Save it as
+`FORJA_ENGINE_TOKEN`, a secret of the pipeline. It also expires: write down the date.
+
+**A new version of the engine for a game:** someone makes a Forja release, and the game changes `FORJA_REF`. A change in
+`main` does not reach a game before that.
+
+**Measured** (22/12, engine of commit c74fcc82):
+
+| Part | Before, compiled | Now, ready |
+|---|---|---|
+| The step that installs Rust and compiles `forja` (Codemagic, Mac mini M2) | 7 min 04 s | no such step |
+| `forja` (Mac, 2 cores) | 3 min 26 s | taken from the release |
+| Android player (Mac, 2 cores) | 12 min 08 s | 0.1 s |
+| iPhone player (Mac, 2 cores) | 17 min 27 s | 0.1 s |
+| Getting and checking the engine | - | 1.5 s from a server on the same Mac; on CI, add the download of 82 MB |
+| Whole signed `.ipa` of a small test scene | - | 4.8 s |
+| Whole AAB of the same scene (unsigned) | - | 19.3 s, 17 s of it in Gradle |
+
+The "now" column was measured on a Mac, not yet on a CI service. `cargo`, `rustc`, `rustup` and `cargo-ndk` were blocked by the
+system, and `~/.cargo` and `~/.rustup` could not be read.
+
+**To try it on this computer**, without a release: `sh scripts/prebuilt.sh pack test`, open the file in a folder, and run
+that `forja` with `FORJA_PREBUILT=<folder>` and `FORJA_HOME=<this repository>`.
 
 ## 10. Publishing to the stores
 
