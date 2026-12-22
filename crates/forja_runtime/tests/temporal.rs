@@ -16,11 +16,23 @@ const BIGGER: u32 = 4;
 /// A picture in light (not in the numbers of the file), three for each pixel.
 struct Picture { size: [u32; 2], light: Vec<Vec3> }
 
+/// The first scene takes this many more frames to open, with nothing on the picture in them.
+pub fn opens_late(app: &mut App, more: u32) {
+    if more == 0 { return; }
+    // After the scene is there, in the same frame: its first picture is already empty.
+    app.add_systems(Update, move |mut flow: ResMut<Flow>, mut left: Local<Option<u32>>, mut things: Query<&mut Visibility, With<Mesh3d>>| {
+        let Flow::Warmup(n) = &mut *flow else { return };
+        let left = left.get_or_insert(more);
+        for mut v in &mut things { v.set_if_neq(if *left > 0 { Visibility::Hidden } else { Visibility::Inherited }); }
+        if *left > 0 { (*left, *n) = (*left - 1, 5); }
+    });
+}
+
 /// Photos of `objects` on these frames, with a camera that has this `visual`. `scripts/go.rhai` is on the camera.
 fn photos(name: &str, quality: &str, visual: Value, objects: &Value, script: &str, size: [u32; 2], frames: &[u32]) -> Vec<Picture> {
     photos_after(0, name, quality, visual, objects, script, size, frames)
 }
-/// The same, when the scene takes this many more frames to open, with nothing on the picture in them.
+/// The same, in a scene that `opens_late`.
 #[allow(clippy::too_many_arguments)]
 fn photos_after(more: u32, name: &str, quality: &str, visual: Value, objects: &Value, script: &str, size: [u32; 2], frames: &[u32]) -> Vec<Picture> {
     let root = std::env::temp_dir().join(format!("forja-taa-{name}-{}", std::process::id()));
@@ -36,13 +48,7 @@ fn photos_after(more: u32, name: &str, quality: &str, visual: Value, objects: &V
     let out = root.join("out");
     std::fs::create_dir_all(&out).unwrap();
     let plan: RunPlan = serde_json::from_value(json!({"frames": frames[frames.len() - 1] + 2, "screen": size, "quality": quality, "screenshots": frames})).unwrap();
-    let wait = move |mut flow: ResMut<Flow>, mut left: Local<Option<u32>>, mut things: Query<&mut Visibility, With<Mesh3d>>| {
-        let Flow::Warmup(n) = &mut *flow else { return };
-        let left = left.get_or_insert(more);
-        for mut v in &mut things { v.set_if_neq(if *left > 0 { Visibility::Hidden } else { Visibility::Inherited }); }
-        if *left > 0 { (*left, *n) = (*left - 1, 5); }
-    };
-    forja_runtime::auto::run_with(&root, plan, &out, |app| { if more > 0 { app.add_systems(PreUpdate, wait); } });
+    forja_runtime::auto::run_with(&root, plan, &out, |app| opens_late(app, more));
     let shots = frames.iter().map(|f| {
         let bytes = std::fs::read(out.join(format!("frame_{f:05}.png"))).unwrap_or_else(|e| panic!("{name}: no photo of {f} ({e})"));
         if let Some(keep) = std::env::var_os("FORJA_FOTOS") { let _ = std::fs::write(PathBuf::from(keep).join(format!("taa_{name}_{f}.png")), &bytes); }

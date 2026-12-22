@@ -10,7 +10,12 @@ const SCREEN: [u32; 2] = [480, 270];
 const MIDDLE: f32 = 0.3;
 
 /// Photos of a scene on these frames. `every`: draws the frames between them too. `scripts/go.rhai` is on the camera.
-fn photos((name, quality): (&str, &str), visual: &Value, sky: &str, objects: &Value, script: &str, frames: &[u32], every: bool) -> Vec<Image> {
+fn photos(name: (&str, &str), visual: &Value, sky: &str, objects: &Value, script: &str, frames: &[u32], every: bool) -> Vec<Image> {
+    photos_after(0, name, visual, sky, objects, script, frames, every)
+}
+/// The same, in a scene that takes this many more frames to open, with nothing on the picture in them.
+#[allow(clippy::too_many_arguments)]
+fn photos_after(more: u32, (name, quality): (&str, &str), visual: &Value, sky: &str, objects: &Value, script: &str, frames: &[u32], every: bool) -> Vec<Image> {
     let root = std::env::temp_dir().join(format!("forja-exposure-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Exposure", "com.test.exposure").unwrap();
@@ -26,7 +31,7 @@ fn photos((name, quality): (&str, &str), visual: &Value, sky: &str, objects: &Va
     let mut plan = json!({"frames": frames[frames.len() - 1] + 2, "screen": SCREEN, "quality": quality, "screenshots": frames});
     if every { plan["until"] = json!("false"); }
     let plan: RunPlan = serde_json::from_value(plan).unwrap();
-    forja_runtime::auto::run(&root, plan, &out);
+    forja_runtime::auto::run_with(&root, plan, &out, |app| crate::temporal::opens_late(app, more));
     let shots = frames.iter().map(|f| {
         let bytes = std::fs::read(out.join(format!("frame_{f:05}.png"))).unwrap_or_else(|e| panic!("{name}: no photo of {f} ({e})"));
         if let Some(keep) = std::env::var_os("FORJA_FOTOS") { let _ = std::fs::write(PathBuf::from(keep).join(format!("exposure_{name}_{f}.png")), &bytes); }
@@ -108,4 +113,17 @@ fn a_new_shot_starts_used_to_its_light() {
     let on: Vec<f32> = photos(("shot", "high"), &json!({"tonemapping": "none", "auto_exposure": 0.5}), "#000000", &objects, script, &frames, true).iter().map(light).collect();
     let first = on.iter().position(|l| stops(on[0], *l).abs() > 0.5).expect("the camera never got to the bright wall");
     for l in &on[first..] { assert!(stops(*l, on[4]).abs() < 0.03, "the light changed after the jump: {on:?}"); }
+}
+
+/// While a scene opens, its things are still arriving. The game starts used to the light of the whole scene, and not to the one
+/// of the first picture.
+#[test]
+fn a_scene_starts_used_to_its_light() {
+    let visual = json!({"tonemapping": "none", "auto_exposure": 0.5});
+    let on = |more: u32| -> Vec<f32> {
+        photos_after(more, (&format!("open_{more}"), "high"), &visual, "#000000", &json!([wall("wall", 0.0, "#909090")]), "fn on_update(dt) {}", &[1, 2, 60], true).iter().map(light).collect()
+    };
+    let usual = on(0);
+    assert!(usual.iter().all(|l| stops(*l, usual[0]).abs() < 0.03), "nothing changes in this scene: {usual:?}");
+    for more in [1, 9] { assert_eq!(on(more), usual, "the scene took {more} more frames to open"); }
 }

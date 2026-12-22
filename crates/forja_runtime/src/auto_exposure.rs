@@ -7,8 +7,8 @@
 //! - That number is copied over the exposure that the camera gives to the pass of the colors (tonemapping), in the same frame
 //!   and without leaving the graphics card: the processor never waits to read it.
 //! - The first picture of a camera starts already used to its light, and so does a new shot (the camera jumps to another
-//!   place). Time goes by the game's clock, so it is the same at 30 and at 120 frames per second, and a frame that was not
-//!   drawn counts too.
+//!   place). While a scene opens, with its time stopped, things are still arriving: each picture starts again. Time goes by
+//!   the game's clock, so it is the same at 30 and at 120 frames per second, and a frame that was not drawn counts too.
 //!
 //! LEVE: without `auto_exposure`, on low, on the Web or on a graphics card that only draws, nothing of this exists.
 use crate::*;
@@ -105,9 +105,10 @@ struct Kept {
     last: Option<Last>,
     offset: u32,
 }
-/// The last frame of a camera: when it was, the exposure that the camera asked for, where it was and how far it had gone.
+/// The last frame of a camera: when it was, when the shot started, the exposure that the camera asked for, where it was and how
+/// far it had gone.
 #[derive(Clone, Copy)]
-struct Last { time: f64, base: f32, eye: Affine3A, step: f32 }
+struct Last { time: f64, start: f64, base: f32, eye: Affine3A, step: f32 }
 
 fn init(mut cmd: Commands, device: Res<RenderDevice>, cache: Res<PipelineCache>) {
     // A card that only draws goes without it.
@@ -164,9 +165,10 @@ fn prepare(all: Query<(), With<AutoExposure>>, views: Query<(Entity, &AutoExposu
         let part = cam.physical_target_size.map_or(Vec4::new(0.0, 0.0, 1.0, 1.0), |s| part(view.viewport, s));
         let eye = view.world_from_view.affine();
         let (step, cut) = kept.last.map_or((0.0, false), |l| motion::shot(&l.eye, &eye, l.step));
-        let last = kept.last.filter(|_| !cut);
+        let start = kept.last.filter(|_| !cut).map_or(now, |l| l.start);
+        let last = kept.last.filter(|_| now > start);
         kept.offset = uniforms.0.push(&numbers(a, (base, last.map_or(base, |l| l.base)), last.map(|l| (now - l.time) as f32), part));
-        kept.last = Some(Last { time: now, base, eye, step });
+        kept.last = Some(Last { time: now, start, base, eye, step });
     }
     uniforms.0.write_buffer(&device, &queue);
 }

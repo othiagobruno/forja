@@ -1346,11 +1346,15 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   the processor does not wait for it.
 - **Good to know:** the first picture of a scene, and the first one after a jump of the camera, are already used to their light.
   The time is the one of the game's clock: the same at 30 and at 120 frames per second.
+- **A scene that is still opening (21/12):** its things arrive one after the other, and the light of the first, almost empty picture
+  used to stay. A gray wall that arrived one frame late was white (1.0 instead of 0.34) when the game started, and still 0.39 a
+  second later. Now each picture starts again until the clock runs.
 - **Time** (Mac, release, high, 4096x2304 so that the card always works at full speed, 300 frames, middle of 4 interleaved rounds, ms per frame): a street where the camera
   walks and turns, 3.53 → 3.74; a big open map, 9.50 → 9.39.
 - **Memory:** a few kilobytes.
 - **Without the field, nothing of this runs.**
-- **Tests:** `auto_exposure::*` (dark and bright rooms end with the same light, the limit, the time, a jump of the camera).
+- **Tests:** `auto_exposure::*` (dark and bright rooms end with the same light, the limit, the time, a jump of the camera, a scene that
+  is still opening).
 
 ![Inside a hall (above) and on the street next to it (below), with the same settings: without it, and with 0.6](img/effects/auto_exposure.jpg)
 
