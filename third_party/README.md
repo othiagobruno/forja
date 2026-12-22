@@ -125,12 +125,27 @@ copy and the patch line once a release has the fix.
   goes the old way.
 - Change 8, `src/serde/ser.rs` and `src/types/map.rs` (`Map::with_capacity`): a list or a map that comes from `to_dynamic` (a file of
   `data/`, a save) asks for the room that it needs. The release lets it grow, and the last growth leaves up to half of it empty.
+- Change 9, long lists. A table of a large game has 300,000 items, so our limits went from 10,000 to 1,000,000 (`validate::limit`).
+  With the rules of the release that would hang a phone: it counts the whole list again after each `push`, and going through a
+  million items is one step of the script, so a loop without an end would take hours to stop.
+  - An item that comes, goes or takes the place of another one changes the count, and the list is not counted again
+    (`CopyOnWrite::count_along`, `src/types/cow.rs`; `src/packages/array_basic.rs`; `src/machine/run.rs`).
+  - Each 32 items of a list with more than 10,000 that are copied, counted, moved or compared at once are one more step of the
+    script (`walked`, `src/types/cow.rs`). Shorter lists are free, as in the release.
+  - A function of the script that one of the engine calls (`map`, `filter`, `find`, `sort`) is one step of who called it, and one
+    more for each 64 of its own (`begin_apart`, `src/eval/global_state.rs`). The release does not count them.
+  - All the texts inside a list or a map have a limit of their own, `Engine::set_max_texts_size`. The release uses the one of a
+    single text, 65,536 letters.
+  - `extract` only reads the list. The release copies all of it first, and gives an error if the list is a constant.
 - One thing is now allowed that was an error in some places: a copy of a constant that goes into a list can be changed there.
-- Test: `forja_runtime` `script_rules` (programs with the answers that the release gives, in both forms) and
-  `script::tests::runaway_scripts_stop`. It was also compared with the release on 215,000 programs made at random: what they
+- Test: `forja_runtime` `script_rules` (programs with the answers that the release gives, in both forms),
+  `script::tests::runaway_scripts_stop` and, for change 9, `long_tables_and_lists_work` and `runaway_scripts_with_long_lists_stop`
+  next to it. It was also compared with the release on 215,000 programs made at random: what they
   print, give back and leave in `this`, with the words and the places of the errors. Change 4: on 60,000 random texts, with
   letters of 1 to 4 bytes. Changes 6 and 7: on 500,000 programs, some of several files, each one in both
-  forms. Change 7 alone: `forja_runtime` `modules::tests::a_script_keeps_its_modules_until_one_changes`.
+  forms. Change 7 alone: `forja_runtime` `modules::tests::a_script_keeps_its_modules_until_one_changes`. Change 9: 40,000 programs
+  that change lists and maps close to the limits, in both forms and with 3 sets of limits, against the copy without it (only
+  `extract` and the number of steps differ), and 23,000 with each count compared with a new one.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
 - Drop when: never just for a new release. It has change 1 (its CHANGELOG: "A function called inside a module now always
   resolves within that module"); take the release only if a large game's scripts are as fast with it.

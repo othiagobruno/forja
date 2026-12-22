@@ -5,10 +5,46 @@ use crate::{Dynamic, Shared};
 #[cfg(feature = "no_std")]
 use std::prelude::v1::*;
 use std::{
+    cell::Cell,
     fmt,
     ops::{Deref, DerefMut},
     sync::atomic::{AtomicU64, Ordering},
 };
+
+/// A list or a map up to this size is gone through for free, as the release does.
+const FREE: usize = 10_000;
+/// How many items are gone through in the time of one step of a script.
+pub const ITEMS_IN_A_STEP: u64 = 32;
+
+#[cfg(not(feature = "no_std"))]
+thread_local! {
+    /// See [`walked`]. It only grows: each script keeps up to where it counted.
+    static WALKED: Cell<u64> = const { Cell::new(0) };
+}
+
+/// These many items were copied, moved, counted or compared at once. In a long list that takes the time of a loop, so it counts as
+/// steps of the script: one that never ends stops on time also when each of its steps goes through a million items.
+#[inline]
+pub fn walked(items: usize) {
+    if items > FREE {
+        add_walked(items as u64);
+    }
+}
+/// The same, however few they are.
+#[inline]
+pub fn add_walked(_items: u64) {
+    #[cfg(not(feature = "no_std"))]
+    WALKED.set(WALKED.get() + _items);
+}
+/// All the items until now.
+#[inline(always)]
+#[must_use]
+pub fn all_walked() -> u64 {
+    #[cfg(not(feature = "no_std"))]
+    return WALKED.get();
+    #[cfg(feature = "no_std")]
+    return 0;
+}
 
 /// What a list or a map holds inside a [`Dynamic`].
 ///
@@ -16,13 +52,23 @@ use std::{
 /// the lists and maps inside it go on being shared in the same way.
 pub struct CopyOnWrite<T>(Shared<Held<T>>);
 
-#[derive(Clone)]
 struct Held<T> {
     /// Each item says by itself whether it can change. See [`CopyOnWrite::own_marks`].
     own_marks: bool,
     /// What is inside, counted. See [`CopyOnWrite::inside`].
     inside: Kept,
     value: T,
+}
+
+impl<T: Items + Clone> Clone for Held<T> {
+    fn clone(&self) -> Self {
+        walked(self.value.length());
+        Self {
+            own_marks: self.own_marks,
+            inside: self.inside.clone(),
+            value: self.value.clone(),
+        }
+    }
 }
 
 /// What a list or a map has inside, in all its levels.
@@ -35,6 +81,31 @@ pub struct Inside {
 }
 
 impl Inside {
+    /// One item of a list, with what is inside of it.
+    #[inline]
+    #[must_use]
+    pub fn item(item: &Dynamic) -> Self {
+        let mut one = Self::default();
+        one.sizes.0 = 1;
+        one.add(item);
+        one
+    }
+    /// What is there after something came and something went. `None`: only a new count can tell.
+    #[inline]
+    fn after(self, came: Self, went: Self) -> Option<Self> {
+        if went.functions {
+            return None;
+        }
+        let size = |had: usize, came: usize, went: usize| (had + came).checked_sub(went);
+        Some(Self {
+            sizes: (
+                size(self.sizes.0, came.sizes.0, went.sizes.0)?,
+                size(self.sizes.1, came.sizes.1, went.sizes.1)?,
+                size(self.sizes.2, came.sizes.2, went.sizes.2)?,
+            ),
+            functions: self.functions || came.functions,
+        })
+    }
     /// One more item.
     #[inline]
     fn add(&mut self, item: &Dynamic) {
@@ -72,12 +143,13 @@ impl Inside {
     }
 }
 
-/// [`Inside`] in one number, so that who only reads the list can keep it: 20 bits for each size, one for the functions and one
-/// that says that it was counted. A size that does not fit is counted each time.
-struct Kept(AtomicU64);
+/// [`Inside`] in one number, so that who only reads the list can keep it: 20 bits for the items, 20 for the entries, 22 for the
+/// texts, one for the functions and one that says that it was counted. A size that does not fit is counted each time.
+pub struct Kept(AtomicU64);
 
 impl Kept {
-    const BITS: u32 = 20;
+    const ITEMS: u32 = 20;
+    const TEXTS: u32 = 22;
     const COUNTED: u64 = 1 << 63;
     const FUNCTIONS: u64 = 1 << 62;
 
@@ -85,24 +157,29 @@ impl Kept {
     const fn unknown() -> Self {
         Self(AtomicU64::new(0))
     }
+    /// What is inside is going to change.
     #[inline(always)]
-    fn forget(&mut self) {
+    pub fn forget(&mut self) {
         *self.0.get_mut() = 0;
     }
     #[inline(always)]
     fn get(&self) -> Option<Inside> {
         let n = self.0.load(Ordering::Relaxed);
-        let part = |i: u32| (n >> (i * Self::BITS)) as usize & ((1 << Self::BITS) - 1);
+        let part = |from: u32, bits: u32| (n >> from) as usize & ((1 << bits) - 1);
         (n & Self::COUNTED != 0).then(|| Inside {
-            sizes: (part(0), part(1), part(2)),
+            sizes: (
+                part(0, Self::ITEMS),
+                part(Self::ITEMS, Self::ITEMS),
+                part(2 * Self::ITEMS, Self::TEXTS),
+            ),
             functions: n & Self::FUNCTIONS != 0,
         })
     }
     #[inline]
     fn set(&self, i: Inside) {
         let (a, m, s) = i.sizes;
-        if (a | m | s) >> Self::BITS == 0 {
-            let sizes = a as u64 | (m as u64) << Self::BITS | (s as u64) << (2 * Self::BITS);
+        if (a | m) >> Self::ITEMS == 0 && s >> Self::TEXTS == 0 {
+            let sizes = a as u64 | (m as u64) << Self::ITEMS | (s as u64) << (2 * Self::ITEMS);
             let functions = if i.functions { Self::FUNCTIONS } else { 0 };
             self.0.store(Self::COUNTED | functions | sizes, Ordering::Relaxed);
         }
@@ -141,7 +218,7 @@ impl<T> CopyOnWrite<T> {
     }
 }
 
-impl<T: Clone> CopyOnWrite<T> {
+impl<T: Items + Clone> CopyOnWrite<T> {
     /// The data itself, without copying it when this is the only owner.
     #[inline]
     #[must_use]
@@ -156,6 +233,8 @@ pub trait Items {
     fn each(&mut self, f: impl FnMut(&mut Dynamic));
     /// Counts the items, and what is inside them.
     fn count(&self) -> Inside;
+    /// How many there are, without what is inside them.
+    fn length(&self) -> usize;
 }
 
 #[cfg(not(feature = "no_index"))]
@@ -170,6 +249,10 @@ impl Items for crate::Array {
         all.sizes.0 = self.len();
         self.iter().for_each(|v| all.add(v));
         all
+    }
+    #[inline(always)]
+    fn length(&self) -> usize {
+        self.len()
     }
 }
 
@@ -186,6 +269,10 @@ impl Items for crate::Map {
         self.values().for_each(|v| all.add(v));
         all
     }
+    #[inline(always)]
+    fn length(&self) -> usize {
+        self.len()
+    }
 }
 
 impl<T: Items> CopyOnWrite<T> {
@@ -197,12 +284,35 @@ impl<T: Items> CopyOnWrite<T> {
         self.0.inside.get().unwrap_or_else(|| {
             let all = self.0.value.count();
             self.0.inside.set(all);
+            walked(self.0.value.length());
             all
         })
     }
 }
 
 impl<T: Items + Clone> CopyOnWrite<T> {
+    /// The data to change it, and what was counted of it. The caller forgets the count, except when a number or a flag takes the place
+    /// of another one: none of them has a size, so the count is still right.
+    #[inline(always)]
+    pub fn with_count(&mut self) -> (&mut T, &mut Kept) {
+        let held = Shared::make_mut(&mut self.0);
+        (&mut held.value, &mut held.inside)
+    }
+    /// Changes the list or the map and what was counted of it together, so that a long one is not counted again after each item
+    /// that comes or goes. `change` also gives what came and what went.
+    #[inline]
+    pub fn count_along<R>(&mut self, change: impl FnOnce(&mut T) -> (R, Inside, Inside)) -> R {
+        let had = self.0.inside.get();
+        let (result, came, went) = change(self);
+        if let Some(now) = had.and_then(|had| had.after(came, went)) {
+            debug_assert!(
+                self.length() > 1000 || now.sizes == self.0.value.count().sizes,
+                "what came and what went"
+            );
+            self.0.inside.set(now);
+        }
+        result
+    }
     /// From here on each item of this constant says by itself whether it can change: all of them start as constants.
     pub fn mark_items(&mut self) {
         if !self.own_marks() {
@@ -297,12 +407,12 @@ impl<T> Deref for CopyOnWrite<T> {
     }
 }
 
-impl<T: Clone> DerefMut for CopyOnWrite<T> {
+impl<T: Items + Clone> DerefMut for CopyOnWrite<T> {
     #[inline(always)]
     fn deref_mut(&mut self) -> &mut T {
-        let held = Shared::make_mut(&mut self.0);
-        held.inside.forget();
-        &mut held.value
+        let (value, count) = self.with_count();
+        count.forget();
+        value
     }
 }
 

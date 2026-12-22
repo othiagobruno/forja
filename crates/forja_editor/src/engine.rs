@@ -289,6 +289,10 @@ mod tests {
         assert_eq!(cli("mesh has no UV"), "malha sem UV");
         assert_eq!(cli("scripts/a.rhai (bola) in on_update: expected decimal number, got text (line 3, position 7)"),
             "scripts/a.rhai (bola) em on_update: esperava número com vírgula, veio texto (line 3, position 7)");
+        for ((_, e), pt) in forja_core::validate::TOO_LARGE.iter().zip(["um texto ficou longo demais", "uma lista ficou longa demais", "um mapa ficou grande demais", "uma lista ou um mapa tem texto demais"]) {
+            let m = cli(&format!("scripts/a.rhai (bola) in on_update: {e} (line 3, position 7)")).into_owned();
+            assert!(m.starts_with(&format!("scripts/a.rhai (bola) em on_update: {pt}")) && m.ends_with(" (line 3, position 7)"), "{m}");
+        }
         // In English, nothing changes.
         trocar_idioma(1);
         assert_eq!(cli(&e), e);

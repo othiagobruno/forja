@@ -111,6 +111,38 @@ impl Engine {
         Ok(())
     }
 
+    /// Forja (third_party/README.md): the same for what is inside of a list or of a map. All its texts together can have a limit of
+    /// their own: [`set_max_texts_size`][Engine::set_max_texts_size].
+    #[cfg(not(feature = "unchecked"))]
+    #[inline]
+    pub(crate) fn throw_on_inside(&self, sizes: (usize, usize, usize)) -> RhaiResultOf<()> {
+        let Some(max) = self.limits.texts_len else {
+            return self.throw_on_size(sizes);
+        };
+        if sizes.2 > max.get() {
+            return Err(ERR::ErrorDataTooLarge(
+                "Length of all strings inside".to_string(),
+                Position::NONE,
+            )
+            .into());
+        }
+        self.throw_on_size((sizes.0, sizes.1, 0))
+    }
+
+    /// Forja (third_party/README.md): after a function of the engine that went through millions of items, they count as steps right away.
+    #[inline(always)]
+    pub(crate) fn track_long_lists(
+        &self,
+        global: &mut GlobalRuntimeState,
+        pos: Position,
+    ) -> RhaiResultOf<()> {
+        if global.walked_now() >> 20 == 0 {
+            return Ok(());
+        }
+        global.count_walked();
+        self.track_operation(global, pos)
+    }
+
     /// Check whether the size of a [`Dynamic`] is within limits.
     #[cfg(not(feature = "unchecked"))]
     #[inline]
@@ -126,8 +158,12 @@ impl Engine {
 
         let sizes = calc_data_sizes(value.borrow(), true);
 
-        self.throw_on_size(sizes)
-            .map_err(|err| err.fill_position(pos))?;
+        if value.borrow().is_string() {
+            self.throw_on_size(sizes)
+        } else {
+            self.throw_on_inside(sizes)
+        }
+        .map_err(|err| err.fill_position(pos))?;
 
         Ok(value)
     }
@@ -153,8 +189,7 @@ impl Engine {
         if self.progress.is_none() {
             let most = self.max_operations();
             if most > 0 {
-                global.num_operations += 1;
-                if global.num_operations > most {
+                if global.step() > most {
                     return Err(ERR::ErrorTooManyOperations(pos()).into());
                 }
             }
@@ -181,10 +216,7 @@ impl Engine {
                     + 1;
 
                 #[cfg(not(atomic_ops_count))]
-                {
-                    global.num_operations += 1;
-                    return global.num_operations;
-                }
+                return global.step();
             })
         };
 

@@ -2764,4 +2764,59 @@ fn on_ws(c, tipo, dados) {{
         assert!(e.run("let a = []; for i in 0..1000 { a.push(i); } let s = \"\"; for i in 0..100 { s += \"abc\"; }").is_ok(), "uso normal continua");
         assert_eq!(e.eval::<rhai::INT>("let m = #{n: 0, on: false, list: [1, 2]}; for i in 0..1000 { m.n += 1; m.on = i > 500; m.extra = i; } m.n + m.list.len()").unwrap(), 1002);
     }
+
+    /// Two tables larger than a script could hold before (10,000 items, 65,536 letters in all), like the map of a large game.
+    fn long_tables() -> Arc<Mutex<Shared>> {
+        let sh: Arc<Mutex<Shared>> = Default::default();
+        let rows: Vec<_> = (0..6000).map(|i| serde_json::json!({"id": format!("row{i}"), "at": [i, 0.5, 2], "about": format!("a text of thirty letters {i:05}")})).collect();
+        let files = vec![("rows.json".into(), serde_json::to_string(&rows).unwrap()), ("numbers.json".into(), serde_json::to_string(&(0..11_000).collect::<Vec<_>>()).unwrap())];
+        assert_eq!(sh.lock().unwrap().data.set(files), Vec::<String>::new());
+        sh
+    }
+
+    /// A long table of the project reaches the script whole, and a script can join, change and keep long lists.
+    #[test]
+    fn long_tables_and_lists_work() {
+        let e = engine(long_tables(), &mut vec![]);
+        for (src, want) in [
+            ("let n = 0; for r in data(\"rows\") { n += r.at[2]; } n", 12_000),
+            ("let a = data(\"numbers\"); a += data(\"numbers\"); a.len", 22_000),
+            ("let a = data(\"numbers\") + data(\"rows\"); a.push(1); a.len", 17_001),
+            ("let all = #{rows: data(\"rows\"), numbers: data(\"numbers\")}; all.rows[5999].at[0] = 7; all.rows[5999].at[0] + all.numbers[10999]", 11_006),
+            ("let a = []; for i in 0..12000 { a.push(i); } while a.len > 11500 { a.pop(); } a.len", 11_500),
+            ("let m = #{}; for i in 0..12000 { m[\"key\" + i] = i; } m.len()", 12_000),
+            ("data(\"numbers\").map(|x| x * 2).filter(|x| x > 10).len", 10_994),
+        ] {
+            assert_eq!(e.eval::<i64>(src).map_err(|x| core::validate::runtime_error(&x)), Ok(want), "{src}");
+        }
+        // Kept in `this` from one call to the next, as the script of an object does.
+        let ast = e.compile("fn on_start() { this.all = data(\"numbers\"); this.all += data(\"rows\"); this.n = 0; } fn on_update(dt) { this.all[this.n] = -1; this.n += 1; this.all.len }").unwrap();
+        let (mut this, mut caches) = (Dynamic::from_map(Map::new()), rhai::Caches::default());
+        let mut call = |name: &str, args: Vec<Dynamic>| e.call_fn_with_caches::<Dynamic>(CallFnOptions::new().bind_this_ptr(&mut this), &mut caches, &mut Scope::new(), &ast, name, args).map_err(|x| core::validate::runtime_error(&x));
+        assert!(call("on_start", vec![]).unwrap().is_unit());
+        for _ in 0..3 { assert_eq!(call("on_update", vec![0.1f32.into()]).unwrap().as_int(), Ok(17_000)); }
+    }
+
+    /// A step that goes through a long list counts as more steps, so a loop without an end over it stops as early as any other:
+    /// also when the engine calls a function of the script for each item.
+    #[test]
+    fn runaway_scripts_with_long_lists_stop() {
+        let mut e = engine(long_tables(), &mut vec![]);
+        // A tenth of the steps of a game: the same rule, in a tenth of the time.
+        e.set_max_operations(200_000);
+        let e = Arc::new(e);
+        for body in ["loop { let c = a; c[0] = 1; }", "loop { let c = a + [1]; }", "loop { a.contains(5); }", "loop { a.sort(); }", "loop { a.shift(); a.push(1); }", "loop { a.extract(1); }",
+            "let b = a; b[0] = 1; loop { let same = a == b; }", "loop { a.map(|x| x + 1); }", "loop { a.filter(|x| x > 1); }", "loop { a.find(|x| x > 1); }", "loop { a.sort(|x, y| x - y); }",
+            "let few = []; few.pad(9000, 1); loop { few.map(|x| { let c = a; c[0] = x; x }); }", "let few = []; few.pad(9000, 1); loop { few.map(|x| { for i in 0..100 { x += i; } x }); }",
+            "let rows = data(\"rows\"); loop { for r in rows { r.x = 1; } }"] {
+            for src in [format!("let a = []; a.pad(900000, 1); {body}"), format!("fn play() {{ let a = []; a.pad(900000, 1); {body} }} play()")] {
+                // In another thread: if nothing stops it, the test fails and does not hang.
+                let (send, answer) = std::sync::mpsc::channel();
+                let (e, code) = (e.clone(), src.clone());
+                std::thread::spawn(move || { let _ = send.send(e.run(&code).map_err(|x| core::validate::runtime_error(&x))); });
+                let said = answer.recv_timeout(std::time::Duration::from_secs(60)).unwrap_or_else(|_| panic!("nothing stops it: {src}")).expect_err(&src);
+                assert!(said.contains("took too long"), "{src}: {said}");
+            }
+        }
+    }
 }

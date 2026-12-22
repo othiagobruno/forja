@@ -263,6 +263,9 @@ fn native(
                 if by_reference && !is_pure {
                     engine.check_data_size(&*args[0], pos)?;
                 }
+                if args.first().map_or(false, |v| has_size(v)) {
+                    engine.track_long_lists(global, pos)?;
+                }
                 Ok(value)
             }),
     )
@@ -483,6 +486,7 @@ impl Run<'_, '_> {
                     if count >= 64 {
                         // The tree counts at least this many
                         self.global.num_operations += count / 2;
+                        self.global.count_walked();
                         count = 0;
                         or_leave!(self.engine.track_operation(self.global, pos));
                     }
@@ -613,7 +617,8 @@ impl Run<'_, '_> {
                         Some(Dynamic(Union::Map(map, _, ReadWrite))) => {
                             let most = self.engine.max_map_size();
                             if most == 0 || map.len() <= most {
-                                map.get_mut_at(&name.name, &name.place)
+                                // Only a number becomes another one here
+                                map.with_count().0.get_mut_at(&name.name, &name.place)
                             } else {
                                 None
                             }
@@ -1458,7 +1463,7 @@ impl Run<'_, '_> {
 
         let result = self.on_root(path.root, |me, root| {
             let is_value = path.links.is_empty() && is_once(path.root);
-            let found = match reach(code, &me.places, &path.links, root, true) {
+            let found = match reach(code, &me.places, &path.links, root, true, false) {
                 Found::Item(item) if path.null && item.is_unit() => Found::Nothing,
                 found => found,
             };
@@ -1531,7 +1536,7 @@ impl Run<'_, '_> {
         let mut total = (0, 0, 0);
         for (i, s) in sizes.iter().enumerate() {
             total = (total.0 + s.0, total.1 + s.1, total.2 + s.2);
-            if let Err(err) = self.engine.throw_on_size(total) {
+            if let Err(err) = self.engine.throw_on_inside(total) {
                 let pos = Code::node(self.body, node, |e| match e {
                     Expr::Array(x, ..) | Expr::InterpolatedString(x, ..) => x[i].position(),
                     Expr::Map(x, ..) => x.0[i].1.position(),
@@ -1556,7 +1561,7 @@ impl Run<'_, '_> {
             }
             array.push(value);
         }
-        if self.engine.throw_on_size(total).is_err() {
+        if self.engine.throw_on_inside(total).is_err() {
             let sizes: Vec<_> = array
                 .iter()
                 .map(|v| calc_data_sizes(v, true))
@@ -1581,7 +1586,7 @@ impl Run<'_, '_> {
             }
             *map.get_mut_at(name, place).unwrap() = value;
         }
-        if self.engine.throw_on_size(total).is_err() {
+        if self.engine.throw_on_inside(total).is_err() {
             let sizes: Vec<_> = record
                 .keys
                 .iter()
@@ -1687,8 +1692,12 @@ fn set_property(
     if !is_plain(&value) || most > 0 && map.len() > most {
         return Err(value);
     }
+    let (map, count) = map.with_count();
     match map.get_mut_at(&name.name, &name.place) {
         Some(item) if !item.is_shared() => {
+            if !is_plain(item) {
+                count.forget();
+            }
             value.set_access_mode(ReadWrite);
             put(item, value);
             Ok(())
@@ -1705,8 +1714,12 @@ fn set_item(list: &mut Dynamic, index: Option<INT>, mut value: Dynamic) -> Resul
     if !is_plain(&value) {
         return Err(value);
     }
+    let (list, count) = list.with_count();
     match calc_index(list.len(), index, true).and_then(|i| list.get_mut(i)) {
         Some(item) if !item.is_shared() => {
+            if !is_plain(item) {
+                count.forget();
+            }
             value.set_access_mode(ReadWrite);
             put(item, value);
             Ok(())
@@ -1767,7 +1780,7 @@ fn read<'v>(
 }
 
 /// Goes through lists and maps to something that is going to change. `alone`: only if nobody else has them, because it may not
-/// change after all.
+/// change after all. `keep`: a number or a flag takes the place of another one, so what was counted of them is still right.
 #[inline]
 fn reach<'v>(
     code: &Code,
@@ -1775,6 +1788,7 @@ fn reach<'v>(
     links: &[Link],
     root: &'v mut Dynamic,
     alone: bool,
+    keep: bool,
 ) -> Found<&'v mut Dynamic> {
     let mut at = root;
     for link in links {
@@ -1786,6 +1800,10 @@ fn reach<'v>(
             Union::Map(ref mut map, _, ReadWrite) => {
                 if alone && !map.is_only_owner() {
                     return Found::Other;
+                }
+                let (map, count) = map.with_count();
+                if !keep {
+                    count.forget();
                 }
                 match *link {
                     Link::Property { name, .. } => {
@@ -1801,6 +1819,10 @@ fn reach<'v>(
             Union::Array(ref mut list, _, ReadWrite) => {
                 if alone && !list.is_only_owner() {
                     return Found::Other;
+                }
+                let (list, count) = list.with_count();
+                if !keep {
+                    count.forget();
                 }
                 match *link {
                     Link::Item { index, .. } => match look(code, places, index).0 {
@@ -1829,7 +1851,8 @@ fn reach<'v>(
     Found::Item(at)
 }
 
-/// What the last part of a path is, when it can change here. And how many items the map that holds it has.
+/// What the last part of a path is, when it can change here, for a number that becomes another one. And how many items the map that
+/// holds it has.
 #[inline]
 fn last<'v>(
     code: &Code,
@@ -1838,14 +1861,14 @@ fn last<'v>(
     root: &'v mut Dynamic,
 ) -> Option<(&'v mut Dynamic, usize)> {
     let (end, links) = path.links.split_last()?;
-    let Found::Item(holder) = reach(code, places, links, root, false) else {
+    let Found::Item(holder) = reach(code, places, links, root, false, true) else {
         return None;
     };
     let len = match (end, &holder.0) {
         (Link::Property { .. }, Union::Map(map, ..)) => map.len(),
         _ => 0,
     };
-    match reach(code, places, std::slice::from_ref(end), holder, false) {
+    match reach(code, places, std::slice::from_ref(end), holder, false, true) {
         Found::Item(item) => Some((item, len)),
         _ => None,
     }
@@ -1865,19 +1888,26 @@ fn write(
     let Some((end, links)) = path.links.split_last() else {
         return Err(value);
     };
-    let Found::Item(holder) = reach(code, places, links, root, false) else {
-        return Err(value);
-    };
-    let Found::Item(item) = reach(code, places, std::slice::from_ref(end), holder, false) else {
-        return Err(value);
-    };
-    let sized = has_size(&value);
-    value.set_access_mode(ReadWrite);
-    put(item, value);
-    Ok(match end {
-        // The whole map counts
-        Link::Property { .. } => engine.check_container_size(holder, sized, pos),
-        Link::Item { .. } if sized => engine.check_data_size(&*item, pos).map(|_| ()),
-        Link::Item { .. } => Ok(()),
-    })
+    let (sized, mut keep) = (has_size(&value), is_plain(&value));
+    loop {
+        let Found::Item(holder) = reach(code, places, links, root, false, keep) else {
+            return Err(value);
+        };
+        let end_only = std::slice::from_ref(end);
+        let Found::Item(item) = reach(code, places, end_only, holder, false, keep) else {
+            return Err(value);
+        };
+        if keep && !is_plain(item) {
+            keep = false;
+            continue;
+        }
+        value.set_access_mode(ReadWrite);
+        put(item, value);
+        return Ok(match end {
+            // The whole map counts
+            Link::Property { .. } => engine.check_container_size(holder, sized, pos),
+            Link::Item { .. } if sized => engine.check_data_size(&*item, pos).map(|_| ()),
+            Link::Item { .. } => Ok(()),
+        });
+    }
 }

@@ -1063,14 +1063,13 @@ pub fn get_builtin_op_assignment_fn(op: &Token, x: &Dynamic, y: &Dynamic) -> Opt
         // array += array
         #[cfg(not(feature = "no_index"))]
         (Union::Array(..), Union::Array(..), PlusAssign) => {
-            #[allow(clippy::wildcard_imports)]
-            use crate::packages::array_basic::array_functions::*;
+            use crate::packages::array_basic::push_items;
 
             Some((
                 |_ctx, args| {
-                    let x = args[1].take().into_array().unwrap();
+                    let x = args[1].take();
 
-                    if x.is_empty() {
+                    if x.as_array_ref().unwrap().is_empty() {
                         return Ok(Dynamic::UNIT);
                     }
 
@@ -1082,9 +1081,8 @@ pub fn get_builtin_op_assignment_fn(op: &Token, x: &Dynamic, y: &Dynamic) -> Opt
                         )?;
                     }
 
-                    let array = &mut *args[0].as_array_mut().unwrap();
-
-                    append(array, x);
+                    // Forja (third_party/README.md): what was counted of the list goes along
+                    push_items(args[0], x);
 
                     Ok(Dynamic::UNIT)
                 },
@@ -1189,16 +1187,13 @@ pub fn get_builtin_op_assignment_fn(op: &Token, x: &Dynamic, y: &Dynamic) -> Opt
         // array += any
         #[cfg(not(feature = "no_index"))]
         (Union::Array(..), _, PlusAssign) => {
-            #[allow(clippy::wildcard_imports)]
-            use crate::packages::array_basic::array_functions::*;
+            use crate::packages::array_basic::push_item;
 
             Some((
                 |_ctx, args| {
-                    {
-                        let x = args[1].take();
-                        let array = &mut *args[0].as_array_mut().unwrap();
-                        push(array, x);
-                    }
+                    // Forja (third_party/README.md): what was counted of the list goes along
+                    let x = args[1].take();
+                    push_item(args[0], x);
 
                     #[cfg(not(feature = "unchecked"))]
                     _ctx.unwrap()

@@ -563,15 +563,26 @@ pub fn script_error(path: &Path) -> Option<String> {
     let src = match std::fs::read_to_string(path) { Ok(s) => s, Err(e) => return Some(e.to_string()) };
     syntax_error(&src)
 }
-/// Limites de memoria dos scripts: um texto, lista ou recursao sem fim vira erro em vez de travar o
-/// aparelho. O motor e a checagem de sintaxe usam os mesmos.
+/// Memory limits of the scripts: a text, a list or a call that grows without an end is an error, and does not hang the device.
+/// The game and the check of the syntax use the same ones. A list and a map count everything inside of them, and a table of a
+/// large game (`data/`) has 300,000 items: they fit whole. [`TOO_LARGE`] says these numbers.
 pub fn limit(e: &mut rhai::Engine) {
     e.set_max_string_size(65_536);
-    e.set_max_array_size(10_000);
-    e.set_max_map_size(10_000);
+    e.set_max_array_size(1_000_000);
+    e.set_max_map_size(1_000_000);
+    // All the texts inside of a list or of a map
+    e.set_max_texts_size(4_000_000);
     e.set_max_call_levels(64);
     e.set_max_expr_depths(64, 32);
 }
+
+/// What a script reads when something goes over [`limit`], by the words of third_party/rhai (src/eval/data_check.rs).
+pub const TOO_LARGE: [(&str, &str); 4] = [
+    ("Length of string", "a text is too long (the most is 65,536 letters; one with an accent counts as 2). Check the loop that adds to it, or split it into a list of texts"),
+    ("Size of array/BLOB", "a list is too long (the most is 1,000,000 items, with the ones of the lists inside it). Check the loop that adds to it, or split it"),
+    ("Size of object map", "a map is too big (the most is 1,000,000 fields, with the ones of the maps inside it). Check the loop that adds to it, or split it"),
+    ("Length of all strings inside", "a list or a map has too much text inside (the most is 4,000,000 letters; one with an accent counts as 2). Check the loop that adds to it, or split it"),
+];
 
 pub fn syntax_error(src: &str) -> Option<String> {
     let mut e = rhai::Engine::new();
@@ -612,7 +623,7 @@ pub fn runtime_error(e: &rhai::EvalAltResult) -> String {
         E::ErrorIndexNotFound(i, _) => format!("the key {i} does not exist"),
         E::ErrorTooManyOperations(_) => "the script took too long in this frame (endless loop?) and was stopped".into(),
         E::ErrorStackOverflow(_) => "a function called itself too many times and was stopped".into(),
-        E::ErrorDataTooLarge(what, _) => format!("{what} too big"),
+        E::ErrorDataTooLarge(what, _) => TOO_LARGE.iter().find(|(word, _)| word == what).map_or_else(|| format!("{what} too big"), |(_, says)| says.to_string()),
         E::ErrorAssignmentToConstant(c, _) => format!("the constant {c} cannot be changed"),
         E::ErrorRuntime(v, _) => format!("error: {v}"),
         E::ErrorParsing(p, _) => pt(p),
@@ -773,6 +784,23 @@ mod tests {
         assert!(run("set_position(\"a\", 1.0);").starts_with("set_position does not take 2 value(s) of this type. Use set_position(id, x, y, z)"), "{}", run("set_position(\"a\", 1.0);"));
         assert!(run("fn f() { vidas + 1 } f();").starts_with("inside f(): the variable 'vidas' does not exist"), "{}", run("fn f() { vidas + 1 } f();"));
         assert!(run("let a = [1]; a[3]").starts_with("the list has 1 item(s)"));
+    }
+    /// What a script can hold: the largest that fits, one more, and the sentence, which says the limit and what to do.
+    #[test]
+    fn script_sizes_and_what_they_say() {
+        let mut e = rhai::Engine::new();
+        limit(&mut e);
+        let tests = [
+            ("let s = \"\"; s.pad(65536, \"x\");", "s += \"x\";", "a text", " 65,536 letters"),
+            ("let a = []; a.pad(1000000, 1);", "a.push(1);", "a list", " 1,000,000 items"),
+            ("let m = #{}; for i in 0..1000 { m[\"k\" + i] = i; } let a = []; a.pad(1000, m);", "a.push(#{x: 1});", "a map", " 1,000,000 fields"),
+            ("let s = \"\"; s.pad(40000, \"x\"); let a = []; a.pad(100, s);", "a.push(\"x\");", "a list or a map", " 4,000,000 letters"),
+        ];
+        for ((fits, more, what, most), (_, says)) in tests.into_iter().zip(TOO_LARGE) {
+            assert_eq!(e.run(fits).map_err(|x| runtime_error(&x)), Ok(()), "{fits}");
+            let said = runtime_error(&e.run(&format!("{fits} {more}")).unwrap_err());
+            assert!(said.starts_with(says) && says.starts_with(what) && says.contains(most) && said[says.len()..].starts_with(" (line 1, position"), "{more} {said}");
+        }
     }
     #[test]
     fn syntax_errors_are_plain() {

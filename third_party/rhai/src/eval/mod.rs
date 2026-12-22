@@ -75,6 +75,16 @@ mod unchecked {
             Ok(())
         }
 
+        /// Forja: nothing to count without limits.
+        #[inline(always)]
+        pub(crate) const fn track_long_lists(
+            &self,
+            _: &GlobalRuntimeState,
+            _: Position,
+        ) -> RhaiResultOf<()> {
+            Ok(())
+        }
+
         /// Check whether the size of a [`Dynamic`] is within limits.
         #[inline(always)]
         pub(crate) const fn check_data_size<T: Borrow<Dynamic>>(

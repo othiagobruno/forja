@@ -1891,6 +1891,14 @@ pub mod cli {
     pub const SCRIPT_A_FUNCTION_CALLED_ITSELF_TOO: Txt = Txt(["uma função chamou a si mesma vezes demais e foi parada", "a function called itself too many times and was stopped"]);
     /// `cli.script.too_big`
     pub const SCRIPT_TOO_BIG: Txt = Txt(["{what} grande demais", "{what} too big"]);
+    /// `cli.script.a_text_is_too_long`
+    pub const SCRIPT_A_TEXT_IS_TOO_LONG: Txt = Txt(["um texto ficou longo demais (o máximo é 65.536 letras; uma com acento conta como 2). Confira o loop que aumenta esse texto, ou divida em uma lista de textos", "a text is too long (the most is 65,536 letters; one with an accent counts as 2). Check the loop that adds to it, or split it into a list of texts"]);
+    /// `cli.script.a_list_is_too_long`
+    pub const SCRIPT_A_LIST_IS_TOO_LONG: Txt = Txt(["uma lista ficou longa demais (o máximo é 1.000.000 de itens, com os das listas dentro dela). Confira o loop que aumenta essa lista, ou divida em partes", "a list is too long (the most is 1,000,000 items, with the ones of the lists inside it). Check the loop that adds to it, or split it"]);
+    /// `cli.script.a_map_is_too_big`
+    pub const SCRIPT_A_MAP_IS_TOO_BIG: Txt = Txt(["um mapa ficou grande demais (o máximo é 1.000.000 de campos, com os dos mapas dentro dele). Confira o loop que aumenta esse mapa, ou divida em partes", "a map is too big (the most is 1,000,000 fields, with the ones of the maps inside it). Check the loop that adds to it, or split it"]);
+    /// `cli.script.too_much_text_inside`
+    pub const SCRIPT_TOO_MUCH_TEXT_INSIDE: Txt = Txt(["uma lista ou um mapa tem texto demais dentro (o máximo é 4.000.000 de letras; uma com acento conta como 2). Confira o loop que aumenta esse texto, ou divida em partes", "a list or a map has too much text inside (the most is 4,000,000 letters; one with an accent counts as 2). Check the loop that adds to it, or split it"]);
     /// `cli.script.the_constant_cannot_be_changed`
     pub const SCRIPT_THE_CONSTANT_CANNOT_BE_CHANGED: Txt = Txt(["não dá para mudar a constante {c}", "the constant {c} cannot be changed"]);
     /// `cli.script.error`
@@ -7231,6 +7239,10 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.script.the_script_took_too_long", cli::SCRIPT_THE_SCRIPT_TOOK_TOO_LONG),
     ("cli.script.a_function_called_itself_too", cli::SCRIPT_A_FUNCTION_CALLED_ITSELF_TOO),
     ("cli.script.too_big", cli::SCRIPT_TOO_BIG),
+    ("cli.script.a_text_is_too_long", cli::SCRIPT_A_TEXT_IS_TOO_LONG),
+    ("cli.script.a_list_is_too_long", cli::SCRIPT_A_LIST_IS_TOO_LONG),
+    ("cli.script.a_map_is_too_big", cli::SCRIPT_A_MAP_IS_TOO_BIG),
+    ("cli.script.too_much_text_inside", cli::SCRIPT_TOO_MUCH_TEXT_INSIDE),
     ("cli.script.the_constant_cannot_be_changed", cli::SCRIPT_THE_CONSTANT_CANNOT_BE_CHANGED),
     ("cli.script.error", cli::SCRIPT_ERROR),
     ("cli.script.decimal_number", cli::SCRIPT_DECIMAL_NUMBER),

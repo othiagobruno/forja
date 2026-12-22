@@ -78,6 +78,9 @@ pub struct Limits {
     pub num_modules: usize,
     /// Maximum length of a [string][crate::ImmutableString].
     pub string_len: Option<NonZeroUsize>,
+    /// Forja (`third_party/README.md`): maximum length of all the [strings][crate::ImmutableString] inside of an array or of an
+    /// object map together. `None`: the one of a string.
+    pub texts_len: Option<NonZeroUsize>,
     /// Maximum length of an [array][crate::Array].
     ///
     /// Not available under `no_index`.
@@ -109,6 +112,7 @@ impl Limits {
             #[cfg(not(feature = "no_module"))]
             num_modules: usize::MAX,
             string_len: None,
+            texts_len: None,
             #[cfg(not(feature = "no_index"))]
             array_size: None,
             #[cfg(not(feature = "no_object"))]
@@ -296,6 +300,15 @@ impl Engine {
             Some(n) => n.get(),
             None => 0,
         }
+    }
+    /// Forja (`third_party/README.md`): set the maximum length, in bytes, of all the [strings][crate::ImmutableString] inside of an
+    /// array or of an object map together (0 for the one of a string).
+    ///
+    /// Not available under `unchecked`.
+    #[inline(always)]
+    pub fn set_max_texts_size(&mut self, max_len: usize) -> &mut Self {
+        self.limits.texts_len = NonZeroUsize::new(max_len);
+        self
     }
     /// Set the maximum length of [arrays][crate::Array] (0 for unlimited).
     ///

@@ -80,6 +80,7 @@ impl Ready {
         global.constants.clone_from(&self.constants);
         global.num_modules_loaded = self.modules;
         global.num_operations = self.operations;
+        global.walked = crate::types::cow::all_walked();
         global.level = 0;
         global.scope_level = 0;
         global.always_search_scope = false;

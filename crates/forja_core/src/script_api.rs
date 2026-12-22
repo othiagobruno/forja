@@ -356,7 +356,7 @@ pub const FUNCS: &[Func] = &[
     f("Bot", "bot_pack", &["name", "seconds", "error"], "", "The same, ending in \"failed\" with this error, to test the failure screen: bot_pack(\"level2\", 0.3, \"no_internet\")."),
     f("Bot", "bot_purchase", &["result"], "", "On the computer and in run: from now on, buy ends with \"ok\", \"cancelled\" or \"failed\"."),
     f("Bot", "remote_set", &["key", "value"], "", "On the computer and in run: tests another remote config value."),
-    f("Data", "data", &["file"], "list or map", "Contents of data/<file>.json (read once when the game opens). Table: a list of items with id, or an object where each key is an id. For a big table, keep it in a variable in on_start."),
+    f("Data", "data", &["file"], "list or map", "Contents of data/<file>.json (read once when the game opens). Table: a list of items with id, or an object where each key is an id. For a big table, keep it in a variable in on_start. The most is 1,000,000 items, counting the ones inside other items."),
     f("Data", "data", &["file", "id"], "map or ()", "One item of the table by id; () when it does not exist: if data(\"items\", id) == () { ... }."),
     f("Data", "data_ids", &["file"], "list", "Ids of the table's items, in file order."),
     f("Date and time", "now", &[], "integer", "Seconds since 1970 (UTC) on the device clock. Difference between two dates: now() - before, in seconds. In forja run, clock in the plan fixes the start."),

@@ -2350,6 +2350,10 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.script.the_script_took_too_long` | o script demorou demais neste quadro (loop sem fim?) e foi parado |
 | `cli.script.a_function_called_itself_too` | uma função chamou a si mesma vezes demais e foi parada |
 | `cli.script.too_big` | {what} grande demais |
+| `cli.script.a_text_is_too_long` | um texto ficou longo demais (o máximo é 65.536 letras; uma com acento conta como 2). Confira o loop que aumenta esse texto, ou divida em uma lista de textos |
+| `cli.script.a_list_is_too_long` | uma lista ficou longa demais (o máximo é 1.000.000 de itens, com os das listas dentro dela). Confira o loop que aumenta essa lista, ou divida em partes |
+| `cli.script.a_map_is_too_big` | um mapa ficou grande demais (o máximo é 1.000.000 de campos, com os dos mapas dentro dele). Confira o loop que aumenta esse mapa, ou divida em partes |
+| `cli.script.too_much_text_inside` | uma lista ou um mapa tem texto demais dentro (o máximo é 4.000.000 de letras; uma com acento conta como 2). Confira o loop que aumenta esse texto, ou divida em partes |
 | `cli.script.the_constant_cannot_be_changed` | não dá para mudar a constante {c} |
 | `cli.script.error` | erro: {v} |
 | `cli.script.decimal_number` | número com vírgula |

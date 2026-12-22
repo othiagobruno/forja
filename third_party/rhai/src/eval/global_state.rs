@@ -42,6 +42,8 @@ pub struct GlobalRuntimeState {
     /// Number of operations performed.
     #[cfg(not(atomic_ops_count))]
     pub num_operations: u64,
+    /// Forja (`third_party/README.md`): the items of long lists that are already in the number of operations.
+    pub walked: u64,
     /// Number of modules loaded.
     #[cfg(not(feature = "no_module"))]
     pub num_modules_loaded: usize,
@@ -138,6 +140,7 @@ impl Engine {
             lib: crate::StaticVec::new(),
             source: None,
             num_operations: Default::default(),
+            walked: crate::types::cow::all_walked(),
             #[cfg(not(feature = "no_module"))]
             num_modules_loaded: 0,
             scope_level: 0,
@@ -181,6 +184,7 @@ impl Clone for GlobalRuntimeState {
             num_operations: std::sync::atomic::AtomicU64::new(self.num_operations()),
             #[cfg(not(atomic_ops_count))]
             num_operations: self.num_operations,
+            walked: self.walked,
             #[cfg(not(feature = "no_module"))]
             num_modules_loaded: self.num_modules_loaded,
             scope_level: self.scope_level,
@@ -389,6 +393,50 @@ impl GlobalRuntimeState {
         self.source.as_ref()
     }
 
+    /// Forja (`third_party/README.md`): one more step. Gives how many there are.
+    #[cfg(not(atomic_ops_count))]
+    #[inline(always)]
+    pub(crate) fn step(&mut self) -> u64 {
+        self.num_operations += 1;
+        if self.num_operations % 64 == 0 {
+            self.count_walked();
+        }
+        self.num_operations
+    }
+    /// Forja: the items of long lists since the last time, still not counted as steps.
+    #[inline(always)]
+    pub(crate) fn walked_now(&self) -> u64 {
+        crate::types::cow::all_walked().saturating_sub(self.walked)
+    }
+    /// Forja: counts them.
+    #[inline]
+    pub(crate) fn count_walked(&mut self) {
+        use crate::types::cow::ITEMS_IN_A_STEP;
+
+        let steps = self.walked_now() / ITEMS_IN_A_STEP;
+        self.walked += steps * ITEMS_IN_A_STEP;
+        #[cfg(not(atomic_ops_count))]
+        {
+            self.num_operations += steps;
+        }
+    }
+    /// Forja: a function of the engine, like `map` of a list, calls one of the script, which goes on from this copy of the state. Its
+    /// steps stay in the copy, as in the release, and a long list would take any time in one step. So each of these calls is a step
+    /// of who called the function of the engine, and so are each 64 steps of its own. What it goes through counts whole.
+    ///
+    /// Before the call. What it gives is for [`end_apart`][Self::end_apart], that comes after it.
+    #[inline]
+    pub(crate) fn begin_apart(&mut self) -> u64 {
+        // It also stops in the middle of a list
+        self.count_walked();
+        self.num_operations()
+    }
+    /// Forja: see [`begin_apart`][Self::begin_apart].
+    #[inline]
+    pub(crate) fn end_apart(&self, start: u64) {
+        let own = self.num_operations().saturating_sub(start);
+        crate::types::cow::add_walked((1 + own / 64) * crate::types::cow::ITEMS_IN_A_STEP);
+    }
     /// Number of operations performed.
     #[inline(always)]
     #[must_use]

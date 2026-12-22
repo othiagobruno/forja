@@ -519,6 +519,9 @@ impl<'a> NativeCallContext<'a> {
         let new_global = &mut self.global.clone();
         new_global.level += 1;
 
+        // Forja (third_party/README.md): its steps count apart
+        let start = new_global.begin_apart();
+
         // Empty caches -- cost to pay for indirect script function call from native
         let caches = &mut Caches::new();
 
@@ -573,6 +576,8 @@ impl<'a> NativeCallContext<'a> {
                 )
                 .map(|(r, ..)| r)
         };
+
+        new_global.end_apart(start);
 
         // Update number of operations
         #[cfg(atomic_ops_count)]

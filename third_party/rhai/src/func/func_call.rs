@@ -676,6 +676,7 @@ impl Engine {
             if is_ref_mut && !args.is_empty() && !func.is_pure() {
                 self.check_data_size(&*args[0], pos)?;
             }
+            self.track_long_lists(global, pos)?;
 
             // See if the function match print/debug (which requires special processing)
             return Ok(match name {

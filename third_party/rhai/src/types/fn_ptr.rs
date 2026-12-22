@@ -471,8 +471,12 @@ impl FnPtr {
                 let Some((fn_def, env)) = linked_script else {
                     unreachable!()
                 };
-                return context.engine().call_script_fn(
-                    global.into(),
+                // Forja (third_party/README.md): its steps count apart
+                let global = &mut global.clone();
+                global.level += 1;
+                let start = global.begin_apart();
+                let result = context.engine().call_script_fn(
+                    (&mut *global).into(),
                     &mut crate::eval::Caches::new(),
                     scope,
                     this_ptr,
@@ -482,6 +486,8 @@ impl FnPtr {
                     true,
                     context.call_position(),
                 );
+                global.end_apart(start);
+                return result;
             }
             // Embedded native Rust function
             FnPtrType::Native(ref func) => {

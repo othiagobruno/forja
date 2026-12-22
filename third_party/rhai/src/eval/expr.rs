@@ -303,7 +303,7 @@ impl Engine {
                             total_data_sizes.1 + val_sizes.1,
                             total_data_sizes.2 + val_sizes.2,
                         );
-                        self.throw_on_size(total_data_sizes)
+                        self.throw_on_inside(total_data_sizes)
                             .map_err(|err| err.fill_position(item_expr.position()))?;
                     }
 
@@ -335,7 +335,7 @@ impl Engine {
                             total_data_sizes.1 + delta.1 + 1,
                             total_data_sizes.2 + delta.2,
                         );
-                        self.throw_on_size(total_data_sizes)
+                        self.throw_on_inside(total_data_sizes)
                             .map_err(|err| err.fill_position(value_expr.position()))?;
                     }
 

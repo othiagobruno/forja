@@ -1493,6 +1493,30 @@ as before. The same game and map, 5 rounds in turns:
 
 48,000 programs made at random, half of them of several files, gave the same answers, errors and number of operations in both forms.
 
+**Long lists and whole tables (22/12).** A script could hold a list of 10,000 items at most, with everything inside it, and 65,536
+letters in all its texts. A table of a large game has 274,000 items, so `data("map")` was an error. Now the most is 1,000,000 items,
+1,000,000 fields of maps and 4,000,000 letters. The list keeps its count while items come and go, so making one is faster too.
+Release, best of 6 rounds in turns:
+
+| | Before | After |
+|---|---|---|
+| `push` 9,000 numbers | 38.4 ms | **0.41 ms** |
+| `+=` 9,000 numbers | 38.1 ms | **0.25 ms** |
+| `pop` 9,000 numbers | 38.1 ms | **0.67 ms** |
+| `push` 3,000 lists of 2 | 8.6 ms | **0.24 ms** |
+| A queue of 100 (`push` and `shift`), 9,000 times | 2.54 ms | **0.88 ms** |
+| 3 items out of a list of 9,000 (`extract`), 900 times | 7.7 ms | **0.13 ms** |
+| 9,000 calls of a function of the engine, of the script | 0.363, 0.211 ms | 0.358, 0.204 ms |
+| 9,000 numbers written in a list of `this` | 0.290 ms | 0.292 ms |
+| Read 5,000 rows of a table with 255,000 items | error | **0.2 ms** |
+| Join two lists of 10,614 and 11,036 items | error | **0.12 ms** |
+| `push` 100,000 numbers | error | **6 to 7 ms** |
+
+- **A loop without an end still stops:** going through a long list counts as steps, 1 for each 32 items, and so does each call of a
+  function by `map`, `filter`, `find` or `sort`. 34 such loops, on lists of 900,000 items, stop in 1.2 s at most.
+- **The error says what to do:** "a list is too long (the most is 1,000,000 items, with the ones of the lists inside it). Check the
+  loop that adds to it, or split it". Before: "Size of array/BLOB too big".
+
 **An object is read when a script asks for it.** Before each step the engine copied the place, the turn, the size, the speed and a few
 more things of every object that had moved, for scripts that look at some of them. Now a script gets an object from the game when it
 asks for it, once in each step. While the scripts of a step run nothing in the game moves, so they see the same as before. Who asks

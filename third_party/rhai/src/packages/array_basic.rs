@@ -6,6 +6,7 @@ use crate::engine::{make_getter, OP_EQUALS};
 use crate::eval::{calc_index, calc_offset_len};
 use crate::func::{FnCallArgs, SendSync};
 use crate::plugin::*;
+use crate::types::cow::{walked, Inside};
 use crate::types::dynamic::Union;
 use crate::types::fn_ptr::FnPtrType;
 use crate::{
@@ -27,6 +28,8 @@ def_package! {
 
         // Forja (third_party/README.md): the ones that only look at the list
         set_readers(lib);
+        // Forja: the ones that put something in the list, or take something out
+        set_changers(lib);
 
         // Register array iterator
         set_items(lib);
@@ -101,11 +104,125 @@ fn find(
         };
 
         if same {
+            walked(i - start);
             return Ok(Some(i));
         }
     }
 
+    walked(list.len().saturating_sub(start));
     Ok(None)
+}
+
+/// Forja: a function that puts something in a list, or takes something out. It also gives what came and what went, so that the list
+/// keeps what was counted of it. After the ones of the package the whole list is counted again.
+fn changer(
+    lib: &mut Module,
+    name: &str,
+    others: &[TypeId],
+    func: impl Fn(&mut Array, &mut FnCallArgs) -> (Dynamic, Inside, Inside) + SendSync + 'static,
+) {
+    let types = std::iter::once(TypeId::of::<Array>())
+        .chain(others.iter().copied())
+        .collect::<crate::StaticVec<_>>();
+
+    FuncRegistration::new(name).set_into_module_raw(
+        lib,
+        types,
+        RhaiFunc::Method {
+            func: Shared::new(move |_: Option<NativeCallContext>, args: &mut FnCallArgs| {
+                let (first, others) = args.split_first_mut().unwrap();
+                Ok(change(first, |list| func(list, others)))
+            }),
+            has_context: false,
+            is_pure: false,
+            is_volatile: false,
+        },
+    );
+}
+/// Forja: see `changer`. The value is a list.
+fn change<R>(list: &mut Dynamic, func: impl FnOnce(&mut Array) -> (R, Inside, Inside)) -> R {
+    match list.write_lock::<Dynamic>().unwrap().0 {
+        Union::Array(ref mut list, ..) => list.count_along(func),
+        _ => unreachable!("a list"),
+    }
+}
+/// Forja: puts an item at the end of a list.
+pub(crate) fn push_item(list: &mut Dynamic, item: Dynamic) {
+    change(list, |list| {
+        let came = Inside::item(&item);
+        list.push(item);
+        ((), came, Inside::default())
+    });
+}
+/// Forja: puts the items of another list at the end of a list.
+pub(crate) fn push_items(list: &mut Dynamic, items: Dynamic) {
+    let came = match items.read_lock::<Dynamic>().unwrap().0 {
+        Union::Array(ref items, ..) => items.inside(),
+        _ => unreachable!("a list"),
+    };
+    change(list, |list| {
+        array_functions::append(list, items.into_array().unwrap());
+        ((), came, Inside::default())
+    });
+}
+
+fn set_changers(lib: &mut Module) {
+    let (int, any) = (TypeId::of::<INT>(), TypeId::of::<Dynamic>());
+    let number = |arg: &Dynamic| arg.as_int().unwrap_or(0);
+    // An empty list, or a place that does not exist, gives nothing
+    let took = |before: usize, now: &Array, item: Dynamic| {
+        let went = if now.len() < before {
+            Inside::item(&item)
+        } else {
+            Inside::default()
+        };
+        (item, Inside::default(), went)
+    };
+
+    changer(lib, "push", &[any], |list, args| {
+        let item = args[0].take();
+        let came = Inside::item(&item);
+        list.push(item);
+        (Dynamic::UNIT, came, Inside::default())
+    });
+    changer(lib, "insert", &[int, any], move |list, args| {
+        let (index, item) = (number(args[0]), args[1].take());
+        let came = Inside::item(&item);
+        walked(list.len() - calc_offset_len(list.len(), index, 0).0);
+        array_functions::insert(list, index, item);
+        (Dynamic::UNIT, came, Inside::default())
+    });
+    changer(lib, "pop", &[], move |list, _| {
+        let (before, item) = (list.len(), array_functions::pop(list));
+        took(before, list, item)
+    });
+    changer(lib, "shift", &[], move |list, _| {
+        let (before, item) = (list.len(), array_functions::shift(list));
+        walked(before);
+        took(before, list, item)
+    });
+    changer(lib, "remove", &[int], move |list, args| {
+        let (before, index) = (list.len(), number(args[0]));
+        walked(before - calc_index(before, index, true).unwrap_or(before));
+        let item = array_functions::remove(list, index);
+        took(before, list, item)
+    });
+
+    let types = [TypeId::of::<Array>(), TypeId::of::<Array>()];
+    FuncRegistration::new("append").set_into_module_raw(
+        lib,
+        types,
+        RhaiFunc::Method {
+            func: Shared::new(|_: Option<NativeCallContext>, args: &mut FnCallArgs| {
+                let items = args[1].take();
+                push_items(args[0], items);
+                Ok(Dynamic::UNIT)
+            }),
+            has_context: false,
+            is_pure: false,
+            is_volatile: false,
+        },
+    );
 }
 
 fn set_readers(lib: &mut Module) {
@@ -130,6 +247,31 @@ fn set_readers(lib: &mut Module) {
             let (index, ..) = calc_offset_len(list.len(), index, 0);
             list.get(index).cloned().unwrap_or(Dynamic::UNIT)
         })
+    });
+    // A piece of a long list, without copying the list first
+    let piece = |list: &Array, start: INT, len: INT| -> RhaiResult {
+        let (start, len) = calc_offset_len(list.len(), start, INT::max(len, 0));
+        Ok(list[start..start + len].to_vec().into())
+    };
+    reader::<Array>(lib, "extract", &[int], move |_, list, args| {
+        piece(list, args[0].as_int().unwrap_or(0), INT::MAX)
+    });
+    reader::<Array>(lib, "extract", &[int, int], move |_, list, args| {
+        let (start, len) = (args[0].as_int(), args[1].as_int());
+        piece(list, start.unwrap_or(0), len.unwrap_or(0))
+    });
+    let range = [TypeId::of::<ExclusiveRange>()];
+    reader::<Array>(lib, "extract", &range, move |_, list, args| {
+        let range = args[0].read_lock::<ExclusiveRange>().unwrap();
+        let start = INT::max(range.start, 0);
+        piece(list, start, INT::max(range.end, start) - start)
+    });
+    let range = [TypeId::of::<InclusiveRange>()];
+    reader::<Array>(lib, "extract", &range, move |_, list, args| {
+        let range = args[0].read_lock::<InclusiveRange>().unwrap();
+        let start = INT::max(*range.start(), 0);
+        let end = INT::min(INT::max(*range.end(), start), INT::MAX - 1);
+        piece(list, start, end - start + 1)
     });
     reader::<Array>(lib, "contains", &[any], |ctx, list, args| {
         Ok(find(ctx, list, args[0], 0)?.is_some().into())
@@ -390,7 +532,7 @@ pub mod array_functions {
             let (ax, mx, sx) = crate::eval::calc_data_sizes(&item, true);
 
             _ctx.engine()
-                .throw_on_size((a + pad + ax * pad, m + mx * pad, s + sx * pad))?;
+                .throw_on_inside((a + pad + ax * pad, m + mx * pad, s + sx * pad))?;
         }
 
         array.resize(len, item);

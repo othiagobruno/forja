@@ -1345,6 +1345,10 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.script.the_script_took_too_long` | the script took too long in this frame (endless loop?) and was stopped | |
 | `cli.script.a_function_called_itself_too` | a function called itself too many times and was stopped | |
 | `cli.script.too_big` | {what} too big | |
+| `cli.script.a_text_is_too_long` | a text is too long (the most is 65,536 letters; one with an accent counts as 2). Check the loop that adds to it, or split it into a list of texts | |
+| `cli.script.a_list_is_too_long` | a list is too long (the most is 1,000,000 items, with the ones of the lists inside it). Check the loop that adds to it, or split it | |
+| `cli.script.a_map_is_too_big` | a map is too big (the most is 1,000,000 fields, with the ones of the maps inside it). Check the loop that adds to it, or split it | |
+| `cli.script.too_much_text_inside` | a list or a map has too much text inside (the most is 4,000,000 letters; one with an accent counts as 2). Check the loop that adds to it, or split it | |
 | `cli.script.the_constant_cannot_be_changed` | the constant {c} cannot be changed | |
 | `cli.script.error` | error: {v} | |
 | `cli.script.decimal_number` | decimal number | |
