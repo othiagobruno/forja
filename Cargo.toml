@@ -5,7 +5,7 @@ members = ["crates/forja_core", "crates/forja_runtime", "crates/forja_player", "
 exclude = ["third_party"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.3"
 edition = "2024"
 publish = false
 # The tools. What goes inside the game (forja_core, forja_runtime, forja_player) is MIT OR Apache-2.0: LICENSING.md.

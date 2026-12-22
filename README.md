@@ -164,7 +164,8 @@ INSTALL=1 make app             # builds it and installs it in /Applications
 
 **Releases:** every tag `v*` pushed to GitHub runs the "Forja - release" workflow
 (`.github/workflows/release.yml`). It builds Forja.app for Mac (Apple chip) and publishes a release with the zip and
-its SHA-256:
+its SHA-256. Every release takes a new number: change `version` in `Cargo.toml`, run `cargo update --workspace`, commit
+and push, then use the same number in the tag. `forja --version` and the app show it:
 
 ```sh
 git tag v0.2.0 && git push origin v0.2.0
