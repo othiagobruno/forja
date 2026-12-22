@@ -2,7 +2,7 @@
 use crate::{core::compact::Packed, *};
 use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, core_pipeline::{Core2d, Core3d}, ecs::schedule::{InternedScheduleLabel, ScheduleLabel, SharingExecutor, SingleThreadedExecutor}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap}, log::LogPlugin,
     mesh::{Indices, PrimitiveTopology, VertexAttributeValues}, platform::time::Instant, render::{Extract, ExtractSchedule, Render, RenderApp, RenderPlugin, RenderSystems, mesh::RenderMesh, render_asset::{AssetExtractionSystems, ExtractedAssets},
-    render_resource::PipelineCache, renderer::RenderGraph, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
+    render_resource::{PipelineCache, TextureUsages}, renderer::RenderGraph, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
 use std::{collections::HashSet, sync::Arc, time::Duration};
 
 /// Graphics device of every Forja app: game, `forja run` and editor. On Android, Windows and Linux the program reserves
@@ -120,7 +120,7 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Needs>().init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().init_resource::<hidden::Walls>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
-        .add_systems(PostUpdate, ((halves.run_if(crate::card::half_floats).after(crate::mips::made), images, changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
+        .add_systems(PostUpdate, ((halves.run_if(crate::card::half_floats).after(crate::mips::made), images.after(crate::mips::made), changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
         .add_systems(Last, (cascades, spare_rows, close.run_if(|s: Res<Slim>| !s.open.is_empty())));
 }
 
@@ -257,6 +257,10 @@ fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image
         let file = path.path().to_string_lossy().replace('\\', "/");
         if path.label().is_none() && needs.sharp.contains(&file) { i.sampler = ImageSampler::nearest(); }
         if path.label().is_none() && needs.repeat.contains(&file) { i.sampler = repeat(&i.sampler); }
+        // When the file changes, Bevy writes over the texture that is on the card, but only its first level: far away the old
+        // picture stayed. Without this use it makes a new texture, with every level.
+        let d = &mut i.texture_descriptor;
+        if d.mip_level_count > 1 || d.format.is_compressed() { d.usage.remove(TextureUsages::COPY_DST); }
         if blind.0 { i.data = None; } else { i.asset_usage = RenderAssetUsages::RENDER_WORLD; }
     }
 }

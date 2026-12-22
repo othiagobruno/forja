@@ -998,6 +998,10 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   (mipmaps, repeat, hard pixels) loaded the same file again, so opening a scene read each texture 2 or 3 times. Now
   `thrift::needs` says what the whole scene (or map region) asks of each image before the first read. Test
   `texture::opening_a_scene_reads_each_image_once`: reads before 3, 3, 3 and 2; now 1 each.
+- **A file that changes while the game or the editor is open is new in every level (21/12):** Bevy wrote the new image over
+  the texture on the video card, but only its first level, so whoever painted a texture again still saw the old one from far
+  away. Now the card gets a new texture. Test `texture::an_image_that_changes_is_new_near_and_far`: before, the wall near the
+  camera changed its color and the one far away did not.
 - **The cores share the work (19/12):** the second level is cut in bands of 64 rows, so one big image does not wait for a
   single core, and the sums are in whole numbers. One 2048 x 2048 image on 1 core: color 6.7 -> 4.0 ms, plain values
   4.2 -> 0.7 ms, normal map 7.7 -> 3.3 ms. The pixels are the same (biggest difference 1 of 255).

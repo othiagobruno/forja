@@ -168,3 +168,45 @@ fn models_with_astc_images_next_to_them_share_every_level() {
     ].into();
     assert_eq!(*seen.lock().unwrap(), want, "{r}");
 }
+
+/// Somebody paints an image again while the game is open. All of its levels change, so what is far away shows the new picture too.
+#[test]
+fn an_image_that_changes_is_new_near_and_far() {
+    use bevy::{asset::RenderAssetUsages, image::ImageSampler, render::render_resource::{Extent3d, TextureDimension}};
+    let root = std::env::temp_dir().join(format!("forja-repaint-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    forja_core::ops::create_project(&root, "Repaint", "com.test.repaint").unwrap();
+    std::fs::create_dir_all(root.join("images")).unwrap();
+    let paint = |root: &std::path::Path, color: [u8; 4]| {
+        let i = Image::new_fill(Extent3d { width: 64, height: 64, depth_or_array_layers: 1 }, TextureDimension::D2, &color, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::all());
+        i.try_into_dynamic().unwrap().save(root.join("images/wall.png")).unwrap();
+    };
+    paint(&root, [255, 0, 0, 255]);
+    // The box on the left takes 100 pixels and reads the first level; the one on the right is 10 pixels wide and reads a small one.
+    let wall = |id: &str, position: [f32; 3]| serde_json::json!({"id": id, "position": position, "components": {"mesh": {"shape": "box", "size": [2, 2, 0.1], "texture": "images/wall.png"}}});
+    let scene = serde_json::json!({"settings": {"sky": "color", "sky_color": "#808080"}, "objects": [{"id": "camera", "position": [0, 0, 4], "components": {"camera": {}}},
+        {"id": "sun", "components": {"light": {"kind": "directional", "intensity": 8000, "shadows": false}}}, wall("near", [-1.5, 0.0, 0.0]), wall("far", [20.0, 0.0, -50.0])]});
+    forja_core::ops::write(&root.join("scenes/main.scene.json"), &scene.to_string()).unwrap();
+    let plan: forja_core::RunPlan = serde_json::from_value(serde_json::json!({"frames": 62, "screen": [320, 180], "quality": "high", "screenshots": [5, 60]})).unwrap();
+    let folder = root.clone();
+    forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
+        app.add_systems(Update, move |mut n: Local<u32>, flow: Res<forja_runtime::Flow>, server: Res<AssetServer>| {
+            if !matches!(*flow, forja_runtime::Flow::Running) { return; }
+            *n += 1;
+            if *n == 10 { paint(&folder, [0, 255, 0, 255]); server.reload("images/wall.png"); }
+            // Time for the file to arrive.
+            if (10..50).contains(&*n) { std::thread::sleep(std::time::Duration::from_millis(5)); }
+        });
+    });
+    let color = |frame: u32| {
+        let bytes = std::fs::read(root.join(format!("out/frame_{frame:05}.png"))).unwrap();
+        let i = Image::from_buffer(&bytes, bevy::image::ImageType::Extension("png"), CompressedImageFormats::NONE, true, ImageSampler::Default, RenderAssetUsages::all()).unwrap();
+        // The middle of each box. The sky is gray.
+        let of = |x: u32| { let c = i.get_color_at(x, 90).unwrap().to_srgba(); if c.red > c.green + 0.2 { "red" } else if c.green > c.red + 0.2 { "green" } else { "gray" } };
+        let far = (200..316).find(|x| of(*x) != "gray").map_or("nothing", |x| of(x + 3));
+        (of(90), far)
+    };
+    let seen = (color(5), color(60));
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(seen, (("red", "red"), ("green", "green")));
+}
