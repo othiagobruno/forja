@@ -444,6 +444,7 @@
 "Sharp pixels, no blur": "Pixels nítidos, sem borrar",
 "Sharp pixels, no blur. For pixel art": "Pixels nítidos, sem borrar. Para pixel art",
 "Shown dimmed while the field is empty": "Aparece apagado enquanto o campo está vazio",
+"Shows a dot for each letter. The script still reads the real text with field_text": "Mostra uma bolinha no lugar de cada letra. O script continua lendo o texto de verdade com field_text",
 "Side of each region, in meters. 0 = no regions (everything present), only the sleeping below": "Lado de cada região, em metros. 0 = sem regiões (tudo presente), só o dormir abaixo",
 "Side of each tile in the game, in meters": "Lado de cada bloco no jogo, em metros",
 "Simple 3D shape with a material": "Forma 3D simples com material",
