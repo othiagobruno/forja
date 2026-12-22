@@ -1214,7 +1214,8 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         // Points: the unit of screen items (the short side has core::UI_SHORT_SIDE points).
         let k = (s.screen.min_element() / core::UI_SHORT_SIDE).max(1e-3);
         let (w, h) = (s.screen.x / k, s.screen.y / k);
-        Ok(Map::from([("w".into(), w.into()), ("h".into(), h.into()), ("aspect".into(), (w / h.max(1e-3)).into()),
+        let [top, right, bottom, left] = core::safe_insets(s.screen.max(Vec2::ONE).into()).map(|v| Dynamic::from(v / k));
+        Ok(Map::from([("w".into(), w.into()), ("h".into(), h.into()), ("aspect".into(), (w / h.max(1e-3)).into()), ("safe".into(), vec![left, top, right, bottom].into()),
             ("pixels_w".into(), s.screen_px.x.round().into()), ("pixels_h".into(), s.screen_px.y.round().into())]))
     });
     f!("touch", |s| -> Map { let mut m = map2(s.touch.unwrap_or_default()); m.insert("down".into(), s.touch.is_some().into()); Ok(m) });

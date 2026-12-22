@@ -151,3 +151,20 @@ fn frames_per_second_asked_by_the_game() {
     assert!(r["expect"].as_array().unwrap().iter().all(|e| e["pass"] == true), "{r:#}");
     assert!(r["errors"].to_string().contains("set_max_fps: 5 is out of range"), "{r:#}");
 }
+
+/// screen_size().safe = [left, top, right, bottom] in points: the same area the anchors use. A wide phone lying down keeps the
+/// two sides and the bottom free; a tablet keeps nothing.
+#[test]
+fn the_free_area_of_the_screen() {
+    let root = std::env::temp_dir().join(format!("forja-safe-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    ops::create_project(&root, "Safe", "com.test.safe").unwrap();
+    for (screen, want) in [([844, 390], [54, 0, 54, 20]), ([780, 1688], [0, 54, 0, 30]), ([1024, 768], [0, 0, 0, 0])] {
+        let near = (0..4).map(|i| format!("(screen_size().safe[{i}] - {}.0).abs() < 0.01", want[i])).collect();
+        let out = root.join(format!("out{}", screen[0]));
+        forja_runtime::auto::run(&root, RunPlan { frames: 3, screen, expect: near, ..Default::default() }, &out);
+        let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        assert_eq!(r["ok"], true, "{screen:?}: {r:#}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
