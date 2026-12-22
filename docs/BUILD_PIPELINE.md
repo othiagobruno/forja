@@ -337,7 +337,9 @@ minute). With `.forja/ios-native` in the cache of the pipeline, only again when 
 - the download does not match its SHA-256;
 - the players go with another version of `forja`, or of the engine in the clone. The card has the SHA-256 of both;
 - the Xcode has another iPhone SDK than the one of the player. The App Store compares the two. Use the Xcode of the release
-  (26.6, fixed in `release.yml`);
+  (26.6, fixed in `release.yml`). **Until April 2027:** from then on the App Store only takes apps made with Xcode 27 or newer
+  (it says so when an app is sent, 22/12/2026), so before that comes a release made with Xcode 27, and each game's pipeline
+  moves to it together with `FORJA_REF`;
 - the game asks for another Android processor. A release has only arm64;
 - the build is not `android_release` or `ios_release`.
 
