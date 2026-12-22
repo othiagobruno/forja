@@ -4,8 +4,9 @@
 #![cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use std::{collections::HashMap, fs, io::{BufRead, BufReader, Write}, net::TcpListener, os::unix::fs::PermissionsExt, path::{Path, PathBuf}, process::Command, sync::{Arc, Mutex}};
 
-/// Cargo of the computer that makes the release.
+/// Cargo of the computer that makes the release. It writes down each call.
 const CARGO: &str = r#"#!/bin/sh
+echo "$IPHONEOS_DEPLOYMENT_TARGET $*" >> "$HOME/calls"
 case "$*" in
 ndk*) o="$CARGO_TARGET_DIR/aarch64-linux-android/release"; f=libforja_player.so; d=libforja_player.d ;;
 *aarch64-apple-ios*) o="$CARGO_TARGET_DIR/aarch64-apple-ios/release"; f=forja_player; d=forja_player.d ;;
@@ -54,7 +55,7 @@ impl Test {
             .env("ANDROID_NDK_HOME", &self.dir).env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").env("CM_ENV", home.join("env"))
             .env("FORJA_GITHUB", &self.github)
             .env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@t").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@t");
-        for v in ["CARGO_TARGET_DIR", "CARGO_HOME", "FORJA_HOME", "FORJA_PREBUILT", "FORJA", "GITHUB_ENV"] { c.env_remove(v); }
+        for v in ["CARGO_TARGET_DIR", "CARGO_HOME", "FORJA_HOME", "FORJA_PREBUILT", "FORJA_PLAYERS", "FORJA", "GITHUB_ENV", "IPHONEOS_DEPLOYMENT_TARGET"] { c.env_remove(v); }
         c.envs(more.iter().copied());
         let o = c.output().unwrap();
         (o.status.success(), format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr)))
@@ -96,6 +97,18 @@ fn a_pipeline_takes_the_engine_from_the_release_or_stops() {
     t.must(&mac, &src, &[("FORJA", env!("CARGO_BIN_EXE_forja"))], "sh", &["scripts/prebuilt.sh", "pack", "1.2.3"]);
     let pack = "Forja-1.2.3-ready-macos-arm64.tar.gz";
     let (tar, sum) = (fs::read(src.join("dist").join(pack)).unwrap(), fs::read(src.join("dist").join(format!("{pack}.sha256"))).unwrap());
+    // The release workflow compiles each player on a machine of its own, with the same commands, and packs the same thing.
+    let calls = || fs::read_to_string(mac.join("calls")).unwrap();
+    let cards = || ["aarch64-linux-android", "aarch64-apple-ios"].map(|p| t.must(&mac, &src, &[], "tar", &["-xzOf", &format!("dist/{pack}"), &format!("./{p}/prebuilt.json")]));
+    let (called, made) = (calls(), cards());
+    assert!(called.lines().count() == 2 && called.contains("15.0 rustc "), "{called}");
+    fs::remove_file(mac.join("calls")).unwrap();
+    for p in ["android_release", "ios_release"] { t.must(&mac, &src, &[], "sh", &["scripts/prebuilt.sh", "player", p]); }
+    assert_eq!(calls(), called, "`player` compiles with the commands of `forja build`");
+    fs::remove_dir_all(src.join("target")).unwrap();
+    let players = src.join("dist/players");
+    t.must(&mac, &src, &[("FORJA", env!("CARGO_BIN_EXE_forja")), ("FORJA_PLAYERS", players.to_str().unwrap())], "sh", &["scripts/prebuilt.sh", "pack", "1.2.3"]);
+    assert_eq!((calls(), cards()), (called, made), "the players are ready: nothing compiles again");
     let release = |tar: &[u8], ready: bool| {
         let mut f = files.lock().unwrap();
         f.clear();

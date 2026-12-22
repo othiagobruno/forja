@@ -117,6 +117,8 @@ enum Cmd {
         #[arg(required_unless_present = "services")] targets: Vec<mobile::Target>,
         /// Compile the engine into the folder. Only to make a Forja release (scripts/prebuilt.sh pack)
         #[arg(long)] make: bool,
+        /// With --make: put the players of this folder in it, and compile nothing (scripts/prebuilt.sh player)
+        #[arg(long, requires = "make", value_name = "FOLDER")] players: Option<PathBuf>,
         /// Compile the phone services of the iPhone app with the Xcode of this computer, once with none and once with all of them.
         /// Nothing stays. Only to check a Forja release: the pipeline of each game compiles its own
         #[arg(long)] services: bool,
@@ -296,7 +298,7 @@ async fn main() {
         Cmd::Build { target, stream: false } => mobile::build(&p, target),
         Cmd::Build { target, stream: true } => mobile::build_with(&p, target, &mut |e| println!("{e}")),
         Cmd::Prebuilt { services: true, .. } => iphone::check(),
-        Cmd::Prebuilt { targets, make, .. } => prebuilt::command(&p, &targets, make),
+        Cmd::Prebuilt { targets, make, players, .. } => prebuilt::command(&p, &targets, make, players.as_deref()),
         Cmd::Doctor { target } => Ok(doctor::report(target)),
         Cmd::Device { target, stream, restart, stop, close_emulator } => {
             let a = if stop { device::Action::Stop { close: close_emulator } } else if restart { device::Action::Restart } else { device::Action::Open };

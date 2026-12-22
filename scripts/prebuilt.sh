@@ -6,9 +6,13 @@
 #        In a game's pipeline, from the engine cloned at the tag of a release. Downloads the ready engine of that release, checks
 #        its SHA-256 and checks that it serves this game. Anything wrong stops here, before the build. Does not need Rust.
 #
+#   scripts/prebuilt.sh player <android_release|ios_release>
+#        In the release workflow: compiles only that player, into dist/players. It does not need `forja`, so a machine does this
+#        while another one compiles Forja.app.
+#
 #   scripts/prebuilt.sh pack <version>
-#        In the release workflow: compiles it all and writes dist/Forja-<version>-ready-macos-arm64.tar.gz and its .sha256.
-#        FORJA=<program> uses a `forja` that is already compiled.
+#        In the release workflow: writes dist/Forja-<version>-ready-macos-arm64.tar.gz and its .sha256. It compiles what is missing:
+#        FORJA=<program> is a `forja` already compiled, and FORJA_PLAYERS=<folder> has both players that `player` compiled.
 set -e
 cd "$(dirname "$0")/.."
 export FORJA_HOME="$PWD"
@@ -45,6 +49,27 @@ ci)
     done
     echo "Forja $tag ready, nothing to compile"
     ;;
+player)
+    export PATH="$HOME/.cargo/bin:$PATH" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+    # The commands of compile_android and compile_iphone (crates/forja_cli/src/mobile.rs), for the oldest systems that a game can
+    # ask for. The test in crates/forja_cli/tests/prebuilt.rs fails when they are not the same.
+    case "${1:-}" in
+    android_release)
+        t=aarch64-linux-android made=libforja_player.so
+        set -- cargo ndk -t arm64-v8a -P 26 build --release -p forja_player --lib ;;
+    ios_release)
+        t=aarch64-apple-ios made=forja_player
+        export IPHONEOS_DEPLOYMENT_TARGET=15.0
+        set -- cargo rustc --release --target $t -p forja_player --bin forja_player -- -C strip=none ;;
+    *) stop "usage: scripts/prebuilt.sh player <android_release|ios_release>" ;;
+    esac
+    FORJA_QUEUE_EXACT=1 sh scripts/queue.sh "$@"
+    to=dist/players/$t/release
+    mkdir -p "$to"
+    # The .d is the list of the sources that Cargo read: `pack` checks it.
+    cp "$CARGO_TARGET_DIR/$t/release/$made" "$CARGO_TARGET_DIR/$t/release/${made%.so}.d" "$to/"
+    ls -lh "$to"
+    ;;
 pack)
     [ $# -eq 1 ] || stop "usage: scripts/prebuilt.sh pack <version>"
     [ -z "$(git status --porcelain)" ] || stop "there are changes that nobody committed. The ready engine has to be the one of a commit."
@@ -55,7 +80,7 @@ pack)
         FORJA=${CARGO_TARGET_DIR:-target}/release/forja
     fi
     cp "$FORJA" "$FORJA_PREBUILT/forja"
-    sh scripts/queue.sh "$FORJA_PREBUILT/forja" prebuilt android_release ios_release --make
+    sh scripts/queue.sh "$FORJA_PREBUILT/forja" prebuilt android_release ios_release --make ${FORJA_PLAYERS:+--players "$FORJA_PLAYERS"}
     pack=Forja-$1-ready-macos-arm64.tar.gz
     mkdir -p dist
     tar -czf "dist/$pack" -C "$FORJA_PREBUILT" .

@@ -136,13 +136,19 @@ pub(crate) fn still_missing(missing: &Value, ready: bool) -> Vec<Value> {
 }
 
 /// `forja prebuilt`: checks the ready engine for the app of this project. With `make`, compiles it into the folder instead,
-/// with the options of a new game (only for a Forja release).
-pub fn command(root: &Path, targets: &[Target], make: bool) -> Result<Value, String> {
+/// with the options of a new game (only for a Forja release). `players`: other machines already compiled them, and each one is
+/// in `<folder>/<rust target>/release`, as Cargo leaves it.
+pub fn command(root: &Path, targets: &[Target], make: bool, players: Option<&Path>) -> Result<Value, String> {
     let shelf = Shelf::from_env().ok_or("FORJA_PREBUILT is not set. Set it to the folder of the ready engine")?;
     let new: Project = serde_json::from_value(json!({"name": "Game", "bundle_id": "com.studio.game", "start_scene": "main"})).map_err(|e| e.to_string())?;
     if make {
         for t in targets {
             let player = Player::of(*t).ok_or_else(|| format!("{t:?} does not come ready in a release. Use android_release or ios_release"))?;
+            if let Some(d) = players {
+                let made = d.join(player.target()).join("release").join(player.file());
+                shelf.keep(player, &player.oldest(&new), &made, &made.with_extension("d"))?;
+                continue;
+            }
             let to = shelf.folder.join(player.target()).join(player.file());
             let mut log = |v: Value| if let Some(l) = v["line"].as_str() { eprintln!("{l}") };
             let mut f = Feed::new(&mut log);

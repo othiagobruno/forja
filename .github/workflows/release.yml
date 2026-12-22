@@ -6,8 +6,10 @@
 #
 #   git tag v0.2.0 && git push origin v0.2.0
 #
-# Public repository: the minutes of these machines are free. Forja.app alone took about 15 min
-# (v0.2.0 to v0.2.2); the two players of the ready engine come on top.
+# Public repository: the minutes of these machines are free. Forja.app and the two players are compiled at the same time, on
+# three machines. One after the other they took 44 min (v0.2.4). GitHub's machines are not all alike: a slow one took almost
+# 3 times that, passed the limit of 120 min and there was no release (v0.2.5, first try).
+# Nothing is kept from one release to the next: GitHub does not give a tag what another tag kept, so the cache never served.
 name: Forja - release
 
 on:
@@ -16,46 +18,65 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  actions: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  mac:
+  player:
+    name: Player (${{ matrix.app }})
+    strategy:
+      matrix:
+        app: [android_release, ios_release]
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+      - &code
+        uses: actions/checkout@v7
 
       # Fixed on purpose. The App Store wants the player and the app made with the same Xcode: a game's pipeline uses this one
       # too. The NDK is the first one that aligns to 16 KB pages by itself.
-      - name: Xcode 26.6 and NDK 28.2
+      - &xcode
+        name: Xcode 26.6 and NDK 28.2
         run: |
           sudo xcode-select -s /Applications/Xcode_26.6.app
           N="$ANDROID_HOME/ndk/28.2.13676358"
           [ -d "$N" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" > /dev/null
           echo "ANDROID_NDK_HOME=$N" >> "$GITHUB_ENV"
 
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            ~/.cargo/bin/cargo-ndk
-            target
-          key: release-macos-arm64-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
-          restore-keys: release-macos-arm64-
-
-      - name: Rust toolchain (rust-toolchain.toml), phone targets and cargo-ndk
+      - &rust
+        name: Rust toolchain (rust-toolchain.toml)
         run: |
           rustup show active-toolchain || rustup toolchain install
+          # The runner is a machine of its own: use all its cores (the Mac limit in .cargo/config.toml is for the team).
+          echo "CARGO_BUILD_JOBS=$(sysctl -n hw.ncpu)" >> "$GITHUB_ENV"
+
+      - name: Phone targets and cargo-ndk
+        run: |
           rustup target add aarch64-linux-android aarch64-apple-ios
           command -v cargo-ndk || cargo install cargo-ndk --locked --version 4.1.2
+
+      - name: Compile the player
+        run: sh scripts/prebuilt.sh player ${{ matrix.app }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: player-${{ matrix.app }}
+          path: dist/players
+          if-no-files-found: error
+          retention-days: 1
+
+  app:
+    name: Forja.app and the ready engine
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - *code
+      - *xcode
+      - *rust
 
       - name: Version
         id: v
@@ -68,35 +89,70 @@ jobs:
           VERSION: ${{ steps.v.outputs.version }}
           BUILD: ${{ github.run_number }}
           ZIP: "1"
-        run: |
-          # The runner is a machine of its own: use all its cores (the Mac limit in .cargo/config.toml is for the team).
-          export CARGO_BUILD_JOBS="$(sysctl -n hw.ncpu)"
-          sh scripts/make-app.sh
+        run: sh scripts/make-app.sh
 
       # docs/BUILD_PIPELINE.md 7.7: the only code that a game's pipeline compiles, with this same Xcode. If it refuses it, no release.
       - name: Phone services of the iPhone compile
         run: FORJA_HOME="$PWD" dist/Forja.app/Contents/MacOS/forja prebuilt --services
 
-      - name: Ready engine for the games' pipelines
-        run: |
-          export CARGO_BUILD_JOBS="$(sysctl -n hw.ncpu)"
-          FORJA="$PWD/dist/Forja.app/Contents/MacOS/forja" sh scripts/prebuilt.sh pack "${{ steps.v.outputs.version }}"
-
-      - name: Publish the release
-        if: github.ref_type == 'tag'
+      # The players take less time than Forja.app, so most times they are already there. This is not a job of its own because a
+      # new Mac can take 10 min to come.
+      - name: Wait for the two players
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/Forja-*.zip dist/Forja-*.tar.gz dist/Forja-*.sha256 \
-            --title "Forja ${{ steps.v.outputs.version }}" --generate-notes --verify-tag
+          while :; do
+            S="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '[.jobs[] | select(.name | startswith("Player")) | .conclusion // "working"] | join(" ")')" || S="no answer"
+            case "$S" in
+              "success success") break ;;
+              *failure* | *cancelled* | *skipped* | *timed_out*) echo "A player did not come out: $S"; exit 1 ;;
+            esac
+            echo "$(date +%H:%M:%S) $S"
+            sleep 20
+          done
 
-      - name: Keep the files (manual run)
-        if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: player-*
+          merge-multiple: true
+          path: dist/players
+
+      - name: Ready engine for the games' pipelines
+        run: |
+          FORJA="$PWD/dist/Forja.app/Contents/MacOS/forja" FORJA_PLAYERS="$PWD/dist/players" \
+            sh scripts/prebuilt.sh pack "${{ steps.v.outputs.version }}"
+
+      - uses: actions/upload-artifact@v7
         with:
           name: Forja-${{ steps.v.outputs.version }}-macos-arm64
           path: |
             dist/Forja-*.zip
             dist/Forja-*.tar.gz
             dist/Forja-*.sha256
+          if-no-files-found: error
+          compression-level: 0
           retention-days: 14
+
+  # The only job that can write to the repository, and it runs nothing from it.
+  publish:
+    name: Publish the release
+    if: github.ref_type == 'tag'
+    needs: [player, app]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Forja-*
+          merge-multiple: true
+          path: dist
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd dist && sha256sum -c -- *.sha256)
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Forja ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag

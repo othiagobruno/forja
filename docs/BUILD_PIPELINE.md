@@ -314,7 +314,7 @@ depend on the game: the program `forja`, and the player that goes inside the app
 
 | What | Where |
 |---|---|
-| Who makes it | `.github/workflows/release.yml`, for every tag `v*`, with `scripts/prebuilt.sh pack` |
+| Who makes it | `.github/workflows/release.yml`, for every tag `v*`. Three machines work at the same time: one for each player (`scripts/prebuilt.sh player`) and one for Forja.app, which then puts the ready engine together (`scripts/prebuilt.sh pack`) |
 | File in the release | `Forja-<version>-ready-macos-arm64.tar.gz` (82 MB) and its `.sha256` |
 | What is inside | `forja` for Mac (Apple chip), the Android arm64 player, the iPhone player (with the names of its functions, which the crash reports need and the build takes out of the app, §7.7), and a card for each player (`prebuilt.json`) |
 | Which games it serves | all: the players are made for Android 8 (API 26) and iOS 15.0, the oldest ones that Forja accepts |
