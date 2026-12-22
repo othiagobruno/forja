@@ -109,7 +109,8 @@ pub fn set(root: &Path, code: &str, entries: &Map<String, Value>) -> Result<usiz
     Ok(t.len())
 }
 
-/// Chaves usadas num texto de script: `t("chave")` com texto fixo.
+/// Keys used in the text of a script: `t("key")` with a fixed text. Rhai itself reads the ones with a `\`, so that `\n` and
+/// `\"` give the same key as in the game.
 pub fn script_keys(src: &str) -> Vec<(String, usize)> {
     use crate::rhai_lex::{Kind, tokens};
     let toks: Vec<_> = tokens(src).into_iter().filter(|t| t.kind != Kind::Space && t.kind != Kind::Comment).collect();
@@ -117,7 +118,10 @@ pub fn script_keys(src: &str) -> Vec<(String, usize)> {
     for w in toks.windows(3) {
         if &src[w[0].range.clone()] == "t" && &src[w[1].range.clone()] == "(" && w[2].kind == Kind::Str {
             let s = &src[w[2].range.clone()];
-            if s.len() >= 2 && s.starts_with('"') { out.push((s[1..s.len() - 1].to_string(), src[..w[0].range.start].matches('\n').count() + 1)); }
+            if s.len() >= 2 && s.starts_with('"') {
+                let read = s.contains('\\').then(|| rhai::Engine::new_raw().eval_expression::<String>(s).ok()).flatten();
+                out.push((read.unwrap_or_else(|| s[1..s.len() - 1].to_string()), src[..w[0].range.start].matches('\n').count() + 1));
+            }
         }
     }
     out
@@ -181,6 +185,8 @@ mod tests {
         assert_eq!(script_keys("// t(\"x\")\nlet a = t(\"loja.comprar\");\nset_text(\"b\", t(\"fase.n\", #{n: 1}));"), [("loja.comprar".to_string(), 2), ("fase.n".to_string(), 3)]);
         let s: crate::Scene = serde_json::from_value(json!({"objects": [{"id": "titulo", "tags": ["@nao"], "components": {}}]})).unwrap();
         assert!(scene_keys(&s).is_empty());
+        // The key is what the script hands to the game, not how it was typed: a `\n` there is a line break in the file too.
+        assert_eq!(script_keys(r#"t("Cars: {0}\nMoney: \"{1}\"");"#), [("Cars: {0}\nMoney: \"{1}\"".to_string(), 1)]);
         assert_eq!(key_of("@loja.comprar"), Some("loja.comprar"));
         assert_eq!(key_of("me@ail"), None);
         assert_eq!(key_of("@ com espaço"), None);

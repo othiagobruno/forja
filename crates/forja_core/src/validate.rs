@@ -450,11 +450,15 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
     if shadows > 1 { add("warning", "mobile_shadows", "", format!("{shadows} lights with shadows are heavy on phones"), "keep shadows only on the main light"); }
     let langs = crate::lang::Langs::load(root, &ops::load_project(root).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
     let dir = crate::lang::dir(root);
+    // As the language file writes it: a key with a line break keeps the problem on one line.
+    let in_file = |k: &str| { let s = serde_json::Value::from(k).to_string(); s[1..s.len() - 1].to_string() };
     for (id, key, at) in keys.into_iter().filter(|(_, k, _)| !langs.has(k)) {
+        let key = in_file(&key);
         let fix = if langs.tables.is_empty() { format!("create {dir}/pt.json with \"{key}\": \"text\"") } else { format!("add \"{key}\" to {dir}/{}.json", langs.main) };
         add("warning", "translation_unknown_key", &id, format!("{at}the key '{key}' does not exist in any language; the screen shows [{key}]"), &fix);
     }
     for (code, miss) in langs.missing() {
+        let miss: Vec<String> = miss.iter().map(|k| in_file(k)).collect();
         let list = if miss.len() > 8 { format!("{} and {} more", miss[..8].join(", "), miss.len() - 8) } else { miss.join(", ") };
         add("warning", "translation_missing", "", format!("{} keys are missing in {dir}/{code}.json: {list}; the {} text shows instead", miss.len(), langs.main), &format!("translate the keys in {dir}/{code}.json"));
     }
@@ -722,9 +726,9 @@ mod tests {
         let root = std::env::temp_dir().join(format!("forja-val-lang-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(root.join("scripts")).unwrap();
-        std::fs::write(root.join("scripts/a.rhai"), "fn on_start() {\n  log(t(\"fase.n\", #{n: 1}));\n  log(t(\"sumiu\"));\n}\n").unwrap();
-        crate::lang::set(&root, "pt", json!({"fase.n": "Fase {n}", "titulo": "Título"}).as_object().unwrap()).unwrap();
-        crate::lang::set(&root, "en", json!({"fase.n": "Level {n}"}).as_object().unwrap()).unwrap();
+        std::fs::write(root.join("scripts/a.rhai"), "fn on_start() {\n  log(t(\"fase.n\", #{n: 1}));\n  log(t(\"sumiu\"));\n  log(t(\"two\\nlines\"));\n  log(t(\"gone\\nkey\"));\n}\n").unwrap();
+        crate::lang::set(&root, "pt", json!({"fase.n": "Fase {n}", "titulo": "Título", "two\nlines": "Duas\nlinhas"}).as_object().unwrap()).unwrap();
+        crate::lang::set(&root, "en", json!({"fase.n": "Level {n}", "two\nlines": "Two\nlines"}).as_object().unwrap()).unwrap();
         let s: Scene = serde_json::from_value(json!({"objects": [{"id": "cam", "components": {"camera": {}}},
             {"id": "hud", "components": {"text": {"text": "@nada"}, "script": {"path": "scripts/a.rhai"}}}]})).unwrap();
         let v = validate(&root, &s);
@@ -732,7 +736,10 @@ mod tests {
         assert!(codes.iter().any(|(c, o, m)| *c == "translation_unknown_key" && *o == "hud" && m.contains("'nada'")), "{codes:?}");
         assert!(codes.iter().any(|(c, _, m)| *c == "translation_unknown_key" && m.starts_with("scripts/a.rhai:3: ") && m.contains("'sumiu'")), "{codes:?}");
         assert!(codes.iter().any(|(c, _, m)| *c == "translation_missing" && m.contains("en.json: titulo")), "{codes:?}");
-        assert_eq!(codes.len(), 3, "{codes:?}");
+        // A key with a line break is found, and when it is missing the problem stays on one line, ready for the file.
+        assert!(codes.iter().any(|(c, _, m)| *c == "translation_unknown_key" && m.starts_with("scripts/a.rhai:5: ") && m.contains(r"'gone\nkey'")), "{codes:?}");
+        assert!(v.iter().any(|i| i.fix.contains(r#"add "gone\nkey" to "#)), "{v:?}");
+        assert_eq!(codes.len(), 4, "{codes:?}");
         let _ = std::fs::remove_dir_all(&root);
     }
 
