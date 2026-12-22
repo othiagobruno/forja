@@ -809,8 +809,29 @@ pub fn animate_to(world: &mut World, id: &str, to: Look, secs: f32, curve: tween
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// Plays a second of a scene and gives what `look` sees in the world at the end.
+    pub(crate) fn seen<T: Send + 'static>(name: &str, objects: serde_json::Value, files: &[(&str, &[u8])], look: impl Fn(&mut World) -> T + Send + Sync + 'static) -> T {
+        let root = std::env::temp_dir().join(format!("forja-screen-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        core::ops::create_project(&root, "Screen", "com.test.screen").unwrap();
+        let mut s = core::ops::load_scene(&root, "main").unwrap();
+        core::ops::upsert(&mut s, objects.as_array().unwrap()).unwrap();
+        core::ops::save_scene(&root, "main", &s).unwrap();
+        for (path, bytes) in files {
+            let p = root.join(path);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, bytes).unwrap();
+        }
+        let got = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let g = got.clone();
+        let ok = auto::run_with(&root, core::RunPlan { frames: 60, ..default() }, &root.join("out"), move |app| { app.insert_resource(auto::Hook(Box::new(move |w| *g.lock().unwrap() = Some(look(w))))); });
+        assert!(ok, "{}", std::fs::read_to_string(root.join("out/report.json")).unwrap_or_default());
+        let _ = std::fs::remove_dir_all(&root);
+        got.lock().unwrap().take().expect("the run got to its end")
+    }
 
     #[test]
     fn item_da_lista_troca_os_campos() {

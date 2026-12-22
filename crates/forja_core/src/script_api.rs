@@ -203,7 +203,7 @@ pub const FUNCS: &[Func] = &[
     f("Object", "set_parent", &["id", "id2"], "", "Puts the object inside another, without moving it: it then moves along with it. \"\" releases it. With a body, call set_physics(id, false) first."),
     f("Appearance", "set_model", &["id", "file"], "", "Swaps the object's 3D model for another .glb of the project, while the game runs (wheel, car, outfit). Asking for the same one does not reload."),
     f("Appearance", "set_visible", &["id", "visible"], "", "Shows (true) or hides (false) the object, with its children and their screen: on a panel, opens and closes the whole screen."),
-    f("Appearance", "set_style", &["id", "style"], "", "Changes the style of the object's screen items (styles/<name>.style.json of the project or the library: button_primary, panel, card, bar, badge...). The screen is not rebuilt."),
+    f("Appearance", "set_style", &["id", "style"], "", "Changes the style of the object's screen item (styles/<name>.style.json of the project or the library: button_primary, panel, card, bar, badge...). What is inside of a panel, an image or a list keeps its own style. The screen is not rebuilt."),
     f("Appearance", "set_theme", &["theme"], "", "Changes the screens' theme (styles/<name>.theme.json, like light or dark): every style that uses $color changes at once."),
     f("Appearance", "set_enabled", &["id", "on"], "", "Turns the button on (true) or off (false): off, it does not respond to touch and uses the style's disabled look."),
     f("Appearance", "emit", &["id", "n"], "", "Releases n particles from the object (up to 500)."),

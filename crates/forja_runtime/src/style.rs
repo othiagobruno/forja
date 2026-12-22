@@ -220,21 +220,26 @@ fn image(path: &str, root: Option<&DiskRoot>, packed: Option<&std::collections::
     Some(h)
 }
 
-/// Troca o estilo dos itens de tela de um objeto (`set_style`).
+/// Troca o estilo dos itens de tela de um objeto (`set_style`). What is inside of its panel, image or list are other objects, with their
+/// own styles.
 pub fn set_style(world: &mut World, e: Entity, name: &str) {
-    for x in owned(world, e) { if let Some(mut s) = world.get_mut::<Styled>(x) && s.name != name { s.name = name.to_string(); } }
+    for x in owned(world, e, false) { if let Some(mut s) = world.get_mut::<Styled>(x) && s.name != name { s.name = name.to_string(); } }
 }
 /// Liga ou desliga os botoes de um objeto (`set_enabled`): desligado nao responde ao toque e usa `disabled`.
 pub fn set_enabled(world: &mut World, e: Entity, on: bool) {
     if world.get::<Obj>(e).is_some_and(|o| o.def.components.button.as_ref().is_some_and(|b| b.disabled == on))
         && let Some(mut o) = world.get_mut::<Obj>(e) && let Some(b) = o.def.components.button.as_mut() { b.disabled = !on; }
-    for x in owned(world, e) { if let Some(mut s) = world.get_mut::<Styled>(x) && s.disabled == on { s.disabled = !on; } }
+    for x in owned(world, e, true) { if let Some(mut s) = world.get_mut::<Styled>(x) && s.disabled == on { s.disabled = !on; } }
 }
-/// Entidades de tela de um objeto, com os filhos delas.
-fn owned(world: &World, e: Entity) -> Vec<Entity> {
+/// Entidades de tela de um objeto, com os filhos delas. `inside`: also what is inside of its panel, image or list.
+fn owned(world: &World, e: Entity, inside: bool) -> Vec<Entity> {
     let mut out = vec![];
     let mut stack: Vec<Entity> = world.get::<fx::Owns>(e).map(|o| o.iter().collect()).unwrap_or_default();
-    while let Some(x) = stack.pop() { out.push(x); if let Some(c) = world.get::<Children>(x) { stack.extend(c.iter()); } }
+    while let Some(x) = stack.pop() {
+        if !inside && world.get::<crate::screen::Inner>(x).is_some() { continue; }
+        out.push(x);
+        if let Some(c) = world.get::<Children>(x) { stack.extend(c.iter()); }
+    }
     out
 }
 
@@ -317,6 +322,33 @@ mod tests {
         assert!(e.len() == 1 && e[0].contains("mine_typo"), "only the name that does not exist: {e:?}");
         assert!(check_style(app.world_mut(), "mine_typo").is_err() && set_theme(app.world_mut(), "nigth").is_err(), "after they land the error comes at once");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+    /// `set_style` changes the object itself. What is inside of its panel or of its list are other objects, with their own styles.
+    #[test]
+    fn set_style_leaves_what_is_inside_alone() {
+        use serde_json::json;
+        let script = r#"fn on_update(dt) { let n = get_var("n", 0) + 1; set_var("n", n); if n == 1 { set_list("rows", [1, 2]); } if n == 10 { set_style("box", "card"); set_style("rows", "bar"); set_style("pages", "button_ghost"); } }"#;
+        let got = crate::screen::tests::seen("set-style", json!([
+            {"id": "box", "components": {"panel": {"size": [300, 200], "style": "panel"}, "script": {"path": "scripts/t.rhai"}}},
+            {"id": "note", "parent": "box", "components": {"panel": {"size": [100, 40], "style": "badge"}}},
+            {"id": "words", "parent": "note", "components": {"text": {"text": "Hi", "style": "label"}}},
+            {"id": "go", "parent": "box", "components": {"button": {"label": "Go", "action": "go", "style": "button_primary"}}},
+            {"id": "row", "active": false, "components": {"panel": {"size": [280, 40], "style": "badge"}}},
+            {"id": "rows", "components": {"list": {"item": "row", "size": [300, 200], "item_size": [280, 40], "style": "panel"}}},
+            {"id": "pages", "components": {"tabs": {"labels": ["A", "B"], "style": "tab"}}},
+        ]), &[("scripts/t.rhai", script.as_bytes())], |w| {
+            // The styles of the object, from the item on top to what is inside.
+            ["box", "note", "words", "go", "rows", "pages"].map(|id| {
+                let (mut names, mut todo) = (vec![], std::collections::VecDeque::from_iter(w.get::<fx::Owns>(w.resource::<Index>().0[id]).unwrap().iter()));
+                while let Some(x) = todo.pop_front() {
+                    names.extend(w.get::<Styled>(x).map(|s| s.name.clone()));
+                    // The objects inside of the box have their own line.
+                    todo.extend(w.get::<Children>(x).into_iter().flat_map(|c| c.iter()).filter(|c| w.get::<fx::OwnedBy>(*c).is_none()));
+                }
+                (id, names.join(" "))
+            })
+        });
+        assert_eq!(got.map(|(id, n)| format!("{id}: {n}")), ["box: card", "note: badge", "words: label", "go: button_primary", "rows: bar badge badge", "pages: button_ghost button_ghost"]);
     }
     #[test]
     fn estilo_que_nao_existe_vai_para_o_console_uma_vez() {
