@@ -161,16 +161,32 @@ fn android() -> Vec<Check> {
     v
 }
 
+/// Swift 6.3, of the package with the phone services (templates/ios/Package.swift), came in this Xcode.
+const XCODE: (u32, u32) = (26, 4);
+/// "Xcode 26.4.1" is (26, 4).
+pub fn xcode_version(s: &str) -> Option<(u32, u32)> {
+    let mut n = s.trim().strip_prefix("Xcode ")?.split_whitespace().next()?.split('.').map(|x| x.parse().ok());
+    Some((n.next()??, n.next().flatten().unwrap_or(0)))
+}
+fn xcode(target: &'static str) -> Check {
+    let x = run("xcode-select", &["-p"]);
+    let app = x.as_ref().is_ok_and(|p| p.contains(".app/"));
+    let version = run("xcodebuild", &["-version"]).ok().filter(|_| app);
+    let old = version.as_deref().and_then(xcode_version).filter(|v| *v < XCODE);
+    Check { id: "xcode", label: "Xcode", target, required: true, ok: app && old.is_none(),
+        detail: match (x, old) {
+            (Ok(_), Some((a, b))) => format!("Xcode {a}.{b}; needs {}.{} or newer", XCODE.0, XCODE.1),
+            (Ok(p), None) if app => version.map_or(p.clone(), |v| format!("{v} ({p})")),
+            (Ok(p), None) => format!("only the Command Line Tools ({p})"),
+            (Err(e), _) => e,
+        },
+        fix: "Install Xcode from the App Store and run: sudo xcode-select -s /Applications/Xcode.app".into() }
+}
 fn ios() -> Vec<Check> {
     if !cfg!(target_os = "macos") {
         return vec![Check { id: "macos", label: "macOS", target: IOS, required: true, ok: false, detail: "the iOS app can only be built on a Mac".into(), fix: "Use a Mac with Xcode".into() }];
     }
-    let mut v = Vec::new();
-    let x = run("xcode-select", &["-p"]);
-    let ok = x.as_ref().is_ok_and(|p| p.contains(".app/"));
-    v.push(Check { id: "xcode", label: "Xcode", target: IOS, required: true, ok,
-        detail: match x { Ok(p) if ok => p, Ok(p) => format!("only the Command Line Tools ({p})"), Err(e) => e },
-        fix: "Install Xcode from the App Store and run: sudo xcode-select -s /Applications/Xcode.app".into() });
+    let mut v = vec![xcode(IOS)];
     let s = run("xcrun", &["--sdk", "iphonesimulator", "--show-sdk-version"]);
     v.push(Check { id: "ios_sim_sdk", label: "iOS simulator SDK", target: IOS, required: true, ok: s.is_ok(),
         detail: s.map(|n| format!("iOS {n}")).unwrap_or_else(|e| e), fix: "Open Xcode > Settings > Components and install the iOS platform".into() });
@@ -188,13 +204,9 @@ fn ios_store() -> Vec<Check> {
     if !cfg!(target_os = "macos") {
         return vec![Check { id: "macos", label: "macOS", target: IOS_STORE, required: true, ok: false, detail: "the iOS app can only be built on a Mac".into(), fix: "Use a Mac with Xcode".into() }];
     }
-    let x = run("xcode-select", &["-p"]);
-    let ok = x.as_ref().is_ok_and(|p| p.contains(".app/"));
     let s = run("xcrun", &["--sdk", "iphoneos", "--show-sdk-version"]);
     vec![
-        Check { id: "xcode", label: "Xcode", target: IOS_STORE, required: true, ok,
-            detail: match x { Ok(p) if ok => p, Ok(p) => format!("only the Command Line Tools ({p})"), Err(e) => e },
-            fix: "Install Xcode from the App Store and run: sudo xcode-select -s /Applications/Xcode.app".into() },
+        xcode(IOS_STORE),
         Check { id: "ios_sdk", label: "iOS SDK", target: IOS_STORE, required: true, ok: s.is_ok(),
             detail: s.map(|n| format!("iOS {n}")).unwrap_or_else(|e| e), fix: "Open Xcode > Settings > Components and install the iOS platform".into() },
         rust_target("aarch64-apple-ios"),
@@ -234,6 +246,13 @@ mod tests {
         assert_eq!(java_major(r#"openjdk version "17" 2021-09-14"#), Some(17));
         assert_eq!(java_major(r#"java version "1.8.0_402""#), Some(8));
         assert_eq!(java_major("sem versao"), None);
+    }
+
+    #[test]
+    fn xcode_versions() {
+        assert_eq!((xcode_version("Xcode 27.3"), xcode_version("Xcode 26.4.1"), xcode_version("Xcode 26")), (Some((27, 3)), Some((26, 4)), Some((26, 0))));
+        assert_eq!(xcode_version("xcode-select: error: tool 'xcodebuild' requires Xcode"), None);
+        assert!((26, 3) < XCODE && (26, 10) > XCODE);
     }
 
     #[test]

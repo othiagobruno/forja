@@ -240,7 +240,7 @@ impl Plugin for ForjaPlugin {
             .init_resource::<spawn::Cache>()
             .init_schedule(SceneSwitch)
             .add_systems(Startup, |mut t: ResMut<Time<Virtual>>| t.pause())
-            .add_systems(First, clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems))
+            .add_systems(First, (wait_while_away.before(bevy::time::TimeSystems), clear_messages_while_paused.before(bevy::ecs::message::MessageUpdateSystems)))
             .add_systems(PreUpdate, screen_size)
             .add_systems(SceneSwitch, (flow, (|w: &mut World| { live::land(w); }).run_if(resource_exists::<live::Waiting>)).chain())
             .add_plugins((script::plugin, input::plugin, (fx::plugin, screen::plugin, still::plugin, letters::plugin, cull::plugin, region::plugin, lightmap::plugin), (vehicle::plugin, driver::plugin, life::plugin, parts::plugin, paths::plugin, pool::plugin), joint::plugin, ray::plugin, hull::plugin, tween::plugin, timeline::plugin, trail::plugin, (anim::plugin, ik::plugin, springs::plugin, bone_attachment::plugin), thrift::plugin, (nav::plugin, sync::plugin), (rig::plugin, view::plugin), visual::plugin))
@@ -256,6 +256,17 @@ impl Plugin for ForjaPlugin {
 fn clear_messages_while_paused(time: Res<Time<Virtual>>, mut reg: ResMut<bevy::ecs::message::MessageRegistry>) {
     use bevy::ecs::message::ShouldUpdateMessages;
     if time.is_paused() && reg.should_update == ShouldUpdateMessages::Waiting { reg.should_update = ShouldUpdateMessages::Ready; }
+}
+
+/// Another screen covers the game on the phone (an ad, a purchase, a window of the system): time and physics wait together with
+/// the sound (sound.rs) and go on from the same point.
+fn wait_while_away(mut time: ResMut<Time<Virtual>>, flow: Res<Flow>, mut held: Local<bool>) {
+    wait(&mut time, matches!(*flow, Flow::Running), device::away(), &mut held);
+}
+/// It only takes back the pause that it made: a scene that is still loading has its own, and ends it by itself.
+fn wait(time: &mut ResMut<Time<Virtual>>, running: bool, away: bool, held: &mut bool) {
+    if away { if running && !time.is_paused() { time.pause(); *held = true; } }
+    else if std::mem::take(held) && running { time.unpause(); }
 }
 
 /// Troca a cena em execucao. Tambem serve para recarregar a atual.
@@ -466,6 +477,33 @@ mod tests {
         app.world_mut().write_message(RequestRedraw);
         for _ in 0..4 { app.update(); }
         app
+    }
+
+    /// An ad on top of the game: the clock stops with it and comes back after it, also when the scene ends to load under the ad. A pause
+    /// of somebody else stays as it is.
+    #[test]
+    fn the_clock_waits_while_an_ad_covers_the_game() {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins);
+        /// One frame for each (scene running, game covered): is the clock stopped after it?
+        fn frames<const N: usize>(app: &mut App, held: &mut bool, v: [(bool, bool); N]) -> [bool; N] {
+            v.map(|(running, away)| {
+                let mut h = *held;
+                *held = app.world_mut().run_system_once(move |mut t: ResMut<Time<Virtual>>| { super::wait(&mut t, running, away, &mut h); h }).unwrap();
+                app.world().resource::<Time<Virtual>>().is_paused()
+            })
+        }
+        let mut held = false;
+        assert_eq!(frames(&mut app, &mut held, [(true, false), (true, true), (true, true), (true, false)]), [false, true, true, false]);
+        // The game was already paused.
+        app.world_mut().resource_mut::<Time<Virtual>>().pause();
+        assert_eq!(frames(&mut app, &mut held, [(true, true), (true, false)]), [true, true]);
+        // The scene ended to load under the ad and let its clock go: it waits for the ad too.
+        app.world_mut().resource_mut::<Time<Virtual>>().unpause();
+        assert_eq!(frames(&mut app, &mut held, [(false, true), (true, true), (true, false)]), [false, true, false]);
+        // Another scene started to load under the ad: the end of the ad doesn't let its clock go.
+        assert_eq!(frames(&mut app, &mut held, [(true, true), (false, true), (false, false)]), [true, true, true]);
     }
 
     /// Projeto sem a pasta particles/: o jogo nem pede a pasta (pedir dava erro no log do celular).

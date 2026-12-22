@@ -10,6 +10,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -19,6 +20,8 @@ import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
@@ -27,6 +30,7 @@ import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.KeyEvent;
 import android.view.Surface;
 import android.view.View;
@@ -45,7 +49,11 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Lado Java da ponte do Forja (forja_runtime/src/device.rs e forja_player/src/android.rs).
@@ -94,13 +102,18 @@ public final class ForjaNative {
                 case "notify.cancel": return notifyCancel(a);
                 case "push.ask": return pushAsk(a, id);
                 case "push.opened": return pushOpened(a);
-                // Precisam do SDK e da conta do servico (docs/MOBILE_SERVICES.md): ainda nao estao no app.
-                case "ad.load": case "ad.show": case "ad.hide": return err("sem_sdk: Ads need AdMob turned on in forja.json (services.admob)");
-                case "iap.products": case "iap.buy": case "iap.restore": case "iap.owned": return err("sem_sdk: Purchases need Google Play Billing and the app on Google Play");
-                case "analytics.event": case "crash.log": case "crash.key": case "remote.fetch": return err("sem_sdk: Needs Firebase turned on in forja.json (services.firebase)");
-                case "login.start": case "login.out": return err("sem_sdk: Sign-in needs Firebase Auth");
-                case "consent.ask": return err("sem_sdk: Consent needs the AdMob UMP library");
-                case "review.ask": return err("sem_sdk: Asking for a rating needs the Play Review library");
+                // Each one has a library that only goes into the games that turned the service on (templates/android-services).
+                case "ad.load": case "ad.show": case "ad.hide": case "consent.ask": case "consent.options":
+                    return part(a, id, "ForjaAds", name, in, "ads", "services.admob.android_app_id");
+                case "iap.products": case "iap.buy": case "iap.restore": case "iap.owned": case "iap.finish": case "iap.watch":
+                    return part(a, id, "ForjaStore", name, in, "purchases", "services.store.products");
+                case "login.start": case "login.token": case "login.out":
+                    return part(a, id, "ForjaLogin", name, in, "Google sign-in", "services.login.google_web_client_id");
+                case "analytics.event": return part(a, id, "ForjaAnalytics", name, in, "Analytics", "services.firebase.android and analytics");
+                case "crash.log": case "crash.key": return part(a, id, "ForjaCrash", name, in, "Crashlytics", "services.firebase.android and crashlytics");
+                case "remote.fetch": return part(a, id, "ForjaRemote", name, in, "Remote Config", "services.firebase.android and remote_config");
+                case "review.ask": return part(a, id, "ForjaReview", name, in, "the rating window", "a script with ask_review()");
+                case "audience.set": return audience(a, in.getString("who"));
                 default: return err("This app does not have the '" + name + "' service");
             }
         } catch (Throwable e) {
@@ -108,7 +121,66 @@ public final class ForjaNative {
         }
     }
 
-    /** App em segundo plano: sensor desligado (bateria); volta sozinho. */
+    /** A service with a library of its own: its class answers as call() does. Without the class, the app was made without that service. */
+    private static String part(Activity a, long id, String part, String name, JSONObject in, String what, String needs) throws Throwable {
+        try {
+            return (String) Class.forName("com.forja.player." + part).getDeclaredMethod("call", Activity.class, long.class, String.class, JSONObject.class).invoke(null, a, id, name, in);
+        } catch (ClassNotFoundException e) {
+            return err("sem_sdk: This app was made without " + what + ". It needs " + needs + " in the project; build the app again after that (Test mode never has it)");
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+
+    /** Who is playing ("adult", "teen" or "child"): ads and Analytics each follow the rules of that age. */
+    private static String audience(Activity a, String who) throws Throwable {
+        boolean ads = tell(a, "ForjaAds", "audience", who);
+        tell(a, "ForjaAnalytics", "audience", who);
+        // With ads, Google's privacy message comes first, as its answer is also about Analytics: ForjaAds starts it after that.
+        if (!ads) tell(a, "ForjaAnalytics", "start", who);
+        return ok();
+    }
+    /** false: this app doesn't have that part, and there was nothing to tell. */
+    static boolean tell(Activity a, String part, String what, String who) throws Throwable {
+        try {
+            Class.forName("com.forja.player." + part).getDeclaredMethod(what, Activity.class, String.class).invoke(null, a, who);
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        } catch (InvocationTargetException e) {
+            throw e.getCause();
+        }
+    }
+
+    private static JSONObject services;
+    /** The services block of the game's forja.json (public ids only), read once. */
+    static synchronized JSONObject services(Context c) throws Exception {
+        if (services == null) {
+            try (InputStream s = c.getAssets().open("forja.json")) {
+                JSONObject o = new JSONObject(new String(bytes(s), StandardCharsets.UTF_8)).optJSONObject("services");
+                services = o == null ? new JSONObject() : o;
+            }
+        }
+        return services;
+    }
+    /** A test app (`forja build android`), not the one that goes to Google Play. */
+    static boolean testApp(Context c) { return (c.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
+
+    static final Handler UI = new Handler(Looper.getMainLooper());
+    interface Step { void run() throws Throwable; }
+    /** On the main thread, where the phone's libraries want to be called. An error there becomes the answer (id 0: nobody waits for one). */
+    static void main(long id, Step s) {
+        UI.post(() -> {
+            try {
+                s.run();
+            } catch (Throwable e) {
+                if (id != 0) onResult(id, err(e.toString())); else Log.w("Forja", e);
+            }
+        });
+    }
+    /** What the services do when the player comes back to the game. */
+    static final List<Runnable> BACK = new CopyOnWriteArrayList<>();
+
     /**
      * Pacotes fast_follow e on_demand: ForjaPacks (biblioteca da Play) so existe no AAB de um jogo que tem um desses.
      * Sem ele (APK de teste, Modo de teste), os arquivos ja vieram dentro do app: tudo pronto na hora.
@@ -229,8 +301,23 @@ public final class ForjaNative {
         measureKeys(a);
     }
 
-    static void pause(Activity a) { tiltOff(a); onAway(true); }
-    static void resume(Activity a) { onAway(false); if (tiltWanted) tiltOn(a); }
+    /** App em segundo plano: sensor desligado (bateria); volta sozinho. */
+    static void pause(Activity a) { tiltOff(a); paused = true; away(); }
+    static void resume(Activity a) {
+        paused = false;
+        away();
+        if (tiltWanted) tiltOn(a);
+        for (Runnable r : BACK) r.run();
+    }
+
+    private static boolean paused, covered, focused = true;
+    /**
+     * A message of a library opens over the game, in this same screen (Google's privacy message): Android doesn't call it a pause, and the
+     * game would go on under it. It waits while the message has the focus: one that closes without a word doesn't leave the game waiting.
+     */
+    static void cover(boolean on) { covered = on; away(); }
+    static void focus(boolean on) { focused = on; away(); }
+    private static void away() { onAway(paused || covered && !focused); }
 
     /** Pedido de permissao em andamento (push.ask): a resposta vai por onResult quando a pessoa escolher. */
     private static long asking;
@@ -299,8 +386,8 @@ public final class ForjaNative {
         return r.toString();
     }
 
-    private static String ok() { return "{\"ok\":true}"; }
-    private static String err(String why) {
+    static String ok() { return "{\"ok\":true}"; }
+    static String err(String why) {
         try { return new JSONObject().put("ok", false).put("error", why).toString(); } catch (Exception e) { return "{\"ok\":false}"; }
     }
 
@@ -323,12 +410,13 @@ public final class ForjaNative {
     /** Imagem do pedido: arquivo (foto da tela) ou arquivo do projeto dentro do app (assets). */
     private static byte[] image(Activity a, JSONObject in) throws Exception {
         String path = in.getString("path");
-        try (InputStream s = in.optBoolean("asset") ? a.getAssets().open(path) : new FileInputStream(path)) {
-            ByteArrayOutputStream o = new ByteArrayOutputStream();
-            byte[] b = new byte[64 * 1024];
-            for (int n; (n = s.read(b)) > 0; ) o.write(b, 0, n);
-            return o.toByteArray();
-        }
+        try (InputStream s = in.optBoolean("asset") ? a.getAssets().open(path) : new FileInputStream(path)) { return bytes(s); }
+    }
+    private static byte[] bytes(InputStream s) throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] b = new byte[64 * 1024];
+        for (int n; (n = s.read(b)) > 0; ) o.write(b, 0, n);
+        return o.toByteArray();
     }
     private static String mime(String path) {
         String p = path.toLowerCase();

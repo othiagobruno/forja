@@ -159,7 +159,7 @@ fn mac(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
         Err(e) => { f.line(&format!("warning: could not make the Mac icon from {} ({e}); the app keeps the default icon", src.display())); let _ = fs::remove_file(&icns); false }
     };
     fs::write(app.join("Contents/Info.plist"), crate::native::mac_plist(p, code(p), &name, icon)).map_err(|e| e.to_string())?;
-    crate::native::ios_localized(&res, p)?;
+    crate::native::ios_localized(&res, p, &Default::default())?;
     // Assinatura "-" (so deste Mac): o Apple Silicon nao abre programa sem nenhuma. Nao usa certificado nem conta.
     f.stage("sign", "Signing for this Mac (no certificate)", 0.95);
     exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app), "sign the Mac app", f, (0.95, 0.99), "", 1)?;

@@ -1,4 +1,7 @@
-plugins { alias(libs.plugins.android.application) }
+plugins {
+    alias(libs.plugins.android.application)
+    __PLUGINS__
+}
 
 android {
     namespace 'com.forja.player'

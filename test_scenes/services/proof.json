@@ -3,7 +3,7 @@
   "expect": [
     "get_var(\"vidas\") == 3",
     "get_var(\"sem_config\") == \"padrao\"",
-    "get_var(\"produtos\") == 3",
+    "get_var(\"produtos\") == 4",
     "get_var(\"ad_rewarded\") == \"rewarded\"",
     "get_var(\"compra_sem_anuncios\") == \"ok\"",
     "get_var(\"compra_moedas_100\") == \"ok\"",

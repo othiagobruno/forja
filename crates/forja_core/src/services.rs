@@ -64,7 +64,14 @@ pub struct AdMob {
     #[serde(skip_serializing_if = "Units::is_default")]
     pub units: Units,
 }
-impl AdMob { pub fn is_default(&self) -> bool { *self == Self::default() } }
+impl AdMob {
+    pub fn is_default(&self) -> bool { *self == Self::default() }
+    /// The game has ads on this phone. On the computer (Test mode), on any of the two.
+    pub fn here(&self) -> bool {
+        let set = |x: &Option<String>| x.as_deref().is_some_and(|x| !x.trim().is_empty());
+        (!cfg!(target_os = "ios") && set(&self.android_app_id)) || (!cfg!(target_os = "android") && set(&self.ios_app_id))
+    }
+}
 
 /// Ad units: ca-app-pub-0000000000000000/0000000000
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, Default, PartialEq)]

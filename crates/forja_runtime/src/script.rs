@@ -89,6 +89,8 @@ pub struct Shared {
     pub vars: Map,
     pub saves: BTreeMap<String, serde_json::Value>,
     saves_dirty: bool,
+    /// Step of the next try after the progress couldn't be written.
+    save_again: u64,
     /// Pastas de dados do proprio app, onde read_app_file procura (app_dirs): a 1a que tiver o arquivo vale.
     pub app_dirs: Vec<std::path::PathBuf>,
     /// `forja run`: delete_app_file so finge, para o proximo run achar o arquivo de novo (como o save, que o run nao grava).
@@ -427,7 +429,11 @@ pub fn reset(world: &mut World) {
 
 /// Zera o jogo inteiro, como se o app abrisse de novo. O progresso gravado fica.
 pub fn restart(world: &mut World) {
-    with(world, |s| { s.vars.clear(); s.logs.clear(); s.errors.clear(); s.time = 0.0; s.next_scene = None; s.max_fps = 0; });
+    with(world, |s| {
+        s.vars.clear(); s.logs.clear(); s.errors.clear(); s.time = 0.0; s.next_scene = None; s.max_fps = 0;
+        s.svc.outs.clear(); s.svc.unheard = waiting(s);
+        (s.svc.pushed, s.svc.server) = (false, false);
+    });
     world.insert_resource(frame_rate::MaxFps::default());
     world.insert_resource(Front::default());
 }
@@ -1453,19 +1459,31 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("crash_log", |s, text: &str| -> () { svc(s, "crash.log", serde_json::json!({"text": text}), Ask::Silent).map(|_| ()) });
     f!("crash_key", |s, key: &str, v: Dynamic| -> () { svc(s, "crash.key", serde_json::json!({"key": key, "value": v.to_string()}), Ask::Silent).map(|_| ()) });
     f!("remote", |s, key: &str, default: Dynamic| -> Dynamic {
-        if s.svc.asked.insert("remote") { let d = serde_json::to_value(&s.svc.config.remote_defaults).unwrap_or_default(); svc(s, "remote.fetch", serde_json::json!({"defaults": d}), Ask::Remote)?; }
+        if s.svc.first("remote") { let d = serde_json::to_value(&s.svc.config.remote_defaults).unwrap_or_default(); svc(s, "remote.fetch", serde_json::json!({"defaults": d}), Ask::Remote)?; }
         let d: serde_json::Value = rhai::serde::from_dynamic(&default)?;
         rhai::serde::to_dynamic(s.svc.remote(key, d))
     });
-    f!("ad_ready", |s, t: &str| -> bool { sv::check_one("ad type", t, &sv::AD_TYPES)?; load_ad(s, t)?; Ok(s.svc.ad_ready(t)) });
-    f!("show_ad", |s, t: &str| -> () {
-        sv::check_one("ad type", t, &sv::AD_TYPES)?;
-        consent(s)?;
-        svc(s, "ad.show", serde_json::json!({"type": t}), Ask::Ad(t.into())).map(|_| ())
+    f!("ad_ready", |s, t: &str| -> bool { sv::check_one("ad type", t, &sv::AD_TYPES)?; if no_ads(s, t)? { return Ok(false); } load_ad(s, t)?; Ok(s.svc.ad_ready(t)) });
+    f!("show_ad", |s, t: &str| -> () { show_ad(s, t, "bottom") });
+    // Where the banner goes. The other kinds take the whole screen.
+    f!("show_ad", |s, t: &str, place: &str| -> () { show_ad(s, t, place) });
+    f!("hide_banner", |s| -> () { if std::mem::take(&mut s.svc.banner) { svc(s, "ad.hide", serde_json::json!({"type": "banner"}), Ask::Silent)?; } Ok(()) });
+    // Who is playing: the ads, the privacy message and Analytics follow the rules of that age. In a game with ads, the message
+    // comes right after it, and Analytics starts with its answer.
+    f!("set_audience", |s, who: &str| -> () {
+        sv::check_one("audience", who, &sv::AUDIENCES)?;
+        if s.svc.audience == who { return Ok(()); }
+        s.svc.audience = who.into();
+        svc(s, "audience.set", serde_json::json!({"who": who}), Ask::Silent)?;
+        // The message and the ads that were ready were for someone else.
+        if s.svc.forget("consent") || s.svc.config.admob.here() { consent(s)?; }
+        for t in s.svc.drop_ads() { svc(s, "ad.load", serde_json::json!({"type": t}), Ask::AdLoad(t))?; }
+        Ok(())
     });
-    f!("hide_banner", |s| -> () { svc(s, "ad.hide", serde_json::json!({"type": "banner"}), Ask::Silent).map(|_| ()) });
+    f!("ad_privacy_needed", |s| -> bool { Ok(s.svc.privacy) });
+    f!("show_ad_privacy", |s| -> () { svc(s, "consent.options", serde_json::json!({}), Ask::Privacy).map(|_| ()) });
     f!("products", |s| -> Array {
-        if s.svc.asked.insert("products") { let ids = s.svc.product_ids(); svc(s, "iap.products", serde_json::json!({"ids": ids}), Ask::Products)?; }
+        if s.svc.first("products") { let ids = s.svc.product_ids(); svc(s, "iap.products", serde_json::json!({"ids": ids}), Ask::Products)?; }
         Ok(s.svc.products().iter().filter_map(|p| rhai::serde::to_dynamic(p).ok()).collect())
     });
     f!("buy", |s, id: &str| -> () {
@@ -1474,15 +1492,9 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("restore_purchases", |s| -> () { svc(s, "iap.restore", serde_json::json!({}), Ask::Restore).map(|_| ()) });
     // After the game's server approved the receipt: consumes (consumable) or confirms the purchase in the store.
-    f!("finish_purchase", |s, id: &str| -> () {
-        let Some(kind) = s.svc.kind(id) else { return Err(format!("product '{id}' isn't in services.store.products of forja.json; it has: {}", s.svc.product_ids().join(", ")).into()) };
-        let receipt = s.svc.take_receipt(id);
-        svc(s, "iap.finish", serde_json::json!({"id": id, "kind": kind, "receipt": receipt}), Ask::Silent).map(|_| ())
-    });
-    f!("owns", |s, id: &str| -> bool {
-        if s.svc.asked.insert("owned") { svc(s, "iap.owned", serde_json::json!({}), Ask::Owned)?; }
-        Ok(owned(s).iter().any(|x| x == id))
-    });
+    f!("finish_purchase", |s, id: &str| -> () { finish_purchase(s, id, None) });
+    f!("finish_purchase", |s, id: &str, receipt: Map| -> () { finish_purchase(s, id, Some(&rhai::serde::from_dynamic(&receipt.into())?)) });
+    f!("owns", |s, id: &str| -> bool { owns(s, id) });
     f!("login", |s, provider: &str| -> () { sv::check_one("provedor", provider, &sv::PROVIDERS)?; svc(s, "login.start", serde_json::json!({"provider": provider}), Ask::Login(provider.into())).map(|_| ()) });
     // A fresh token for the game's server (they expire); it arrives in on_login.
     f!("login_token", |s| -> () { let p = s.svc.provider(); svc(s, "login.token", serde_json::json!({"provider": p}), Ask::Login(p.unwrap_or_default())).map(|_| ()) });
@@ -1511,6 +1523,15 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         sv::check_one("purchase result", res, &sv::PURCHASE_RESULTS)?;
         s.device.answers.insert("iap.buy".into(), serde_json::json!({"ok": res == "ok", "result": res}));
         Ok(())
+    });
+    // A purchase that arrives with nobody waiting: paid later, or the game closed in the middle of it.
+    f!("bot_late_purchase", |s, id: &str| -> () {
+        if s.svc.kind(id).is_none() { return Err(format!("product '{id}' isn't in services.store.products of forja.json; it has: {}", s.svc.product_ids().join(", ")).into()); }
+        let receipt = s.svc.test_receipt(id);
+        let old = s.device.answers.insert("iap.watch".into(), serde_json::json!({"ok": true, "purchases": [{"id": id, "receipt": receipt}]}));
+        let r = svc(s, "iap.watch", serde_json::json!({}), Ask::Watch);
+        match old { Some(o) => s.device.answers.insert("iap.watch".into(), o), None => s.device.answers.remove("iap.watch") };
+        r.map(|_| ())
     });
     f!("remote_set", |s, key: &str, v: Dynamic| -> () { let v: serde_json::Value = rhai::serde::from_dynamic(&v)?; s.svc.overrides.insert(key.into(), v); Ok(()) });
     f!("log", |s, v: Dynamic| -> () { let m = v.to_string(); bevy::log::info!("[script] {m}"); if s.logs.len() < 500 { s.logs.push(m); } Ok(()) });
@@ -1542,7 +1563,13 @@ pub fn attach(world: &mut World, id: &str, s: &core::Script) {
     let params = rhai::serde::to_dynamic(&s.params).unwrap_or_else(|_| Map::new().into());
     let this = Map::from([("id".into(), id.to_string().into()), ("params".into(), params)]);
     if hears(&ast) { hear(world, id, true); }
+    services_heard(world, &ast);
     world.resource_mut::<Scripts>().list.push(Inst { id: id.into(), path: s.path.clone(), ast, this: this.into(), started: false });
+}
+/// The events of the phone services that a script which came in hears: some requests are only made for a game that wants the answer.
+fn services_heard(world: &World, ast: &Code) {
+    let (pushed, server) = (ast.has("on_push", 1), ast.has("on_receipt", 2));
+    if pushed || server { with(world, |s| { s.svc.pushed |= pushed; s.svc.server |= server; }); }
 }
 
 /// Desliga o script do objeto, com as chamadas marcadas dele.
@@ -1597,6 +1624,7 @@ pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String>
     sh.lock().unwrap().current = None;
     let who: Vec<String> = list.iter().filter(|i| i.path == path).map(|i| i.id.clone()).collect();
     world.resource_mut::<Scripts>().list = list;
+    if n > 0 { services_heard(world, &ast); }
     for id in who { hear(world, &id, hears(&ast)); }
     Ok(n)
 }
@@ -1643,7 +1671,11 @@ pub fn attach_bot(world: &mut World, src: &str) {
     match ast {
         // So funcoes rodam: sem elas o bot nao faria nada, calado.
         Ok(a) if !a.iter_functions().any(|f| matches!(f.name, "on_start" | "on_update")) => error(world, "bot: write fn on_start() { ... } or fn on_update(dt) { ... }; commands outside a function don't run".into()),
-        Ok(a) => world.resource_mut::<Scripts>().list.push(Inst { id: BOT.into(), path: "bot".into(), ast: Code::new(a), this: Map::new().into(), started: false }),
+        Ok(a) => {
+            let ast = Code::new(a);
+            services_heard(world, &ast);
+            world.resource_mut::<Scripts>().list.push(Inst { id: BOT.into(), path: "bot".into(), ast, this: Map::new().into(), started: false });
+        }
         Err(e) => error(world, format!("bot: {e}")),
     }
 }
@@ -1674,7 +1706,7 @@ fn tell_front(world: &mut World) {
         }
         invoke(&engine, &sh, None, &ast, inst, "on_app", vec![state.into()]);
     });
-    sh.lock().unwrap().current = None;
+    { let mut s = sh.lock().unwrap(); s.current = None; s.save_again = 0; }
     world.resource_mut::<Scripts>().list = list;
     apply(world);
     save(world);
@@ -1867,19 +1899,21 @@ fn due(s: &mut Shared, id: &str, dt: f32) -> Vec<String> {
     out
 }
 
-/// Calls a function of a script that has it with this many arguments. An error goes to the Console with its place.
-fn invoke(engine: &Engine, sh: &Mutex<Shared>, clock: Option<&Mutex<crate::profiler::Clock>>, ast: &Code, inst: &mut Inst, f: &str, args: Vec<Dynamic>) {
-    if !ast.has(f, args.len()) { return; }
+/// Calls a function of a script that has it with this many arguments. An error goes to the Console with its place, and gives false.
+fn invoke(engine: &Engine, sh: &Mutex<Shared>, clock: Option<&Mutex<crate::profiler::Clock>>, ast: &Code, inst: &mut Inst, f: &str, args: Vec<Dynamic>) -> bool {
+    if !ast.has(f, args.len()) { return true; }
     let opt = CallFnOptions::new().eval_ast(true).bind_this_ptr(&mut inst.this);
     let t = clock.map(|_| bevy::platform::time::Instant::now());
     let mut found = std::mem::take(&mut *ast.found.lock().unwrap());
     let r = engine.call_fn_with_caches::<Dynamic>(opt, &mut found, &mut Scope::new(), &ast.ast, f, args);
     *ast.found.lock().unwrap() = found;
+    let well = r.is_ok();
     if let Err(e) = r {
         let e = core::validate::runtime_error(&e);
         sh.lock().unwrap().error(format!("{} ({}) in {f}: {e}", inst.path, inst.id));
     }
     if let (Some(c), Some(t)) = (clock, t) { c.lock().unwrap().add(&inst.path, f, t.elapsed().as_secs_f32() * 1000.0); }
+    well
 }
 
 pub fn run(world: &mut World) {
@@ -1919,25 +1953,27 @@ pub fn run(world: &mut World) {
     // Multiplayer (sync.rs): with no room, one look per step and nothing per script.
     let (room_on, room) = { let mut s = sh.lock().unwrap(); (s.room.on, std::mem::take(&mut s.room.events)) };
     let room: Vec<(&'static str, Dynamic)> = room.into_iter().map(|(k, v)| (k, rhai::serde::to_dynamic(&v).unwrap_or(Dynamic::UNIT))).collect();
-    // Jogo aberto por uma notificacao: pergunta uma vez, so se algum script tem on_push.
-    // LEVE: procura so quando a lista de scripts muda de tamanho, e para de procurar depois de perguntar.
-    let push = {
-        let n = world.resource::<Scripts>().list.len();
+    let (native, svc_out, paid) = {
         let mut s = sh.lock().unwrap();
-        let look = !s.svc.asked.contains("push") && std::mem::replace(&mut s.svc.scanned, n) != n;
-        drop(s);
-        look && world.resource::<Scripts>().list.iter().any(|i| i.ast.has("on_push", 1))
-    };
-    let (native, svc_out) = {
-        let mut s = sh.lock().unwrap();
-        if push {
-            s.svc.asked.insert("push");
-            if let Err(e) = svc(&mut s, "push.opened", serde_json::json!({}), crate::services::Ask::Push) { s.error(e.to_string()); }
+        let s = &mut *s;
+        // Jogo aberto por uma notificacao: pergunta uma vez, so se algum script tem on_push.
+        if s.svc.pushed && s.svc.first("push") && let Err(e) = svc(s, "push.opened", serde_json::json!({}), crate::services::Ask::Push) { s.error(e.to_string()); }
+        // On a phone, a game that sells something hears about the purchases that nobody waits for: one request that stays open.
+        if !s.svc.config.store.products.is_empty() && s.svc.first("watch") {
+            // The store may not have heard, before the game closed, about the ones that still wait for a script: it would bring them again,
+            // as if they were others.
+            for o in waiting(s).iter().filter(|o| o.event == "on_receipt") {
+                if let Err(e) = finish_purchase(s, o.args[0].as_str().unwrap_or(""), Some(&o.args[1])) { s.error(e.to_string()); }
+            }
+            tell_store(s);
+            if ON_PHONE && let Err(e) = svc(s, "iap.watch", serde_json::json!({}), crate::services::Ask::Watch) { s.error(e.to_string()); }
         }
         let mut all = s.device.drain();
         all.retain(|ev| s.packs.answer(ev.id, &ev.value).is_none());
-        follow_device_language(&mut s);
-        services_split(&mut s, all)
+        follow_device_language(s);
+        let (native, mut outs) = services_split(s, all);
+        let paid = purchases(s, &world.resource::<Scripts>().list, &mut outs);
+        (native, outs, paid)
     };
     // Pacotes que terminaram de baixar (ou falharam): o relogio anda mesmo com o jogo em pausa.
     let packs = {
@@ -1953,6 +1989,8 @@ pub fn run(world: &mut World) {
     let engine = world.resource::<Scripts>().engine.clone();
     let dt = if world.resource::<Time<Virtual>>().relative_speed() > 0.0 { world.resource::<Time<Fixed>>().timestep().as_secs_f32() } else { 0.0 };
     let mut list = std::mem::take(&mut world.resource_mut::<Scripts>().list);
+    // Receipts of the purchases whose on_purchase stopped with an error.
+    let mut broken: Vec<serde_json::Value> = vec![];
     // Profiler (U3) on: each call is timed into its clock. Off: one None here and nothing per call.
     let clock = crate::profiler::clock(world);
     ray::scope(world, || for inst in &mut list {
@@ -1960,7 +1998,8 @@ pub fn run(world: &mut World) {
         if !alive(&inst.id) { continue; }
         let ast = inst.ast.clone();
         sh.lock().unwrap().current = Some((inst.id.clone(), ast.clone()));
-        let call = |inst: &mut Inst, f: &str, args: Vec<Dynamic>| invoke(&engine, &sh, clock.as_deref(), &ast, inst, f, args);
+        let answer = |inst: &mut Inst, f: &str, args: Vec<Dynamic>| invoke(&engine, &sh, clock.as_deref(), &ast, inst, f, args);
+        let call = |inst: &mut Inst, f: &str, args: Vec<Dynamic>| { answer(inst, f, args); };
         for (r, on) in &regions { if alive(&inst.id) { call(inst, "on_region", vec![r.clone().into(), (if *on { "entrou" } else { "saiu" }).into()]); } }
         // Dormindo (longe da camera, region.rs): nada roda e as chamadas marcadas esperam ate acordar.
         if sh.lock().unwrap().asleep.contains(&inst.id) { continue; }
@@ -2014,8 +2053,10 @@ pub fn run(world: &mut World) {
                 if !diff.is_empty() { s.room.fields_out.entry(inst.id.clone()).or_default().extend(diff); s.room.fields_sent.insert(inst.id.clone(), now); }
             }
         }
-        for o in &svc_out {
-            if alive(&inst.id) { call(inst, o.event, o.args.iter().map(|a| if a.is_null() { Dynamic::UNIT } else { rhai::serde::to_dynamic(a).unwrap_or(Dynamic::UNIT) }).collect()); }
+        for (i, o) in svc_out.iter().enumerate() {
+            let args = || o.args.iter().map(|a| if a.is_null() { Dynamic::UNIT } else { rhai::serde::to_dynamic(a).unwrap_or(Dynamic::UNIT) }).collect();
+            // The receipt comes right before its purchase.
+            if alive(&inst.id) && !answer(inst, o.event, args()) && o.paid() { broken.extend(svc_out[..i].iter().rfind(|x| x.event == "on_receipt").map(|x| x.args[1].clone())); }
         }
         for ev in &native {
             if ev.owner == inst.id && alive(&inst.id) {
@@ -2028,6 +2069,11 @@ pub fn run(world: &mut World) {
         let mut s = sh.lock().unwrap();
         let s = &mut *s;
         s.current = None;
+        for (id, receipt) in paid {
+            if broken.contains(&receipt) { s.error(format!("on_purchase stopped with an error, so the store wasn't told that the game gave '{id}': this purchase comes again when the game opens")); }
+            // The script may have finished it already.
+            else if let Some(r) = s.svc.take_receipt(&id, Some(&receipt)) && let Err(e) = finish_purchase(s, &id, Some(&r)) { s.error(e.to_string()); }
+        }
         list.retain(|i| i.id == BOT || s.objs.contains_key(&i.id));
         s.timers.retain(|id, v| !v.is_empty() && (id == BOT || s.objs.contains_key(id)));
         let objs = &s.objs;
@@ -2256,10 +2302,11 @@ fn vibrate(s: &mut Shared, force: f32, ms: u32) -> R<()> {
     if let Some(l) = s.device.vibrate(now, force, ms) { bevy::log::info!("{l}"); if s.logs.len() < 500 { s.logs.push(l); } }
     Ok(())
 }
+const ON_PHONE: bool = cfg!(any(target_os = "android", target_os = "ios"));
 /// Pedido de servico do celular (services.rs): sem dono, a resposta vira on_ad, on_receipt, on_purchase, on_login ou on_push.
 /// No computador, sem resposta escolhida pelo bot, vale a do modo teste.
 fn svc(s: &mut Shared, name: &'static str, data: serde_json::Value, ask: crate::services::Ask) -> R<i64> {
-    let test = !cfg!(any(target_os = "android", target_os = "ios"));
+    let test = !ON_PHONE;
     // Test mode: the bot's answer or the simulated one, with the fake tokens and receipts a real store would send.
     let bot = if test { s.device.answers.get(name).cloned() } else { None };
     if test {
@@ -2281,7 +2328,40 @@ fn track(s: &mut Shared, name: &str, params: serde_json::Value) -> R<()> {
 }
 /// Consentimento (UMP e ATT) antes do primeiro anuncio do jogo.
 fn consent(s: &mut Shared) -> R<()> {
-    if s.svc.asked.insert("consent") { svc(s, "consent.ask", serde_json::json!({}), crate::services::Ask::Silent)?; }
+    if s.svc.first("consent") { svc(s, "consent.ask", serde_json::json!({}), crate::services::Ask::Consent)?; }
+    Ok(())
+}
+fn show_ad(s: &mut Shared, t: &str, place: &str) -> R<()> {
+    use crate::services as sv;
+    sv::check_one("ad type", t, &sv::AD_TYPES)?;
+    sv::check_one("banner place", place, &sv::AD_PLACES)?;
+    if no_ads(s, t)? {
+        // The game goes on as if the player had closed it.
+        if t != "banner" { s.svc.outs.push(sv::Out { event: "on_ad", args: vec![t.into(), "closed".into()] }); }
+        return Ok(());
+    }
+    consent(s)?;
+    let mut data = serde_json::json!({"type": t});
+    if t == "banner" { s.svc.banner = true; data["place"] = place.into(); }
+    svc(s, "ad.show", data, sv::Ask::Ad(t.into())).map(|_| ())
+}
+/// The player has the product that takes away the banner and the interstitial (services::NO_ADS).
+fn no_ads(s: &mut Shared, t: &str) -> R<bool> {
+    use crate::services::NO_ADS;
+    if t == "rewarded" || s.svc.kind(NO_ADS).is_none() { return Ok(false); }
+    owns(s, NO_ADS)
+}
+/// The first time, asks the store too: the player may have bought it on another phone.
+fn owns(s: &mut Shared, id: &str) -> R<bool> {
+    if s.svc.first("owned") { svc(s, "iap.owned", serde_json::json!({}), crate::services::Ask::Owned)?; }
+    Ok(owned(s).iter().any(|x| x == id))
+}
+/// Uses up (consumable) or confirms the purchase in the store, as soon as the progress is on the disk (save). `which` = the receipt of
+/// one of them, also from another session; without it, the oldest that waits.
+fn finish_purchase(s: &mut Shared, id: &str, which: Option<&serde_json::Value>) -> R<()> {
+    let Some(kind) = s.svc.kind(id) else { return Err(format!("product '{id}' isn't in services.store.products of forja.json; it has: {}", s.svc.product_ids().join(", ")).into()) };
+    let receipt = s.svc.take_receipt(id, which).or_else(|| which.cloned());
+    s.svc.closing.push(serde_json::json!({"id": id, "kind": kind, "receipt": receipt}));
     Ok(())
 }
 fn load_ad(s: &mut Shared, t: &str) -> R<()> {
@@ -2296,17 +2376,67 @@ fn owned(s: &Shared) -> Vec<String> {
 }
 /// Respostas dos servicos: atualiza o estado e devolve os eventos para os scripts; o resto vai para on_native.
 fn services_split(s: &mut Shared, all: Vec<crate::device::Event>) -> (Vec<crate::device::Event>, Vec<crate::services::Out>) {
-    let mut outs = vec![];
+    let mut outs = std::mem::take(&mut s.svc.outs);
     let mut rest = vec![];
+    s.svc.now = s.uptime;
     for ev in all {
         let Some(ask) = s.svc.pending.remove(&ev.id) else { rest.push(ev); continue };
+        // Nobody reads this answer in a script: what went wrong goes to the Console, once for each reason.
+        if ev.value["ok"] == false && let Some(e) = ev.value["error"].as_str() && s.svc.told.insert(format!("{} {}", ev.name, e.split(':').next().unwrap_or(e))) {
+            let l = format!("phone: {}: {e}", ev.name);
+            bevy::log::warn!("{l}");
+            if s.logs.len() < 500 { s.logs.push(l); }
+        }
         let o = owned(s);
         let r = s.svc.handle(ask, &ev.value, &o);
         if let Some(list) = r.owned { s.saves.insert(crate::services::OWNED_KEY.into(), serde_json::json!(list)); s.saves_dirty = true; }
-        for (name, data, ask) in r.then { if let Err(e) = svc(s, name, data, ask) { s.error(e.to_string()); } }
+        // On a computer there is no store to watch: bot_late_purchase answers once.
+        for (name, data, ask) in r.then.into_iter().filter(|t| ON_PHONE || t.0 != "iap.watch") { if let Err(e) = svc(s, name, data, ask) { s.error(e.to_string()); } }
         outs.extend(r.outs);
     }
     (rest, outs)
+}
+/// Paid purchases on their way to the scripts. None is lost: with no script to hear it now (the scene is changing), it waits. Gives the
+/// ones the engine finishes in the store after this step, with their receipts, because no script checks them and there is no server to
+/// wait for.
+fn purchases(s: &mut Shared, list: &[Inst], outs: &mut Vec<crate::services::Out>) -> Vec<(String, serde_json::Value)> {
+    use crate::services::{Out, WAITING_KEY};
+    // LEVE: what waits is looked at twice per second.
+    if !s.svc.unheard.is_empty() && s.step.is_multiple_of(30) { outs.splice(0..0, std::mem::take(&mut s.svc.unheard)); }
+    if !outs.iter().any(Out::paid) { return vec![]; }
+    let heard = list.iter().any(|i| i.ast.has("on_purchase", 2) && (i.id == BOT || s.objs.contains_key(&i.id) && !s.asleep.contains(&i.id)));
+    // What the engine itself remembers (owns) is delivered even with nobody to hear it. With no script at all the scene is still coming, and
+    // it may be the one that knows about the server. The receipt comes right before its purchase.
+    let mut done = vec![];
+    if !s.svc.server && !list.is_empty() {
+        let kept = |id: &str| s.svc.kind(id).is_some_and(|k| k != core::services::ProductKind::Consumable);
+        for (r, o) in outs.iter().zip(outs.iter().skip(1)).filter(|(r, o)| r.event == "on_receipt" && o.paid()) {
+            if let Some(id) = o.args[0].as_str().filter(|id| heard || kept(id)) { done.push((id.to_string(), r.args[1].clone())); }
+        }
+    }
+    if !heard {
+        let mut again = false;
+        for o in outs.extract_if(.., |o| o.event == "on_receipt" || o.paid()) {
+            // A payment that already waits, and that the store brought once more.
+            if o.event == "on_receipt" { again = s.svc.unheard.iter().any(|x| x.event == o.event && crate::services::same(&x.args[1], &o.args[1])); }
+            if !again { s.svc.unheard.push(o); }
+        }
+    }
+    // The store doesn't send again what the engine finished: until a script hears it, it stays with the progress.
+    let old = s.saves.remove(WAITING_KEY);
+    let ours: Vec<serde_json::Value> = done.iter().map(|(id, _)| id.as_str().into()).chain(old.iter().flat_map(Out::back).map(|o| o.args[0].clone())).collect();
+    let now: Vec<_> = s.svc.unheard.iter().filter(|o| ours.contains(&o.args[0])).map(Out::kept).collect();
+    let now = (!now.is_empty()).then(|| serde_json::Value::from(now));
+    s.saves_dirty |= now != old;
+    if let Some(v) = now { s.saves.insert(WAITING_KEY.into(), v); }
+    done
+}
+/// The purchases that the engine finished and no script heard yet, from the progress.
+fn waiting(s: &Shared) -> Vec<crate::services::Out> { s.saves.get(crate::services::WAITING_KEY).map(crate::services::Out::back).unwrap_or_default() }
+/// Tells the store about the purchases that the game gave. Only when what it gave is on the disk.
+fn tell_store(s: &mut Shared) {
+    if s.saves_dirty { return; }
+    for d in std::mem::take(&mut s.svc.closing) { if let Err(e) = svc(s, "iap.finish", d, crate::services::Ask::Silent) { s.error(e.to_string()); } }
 }
 
 /// Mapa de pack_state.
@@ -2408,7 +2538,7 @@ pub fn load_saves(world: &mut World) {
     let dirs = app_dirs(world);
     with(world, |s| if s.app_dirs.is_empty() { s.app_dirs = dirs });
     if !world.contains_resource::<Sandbox>()
-        && let Some(v) = save_path(world).and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()) { with(world, |s| s.saves = v); }
+        && let Some(v) = save_path(world).and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()) { with(world, |s| { s.saves = v; s.svc.unheard = waiting(s); }); }
     // Rodando de uma pasta (editor, `forja run`): os idiomas vem direto do disco.
     if let Some(root) = world.get_resource::<DiskRoot>().map(|d| d.0.clone()) {
         with(world, |s| s.device.root = Some(root.clone()));
@@ -2476,15 +2606,67 @@ pub fn follow_device(world: &World) {
 
 /// Texto de tela com `@chave` resolvido no idioma atual.
 pub fn text(world: &World, s: &str) -> String { with(world, |x| x.text(s)) }
+/// Steps until the next try, after the progress couldn't be written (5 seconds).
+const SAVE_AGAIN: u64 = 300;
+/// Writes the progress when it changed and, after that, tells the store about the purchases that the game gave.
 fn save(world: &mut World) {
-    let Some(data) = with(world, |s| std::mem::take(&mut s.saves_dirty).then(|| serde_json::to_string(&s.saves).unwrap())) else { return };
-    if world.contains_resource::<Sandbox>() { return; }
-    if let Some(p) = save_path(world) && let Err(e) = core::ops::write(&p, &data) { error(world, format!("progress wasn't saved: {e}")); }
+    let Some(data) = with(world, |s| {
+        if s.saves_dirty { (s.step >= s.save_again).then(|| Some(serde_json::to_string(&s.saves).unwrap())) } else { (!s.svc.closing.is_empty()).then_some(None) }
+    }) else { return };
+    if let Some(data) = data && !world.contains_resource::<Sandbox>() && let Some(p) = save_path(world) && let Err(e) = core::ops::write(&p, &data) {
+        with(world, |s| s.save_again = s.step + SAVE_AGAIN);
+        error(world, format!("progress wasn't saved: {e}. It tries again in a few seconds"));
+        return;
+    }
+    with(world, |s| { s.saves_dirty = false; tell_store(s); });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A permanent product paid later, in a scene that doesn't hear it. The store is told only after the progress is on the disk (here it
+    /// can't be, at first), and the event arrives in another session, once.
+    #[test]
+    fn a_purchase_waits_for_a_script_in_the_progress() {
+        let dir = std::env::temp_dir().join(format!("forja-paid-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // A file where the folder of the progress goes: like a full disk, nothing can be written.
+        std::fs::write(dir.join(".forja"), "").unwrap();
+        let open = |src: &str| {
+            let mut app = App::new();
+            app.add_plugins(MinimalPlugins).insert_resource(bevy::time::TimeUpdateStrategy::ManualDuration(std::time::Duration::ZERO)).insert_resource(Flow::Running);
+            plugin(&mut app);
+            app.init_resource::<Input>().init_resource::<Screen>().insert_resource(DiskRoot(dir.clone()));
+            app.update();
+            load_saves(app.world_mut());
+            // On a phone, forja.json comes after the progress.
+            with(app.world(), |s| s.svc.config.store.products = vec![core::services::Product { id: "pack".into(), kind: core::services::ProductKind::Permanent }]);
+            let engine = app.world().resource::<Scripts>().engine.clone();
+            app.world_mut().resource_mut::<Scripts>().list = vec![Inst { id: BOT.into(), path: "a".into(), ast: Code::new(engine.compile(src).unwrap()), this: Map::new().into(), started: true }];
+            app
+        };
+        let steps = |app: &mut App, n: u64| for _ in 0..n { with(app.world(), |s| s.step += 1); run(app.world_mut()); };
+        let told = |app: &App| with(app.world(), |s| s.logs.iter().filter(|l| l.contains("iap.finish")).count());
+        let disk = || std::fs::read_to_string(dir.join(".forja").join(SAVE_FILE)).unwrap_or_default();
+
+        let mut app = open("fn on_update(dt) { if get_var(\"n\") == () { set_var(\"n\", 1); bot_late_purchase(\"pack\"); } }");
+        steps(&mut app, 10);
+        assert_eq!((told(&app), disk()), (0, String::new()));
+        std::fs::remove_file(dir.join(".forja")).unwrap();
+        steps(&mut app, SAVE_AGAIN);
+        assert!(told(&app) == 1 && disk().contains(crate::services::WAITING_KEY), "{} {}", told(&app), disk());
+
+        let hears = "fn on_purchase(id, r) { save(\"gems\", load(\"gems\", 0) + 500); }";
+        // The store hears again while the event waits: the game may have closed before it did.
+        for again in [1, 0] {
+            let mut app = open(hears);
+            steps(&mut app, 60);
+            assert_eq!((told(&app), disk().as_str()), (again, "{\"@compras\":[\"pack\"],\"gems\":500}"));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     /// The last frame that a phone gives a game before it stops may have no step: on_app runs in it anyway, once, and what it
     /// saves is on the disk when the frame ends.

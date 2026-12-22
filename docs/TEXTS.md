@@ -2336,6 +2336,23 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.build.use_the_info_plist_key` | Use o nome da chave do Info.plist, como GADApplicationIdentifier |
 | `cli.build.is_null` | '{k}' tem null |
 | `cli.build.info_plist_has_no_null` | O Info.plist não tem null; tire o campo ou use texto, número, true/false, lista ou objeto |
+| `cli.build.phone_services_in_the_app` | serviços do celular no app: {a} |
+| `cli.build.phone_services_nothing_changed` | serviços do celular: nada mudou desde o último build |
+| `cli.build.compiling_the_phone_services` | Compilando os serviços do celular (na primeira vez, baixa as bibliotecas deles) |
+| `cli.build.download_the_libraries_of_the_phone` | baixar as bibliotecas dos serviços do celular |
+| `cli.build.compile_the_phone_services` | compilar os serviços do celular |
+| `cli.build.make_the_phone_services_smaller` | diminuir os serviços do celular (strip) |
+| `cli.build.name_the_phone_services` | dar nome aos serviços do celular |
+| `cli.build.sign_what_goes_inside_the_app` | assinar o que vai dentro do app (codesign) |
+| `cli.build.notifications_sent_by_a_server` | os avisos enviados por um servidor (Firebase Cloud Messaging) ainda não funcionam; os que o jogo agenda com notify() funcionam |
+| `cli.build.the_game_saves_pictures_in_the` | o jogo guarda fotos na galeria, e o iPhone diz o motivo ao jogador. Escreva o motivo em ios.usage.photos_add, no idioma do jogo; por enquanto o app vai com um motivo geral |
+| `cli.build.firebase_file` | Arquivo do Firebase |
+| `cli.build.is_for_not_for` | {a} é de {b}, não de {c} |
+| `cli.build.has_no_android_app` | {a} não tem nenhum app Android |
+| `cli.build.has_no_bundle_id` | {a} não tem o BUNDLE_ID de um app |
+| `cli.build.in_the_firebase_console_add_an_android` | No console do Firebase, adicione um app Android com o nome do pacote {a}, baixe o google-services.json e ponha em {b} |
+| `cli.build.in_the_firebase_console_add_an_apple` | No console do Firebase, adicione um app da Apple com o ID do pacote {a}, baixe o GoogleService-Info.plist e ponha em {b} |
+| `cli.build.xcode_needs_or_newer` | Xcode {a}; precisa do {b} ou mais novo |
 | `cli.script.inside` | dentro de {f}(): {motivo} |
 | `cli.script.does_not_take_value_s` | {name} não recebe {args} valor(es) desse tipo. Use {a} |
 | `cli.script.the_function_does_not_exist` | a função {name} não existe. Quis dizer {n}? |

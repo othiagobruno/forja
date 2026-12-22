@@ -15,7 +15,7 @@ shader, particles from data, configurable vehicle, sound, network, phone service
 1. **Real time** ([REAL_TIME.md](REAL_TIME.md)): hub, watcher, live apply, edit while playing, hot script. **Test mode** (user's request, 17/12): "See on phone" opens the game in the Android emulator with live changes (scene, script, image, model, sound), without building the app again. Owner: Mateus. iPhone simulator and real device stay on hold.
 2. **Visual 2.0** ([EDITOR_THEME.md](EDITOR_THEME.md)).
 3. **Game features** (user's request, below).
-4. **Mobile services** ([MOBILE_SERVICES.md](MOBILE_SERVICES.md)): code and tests in `forja run`; nothing on an emulator or simulator for now.
+4. **Mobile services** ([MOBILE_SERVICES.md](MOBILE_SERVICES.md)): in the Android and iPhone apps since 22/12/2026, except notifications sent by a server; waits for the user to be seen on an emulator, simulator or phone.
 
 ## Unity parity (user, 18/12: "let's implement everything")
 Goal: Unity level **for mobile games**. Same rules as always: LEVE first (commit cites before/after), generic engine,

@@ -1863,6 +1863,40 @@ pub mod cli {
     pub const BUILD_IS_NULL: Txt = Txt(["'{k}' tem null", "'{k}' is null"]);
     /// `cli.build.info_plist_has_no_null`
     pub const BUILD_INFO_PLIST_HAS_NO_NULL: Txt = Txt(["O Info.plist não tem null; tire o campo ou use texto, número, true/false, lista ou objeto", "Info.plist has no null; remove the field or use text, a number, true/false, a list or an object"]);
+    /// `cli.build.phone_services_in_the_app`
+    pub const BUILD_PHONE_SERVICES_IN_THE_APP: Txt = Txt(["serviços do celular no app: {a}", "phone services in the app: {a}"]);
+    /// `cli.build.phone_services_nothing_changed`
+    pub const BUILD_PHONE_SERVICES_NOTHING_CHANGED: Txt = Txt(["serviços do celular: nada mudou desde o último build", "phone services: nothing changed since the last build"]);
+    /// `cli.build.compiling_the_phone_services`
+    pub const BUILD_COMPILING_THE_PHONE_SERVICES: Txt = Txt(["Compilando os serviços do celular (na primeira vez, baixa as bibliotecas deles)", "Compiling the phone services (the first time downloads their libraries)"]);
+    /// `cli.build.download_the_libraries_of_the_phone`
+    pub const BUILD_DOWNLOAD_THE_LIBRARIES_OF_THE_PHONE: Txt = Txt(["baixar as bibliotecas dos serviços do celular", "download the libraries of the phone services"]);
+    /// `cli.build.compile_the_phone_services`
+    pub const BUILD_COMPILE_THE_PHONE_SERVICES: Txt = Txt(["compilar os serviços do celular", "compile the phone services"]);
+    /// `cli.build.make_the_phone_services_smaller`
+    pub const BUILD_MAKE_THE_PHONE_SERVICES_SMALLER: Txt = Txt(["diminuir os serviços do celular (strip)", "make the phone services smaller (strip)"]);
+    /// `cli.build.name_the_phone_services`
+    pub const BUILD_NAME_THE_PHONE_SERVICES: Txt = Txt(["dar nome aos serviços do celular", "name the phone services"]);
+    /// `cli.build.sign_what_goes_inside_the_app`
+    pub const BUILD_SIGN_WHAT_GOES_INSIDE_THE_APP: Txt = Txt(["assinar o que vai dentro do app (codesign)", "sign what goes inside the app (codesign)"]);
+    /// `cli.build.notifications_sent_by_a_server`
+    pub const BUILD_NOTIFICATIONS_SENT_BY_A_SERVER: Txt = Txt(["os avisos enviados por um servidor (Firebase Cloud Messaging) ainda não funcionam; os que o jogo agenda com notify() funcionam", "notifications sent by a server (Firebase Cloud Messaging) don't work yet; the ones the game schedules with notify() do"]);
+    /// `cli.build.the_game_saves_pictures_in_the`
+    pub const BUILD_THE_GAME_SAVES_PICTURES_IN_THE: Txt = Txt(["o jogo guarda fotos na galeria, e o iPhone diz o motivo ao jogador. Escreva o motivo em ios.usage.photos_add, no idioma do jogo; por enquanto o app vai com um motivo geral", "the game saves pictures in the gallery, and the iPhone tells the player why. Write the reason in ios.usage.photos_add, in the language of the game; for now the app goes with a general one"]);
+    /// `cli.build.firebase_file`
+    pub const BUILD_FIREBASE_FILE: Txt = Txt(["Arquivo do Firebase", "Firebase file"]);
+    /// `cli.build.is_for_not_for`
+    pub const BUILD_IS_FOR_NOT_FOR: Txt = Txt(["{a} é de {b}, não de {c}", "{a} is for {b}, not for {c}"]);
+    /// `cli.build.has_no_android_app`
+    pub const BUILD_HAS_NO_ANDROID_APP: Txt = Txt(["{a} não tem nenhum app Android", "{a} has no Android app"]);
+    /// `cli.build.has_no_bundle_id`
+    pub const BUILD_HAS_NO_BUNDLE_ID: Txt = Txt(["{a} não tem o BUNDLE_ID de um app", "{a} has no BUNDLE_ID of an app"]);
+    /// `cli.build.in_the_firebase_console_add_an_android`
+    pub const BUILD_IN_THE_FIREBASE_CONSOLE_ADD_AN_ANDROID: Txt = Txt(["No console do Firebase, adicione um app Android com o nome do pacote {a}, baixe o google-services.json e ponha em {b}", "In the Firebase console, add an Android app with the package name {a}, download google-services.json and put it in {b}"]);
+    /// `cli.build.in_the_firebase_console_add_an_apple`
+    pub const BUILD_IN_THE_FIREBASE_CONSOLE_ADD_AN_APPLE: Txt = Txt(["No console do Firebase, adicione um app da Apple com o ID do pacote {a}, baixe o GoogleService-Info.plist e ponha em {b}", "In the Firebase console, add an Apple app with the bundle ID {a}, download GoogleService-Info.plist and put it in {b}"]);
+    /// `cli.build.xcode_needs_or_newer`
+    pub const BUILD_XCODE_NEEDS_OR_NEWER: Txt = Txt(["Xcode {a}; precisa do {b} ou mais novo", "Xcode {a}; needs {b} or newer"]);
     /// `cli.script.inside`
     pub const SCRIPT_INSIDE: Txt = Txt(["dentro de {f}(): {motivo}", "inside {f}(): {motivo}"]);
     /// `cli.script.does_not_take_value_s`
@@ -7225,6 +7259,23 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.build.use_the_info_plist_key", cli::BUILD_USE_THE_INFO_PLIST_KEY),
     ("cli.build.is_null", cli::BUILD_IS_NULL),
     ("cli.build.info_plist_has_no_null", cli::BUILD_INFO_PLIST_HAS_NO_NULL),
+    ("cli.build.phone_services_in_the_app", cli::BUILD_PHONE_SERVICES_IN_THE_APP),
+    ("cli.build.phone_services_nothing_changed", cli::BUILD_PHONE_SERVICES_NOTHING_CHANGED),
+    ("cli.build.compiling_the_phone_services", cli::BUILD_COMPILING_THE_PHONE_SERVICES),
+    ("cli.build.download_the_libraries_of_the_phone", cli::BUILD_DOWNLOAD_THE_LIBRARIES_OF_THE_PHONE),
+    ("cli.build.compile_the_phone_services", cli::BUILD_COMPILE_THE_PHONE_SERVICES),
+    ("cli.build.make_the_phone_services_smaller", cli::BUILD_MAKE_THE_PHONE_SERVICES_SMALLER),
+    ("cli.build.name_the_phone_services", cli::BUILD_NAME_THE_PHONE_SERVICES),
+    ("cli.build.sign_what_goes_inside_the_app", cli::BUILD_SIGN_WHAT_GOES_INSIDE_THE_APP),
+    ("cli.build.notifications_sent_by_a_server", cli::BUILD_NOTIFICATIONS_SENT_BY_A_SERVER),
+    ("cli.build.the_game_saves_pictures_in_the", cli::BUILD_THE_GAME_SAVES_PICTURES_IN_THE),
+    ("cli.build.firebase_file", cli::BUILD_FIREBASE_FILE),
+    ("cli.build.is_for_not_for", cli::BUILD_IS_FOR_NOT_FOR),
+    ("cli.build.has_no_android_app", cli::BUILD_HAS_NO_ANDROID_APP),
+    ("cli.build.has_no_bundle_id", cli::BUILD_HAS_NO_BUNDLE_ID),
+    ("cli.build.in_the_firebase_console_add_an_android", cli::BUILD_IN_THE_FIREBASE_CONSOLE_ADD_AN_ANDROID),
+    ("cli.build.in_the_firebase_console_add_an_apple", cli::BUILD_IN_THE_FIREBASE_CONSOLE_ADD_AN_APPLE),
+    ("cli.build.xcode_needs_or_newer", cli::BUILD_XCODE_NEEDS_OR_NEWER),
     ("cli.script.inside", cli::SCRIPT_INSIDE),
     ("cli.script.does_not_take_value_s", cli::SCRIPT_DOES_NOT_TAKE_VALUE_S),
     ("cli.script.the_function_does_not_exist", cli::SCRIPT_THE_FUNCTION_DOES_NOT_EXIST),

@@ -73,6 +73,10 @@ jobs:
           export CARGO_BUILD_JOBS="$(sysctl -n hw.ncpu)"
           sh scripts/make-app.sh
 
+      # docs/BUILD_PIPELINE.md 7.7: the only code that a game's pipeline compiles, with this same Xcode. If it refuses it, no release.
+      - name: Phone services of the iPhone compile
+        run: FORJA_HOME="$PWD" dist/Forja.app/Contents/MacOS/forja prebuilt --services
+
       - name: Ready engine for the games' pipelines
         run: |
           export CARGO_BUILD_JOBS="$(sysctl -n hw.ncpu)"

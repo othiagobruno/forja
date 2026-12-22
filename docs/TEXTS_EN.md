@@ -1331,6 +1331,23 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.build.use_the_info_plist_key` | Use the Info.plist key name, like GADApplicationIdentifier | |
 | `cli.build.is_null` | '{k}' is null | |
 | `cli.build.info_plist_has_no_null` | Info.plist has no null; remove the field or use text, a number, true/false, a list or an object | |
+| `cli.build.phone_services_in_the_app` | phone services in the app: {a} | |
+| `cli.build.phone_services_nothing_changed` | phone services: nothing changed since the last build | |
+| `cli.build.compiling_the_phone_services` | Compiling the phone services (the first time downloads their libraries) | |
+| `cli.build.download_the_libraries_of_the_phone` | download the libraries of the phone services | |
+| `cli.build.compile_the_phone_services` | compile the phone services | |
+| `cli.build.make_the_phone_services_smaller` | make the phone services smaller (strip) | |
+| `cli.build.name_the_phone_services` | name the phone services | |
+| `cli.build.sign_what_goes_inside_the_app` | sign what goes inside the app (codesign) | |
+| `cli.build.notifications_sent_by_a_server` | notifications sent by a server (Firebase Cloud Messaging) don't work yet; the ones the game schedules with notify() do | |
+| `cli.build.the_game_saves_pictures_in_the` | the game saves pictures in the gallery, and the iPhone tells the player why. Write the reason in ios.usage.photos_add, in the language of the game; for now the app goes with a general one | |
+| `cli.build.firebase_file` | Firebase file | |
+| `cli.build.is_for_not_for` | {a} is for {b}, not for {c} | |
+| `cli.build.has_no_android_app` | {a} has no Android app | |
+| `cli.build.has_no_bundle_id` | {a} has no BUNDLE_ID of an app | |
+| `cli.build.in_the_firebase_console_add_an_android` | In the Firebase console, add an Android app with the package name {a}, download google-services.json and put it in {b} | |
+| `cli.build.in_the_firebase_console_add_an_apple` | In the Firebase console, add an Apple app with the bundle ID {a}, download GoogleService-Info.plist and put it in {b} | |
+| `cli.build.xcode_needs_or_newer` | Xcode {a}; needs {b} or newer | |
 | `cli.script.inside` | inside {f}(): {motivo} | |
 | `cli.script.does_not_take_value_s` | {name} does not take {args} value(s) of this type. Use {a} | |
 | `cli.script.the_function_does_not_exist` | the function {name} does not exist. Did you mean {n}? | |

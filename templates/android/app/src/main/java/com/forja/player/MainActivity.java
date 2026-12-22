@@ -58,9 +58,20 @@ public class MainActivity extends GameActivity {
         ForjaNative.resume(this);
     }
 
+    /**
+     * The engine starts once in each process, and doesn't end with this screen: closing it would wait for ever, and so would the next one.
+     * Android makes the screen again when something changes that configChanges doesn't have; then the game opens in a new process.
+     */
+    @Override
+    protected void onDestroy() {
+        android.os.Process.killProcess(android.os.Process.myPid());
+        super.onDestroy();
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        ForjaNative.focus(hasFocus);
 
         if (hasFocus) {
             hideSystemUi();

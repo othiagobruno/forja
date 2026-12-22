@@ -368,10 +368,13 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
 
 fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     const T: &str = "aarch64-apple-ios-sim";
-    f.stage("compile", "Compiling the game for iOS (the first time takes a few minutes)", 0.10);
+    let uses = script_uses(root);
+    if let Some(problem) = crate::iphone::problem(root, p)? { return Ok(json!({"ok": false, "stage": "environment", "issues": [problem]})); }
+    let phone = crate::iphone::build(root, p, &uses, true, f, (0.08, 0.20))?;
+    f.stage("compile", "Compiling the game for iOS (the first time takes a few minutes)", 0.20);
     // O simulador e so para teste: leva o modo de desenvolvimento ("Ver no celular").
     exec(in_engine(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player", "--features", "dev"])),
-        "compile for iOS", f, (0.10, 0.85), "Compiling ", crates())?;
+        "compile for iOS", f, (0.20, 0.85), "Compiling ", crates())?;
     f.stage("package", "Packaging the app with the game files", 0.85);
     // Sem apagar o app inteiro: os arquivos do jogo so sao copiados se mudaram (projeto grande).
     let app = root.join(".forja/ios/Game.app");
@@ -389,10 +392,12 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     // catalogo de assets do projeto Xcode (fase 2).
     let splash = p.splash.as_ref().and_then(|s| s.image.as_ref());
     if let Some(img) = splash { fs::copy(root.join(img), app.join("forja_splash.png")).map_err(|e| e.to_string())?; } else { let _ = fs::remove_file(app.join("forja_splash.png")); }
-    fs::write(app.join("Info.plist"), crate::native::ios_plist(p, code(p), icons, "iPhoneSimulator", splash.map(|_| "forja_splash.png"))).map_err(|e| e.to_string())?;
-    crate::native::ios_localized(&app, p)?;
+    fs::write(app.join("Info.plist"), crate::native::ios_plist(p, code(p), icons, "iPhoneSimulator", splash.map(|_| "forja_splash.png"), &uses)).map_err(|e| e.to_string())?;
+    crate::native::ios_localized(&app, p, &forja_core::lang::Langs::load(root, &p.main_language))?;
+    crate::iphone::place(&phone, root, p, &app)?;
     f.stage("sign", "Signing for the simulator", 0.95);
-    exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(&app), "sign for the simulator", f, (0.95, 0.99), "", 1)?;
+    // What is inside comes first: the signature of the app covers it.
+    exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(app.join("Frameworks/ForjaNative.framework")).arg(&app), "sign for the simulator", f, (0.95, 0.99), "", 1)?;
     Ok(json!({"ok": true, "app": app, "bundle_id": p.bundle_id, "bytes": size(&app),
         "next": format!("xcrun simctl install booted '{}' && xcrun simctl launch booted {}", app.display(), p.bundle_id)}))
 }
@@ -408,13 +413,18 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
         Ok(s) => s,
         Err(issues) => return Ok(json!({"ok": false, "stage": "environment", "issues": issues})),
     };
-    f.stage("compile", crate::prebuilt::label("Compiling the game for iPhone (the first time takes a few minutes)"), 0.10);
+    let uses = script_uses(root);
+    if let Some(problem) = crate::iphone::problem(root, p)? { return Ok(json!({"ok": false, "stage": "environment", "issues": [problem]})); }
+    let phone = crate::iphone::build(root, p, &uses, false, f, (0.08, 0.20))?;
+    f.stage("compile", crate::prebuilt::label("Compiling the game for iPhone (the first time takes a few minutes)"), 0.20);
     let stage = root.join(".forja/ios-store");
     let app = stage.join("Payload/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     let game = app.join("Game");
     if crate::prebuilt::on() { crate::prebuilt::place(crate::prebuilt::Player::Iphone, p, &game, f)?; } else { compile_iphone(&p.ios.min_ios, &game, f)?; }
     f.stage("package", "Packaging the app with the game files", 0.80);
+    let names = crate::iphone::names(&phone, root, p, &game, f)?;
+    exec(Command::new("strip").arg(&game), "take the names of the functions out of the app", f, (0.82, 0.83), "", 1)?;
     let swap = textures_if(root, Card::Phone, p, p.ios.compress_textures, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
     f.line(&folders_line(&app.join("assets")));
@@ -422,10 +432,11 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let icons = app_icon(root, p, &stage, &app, f)?;
     let splash = p.splash.as_ref().and_then(|s| s.image.as_ref());
     if let Some(img) = splash { fs::copy(root.join(img), app.join("forja_splash.png")).map_err(|e| e.to_string())?; } else { let _ = fs::remove_file(app.join("forja_splash.png")); }
-    let plist = crate::native::ios_plist(p, code(p), &icons, "iPhoneOS", splash.map(|_| "forja_splash.png"));
+    let plist = crate::native::ios_plist(p, code(p), &icons, "iPhoneOS", splash.map(|_| "forja_splash.png"), &uses);
     let at = plist.rfind("</dict></plist>").ok_or("Info.plist without an end")?;
     fs::write(app.join("Info.plist"), format!("{}{}{}", &plist[..at], toolchain_keys(), &plist[at..])).map_err(|e| e.to_string())?;
-    crate::native::ios_localized(&app, p)?;
+    crate::native::ios_localized(&app, p, &forja_core::lang::Langs::load(root, &p.main_language))?;
+    crate::iphone::place(&phone, root, p, &app)?;
     f.stage("sign", "Signing with your App Store certificate", 0.92);
     signer.sign(&app, &p.bundle_id)?;
     f.line("signature checked (codesign --verify --strict)");
@@ -434,16 +445,19 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     fs::create_dir_all(ipa.parent().unwrap_or(root)).map_err(|e| e.to_string())?;
     let _ = fs::remove_file(&ipa);
     exec(Command::new("zip").args(["-qry", "-X"]).arg(&ipa).arg("Payload").current_dir(&stage), "make the .ipa", f, (0.96, 0.99), "", 1)?;
-    Ok(json!({"ok": true, "ipa": ipa, "bundle_id": p.bundle_id, "version": p.version, "build": code(p).to_string(), "bytes": size(&ipa), "app_bytes": size(&app),
-        "next": "Run forja store plan apple: it lists build:upload_ipa, which sends this file only after you approve it. Forja does not publish on its own."}))
+    let mut v = json!({"ok": true, "ipa": ipa, "bundle_id": p.bundle_id, "version": p.version, "build": code(p).to_string(), "bytes": size(&ipa), "app_bytes": size(&app),
+        "next": "Run forja store plan apple: it lists build:upload_ipa, which sends this file only after you approve it. Forja does not publish on its own."});
+    if let Some(n) = names { v["crash_names"] = n; }
+    Ok(v)
 }
 
-/// Compiles the player of the App Store app into `to`. Gives back the list of sources that Cargo wrote.
+/// Compiles the player of the App Store app into `to`, with the names of its functions: only the crash reports use them
+/// (iphone::names), and `ios_store` takes them out of the app. Gives back the list of sources that Cargo wrote.
 pub(crate) fn compile_iphone(min_ios: &str, to: &Path, f: &mut Feed) -> Result<PathBuf, String> {
     const T: &str = "aarch64-apple-ios";
     // O binario leva o mesmo iOS minimo do Info.plist (senao o rustc usa o 10.0).
-    exec(in_engine(Command::new("cargo").args(["build", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player"]).env("IPHONEOS_DEPLOYMENT_TARGET", min_ios)),
-        "compile for iPhone", f, (0.10, 0.80), "Compiling ", crates())?;
+    exec(in_engine(Command::new("cargo").args(["rustc", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player", "--", "-C", "strip=none"]).env("IPHONEOS_DEPLOYMENT_TARGET", min_ios)),
+        "compile for iPhone", f, (0.20, 0.80), "Compiling ", crates())?;
     let out = target_dir().join(T).join("release");
     if let Some(d) = to.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())?; }
     fs::copy(out.join("forja_player"), to).map_err(|e| e.to_string())?;
@@ -511,21 +525,22 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
         .iter().all(|(d, s)| icon(root, p, *s, &main.join(format!("res/mipmap-{d}/ic_launcher.png")), f));
     // Manifesto, Gradle e recursos saem do forja.json (versoes, arquiteturas, permissoes, links,
     // bibliotecas, nomes por idioma, tela de abertura): crates/forja_cli/src/native.rs.
-    let gradle_file = g.join("app/build.gradle");
-    let t = fs::read_to_string(&gradle_file).map_err(|e| format!("{}: {e}", gradle_file.display()))?;
+    let read = |f: &Path| fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()));
+    let (gradle_file, gradle_root) = (g.join("app/build.gradle"), g.join("build.gradle"));
+    let uses = script_uses(root);
     // Pacotes extras so existem no AAB: no APK de teste (assembleDebug) os arquivos ficam no app.
     let mut pg = p.clone();
     if !release { pg.android.asset_packs.clear(); }
-    fs::write(&gradle_file, crate::native::android_gradle(&t, &pg, code(p))).map_err(|e| e.to_string())?;
+    fs::write(&gradle_file, crate::native::android_gradle(&read(&gradle_file)?, &pg, code(p), &uses)).map_err(|e| e.to_string())?;
+    fs::write(&gradle_root, crate::native::android_plugins(&read(&gradle_root)?, p, true)).map_err(|e| e.to_string())?;
+    if let Some(problem) = services(root, p, &uses, &g, f)? { return Ok(json!({"ok": false, "stage": "environment", "issues": [problem]})); }
     // Pacotes que chegam depois: o lado Java da biblioteca da Play so entra junto com ela.
     let packs_java = main.join("java/com/forja/player/ForjaPacks.java");
     if crate::native::later_packs(&pg) { fs::copy(engine().join("templates/android-packs/ForjaPacks.java"), &packs_java).map_err(|e| format!("ForjaPacks.java: {e}"))?; } else { let _ = fs::remove_file(&packs_java); }
-    let uses = script_uses(root);
-    let share = uses.share;
-    fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons, share, uses.notify)).map_err(|e| e.to_string())?;
+    fs::write(main.join("AndroidManifest.xml"), crate::native::android_manifest(p, icons, &uses)).map_err(|e| e.to_string())?;
     // share() com imagem: o FileProvider do manifesto entrega a copia do cache a outro app.
     let paths = main.join("res/xml/forja_files.xml");
-    if share {
+    if uses.share {
         fs::create_dir_all(paths.parent().unwrap()).map_err(|e| e.to_string())?;
         fs::write(&paths, "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<paths>\n    <cache-path name=\"share\" path=\"forja_share/\" />\n</paths>\n").map_err(|e| e.to_string())?;
     } else { let _ = fs::remove_file(&paths); }
@@ -578,6 +593,32 @@ fn android(root: &Path, p: &Project, f: &mut Feed, release: bool) -> Result<Valu
     if !apk.is_file() { return Err("Gradle finished without making the APK. Open the build log to see why".into()); }
     crate::quick::save(root, p, false, &main, &apk);
     Ok(android_result(p, &apk, false))
+}
+
+/// The Java side of the phone services that this game uses (crate::native::PARTS) and its Firebase file. The ones it doesn't
+/// use leave the project. `Some` = something the person has to fix before the build.
+fn services(root: &Path, p: &Project, uses: &Uses, g: &Path, f: &mut Feed) -> Result<Option<Value>, String> {
+    let java = g.join("app/src/main/java/com/forja/player");
+    let mut names = vec![];
+    for part in &crate::native::PARTS {
+        let file = format!("{}.java", part.java);
+        if part.on(p, uses) {
+            fs::copy(engine().join("templates/android-services").join(&file), java.join(&file)).map_err(|e| format!("{file}: {e}"))?;
+            names.push(part.name);
+        } else { let _ = fs::remove_file(java.join(&file)); }
+    }
+    if !names.is_empty() { f.line(&format!("phone services in the app: {}", names.join(", "))); }
+    if p.services.firebase.messaging || p.services.push.remote { f.line("warning: notifications sent by a server (Firebase Cloud Messaging) don't work yet; the ones the game schedules with notify() do"); }
+    let to = g.join("app/google-services.json");
+    let Some(from) = crate::native::firebase(p) else { let _ = fs::remove_file(&to); return Ok(None) };
+    let text = fs::read_to_string(root.join(from)).map_err(|e| format!("{from}: {e}"))?;
+    let apps = crate::native::firebase_apps(&text);
+    if !apps.contains(&p.bundle_id) {
+        return Ok(Some(json!({"id": "firebase_file", "label": "Firebase file", "detail": if apps.is_empty() { format!("{from} has no Android app") } else { format!("{from} is for {}, not for {}", apps.join(", "), p.bundle_id) },
+            "fix": format!("In the Firebase console, add an Android app with the package name {}, download google-services.json and put it in {from}", p.bundle_id)})));
+    }
+    fs::write(&to, text).map_err(|e| format!("{}: {e}", to.display()))?;
+    Ok(None)
 }
 
 /// Resultado do APK ou do AAB. Permissoes e arquiteturas: a Play pergunta o motivo de cada permissao sensivel.
@@ -638,7 +679,7 @@ fn quick_apk(root: &Path, p: &Project, plan: &crate::quick::Plan, f: &mut Feed) 
 /// o que so acrescenta uma permissao inofensiva).
 /// O que os scripts pedem do aparelho: decide permissoes e partes do manifesto, sem a pessoa configurar nada.
 #[derive(Default, Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Uses { pub net: bool, pub vibrate: bool, pub gallery: bool, pub share: bool, pub notify: bool }
+pub(crate) struct Uses { pub net: bool, pub vibrate: bool, pub gallery: bool, pub share: bool, pub notify: bool, pub review: bool, pub audience: bool }
 pub(crate) fn script_uses(root: &Path) -> Uses {
     fn scan(d: &Path, u: &mut Uses) {
         let Ok(rd) = fs::read_dir(d) else { return };
@@ -652,6 +693,8 @@ pub(crate) fn script_uses(root: &Path) -> Uses {
             u.gallery |= t.contains("save_image(");
             u.share |= t.contains("share(");
             u.notify |= ["notify(", "ask_push(", "on_push("].iter().any(|n| t.contains(n));
+            u.review |= t.contains("ask_review(");
+            u.audience |= t.contains("set_audience(");
         }
     }
     let mut u = Uses::default();
@@ -882,6 +925,32 @@ mod tests {
         let dirs = ["9.0.1", "28.2.13676358", "27.0.12077973"].map(PathBuf::from);
         assert_eq!(newest(dirs.into_iter()), Some(PathBuf::from("28.2.13676358")));
         assert_eq!(newest(std::iter::empty()), None);
+    }
+
+    /// With crash reports, the names of the engine and of the phone services stay next to the app, with the command that sends them.
+    /// Without, there is nothing to send, and the ones of an earlier version leave.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_names_for_the_crash_reports_are_of_this_build() {
+        let d = std::env::temp_dir().join(format!("forja-names-{}", std::process::id()));
+        let zip = d.join(".forja/ios/Game.dSYMs.zip");
+        for x in ["made/ForjaNative.framework.dSYM/Contents", ".forja/ios"] { fs::create_dir_all(d.join(x)).unwrap(); }
+        for x in ["made/ForjaNative.framework.dSYM/Contents/Info.plist", ".forja/ios/Game.dSYMs.zip"] { fs::write(d.join(x), "x").unwrap(); }
+        fs::copy("/usr/bin/true", d.join("Game")).unwrap();
+        let mut p: Project = serde_json::from_value(json!({"name": "T", "bundle_id": "com.t.t", "start_scene": "main",
+            "services": {"firebase": {"ios": "config/GoogleService-Info.plist", "crashlytics": true}}})).unwrap();
+        let mut on = |_: Value| {};
+        let mut f = Feed { on: &mut on, log: None, stage: "package", last: 0.0, marks: vec![] };
+        let v = crate::iphone::names(&d.join("made"), &d, &p, &d.join("Game"), &mut f).unwrap().unwrap();
+        let list = Command::new("unzip").arg("-l").arg(&zip).output().unwrap().stdout;
+        let list = String::from_utf8_lossy(&list);
+        for x in ["Game.dSYM/Contents/Resources/DWARF/Game", "ForjaNative.framework.dSYM/Contents/Info.plist"] { assert!(list.contains(x), "{x}\n{list}"); }
+        let send = v["send"].as_str().unwrap();
+        for x in ["made/upload-symbols' -gsp '", "config/GoogleService-Info.plist' -p ios '", "Game.dSYMs.zip'"] { assert!(send.contains(x), "{send}"); }
+        p.services.firebase.crashlytics = false;
+        assert_eq!(crate::iphone::names(&d.join("made"), &d, &p, &d.join("Game"), &mut f), Ok(None));
+        assert!(!zip.exists());
+        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]

@@ -79,12 +79,13 @@ fn walk_app(dir: &Path, rel: &str, pick: &crate::mobile::Pick, out: &mut Files) 
 pub(crate) fn native(root: &Path, p: &Project, release: bool) -> String {
     let engine = crate::mobile::engine_dir();
     let mut files = Files::new();
-    walk(&engine.join("templates/android"), "templates/android", &[], &mut files);
+    for t in ["templates/android", "templates/android-packs", "templates/android-services"] { walk(&engine.join(t), t, &[], &mut files); }
     walk(&root.join("native/android"), "native/android", &[], &mut files);
     let mut one = |k: &str, p: &Path| if let Some(m) = meta(p) { files.insert(k.into(), m); };
     one("icone", &p.icon.as_ref().map(|i| root.join(i)).unwrap_or_else(|| engine.join("assets/icon-mobile.png")));
     one("notices", &crate::mobile::notices());
     if let Some(img) = p.splash.as_ref().and_then(|s| s.image.as_ref()) { one("abertura", &root.join(img)); }
+    if let Some(f) = crate::native::firebase(p) { one("firebase", &root.join(f)); }
     let json = fs::read_to_string(root.join("forja.json")).unwrap_or_default();
     let key = if release { crate::signing::fingerprint(&p.bundle_id) } else { String::new() };
     // O codigo do forja que gera manifesto, Gradle e recursos (e nao a data do executavel: recompilar o

@@ -158,18 +158,23 @@ fn on_start() {
 // Phone services: rewarded ad, store and login. On the computer and in run, test mode answers
 // (the ad gives the reward, the store approves, a test player); in run, bot_ad and bot_purchase pick another answer.
 fn on_start() {
+    set_audience(load("age_group", "child"));        // "adult", "teen" or "child", from the age the player told; before any ad
     set_var("lives", remote("lives", 3));            // remote config, with the default from forja.json
-    if !owns("no_ads") && ad_ready("banner") { show_ad("banner"); }
+    show_ad("banner", "top");                        // does nothing for a player who owns the product "no_ads"
     track("menu_opened", #{level: get_var("level", 1)});
 }
 fn on_tap() { if ad_ready("rewarded") { show_ad("rewarded"); } }
-fn on_ad(kind, result) {
+fn on_ad(kind, result) {                             // the game was standing still while the ad was on the screen
     if kind == "rewarded" && result == "rewarded" { set_var("lives", get_var("lives", 0) + 1); }
 }
 fn on_purchase(id, result) {
-    if id == "coins_100" && result == "ok" { save("coins", load("coins", 0) + 100); }
-    if id == "no_ads" && (result == "ok" || result == "restored") { hide_banner(); }
+    if id == "coins_100" && result == "ok" { save("coins", load("coins", 0) + 100); }   // also a payment that came days later
+    if result == "pending" { set_text("shop_note", "@shop.pending"); }                  // cash, or a parent has to approve
 }
+fn on_restore(ids) { set_text("shop_note", if ids == () { "@shop.no_answer" } else if ids.is_empty() { "@shop.nothing" } else { "@shop.back" }); }
+// Options menu: the privacy button only where the player has the right to change the choice.
+fn open_options() { set_visible("privacy_button", ad_privacy_needed()); }
+fn privacy_tapped() { show_ad_privacy(); }
 fn on_login(player) { set_text("name", if player == () { "Sign in" } else { player.name }); }
 ```
 ```rust
@@ -180,16 +185,17 @@ fn server() { "https://api.example.com" }
 fn on_login(player) {
     if player == () { return; }
     let token = player.id_token ?? player.server_auth_code ?? player.identity_token;
-    this.auth = http_post(server() + "/login", #{provider: player.provider, token: token, code: player.authorization_code});
+    this.auth = http_post(server() + "/login", #{provider: player.provider, token: token, code: player.authorization_code, nonce: player.nonce});
 }
 fn on_receipt(id, receipt) {
     this.check = http_post(server() + "/purchases", #{product: id, receipt: receipt}, #{"Authorization": "Bearer " + load("session", "")});
     this.product = id;
+    this.receipt = receipt;
 }
 fn on_http(request, status, body) {
     if request == this.auth && status == 200 { save("session", body.session); }   // the server's own session, not the token
     // Approved: give the coins and confirm in the store (Google Play refunds what is not confirmed in 3 days).
-    if request == this.check && status == 200 && body.valid { save("coins", load("coins", 0) + 100); finish_purchase(this.product); }
+    if request == this.check && status == 200 && body.valid { save("coins", load("coins", 0) + 100); finish_purchase(this.product, this.receipt); }
 }
 ```
 ```rust

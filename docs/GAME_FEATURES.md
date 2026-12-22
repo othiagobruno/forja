@@ -97,8 +97,8 @@ a screen to type the player's name."
 
 ## 3. Making money
 
-Criteria in `MOBILE_SERVICES.md` §6. It is last in line and depends on the phone, so all of it waits until the
-platform is done; for now, only the simulation in `run` (§4 there).
+Criteria in `MOBILE_SERVICES.md` §6. The libraries are in the Android and iPhone apps since 22/12/2026 (§3.2 there); in `run`
+everything is simulated (§4 there). What is left is seeing it on a phone.
 
 ---
 

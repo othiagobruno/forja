@@ -125,11 +125,12 @@ a measured cost and low, medium (phone) and high (computer) quality. Details in 
 | Game features | 2D with frame-by-frame animation and tile maps, enemies that find their way, multiple languages, fade out |
 | AI | MCP server (`forja mcp`) with 25 tools: create a project, read and edit scenes, files with trash, scripts, check, play step by step, see the screen and its elements, screenshots and video with sound, history and undo, build and pipeline |
 | Build app | Android APK for testing, signed AAB for Google Play, app for the iPhone simulator, project icon and version, pipeline on GitHub Actions or Codemagic (`forja ci`), computer check-up (`forja doctor`) |
+| Phone services | ads, purchases, sign-in with Google and Apple, Analytics, Crashlytics, Remote Config, rating window and notifications set by the game: the official library of each one goes into the Android and iPhone app only when the game turns it on ([`docs/MOBILE_SERVICES.md`](docs/MOBILE_SERVICES.md)); on the computer, simulated |
 | Tests | `forja run` plays without a window following a test plan (or a bot) and checks expressions; same seed, same result; `forja bench grande` measures a project with 10,000 objects |
 
 In progress: test mode on the emulator with live changes (See on phone), cinematic videos
 made by the AI (camera shots, cars that follow a planned route), effect inspectors in the editor and
-mobile services: Firebase, AdMob, purchases and login ([`docs/MOBILE_SERVICES.md`](docs/MOBILE_SERVICES.md)).
+notifications sent by a server.
 
 ## Getting started
 

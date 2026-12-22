@@ -17,6 +17,7 @@ screen set in one single way, and with all of it in ready-made skills for the AI
 | Pipeline | `forja ci github` or `forja ci codemagic` writes the file into the project | ready, not yet run on a service |
 | Skills for the AI | `skills/` in the repository and the `app`, `build` and `ci` topics in the MCP manual | ready |
 | iPhone (.ipa and TestFlight) | `forja build ios_release`: signed `.ipa` for the App Store, sent by the `store` plan after approval (§14.3) | ready, not yet sent to Apple (no real device) |
+| Phone services (ads, purchases, login, Firebase) | the `services` block brings only what the game turned on into each app (§7.7) | both apps build; not seen on a phone yet |
 | Upload to the stores | always a person; automatic only in phase 2, with approval | rule |
 | Mac app (`.app`) | `forja build mac`: the game, icon and name, signed only for this Mac (§13) | ready |
 | Windows, Linux, Web | `forja build windows|linux|web`: code ready behind cfg; the user said "not now" to the tools (§13.4) | on hold |
@@ -154,8 +155,14 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` and `CFBundleLocalizations`.
 | `info_plist` | none | any other key (SDKs, `SKAdNetworkItems`...) in JSON | doesn't replace a key that another field controls (id, version, icon, `usage`...) |
 | `compress_textures` | true | the same step as Android `compress_textures` (section 17). Every iPhone GPU reads ASTC (Apple A8 and later), also the simulator on Apple Silicon | `ios_simulator` and `ios_release` |
 
-Universal links (`associated_domains`) and other special Apple permissions are signing "entitlements" and
-come with the phase 2 Xcode project.
+The phone services add their own keys (`GADApplicationIdentifier`, `SKAdNetworkItems`, `GIDClientID`, Google's return address); a key
+written here wins. `usage.tracking` turns on Apple's tracking question before the first ad, and `usage.photos_add` is for `save_image()`.
+
+The phone shows each reason in its own language when `languages/<language>.json` has that sentence as a key, like any text of the game.
+Without the translation, it shows the sentence written in `usage`.
+
+Universal links (`associated_domains`) and other special Apple permissions are signing "entitlements": they come from the App Store
+profile of the app.
 
 ### 7.4 `native/` folder (emergency exit)
 - `native/android/` goes **on top of** the generated Android project, on every build: the same path as in
@@ -163,7 +170,8 @@ come with the phase 2 Xcode project.
   `native/android/app/src/main/java/...`). The build log says how many files went in.
 - Replacing a file that Forja generates (manifest, `build.gradle`) through the `native/` folder turns off the fields
   above for that file: only when there is no other way.
-- iPhone uses `info_plist`; a `native/ios/` folder comes with the phase 2 Xcode project.
+- iPhone uses `info_plist`. In `native/ios/`, only `PrivacyInfo.xcprivacy` counts: what the game itself declares joins the declarations
+  of Forja and of the libraries (§7.7).
 - No key, password or `google-services.json` with secrets in this folder if the repository is public.
 
 ### 7.5 How Forja applies it
@@ -205,6 +213,47 @@ come with the phase 2 Xcode project.
 - **Without the library** (test APK, Test mode): the files go inside the app, and the Java side answers right away:
   "ready" for `pack.states` and `pack.fetch`, and "not installed" for `pack.remove`.
 
+### 7.7 Phone services (`services`)
+
+What each service is and why, in `MOBILE_SERVICES.md` §3.2. Here, what the build does with it.
+
+**Android** (`PARTS` in `native.rs`). Each service that is on copies its Java file (`templates/android-services`) and writes its libraries
+in the generated `build.gradle`; Firebase also takes the game's `google-services.json` (the package name is checked before compiling) and
+its two Gradle plugins. The manifest gets the AdMob app id and, in a game with `set_audience`, Analytics turned off: the Java file turns
+it on when the game says who is playing. A library that the game already has in `android.dependencies` keeps the game's version.
+
+**iPhone** (`iphone.rs`). The Swift package of `templates/ios` with the files of the services that are on (`templates/ios-services`), in
+`.forja/ios-native/`:
+1. `xcodebuild` downloads the libraries (versions fixed in the table and in `Package.resolved`) and compiles `ForjaNative.framework`. This
+   comes before the engine, so a problem in the services shows up early.
+2. The framework goes into the app's `Frameworks` folder and Google's own files (texts, pictures) loose in the app, with
+   `GoogleService-Info.plist` (its bundle ID is checked too).
+3. The keys of §7.3 go into Info.plist.
+4. **Privacy manifest** (`PrivacyInfo.xcprivacy`): Apple refuses an app that doesn't say why it uses some functions of the system. Forja
+   writes the one of the app (engine and libraries; `native/ios/PrivacyInfo.xcprivacy` joins it) and the one of the framework.
+5. Signing: the framework first, then the app.
+6. **Names for the crash reports** (`ios_release`, with `services.firebase.crashlytics`). Crashlytics only shows a crash of the iPhone after
+   it gets the names of the app's functions, which are not in the app: they would make it bigger. They go to
+   `.forja/ios/Game.dSYMs.zip`, and the answer of the build has in `crash_names.send` the command that sends them to Firebase, with
+   Google's own program (`.forja/ios-native/iphoneos/upload-symbols`) and no password. Run it for each version that goes to Apple.
+
+Only the framework stays (and, for the crash reports, the names): the libraries (some 2 GB on disk) are deleted at the end. The next
+build uses it again until the services, their files or Xcode change. Times on an 18-core Mac: 2 s without services, 30 s with
+everything, plus the download.
+
+**Libraries and licenses.** They go only into the generated project of the game that uses them, never into the repository or the engine
+(`LICENSING.md`, "Platform SDKs").
+
+| Service | Android | iPhone | License |
+|---|---|---|---|
+| Ads, privacy message | `ads-mobile-sdk` 1.7.0, `user-messaging-platform` 4.0.0 | Google Mobile Ads 13.13.0, UMP 3.1.0 | Google's own terms |
+| Purchases | Play `billing` 9.2.1 | StoreKit 2 (in the system) | Google's Play terms |
+| Google sign-in | AndroidX `credentials` 1.6.0, `googleid` 1.2.1 | GoogleSignIn 10.1.0 | Apache-2.0; `googleid`: Google's own terms |
+| Analytics, Crashlytics, Remote Config | Firebase BoM 35.3.0 | Firebase 13.3.0 | Apache-2.0; Analytics: Google's own terms |
+| Rating window | Play `review` 2.0.2 | StoreKit | Google's Play terms |
+
+Their notices are not in `THIRD_PARTY_NOTICES.txt`, which covers the engine: they are up to the game (`LICENSING.md`).
+
 ## 8. Signing
 
 ### Android
@@ -217,9 +266,9 @@ come with the phase 2 Xcode project.
   environment and never show up in the build log.
 - The upload key belongs to the game owner. If it's lost, only Play can replace it (request in Play Console).
 
-### iPhone (phase 2)
-Apple team, distribution certificate and profile, plus the Xcode project for devices. On Codemagic, Apple's
-automatic signing (App Store Connect API key). On hold by user decision.
+### iPhone
+Distribution certificate and App Store profile, saved by `forja store` (§14.3). `forja build ios_release` signs with them; there is no
+Xcode project.
 
 ## 9. Pipeline on GitHub Actions or Codemagic
 
@@ -267,9 +316,9 @@ depend on the game: the program `forja`, and the player that goes inside the app
 |---|---|
 | Who makes it | `.github/workflows/release.yml`, for every tag `v*`, with `scripts/prebuilt.sh pack` |
 | File in the release | `Forja-<version>-ready-macos-arm64.tar.gz` (82 MB) and its `.sha256` |
-| What is inside | `forja` for Mac (Apple chip), the Android arm64 player, the iPhone player, and a card for each player (`prebuilt.json`) |
+| What is inside | `forja` for Mac (Apple chip), the Android arm64 player, the iPhone player (with the names of its functions, which the crash reports need and the build takes out of the app, §7.7), and a card for each player (`prebuilt.json`) |
 | Which games it serves | all: the players are made for Android 8 (API 26) and iOS 15.0, the oldest ones that Forja accepts |
-| When one part fails | there is no release: the files go out together or not at all |
+| When one part fails | there is no release: the files go out together or not at all. One of the parts is a check: the phone services of the iPhone (§7.7) are the only code that a game's pipeline compiles, so the release compiles them first, with the same Xcode, once with none and once with all of them (`forja prebuilt --services`) |
 
 **In the game's pipeline.** `FORJA_REF` is the tag of the release. Clone Forja at that tag, then:
 
@@ -280,6 +329,8 @@ sh forja/scripts/prebuilt.sh ci <game folder> android_release ios_release
 It downloads the file of that release, checks its SHA-256, opens it in `~/.forja/ready` and checks that it serves this game.
 Then it writes `FORJA`, `FORJA_HOME` and `FORJA_PREBUILT` to `CM_ENV` or `GITHUB_ENV`. With `FORJA_PREBUILT`, `forja build`
 only uses the ready engine. The build log says `engine ready, not compiled: <target> (<what made it>)`.
+The phone services of the iPhone are not part of it, because each game has its own: Xcode compiles them in the first build (about half a
+minute). With `.forja/ios-native` in the cache of the pipeline, only again when they change.
 
 **It stops at the start, and says why, when:**
 - `FORJA_REF` is a branch, or the release has no ready engine;
@@ -662,12 +713,14 @@ Fallbacks:
   - first it checks the signing (`signing::ready`): the `credential.apple` name, the saved certificate and the
     profile. Anything missing comes back as `issues` with the fix, before compiling;
   - compiles `forja_player` for `aarch64-apple-ios` (release, without `dev`), with `IPHONEOS_DEPLOYMENT_TARGET` =
-    `ios.min_ios`, so the binary has the same minimum as the Info.plist;
+    `ios.min_ios`, so the binary has the same minimum as the Info.plist. The names of its functions leave when it goes into the app
+    (`strip`), after a copy of them for the crash reports (§7.7);
   - packages `.forja/ios-store/Payload/Game.app`: the binary, the game files, the icon in an asset catalog (`actool`,
     a 1024 PNG without alpha, which the App Store asks for), the splash, the Info.plist for `iPhoneOS` plus the keys
     Apple checks on upload (`DTSDKName`, `DTXcode`, `DTPlatformBuild`, `BuildMachineOSBuild`,
     `UIRequiredDeviceCapabilities` arm64);
-  - signs (`Ready::sign`): the profile goes in as `embedded.mobileprovision`; the entitlements come from the
+  - signs (`Ready::sign`): first the framework of the phone services (§7.7), without entitlements, and then the app. The profile goes in as
+    `embedded.mobileprovision`; the entitlements come from the
     profile (checked: same bundle id, not expired, made with this certificate, no `get-task-allow`) and the
     wildcard keychain group becomes the app's, as Xcode does; `codesign` with the certificate's SHA-1, then
     `codesign --verify --strict --deep`. A key in the Keychain is found by `codesign` (macOS may ask once to

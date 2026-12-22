@@ -8,6 +8,7 @@ mod device;
 mod doctor;
 mod files;
 mod geometry;
+mod iphone;
 mod mcp;
 mod mobile;
 mod native;
@@ -113,9 +114,12 @@ enum Cmd {
     /// Check that the engine of a Forja release, in the folder FORJA_PREBUILT, serves the app of this project. With that folder set,
     /// `forja build` puts the ready engine in the app and never compiles it. For CI (docs/BUILD_PIPELINE.md)
     Prebuilt {
-        #[arg(required = true)] targets: Vec<mobile::Target>,
+        #[arg(required_unless_present = "services")] targets: Vec<mobile::Target>,
         /// Compile the engine into the folder. Only to make a Forja release (scripts/prebuilt.sh pack)
         #[arg(long)] make: bool,
+        /// Compile the phone services of the iPhone app with the Xcode of this computer, once with none and once with all of them.
+        /// Nothing stays. Only to check a Forja release: the pipeline of each game compiles its own
+        #[arg(long)] services: bool,
     },
     /// See on phone (Test mode): start the Android emulator, install the test app only when the engine
     /// changes and connect it to the open editor (or to `forja live`): scenes, scripts, images and sounds update there right away.
@@ -291,7 +295,8 @@ async fn main() {
         },
         Cmd::Build { target, stream: false } => mobile::build(&p, target),
         Cmd::Build { target, stream: true } => mobile::build_with(&p, target, &mut |e| println!("{e}")),
-        Cmd::Prebuilt { targets, make } => prebuilt::command(&p, &targets, make),
+        Cmd::Prebuilt { services: true, .. } => iphone::check(),
+        Cmd::Prebuilt { targets, make, .. } => prebuilt::command(&p, &targets, make),
         Cmd::Doctor { target } => Ok(doctor::report(target)),
         Cmd::Device { target, stream, restart, stop, close_emulator } => {
             let a = if stop { device::Action::Stop { close: close_emulator } } else if restart { device::Action::Restart } else { device::Action::Open };

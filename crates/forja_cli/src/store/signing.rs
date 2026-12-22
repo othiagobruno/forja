@@ -157,9 +157,17 @@ impl Ready {
             fs::copy(&self.profile, app.join("embedded.mobileprovision")).map_err(|e| format!("embedded.mobileprovision: {e}"))?;
             let sha: String = ring::digest::digest(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY, &self.cert).as_ref().iter().map(|b| format!("{b:02X}")).collect();
             let mut c = Command::new("codesign");
-            c.args(["--force", "--sign", &sha, "--generate-entitlement-der", "--entitlements"]).arg(&ent);
+            c.args(["--force", "--sign", &sha]);
             if self.file_key { temp_keychain(&self.v, &self.name, &self.cert, &d, &kc)?; c.arg("--keychain").arg(&kc); }
-            cred::run(c.arg(app), None, "sign the app (codesign)")?;
+            // What is inside comes first (the phone services, crate::iphone), without entitlements: they are the app's. The app's signature covers it.
+            let inside: Vec<PathBuf> = fs::read_dir(app.join("Frameworks")).into_iter().flatten().flatten().map(|e| e.path()).collect();
+            if !inside.is_empty() {
+                let mut c = Command::new("codesign");
+                c.args(["--force", "--sign", &sha]);
+                if self.file_key { c.arg("--keychain").arg(&kc); }
+                cred::run(c.args(&inside), None, "sign what goes inside the app (codesign)")?;
+            }
+            cred::run(c.args(["--generate-entitlement-der", "--entitlements"]).arg(&ent).arg(app), None, "sign the app (codesign)")?;
             cred::run(Command::new("codesign").args(["--verify", "--strict", "--deep"]).arg(app), None, "check the app signature").map(|_| ())
         })();
         if kc.exists() { let _ = Command::new("security").arg("delete-keychain").arg(&kc).output(); }
@@ -260,6 +268,12 @@ mod tests {
         fs::copy("/usr/bin/true", app.join("Game")).unwrap();
         fs::write(app.join("Info.plist"), "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>Game</string>\
             <key>CFBundleIdentifier</key><string>com.test.game</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>").unwrap();
+        // The phone services, a framework inside the app (crate::iphone).
+        let inside = app.join("Frameworks/ForjaNative.framework");
+        fs::create_dir_all(&inside).unwrap();
+        fs::copy("/usr/bin/true", inside.join("ForjaNative")).unwrap();
+        fs::write(inside.join("Info.plist"), "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>ForjaNative</string>\
+            <key>CFBundleIdentifier</key><string>com.forja.native</string><key>CFBundlePackageType</key><string>FMWK</string></dict></plist>").unwrap();
         let r = super::ready(&v, "asc", "com.test.game").unwrap();
         r.sign(&app, "com.test.game").unwrap();
         assert!(app.join("embedded.mobileprovision").is_file() && app.join("_CodeSignature/CodeResources").is_file());
@@ -267,6 +281,9 @@ mod tests {
         assert!(ent.contains("ABCDE12345.com.test.game") && !ent.contains("ABCDE12345.*") && ent.contains("beta-reports-active"), "{ent}");
         let info = String::from_utf8_lossy(&Command::new("codesign").args(["-dvv"]).arg(&app).output().unwrap().stderr).to_string();
         assert!(info.contains("Authority=Forja Test Distribution"), "{info}");
+        // The one inside has the same signature and none of the app's permissions.
+        let (info, ent) = (Command::new("codesign").arg("-dvv").arg(&inside).output().unwrap().stderr, Command::new("codesign").args(["-d", "--entitlements", "-", "--xml"]).arg(&inside).output().unwrap().stdout);
+        assert!(String::from_utf8_lossy(&info).contains("Authority=Forja Test Distribution") && !String::from_utf8_lossy(&ent).contains("ABCDE12345"));
 
         // Perfil de outro app, vencido ou de outro certificado: erro com o conserto, sem o id do time.
         fs::write(&prof, profile(&der, "ABCDE12345.com.other.game", "2999-01-01T00:00:00Z")).unwrap();

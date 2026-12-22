@@ -12,6 +12,8 @@ pub mod dev;
 
 pub fn app(project: Option<String>) -> App {
     let mobile = cfg!(any(target_os = "ios", target_os = "android"));
+    #[cfg(target_os = "ios")]
+    let phone = ios::start();
     let mut assets = AssetPlugin::default();
     // Jogo exportado (app do Mac, pasta do Windows ou do Linux): roda sem projeto ao lado, como no celular. Na Web
     // quem segura os quadros e o navegador (e o sleep travaria a pagina).
@@ -81,7 +83,12 @@ pub fn app(project: Option<String>) -> App {
     // (forja_runtime idle.rs). No celular fica para quando houver prova no aparelho. FORJA_IDLE=0 desliga, para medir.
     if !mobile { app.world_mut().resource_mut::<forja_runtime::idle::Idle>().enabled = std::env::var("FORJA_IDLE").map_or(true, |v| v != "0"); }
     #[cfg(target_os = "ios")]
-    { ios::register(); app.add_plugins(ios::plugin); }
+    {
+        ios::register();
+        app.add_plugins(ios::plugin);
+        // Only now there is a log to write to.
+        if let Err(e) = phone { warn!("phone: {e}"); }
+    }
     #[cfg(target_os = "android")]
     forja_runtime::device::install(android::call);
     if !mobile { forja_runtime::device::on_computer(); }

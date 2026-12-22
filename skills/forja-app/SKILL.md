@@ -53,17 +53,22 @@ Firebase, ads, purchases, sign-in and notifications, through `project_update` wi
 (only what changes). Each problem comes back with the field (`services.admob.android_app_id`) and the fix.
 - Firebase: bring the file with `file_add` to `config/google-services.json` (Android) or
   `config/GoogleService-Info.plist` (iPhone); that already turns on `services.firebase.android`/`ios`. Then
-  turn on `analytics`, `crashlytics`, `remote_config` and `messaging`. `remote_defaults` = Remote Config
-  default values (number, text or true/false).
+  turn on `analytics`, `crashlytics` and `remote_config`. `remote_defaults` = Remote Config default values
+  (number, text or true/false).
 - `admob`: `android_app_id` and `ios_app_id` (`ca-app-pub-...~...`) and `units` `banner`, `interstitial`,
   `rewarded`, each with `android` and `ios` (`ca-app-pub-.../...`). Without a real id, use Google's test ids.
+  The test app always shows Google's test ads; the store app shows the real ones. For Apple's tracking question,
+  write the reason in `ios.usage.tracking`. The script says who is playing with `set_audience`, before any ad.
 - `store.products`: `[{"id": "coins_100", "kind": "consumable"}, {"id": "no_ads", "kind": "permanent"}]`,
   with the same id registered on Google Play and the App Store.
 - `login`: `google_web_client_id`, `google_ios_client_id` and `apple` (the App Store requires Apple when
   there is Google).
-- `push`: `local` (set by the game) and `remote` (from the server; needs `firebase.messaging`).
-- Full format: docs/MOBILE_SERVICES.md §5. Turning on each service in the app is a build step, still in
-  progress.
+- `push`: `local` (set by the game). The ones a server sends (`remote`, with `firebase.messaging`) don't work yet.
+- `build` puts in the Android and iPhone app the official library of each service that is on, and only them. The
+  first iPhone build downloads them (some minutes). Not proven on a phone yet.
+- `crashlytics` on the iPhone: Firebase only shows the crashes of a version after it gets the names of its functions. The
+  answer of `ios_release` has the command in `crash_names.send`; it sends a file, so ask the person first.
+- Full format: docs/MOBILE_SERVICES.md §5. What only the owner can do in each console: §7.
 
 ## Signing (`signing`)
 `signing` with no fields shows what is missing to sign; with `keystore` (full path, OUTSIDE the project) and
