@@ -4,7 +4,6 @@
 //! model. The size of the bone does not count (a model made in centimeters would shrink what it holds); the scale of
 //! the object stays its own. What is inside the object moves with it in the same frame.
 use crate::*;
-use bevy::world_serialization::WorldInstanceReady;
 
 /// The bone that the object follows, once it is found.
 #[derive(Component)]
@@ -24,7 +23,7 @@ pub fn plugin(app: &mut App) {
     app.add_systems(PostUpdate, follow.after(bevy::app::AnimationSystems).after(crate::ik::solve).after(crate::ragdoll::pose).after(crate::springs::sway)
         .before(TransformSystems::Propagate).run_if(any_with_component::<OnBone>))
         // The model of the parent arrived, or was made again: the bone is looked for again.
-        .add_observer(|ev: On<WorldInstanceReady>, mut q: Query<(&ChildOf, &mut OnBone)>| {
+        .add_observer(|ev: On<crate::model_files::ModelReady>, mut q: Query<(&ChildOf, &mut OnBone)>| {
             for (up, mut b) in &mut q { if up.parent() == ev.entity { (b.look, b.ready) = (true, true); } }
         });
 }

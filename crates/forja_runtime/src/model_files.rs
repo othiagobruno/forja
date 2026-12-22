@@ -13,18 +13,32 @@
 //! the game stopped before the first frame. Here the images of a model stay until the model is ready, and then the ones
 //! that nobody uses leave the memory.
 //!
-//! For the same reason a model that started to load arrives, also when the object that asked for it is gone (`scene`).
+//! For the same reason a model that started to load arrives, also when the object that asked for it is gone (`scene`), or shows
+//! another one by then (`ready`).
 use crate::{core::compact::{EXTENSION, Geometry, Packed, Spot}, *};
 use bevy::{asset::{AssetLoadError, AssetPath, LoadContext, LoadState, RenderAssetUsages, io::SeekableReader}, gltf::{GltfAssetLabel, GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf},
     mesh::{Indices, MeshVertexAttribute, PrimitiveTopology, VertexAttributeValues}, platform::{collections::HashMap as BevyMap, time::Instant}, render::RenderApp, tasks::{ConditionalSendFuture, futures_lite::{AsyncReadExt, AsyncSeekExt}},
-    world_serialization::WorldAsset};
+    world_serialization::{WorldAsset, WorldInstance, WorldInstanceReady, WorldInstanceSpawner}};
 use std::{collections::HashMap, io::SeekFrom, sync::{Arc, Mutex}};
 
 pub fn plugin(app: &mut App) {
     // Without a video card nobody sees the light versions.
     let held = Held { light: app.get_sub_app(RenderApp).is_some(), ..Held::default() };
     listen(app, held.clone());
-    app.insert_resource(held).init_resource::<Coming>().add_systems(Last, release);
+    app.insert_resource(held).init_resource::<Coming>().add_systems(Last, release).add_observer(ready);
+}
+
+/// The model that an object shows is in the scene with all its parts: the first time, after a change of model or of its file.
+#[derive(EntityEvent)]
+pub(crate) struct ModelReady { pub(crate) entity: Entity }
+
+/// A model arrived. An object may show another one by then: Bevy takes a model that is in the scene away, but not one that was
+/// still being read, and the object kept both. The late one goes away here, before anybody sees it.
+fn ready(ev: On<WorldInstanceReady>, shown: Query<&WorldInstance>, mut cmd: Commands) {
+    let (entity, late) = (ev.entity, ev.instance_id);
+    if shown.get(entity).is_ok_and(|s| **s != late) {
+        cmd.queue(move |w: &mut World| w.resource_scope(|w, mut all: Mut<WorldInstanceSpawner>| all.despawn_instance_sync(w, &late)));
+    } else { cmd.trigger(ModelReady { entity }); }
 }
 
 /// The scenes of models that are still loading. To load a part of a file, Bevy marks the whole file as on its way. When the last
@@ -242,11 +256,11 @@ mod tests {
         world_serialization::WorldSerializationPlugin};
     use std::{path::Path, sync::atomic::{AtomicBool, Ordering}, time::Duration};
 
-    /// A disk where the images only come when `open` says so.
+    /// A disk where the images and the data of the models only come when `open` says so.
     struct Slow { disk: FileAssetReader, open: Arc<AtomicBool> }
     impl AssetReader for Slow {
         async fn read<'a>(&'a self, p: &'a Path) -> Result<impl Reader + 'a, AssetReaderError> {
-            while p.extension().is_some_and(|e| e == "png") && !self.open.load(Ordering::Relaxed) { yield_now().await; }
+            while p.extension().is_some_and(|e| e == "png" || e == "bin") && !self.open.load(Ordering::Relaxed) { yield_now().await; }
             self.disk.read(p).await
         }
         async fn read_meta<'a>(&'a self, p: &'a Path) -> Result<impl Reader + 'a, AssetReaderError> { self.disk.read_meta(p).await }
@@ -366,6 +380,57 @@ mod tests {
         assert!(app.world().resource::<Held>().all.lock().unwrap().is_empty());
         let server = app.world().resource::<AssetServer>();
         assert_eq!((server.get_path_id("paint.png").is_some(), server.get_path_id("spare.png").is_some()), (true, false));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The model of an object changes again while the one before is still being read. Bevy only takes away a model that is already
+    /// in the scene: the one before arrived later, and the object showed both.
+    #[test]
+    fn a_model_that_arrives_late_does_not_stay_with_the_one_that_took_its_place() {
+        let dir = std::env::temp_dir().join(format!("forja-late-model-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["old", "new"] {
+            let mut doc = serde_json::json!({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": name}]});
+            if name == "old" { doc["buffers"] = serde_json::json!([{"uri": "old.bin", "byteLength": 4}]); }
+            std::fs::write(dir.join(format!("{name}.gltf")), doc.to_string()).unwrap();
+        }
+        std::fs::write(dir.join("old.bin"), [0; 4]).unwrap();
+        let open = Arc::new(AtomicBool::new(false));
+        let (root, gate) = (dir.clone(), open.clone());
+        let mut app = App::new();
+        app.register_asset_source(AssetSourceId::Default, AssetSourceBuilder::new(move || Box::new(Slow { disk: FileAssetReader::new(&root), open: gate.clone() })))
+            .add_plugins((MinimalPlugins, AssetPlugin::default(), ImagePlugin::default(), WorldSerializationPlugin, MeshPlugin, GltfPlugin::default()))
+            .register_asset_loader(ImageLoader::new(CompressedImageFormats::NONE))
+            .add_plugins(plugin);
+        app.finish();
+        app.cleanup();
+        let heard = Arc::new(Mutex::new(0));
+        let count = heard.clone();
+        app.add_observer(move |_: On<ModelReady>| *count.lock().unwrap() += 1);
+        let e = app.world_mut().spawn((Transform::default(), Visibility::default())).id();
+        let show = |app: &mut App, name: &str| spawn::model(app.world_mut(), e, &core::Model { path: format!("{name}.gltf"), ..default() });
+        let shown = |app: &mut App| {
+            let mut v: Vec<String> = app.world_mut().query::<&Name>().iter(app.world()).map(|n| n.to_string()).filter(|n| n == "old" || n == "new").collect();
+            v.sort();
+            v
+        };
+        let wait = |app: &mut App, done: &dyn Fn(&mut App) -> bool| (0..2000).any(|_| { app.update(); std::thread::sleep(Duration::from_millis(1)); done(app) });
+        show(&mut app, "old");
+        for _ in 0..5 { app.update(); }
+        let old: Handle<WorldAsset> = app.world().resource::<AssetServer>().load("old.gltf#Scene0");
+        assert!(shown(&mut app).is_empty(), "the old model is still being read");
+        show(&mut app, "new");
+        assert!(wait(&mut app, &|app| shown(app) == ["new"]), "the new model is in the scene");
+        open.store(true, Ordering::Relaxed);
+        assert!(wait(&mut app, &|app| app.world().resource::<Assets<WorldAsset>>().contains(&old)), "the old model was read");
+        for _ in 0..5 { app.update(); }
+        assert_eq!(shown(&mut app), ["new"], "only the last one that was asked for");
+        assert_eq!(*heard.lock().unwrap(), 1, "nobody hears about the one that does not stay");
+        // Back to the first: it is ready, and takes the place of the other at once.
+        show(&mut app, "old");
+        for _ in 0..3 { app.update(); }
+        assert_eq!((shown(&mut app), *heard.lock().unwrap()), (vec!["old".to_string()], 2));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

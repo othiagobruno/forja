@@ -9,7 +9,7 @@
 //! - **Model parts:** the options go to the object's mesh and to the meshes of its model (again when the model
 //!   finishes loading); child objects keep their own.
 use crate::*;
-use bevy::{camera::visibility::{RenderLayers, VisibilitySystems}, light::NotShadowCaster, world_serialization::WorldInstanceReady};
+use bevy::{camera::visibility::{RenderLayers, VisibilitySystems}, light::NotShadowCaster};
 
 /// Highest layer (32 layers, as in Unity).
 pub const MAX: u8 = 31;
@@ -36,7 +36,7 @@ pub fn all() -> RenderLayers { RenderLayers::from_layers(&(0..=MAX as usize).col
 pub fn mask(list: &[u8]) -> RenderLayers { RenderLayers::from_layers(&list.iter().map(|l| (*l).min(MAX) as usize).collect::<Vec<_>>()) }
 
 pub fn plugin(app: &mut App) {
-    app.add_observer(|ev: On<WorldInstanceReady>, q: Query<(), With<Look>>, mut cmd: Commands| {
+    app.add_observer(|ev: On<crate::model_files::ModelReady>, q: Query<(), With<Look>>, mut cmd: Commands| {
         let e = ev.entity;
         if q.contains(e) { cmd.queue(move |w: &mut World| refresh(w, e)); }
     })

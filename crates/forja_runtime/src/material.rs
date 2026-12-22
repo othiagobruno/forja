@@ -3,7 +3,7 @@
 //! So trabalha quando o componente muda ou o modelo termina de carregar: parado, nao gasta nada (docs/LIGHTWEIGHT.md).
 //! Partes com o mesmo material de origem e os mesmos campos dividem o material, e o motor desenha juntas.
 use crate::*;
-use bevy::{app::SceneSpawnerSystems, world_serialization::WorldInstanceReady};
+use bevy::app::SceneSpawnerSystems;
 use forja_core::MaterialSpec;
 
 /// Materiais atuais do objeto. Mudar este componente troca os materiais no proximo quadro.
@@ -25,7 +25,7 @@ struct Fresh(Vec<Entity>);
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Made>().init_resource::<Fresh>()
-        .add_observer(|ev: On<WorldInstanceReady>, own: Query<(), OwnLook>, mut new: ResMut<Fresh>| {
+        .add_observer(|ev: On<crate::model_files::ModelReady>, own: Query<(), OwnLook>, mut new: ResMut<Fresh>| {
             if own.contains(ev.entity) { new.0.push(ev.entity); }
         })
         .add_systems(Update, refresh)
@@ -219,7 +219,7 @@ mod tests {
         let seen: Arc<Mutex<Vec<(usize, usize)>>> = Default::default();
         let log = seen.clone();
         crate::auto::run_with(&root, serde_json::from_value(json!({"frames": 10})).unwrap(), &root.join("out"), move |app| {
-            app.init_resource::<Born>().add_observer(|_: On<WorldInstanceReady>, mut b: ResMut<Born>| b.0 = true);
+            app.init_resource::<Born>().add_observer(|_: On<crate::model_files::ModelReady>, mut b: ResMut<Born>| b.0 = true);
             app.add_systems(PostUpdate, move |world: &mut World| {
                 if !std::mem::take(&mut world.resource_mut::<Born>().0) { return; }
                 let Some(e) = world.query_filtered::<Entity, With<PartMaterials>>().iter(world).next() else { return };

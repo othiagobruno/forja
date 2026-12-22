@@ -19,7 +19,6 @@ use bevy::{
     math::{Affine3A, Mat3A, Vec3A},
     mesh::{AttributeQuantization, Indices, MeshAttributeCompressionFlags as Packed, MeshCompressionArgs, MeshVertexAttribute, PrimitiveTopology, VertexAttributeValues as Values, VertexFormat},
     platform::time::Instant,
-    world_serialization::WorldInstanceReady,
 };
 use std::collections::{BTreeMap, HashSet};
 
@@ -75,7 +74,7 @@ pub(crate) const PLACE: MeshVertexAttribute = MeshVertexAttribute::new("Forja_Pl
 pub(crate) const TURN: MeshVertexAttribute = MeshVertexAttribute::new("Forja_Turn", 0x466f_726a_0002, VertexFormat::Snorm16x4);
 
 pub fn plugin(app: &mut App) {
-    app.add_observer(|ev: On<WorldInstanceReady>, mut q: Query<&mut Field>| { if let Ok(mut f) = q.get_mut(ev.entity) { f.dirty = true; } })
+    app.add_observer(|ev: On<crate::model_files::ModelReady>, mut q: Query<&mut Field>| { if let Ok(mut f) = q.get_mut(ev.entity) { f.dirty = true; } })
         .add_systems(PostUpdate, (painted, tend, fade).chain().run_if(any_with_component::<Field>)
             .after(TransformSystems::Propagate).after(nav::notice).before(VisibilitySystems::VisibilityPropagate).before(VisibilitySystems::CalculateBounds));
 }

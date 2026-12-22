@@ -1,7 +1,7 @@
 //! Versoes leves de um modelo: cada malha ganha a faixa de distancia da camera em que aparece, e a Bevy mistura
 //! as duas versoes por um instante na troca (sem salto). Cada versao e um modelo inteiro, filho do objeto.
 use crate::{terrain::Made, *};
-use bevy::{camera::visibility::VisibilityRange, world_serialization::WorldInstanceReady};
+use bevy::camera::visibility::VisibilityRange;
 
 /// Distancias de cada versao, comecando pelo modelo principal.
 #[derive(Component)]
@@ -30,7 +30,7 @@ pub fn detach(world: &mut World, e: Entity) {
     if world.entity_mut(e).take::<Levels>().is_some() { unmark(world, e); }
 }
 
-fn ready(ev: On<WorldInstanceReady>, mut cmd: Commands) {
+fn ready(ev: On<crate::model_files::ModelReady>, mut cmd: Commands) {
     let e = ev.entity;
     cmd.queue(move |world: &mut World| {
         if world.get::<Levels>(e).is_some() { mark(world, e, 0); }

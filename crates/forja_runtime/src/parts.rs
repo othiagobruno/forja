@@ -1,7 +1,7 @@
 //! Mexer numa parte do modelo pelo nome dela no .glb (porta, torre, tampa, cabeca): girar, deslocar, esconder.
 //! Os valores contam a partir da pose do arquivo. So custa enquanto a parte se move.
 use crate::{tween, *};
-use bevy::{gltf::{Gltf, GltfNode}, world_serialization::WorldInstanceReady};
+use bevy::gltf::{Gltf, GltfNode};
 
 /// Objeto que e uma parte do modelo de outro (componente `model_part`).
 #[derive(Component)]
@@ -17,7 +17,7 @@ pub struct Parts { orders: Vec<Order>, going: Vec<Going>, rest: HashMap<Entity, 
 pub fn plugin(app: &mut App) {
     app.add_systems(FixedUpdate, run.after(script::run).run_if(running))
         // O modelo terminou de montar (ou foi trocado no disco): as partes soltas dele vao para os objetos delas.
-        .add_observer(|ev: On<WorldInstanceReady>, pieces: Query<(Entity, &Piece)>, mut cmd: Commands| {
+        .add_observer(|ev: On<crate::model_files::ModelReady>, pieces: Query<(Entity, &Piece)>, mut cmd: Commands| {
             for (e, p) in &pieces { if p.of == ev.entity { cmd.queue(move |w: &mut World| settle(w, e)); } }
         });
 }
