@@ -685,6 +685,7 @@ every build now turns the textures of 3D objects into a format the video card re
 |---|---|---|---|---|
 | Android and iPhone | ASTC in the lightest blocks where nobody can tell: 8x8, 6x6 or 5x5, else 4x4 | 0.25, 0.45, 0.64 or 1 | official astcenc 5.7.1 (`tools/astcenc/`) | `android.compress_textures`, `ios.compress_textures` |
 | Mac, Windows and Linux | BC7 | 1 | the engine's own encoder (`forja_core::bc7`) | `build.compress_textures` |
+| Mac only for Apple's chips (17.1) | the same files as phones | 0.25, 0.45, 0.64 or 1 | official astcenc | `build.compress_textures` |
 | Web | PNG and JPG as they are | 4 | | |
 
 - **Which images:** the `texture` of materials and shapes (scenes, prefabs, `materials/`), the images of project shaders
@@ -740,15 +741,15 @@ every build now turns the textures of 3D objects into a format the video card re
   matters more than the memory, turn the textures off in `forja.json` (last column of the first table).
 
 ### 17.1 The same textures while the game is made (`forja textures`)
-`forja textures` makes the files for computers and keeps them in `.forja/textures/pc/`. From then on `forja play`,
-`forja run` and the editor open those instead of the PNG and JPG: the same 4 times less video memory, and there is
-nothing to unpack. The project's own files do not change. The editor runs it by itself, in the
+`forja textures` makes the files for this computer and keeps them in `.forja/textures/pc/` (BC7) or, on a Mac with Apple's
+chip, in `.forja/textures/` (ASTC, the ones of phones). From then on `forja play`, `forja run` and the editor open those
+instead of the PNG and JPG: the same 4 times less video memory or better, and there is nothing to unpack. The project's own files do not change. The editor runs it by itself, in the
 background and with low priority, 3 seconds after a project opens and 5 seconds after an image, a model or a material
 changes; never while the game plays or a build runs.
 
 - **A file that changed is read from the original** (its size and date are checked when it opens), so nobody ever sees an
   old texture, even before the next `forja textures`.
-- `FORJA_READY_TEXTURES=0` opens the originals, to compare. A video card without BC7 does the same by itself.
+- `FORJA_READY_TEXTURES=0` opens the originals, to compare. A video card that does not read the format does the same by itself.
 - Only one program prepares the textures of a project at a time; the others wait and then reuse the work.
 - **Memory:** a big open map (757 models in the scene) takes 2,033 MB with the originals and 1,304 MB with these. The photo
   changes 0.7 levels of 255 on average (45 dB): nobody can tell.
@@ -756,6 +757,14 @@ changes; never while the game plays or a build runs.
   take 1.3 GB of disk in that game: `.forja/textures/pc/` can be deleted at any time.
 - **Speed:** that map opens in 0.98 s instead of 1.03, and a frame takes the same: 14.8 against 14.7 ms (the slowest 5%: 20.9
   against 21.7).
+- **Macs with Apple's chip use the textures of phones (21/12).** They read ASTC, which takes about half the memory of BC7 with
+  the check of section 17. It works when astcenc is already on the computer (the first build for a phone brings it, and nothing
+  is downloaded only for this), else they get BC7. A game that already has a phone build needs no new work and no more disk.
+  With all the textures of that game loaded, 803 MB of video memory become **428 MB**, and its app files go from 1,143 to
+  768 MB.
+- A Mac app that also runs on Intel (the Rust target for Intel is installed) stays with BC7, which both read. For the first
+  time, ASTC takes longer to make: 7 min for the 1,349 images of that game against 2, with 2 cores and in the background. Until
+  it ends, the game goes on with the files that it had.
 
 ### 17.2 Compact models (20/12)
 Without their images, models are points and triangles. The ready copy of each model (`.glb`, `.gltf`), for phones and

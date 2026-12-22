@@ -292,8 +292,8 @@ fn asset_packs(root: &Path, p: &Project, g: &Path, swap: &mut crate::textures::S
 /// Textures in ASTC (crate::textures), unless forja.json turns it off (android.compress_textures), and compact models
 /// (build.compress_models, build.auto_lod).
 fn textures(root: &Path, p: &Project, f: &mut Feed) -> Result<crate::textures::Swap, String> { textures_if(root, Card::Phone, p, p.android.compress_textures, f) }
-/// O mesmo para o iPhone (ios.compress_textures): a GPU de todo iPhone (Apple A8 em diante) le ASTC direto. E para o
-/// computador (build.compress_textures), em BC7.
+/// The same for the iPhone (ios.compress_textures): the video card of every iPhone (Apple A8 or newer) reads ASTC. And for
+/// computers (build.compress_textures), in the format of `card`.
 pub(crate) fn textures_if(root: &Path, card: Card, p: &Project, compress_textures: bool, f: &mut Feed) -> Result<crate::textures::Swap, String> {
     let want = BuildSettings { compress_textures, ..p.build.clone() };
     if !want.ready() { return Ok(Default::default()); }

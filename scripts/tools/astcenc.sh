@@ -17,6 +17,8 @@ DIR=${FORJA_TOOLS:-$PWD/tools}/astcenc/$VERSAO
 achar() { find "$DIR" -type f -name 'astcenc*' ! -name '*.zip' -perm -u+x 2>/dev/null | sort | head -1; }
 EXE=$(achar)
 if [ -z "$EXE" ]; then
+  # FORJA_NO_DOWNLOAD: only says where it is.
+  [ -z "${FORJA_NO_DOWNLOAD:-}" ] || { echo "astcenc: not on this computer yet" >&2; exit 1; }
   mkdir -p "$DIR"
   TMP="$DIR/$ZIP.parcial"
   curl -fsSL --retry 2 -o "$TMP" "https://github.com/ARM-software/astc-encoder/releases/download/$VERSAO/$ZIP"

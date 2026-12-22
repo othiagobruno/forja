@@ -1,7 +1,7 @@
 //! The files of a project, as the games on this computer read them: the version ready for the video card (`forja textures`,
 //! forja_core::ready) while it is up to date, else the file itself. An exported game carries one version of each file and
 //! does not come through here.
-use crate::{core::{ready::{FOLDER, Ready}, texture}, *};
+use crate::{core::{ready::{APPLE, ASTC, Ready}, texture}, *};
 use bevy::{asset::io::{AssetReader, AssetReaderError, AssetSourceBuilder, AssetSourceId, PathStream, Reader, ReaderNotSeekableError, STACK_FUTURE_SIZE, SeekableReader, StackFuture, VecReader},
     image::{CompressedImageFormatSupport, CompressedImageFormats}, tasks::futures_lite::{AsyncRead, AsyncSeek, stream}};
 use std::{collections::HashSet, fs::File, io::{Read, Seek, SeekFrom}, path::{Path, PathBuf}, pin::Pin, sync::{Arc, RwLock}, task::{Context, Poll}};
@@ -15,8 +15,12 @@ struct Open {
     ready: Option<Ready>,
     /// Files that always go in as they are (`original`).
     originals: HashSet<String>,
-    /// The video card does not read the ready textures.
-    plain: bool,
+    /// The compressed formats that the video card reads. `None` = not known yet.
+    card: Option<CompressedImageFormats>,
+}
+impl Open {
+    /// The video card reads the textures of this list.
+    fn reads(&self, list: &Ready) -> bool { self.card.is_none_or(|c| c.contains(if list.folder == ASTC { CompressedImageFormats::ASTC_LDR } else { CompressedImageFormats::BC })) }
 }
 impl ProjectFiles {
     /// From now on the files are the ones of this project, as they are. A path that is not absolute starts where it does
@@ -34,13 +38,17 @@ impl ProjectFiles {
         let root = self.0.read().unwrap().root.clone();
         let list = root.filter(|_| self.on()).and_then(|r| { let build = core::ops::load_project(&r).ok()?.build; Ready::open(&r).filter(|l| l.suits(&build)) });
         let mut o = self.0.write().unwrap();
+        let list = list.filter(|l| o.reads(l));
         let old: HashSet<(String, String)> = std::mem::take(&mut o.ready).into_iter().flat_map(|r| r.groups).flatten().map(|f| (f.path, f.ready)).collect();
         let new = list.iter().flat_map(|r| &r.groups).flatten().filter(|f| !old.contains(&(f.path.clone(), f.ready.clone()))).map(|f| f.path.clone()).collect();
         o.ready = list;
         new
     }
     /// This computer uses the ready files.
-    pub fn on(&self) -> bool { !self.0.read().unwrap().plain && std::env::var("FORJA_READY_TEXTURES").map_or(true, |v| v != "0") }
+    pub fn on(&self) -> bool {
+        let some = if APPLE { CompressedImageFormats::BC | CompressedImageFormats::ASTC_LDR } else { CompressedImageFormats::BC };
+        self.0.read().unwrap().card.is_none_or(|c| c.intersects(some)) && std::env::var("FORJA_READY_TEXTURES").map_or(true, |v| v != "0")
+    }
     /// The model an image came from, when `forja textures` took it out of there: it has no name of its own in the project.
     pub fn model_of(&self, path: &str) -> Option<String> { self.0.read().unwrap().ready.as_ref()?.model_of(path).map(Into::into) }
     /// The ready file that goes in the place of `path`.
@@ -48,7 +56,7 @@ impl ProjectFiles {
         let o = self.0.read().unwrap();
         let (root, list, path) = (o.root.as_ref()?, o.ready.as_ref()?, path.to_str()?.replace('\\', "/"));
         if o.originals.contains(&path) { return None; }
-        Some(root.join(FOLDER).join(list.find(root, &path)?)).filter(|f| f.is_file())
+        Some(root.join(list.folder).join(list.find(root, &path)?)).filter(|f| f.is_file())
     }
     /// Where a file or folder of the project is.
     fn place(&self, path: &Path) -> Option<PathBuf> { Some(self.0.read().unwrap().root.as_ref()?.join(path)) }
@@ -84,11 +92,12 @@ pub fn register(app: &mut App, files: &ProjectFiles) {
     app.insert_resource(files.clone()).add_systems(PreStartup, card)
         .register_asset_source(AssetSourceId::Default, AssetSourceBuilder::new(move || Box::new(f.clone())));
 }
-/// A video card without BC7 (or no video card) gets every file as it is. Runs before the first image is asked for.
+/// A video card that does not read the format of the ready files (or no video card) gets every file as it is. Runs before the
+/// first image is asked for.
 fn card(files: Res<ProjectFiles>, formats: Option<Res<CompressedImageFormatSupport>>) {
-    if formats.is_some_and(|f| f.0.contains(CompressedImageFormats::BC)) { return; }
     let mut o = files.0.write().unwrap();
-    (o.plain, o.ready) = (true, None);
+    o.card = Some(formats.map_or(CompressedImageFormats::NONE, |f| f.0));
+    if o.ready.as_ref().is_some_and(|l| !o.reads(l)) { o.ready = None; }
 }
 
 /// A file that opens when somebody reads it and closes at its end: hundreds of loads wait at the same time, and the system
@@ -115,8 +124,8 @@ impl Reader for Disk {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::{bc7, ready::{File as Made, image_name, stamp}, texture::{Packing, ktx2}};
-    use bevy::{asset::{AssetPlugin, RenderAssetUsages}, image::ImageLoader, render::render_resource::{Extent3d, TextureDimension, TextureFormat}, tasks::{block_on, futures_lite::StreamExt}};
+    use crate::core::{bc7, ready::{FOLDER, File as Made, image_name, stamp}, texture::{Packing, ktx2}};
+    use bevy::{asset::{AssetPlugin, RenderAssetUsages}, image::ImageLoader, render::render_resource::{AstcBlock, AstcChannel, Extent3d, TextureDimension, TextureFormat}, tasks::{block_on, futures_lite::StreamExt}};
 
     /// A project with an image and its ready version, and a model whose image became a file.
     fn project(name: &str) -> PathBuf {
@@ -128,15 +137,19 @@ mod tests {
         red.try_into_dynamic().unwrap().save(d.join("wall.png")).unwrap();
         std::fs::write(d.join("wall.png.meta"), "fileFormatVersion: 2").unwrap();
         std::fs::write(d.join("models/lamp.glb"), "the model with its image").unwrap();
-        // 8 x 8 and its smaller versions: 4 + 1 + 1 + 1 blocks.
-        let block = bc7::encode(&[[200, 40, 10, 255]; 16]);
-        let levels: Vec<Vec<u8>> = [4, 1, 1, 1].iter().map(|n| block.repeat(*n)).collect();
-        let k = ktx2(Packing::Bc7, (8, 8), &levels.iter().map(Vec::as_slice).collect::<Vec<_>>(), true).unwrap();
-        for f in ["wall.ktx2", "12ab-c.ktx2"] { std::fs::write(d.join(FOLDER).join(f), &k).unwrap(); }
-        std::fs::write(d.join(FOLDER).join("lamp.glb"), "the model").unwrap();
-        let of = |p: &str, r: &str| vec![Made { path: p.into(), stamp: stamp(&d.join(p)).unwrap(), ready: r.into() }];
-        Ready::new(vec![of("wall.png", "wall.ktx2"), of("models/lamp.glb", "lamp.glb")], [("12ab-c".to_string(), "models/lamp.glb".to_string())].into(), &core::ops::load_project(&d).unwrap().build).save(&d).unwrap();
+        ready(&d, FOLDER, Packing::Bc7, &bc7::encode(&[[200, 40, 10, 255]; 16]));
         d
+    }
+    /// What `forja textures` leaves, with this block in every place: 8 x 8 and its smaller versions.
+    fn ready(d: &Path, folder: &'static str, packing: Packing, block: &[u8]) {
+        let levels: Vec<Vec<u8>> = [8u32, 4, 2, 1].iter().map(|s| block.repeat(s.div_ceil(packing.block().0).pow(2) as usize)).collect();
+        let k = ktx2(packing, (8, 8), &levels.iter().map(Vec::as_slice).collect::<Vec<_>>(), true).unwrap();
+        for f in ["wall.ktx2", "12ab-c.ktx2"] { std::fs::write(d.join(folder).join(f), &k).unwrap(); }
+        std::fs::write(d.join(folder).join("lamp.glb"), "the model").unwrap();
+        let of = |p: &str, r: &str| vec![Made { path: p.into(), stamp: stamp(&d.join(p)).unwrap(), ready: r.into() }];
+        let mut list = Ready::new(vec![of("wall.png", "wall.ktx2"), of("models/lamp.glb", "lamp.glb")], [("12ab-c".to_string(), "models/lamp.glb".to_string())].into(), &core::ops::load_project(d).unwrap().build);
+        list.folder = folder;
+        list.save(d).unwrap();
     }
     fn text(f: &ProjectFiles, p: &str) -> Option<Vec<u8>> {
         block_on(async { let mut b = vec![]; AssetReader::read(f, Path::new(p)).await.ok()?.read_to_end(&mut b).await.ok()?; Some(b) })
@@ -185,7 +198,13 @@ mod tests {
     #[test]
     fn the_image_arrives_in_the_format_of_the_video_card() {
         let d = project("image");
-        for (card, format, levels) in [(CompressedImageFormats::BC, TextureFormat::Bc7RgbaUnormSrgb, 4), (CompressedImageFormats::NONE, TextureFormat::Rgba8UnormSrgb, 1)] {
+        let (bc, astc, png) = (CompressedImageFormats::BC, CompressedImageFormats::ASTC_LDR, (TextureFormat::Rgba8UnormSrgb, 1));
+        let light = (TextureFormat::Astc { block: AstcBlock::B8x8, channel: AstcChannel::UnormSrgb }, 4);
+        let mut cases = vec![(bc, (TextureFormat::Bc7RgbaUnormSrgb, 4)), (bc | astc, (TextureFormat::Bc7RgbaUnormSrgb, 4)), (CompressedImageFormats::NONE, png)];
+        // On a Mac with Apple's chip, the last list has the textures of phones. A block of a single color says it in 8 bytes.
+        if APPLE { cases.extend([(bc | astc, light), (bc, png)]); }
+        for (n, (card, (format, levels))) in cases.into_iter().enumerate() {
+            if n == 3 { ready(&d, ASTC, Packing::Astc(8, 8), &[0xFC, 0xFD, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 200, 200, 40, 40, 10, 10, 255, 255]); }
             let files = ProjectFiles::default();
             files.open(&d);
             files.look();

@@ -95,9 +95,9 @@ enum Cmd {
     },
     /// Open the game in a window
     Play,
-    /// Prepare the textures of 3D objects for the video card of this computer (BC7). play, run and the editor use them in
-    /// the place of the images: 4 times less video memory and faster loading. The project does not change, and only what
-    /// changed is made again
+    /// Prepare the textures of 3D objects for the video card of this computer (BC7, or ASTC on a Mac with Apple's chip). play,
+    /// run and the editor use them in the place of the images: 4 times less video memory or better, and faster loading. The
+    /// project does not change, and only what changed is made again
     Textures,
     /// Build the app
     Build {

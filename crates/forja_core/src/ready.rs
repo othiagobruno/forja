@@ -8,8 +8,12 @@ use crate::BuildSettings;
 use serde::{Deserialize, Serialize};
 use std::{collections::{BTreeMap, HashMap}, path::Path, time::UNIX_EPOCH};
 
-/// Where the ready files are, from the project folder.
+/// Where the ready files are, from the project folder: with BC7, which the video cards of computers read.
 pub const FOLDER: &str = ".forja/textures/pc";
+/// The ones with ASTC: for phones, and for this computer when it is a Mac with Apple's chip (`APPLE`).
+pub const ASTC: &str = ".forja/textures";
+/// A Mac with Apple's chip reads the textures of phones, which take about half the memory of BC7.
+pub const APPLE: bool = cfg!(all(target_os = "macos", target_arch = "aarch64"));
 /// The list itself, in that folder.
 pub const LIST: &str = "ready.json";
 const VERSION: u32 = 1;
@@ -37,6 +41,9 @@ pub struct Ready {
     pub groups: Vec<Vec<File>>,
     /// Images taken out of models, by key, and the first model that has each one.
     pub images: BTreeMap<String, String>,
+    /// Folder of the files, and of this list: `FOLDER` or `ASTC`.
+    #[serde(skip)]
+    pub folder: &'static str,
     /// Group of each file.
     #[serde(skip)]
     place: HashMap<String, usize>,
@@ -49,20 +56,23 @@ fn yes() -> bool { true }
 
 impl Ready {
     pub fn new(groups: Vec<Vec<File>>, images: BTreeMap<String, String>, build: &BuildSettings) -> Self {
-        Self { version: VERSION, compress_textures: build.compress_textures, compress_models: build.compress_models, auto_lod: build.auto_lod, groups, images, place: HashMap::new() }
+        Self { version: VERSION, compress_textures: build.compress_textures, compress_models: build.compress_models, auto_lod: build.auto_lod, groups, images, folder: FOLDER, place: HashMap::new() }
     }
     /// The project still asks for what these files have. A list without compact models is still good: they only load a
     /// little slower and draw more triangles, until the next `forja textures`.
     pub fn suits(&self, build: &BuildSettings) -> bool { self.compress_textures == build.compress_textures && self.compress_models <= build.compress_models && self.auto_lod <= build.auto_lod }
-    /// The list of a project. `None` = nothing ready.
+    /// The list of a project for this computer. `None` = nothing ready. A Mac with Apple's chip can have two: the last one made.
     pub fn open(root: &Path) -> Option<Self> {
-        let mut r: Self = serde_json::from_slice(&std::fs::read(root.join(FOLDER).join(LIST)).ok()?).ok()?;
+        let made = |folder: &&str| std::fs::metadata(root.join(folder).join(LIST)).and_then(|m| m.modified()).ok();
+        let folder = if APPLE { [FOLDER, ASTC].into_iter().max_by_key(made)? } else { FOLDER };
+        let mut r: Self = serde_json::from_slice(&std::fs::read(root.join(folder).join(LIST)).ok()?).ok()?;
         if r.version != VERSION { return None; }
+        r.folder = folder;
         r.place = r.groups.iter().enumerate().flat_map(|(n, g)| g.iter().map(move |f| (f.path.clone(), n))).collect();
         Some(r)
     }
     pub fn save(&self, root: &Path) -> Result<(), String> {
-        crate::ops::write(&root.join(FOLDER).join(LIST), &serde_json::to_string(self).map_err(|e| e.to_string())?)
+        crate::ops::write(&root.join(self.folder).join(LIST), &serde_json::to_string(self).map_err(|e| e.to_string())?)
     }
     /// Name of the ready file for `path` (from the project folder, with /), when there is one and it is up to date.
     pub fn find(&self, root: &Path, path: &str) -> Option<String> {
@@ -82,6 +92,30 @@ impl Ready {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A Mac with Apple's chip has two places for the list, and the last one made is the one that counts. Any other computer
+    /// does not read the textures of phones.
+    #[test]
+    fn the_last_list_that_this_computer_reads() {
+        let d = std::env::temp_dir().join(format!("forja-ready-two-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join(FOLDER)).unwrap();
+        let mut n = 0;
+        let mut save = |folder| {
+            let mut r = Ready::new(vec![], BTreeMap::new(), &BuildSettings::default());
+            r.folder = folder;
+            r.save(&d).unwrap();
+            n += 1;
+            std::fs::File::options().write(true).open(d.join(folder).join(LIST)).unwrap().set_modified(UNIX_EPOCH + std::time::Duration::from_secs(n)).unwrap();
+        };
+        save(ASTC);
+        assert_eq!(Ready::open(&d).map(|r| r.folder), APPLE.then_some(ASTC));
+        save(FOLDER);
+        assert_eq!(Ready::open(&d).map(|r| r.folder), Some(FOLDER));
+        save(ASTC);
+        assert_eq!(Ready::open(&d).map(|r| r.folder), Some(if APPLE { ASTC } else { FOLDER }));
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     /// A ready file is used while the original is the same, and files that go together go together.
     #[test]

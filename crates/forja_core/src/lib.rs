@@ -120,7 +120,7 @@ pub struct BuildSettings {
     /// Project folders or files that do not go into the app, like "docs" or "art/raw", or "*.ext" for a kind of file
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude: Vec<String>,
-    /// Games for Mac, Windows and Linux: the textures of 3D objects go compressed (BC7), with 4 times less video memory
+    /// Games for Mac, Windows and Linux: the textures of 3D objects go compressed, with 4 times less video memory or better
     /// and faster loading, in a bigger download. false = as they are. Phones have their own (android.compress_textures,
     /// ios.compress_textures)
     #[serde(default = "yes", skip_serializing_if = "is_true")]

@@ -150,7 +150,8 @@ fn mac(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     } else {
         fs::copy(&bins[0], &exe).map_err(|e| format!("{}: {e}", bins[0].display()))?;
     }
-    game_files(root, p, Some(Card::Computer), &res.join("assets"), f)?;
+    // Only for Apple's chips, the app can have the textures of phones. An Intel Mac reads BC7.
+    game_files(root, p, Some(if both { Card::Computer } else { Card::here() }), &res.join("assets"), f)?;
     let icns = res.join("AppIcon.icns");
     let src = icon_source(root, p);
     let icon = fresh(&icns, &src, root) || match open_png(&src).map(mac_tile).and_then(|i| icns_file(&i)).and_then(|b| fs::write(&icns, b).map_err(|e| e.to_string())) {

@@ -3,7 +3,9 @@
 //! models become compact and get lighter versions of themselves, for far away (geometry.rs).
 //! - **Phones:** ASTC (1 byte, or 0.64, 0.45 or 0.25 where nobody can tell). The official astcenc does the work
 //!   (scripts/tools/astcenc.sh downloads a fixed version, with checksum, to tools/astcenc/).
-//! - **Mac, Windows and Linux:** BC7 (1 byte), made by forja_core::bc7.
+//! - **Mac, Windows and Linux:** BC7 (1 byte), made by forja_core::bc7. A Mac with Apple's chip reads the files of phones:
+//!   it uses those when astcenc is already on the computer, in the games played from the project and in an app that is only for
+//!   these Macs (`Card::here`).
 //!
 //! - **Which images:** the `texture` of materials and shapes (scenes, prefabs, materials/), the images of project
 //!   shaders (values in the scene and defaults of the .wgsl) and the ones of the models (.glb and .gltf). Sprites, tile
@@ -20,9 +22,9 @@
 //!   load it once, and the download has it once. The models stay at their paths, so scenes, materials and scripts do not
 //!   change. Sharing stops at the folder because an extra pack (Play Asset Delivery) takes whole folders.
 //!
-//! The result stays in .forja/textures/ (phones) and .forja/textures/pc/ (computers), and is only made again when a file
-//! changes. The one for computers also serves the games played from the project (`forja textures`, forja_core::ready): the
-//! editor, `forja play` and `forja run` read it in the place of the originals.
+//! The result stays in .forja/textures/ (phones, and Macs with Apple's chip) and .forja/textures/pc/ (other computers), and is
+//! only made again when a file changes. The one of this computer also serves the games played from the project
+//! (`forja textures`, forja_core::ready): the editor, `forja play` and `forja run` read it in the place of the originals.
 use crate::geometry::{self, Compact, Placed};
 use forja_core::{BuildSettings, bc7, glb::percent_decode, live::net::file_hash, material::CUT, ops, ready::{self, Ready, image_name, stamp}, shader, texture::{self, How, Packing}};
 use serde::{Deserialize, Serialize};
@@ -31,13 +33,20 @@ use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io::{Cursor, Read}, op
 
 /// Whose video card reads the textures.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Card { Phone, Computer }
+pub enum Card {
+    Phone,
+    Computer,
+    /// A Mac with Apple's chip, with the files of phones
+    Apple,
+}
 impl Card {
+    /// The one of this computer. Nothing is downloaded for it: without astcenc, a Mac with Apple's chip gets BC7 too.
+    pub fn here() -> Self { if ready::APPLE && Tool::exe(false).is_ok() { Card::Apple } else { Card::Computer } }
     /// Folder of the ready files, from the project folder.
-    fn folder(self) -> &'static str { match self { Card::Phone => ".forja/textures", Card::Computer => ready::FOLDER } }
-    fn format(self) -> &'static str { match self { Card::Phone => "ASTC", Card::Computer => "BC7" } }
+    fn folder(self) -> &'static str { if self == Card::Computer { ready::FOLDER } else { ready::ASTC } }
+    fn format(self) -> &'static str { if self == Card::Computer { "BC7" } else { "ASTC" } }
     /// Sides of the blocks to try, the lightest first.
-    fn blocks(self) -> &'static [u32] { match self { Card::Phone => &texture::BLOCKS, Card::Computer => &[4] } }
+    fn blocks(self) -> &'static [u32] { if self == Card::Computer { &[4] } else { &texture::BLOCKS } }
 }
 
 /// What goes into the app in the place of the project's files (`mobile::sync_with`).
@@ -342,15 +351,19 @@ impl Seen {
 
 struct Tool { exe: PathBuf, tmp: PathBuf, cores: String }
 impl Tool {
-    /// astcenc; downloaded the first time (scripts/tools/astcenc.sh: fixed version, SHA-256 checked).
-    fn find(tmp: &Path) -> Result<Self, String> {
+    /// Where astcenc is; `download` gets it the first time (scripts/tools/astcenc.sh: fixed version, SHA-256 checked).
+    fn exe(download: bool) -> Result<PathBuf, String> {
         let engine = crate::mobile::engine_dir();
-        let o = Command::new("sh").arg(engine.join("scripts/tools/astcenc.sh")).current_dir(&engine).env("FORJA_TOOLS", crate::mobile::tools_dir()).output().map_err(|e| format!("astcenc: {e}"))?;
+        let mut c = Command::new("sh");
+        c.arg(engine.join("scripts/tools/astcenc.sh")).current_dir(&engine).env("FORJA_TOOLS", crate::mobile::tools_dir());
+        if !download { c.env("FORJA_NO_DOWNLOAD", "1"); }
+        let o = c.output().map_err(|e| format!("astcenc: {e}"))?;
         if !o.status.success() { return Err(format!("astcenc: {}", String::from_utf8_lossy(&o.stderr).trim())); }
         let exe = PathBuf::from(String::from_utf8_lossy(&o.stdout).trim());
         if !exe.is_file() { return Err(format!("astcenc: program not found in {}", exe.display())); }
-        Ok(Self { exe, tmp: tmp.into(), cores: cores().to_string() })
+        Ok(exe)
     }
+    fn find(tmp: &Path) -> Result<Self, String> { Ok(Self { exe: Self::exe(true)?, tmp: tmp.into(), cores: cores().to_string() }) }
     fn run(&self, args: &[&str]) -> Result<(), String> {
         let o = Command::new(&self.exe).args(args).args(["-silent"]).output().map_err(|e| format!("astcenc: {e}"))?;
         if o.status.success() { Ok(()) } else { Err(format!("astcenc: {}{}", String::from_utf8_lossy(&o.stdout).trim(), String::from_utf8_lossy(&o.stderr).trim())) }
@@ -1019,7 +1032,12 @@ pub fn prepare(root: &Path, card: Card, want: &BuildSettings, on: &mut dyn FnMut
     for f in fs::read_dir(&cache).into_iter().flatten().flatten().map(|f| f.path()) { if f.is_file() && !used.contains(&f) { let _ = fs::remove_file(f); } }
     (r.encoded, r.warnings) = (press.encoded, press.warnings);
     save(&cache, &Index { rule: RULE, scan: SCAN, files, images, models: written })?;
-    if card == Card::Computer { Ready::new(list.groups, list.images, want).save(root)?; }
+    // A build for a phone leaves the list of this computer as it was: its files are the same ones.
+    if card != Card::Phone {
+        let mut list = Ready::new(list.groups, list.images, want);
+        list.folder = card.folder();
+        list.save(root)?;
+    }
     r.ms = t0.elapsed().as_millis();
     Ok((swap, r))
 }
@@ -1449,6 +1467,24 @@ mod tests {
         for (x, y) in (0..128).flat_map(|y| (0..128).map(move |x| (x, y))) { assert!(see(x, y)[3].abs_diff(if (x / 5 + y / 7) % 2 == 0 { 0 } else { 255 }) <= 1, "{x} {y}: {}", see(x, y)[3]); }
         assert_eq!(put().2.encoded, 0, "second build reuses");
         assert!(phone.is_file() && d.join(".forja/textures/pc/index.json").is_file());
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// A Mac with Apple's chip reads the textures of phones: whoever makes them first, the other one finds them ready.
+    #[test]
+    fn a_mac_with_apples_chip_uses_the_textures_of_phones() {
+        if no_tool() || !ready::APPLE { return; }
+        let d = project("apple");
+        fs::write(d.join("textures/wall.png"), png(128, 128, soft)).unwrap();
+        objects(&d, &[json!({"id": "wall", "components": {"mesh": {"shape": "box", "texture": "textures/wall.png"}}})]);
+        let made = |card| { let r = prepare(&d, card, &mut |_, _| {}).unwrap().1; (r.format, r.textures, r.encoded) };
+        let list = || Ready::open(&d).map(|l| (l.folder, vk(&fs::read(d.join(l.folder).join(l.find(&d, "textures/wall.png").unwrap())).unwrap())));
+        assert_eq!((made(Card::Phone), list()), (("ASTC", 1, 1), None), "only the app of the phone was asked for");
+        assert_eq!(Card::here(), Card::Apple);
+        assert_eq!((made(Card::here()), list()), (("ASTC", 1, 0), Some((ready::ASTC, 172))), "nothing to compress, and ASTC_8x8_SRGB_BLOCK");
+        assert_eq!((made(Card::Phone), list()), (("ASTC", 1, 0), Some((ready::ASTC, 172))), "the next app does not take the list away");
+        assert_eq!((made(Card::Computer), list()), (("BC7", 1, 1), Some((ready::FOLDER, 146))), "the last one made");
+        assert_eq!((made(Card::here()), list()), (("ASTC", 1, 0), Some((ready::ASTC, 172))));
         let _ = fs::remove_dir_all(&d);
     }
 
