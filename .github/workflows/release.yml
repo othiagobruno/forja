@@ -7,8 +7,8 @@
 #   git tag v0.2.0 && git push origin v0.2.0
 #
 # Public repository: the minutes of these machines are free. Forja.app and the two players are compiled at the same time, on
-# three machines. One after the other they took 44 min (v0.2.4). GitHub's machines are not all alike: a slow one took almost
-# 3 times that, passed the limit of 120 min and there was no release (v0.2.5, first try).
+# three machines (times in docs/BUILD_PIPELINE.md 9.1). GitHub's machines are not all alike: with one after the other, a slow
+# machine passed the limit of 120 min and there was no release v0.2.5.
 # Nothing is kept from one release to the next: GitHub does not give a tag what another tag kept, so the cache never served.
 name: Forja - release
 

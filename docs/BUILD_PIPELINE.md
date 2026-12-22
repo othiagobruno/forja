@@ -368,6 +368,14 @@ key answers only 60 times an hour for each network, and the machines of a CI ser
 The "now" column was measured on a Mac, not yet on a CI service. `cargo`, `rustc`, `rustup` and `cargo-ndk` were blocked by the
 system, and `~/.cargo` and `~/.rustup` could not be read.
 
+**How long a release takes** (22/12). GitHub's machines are not all alike, and the same work took from 1 to 3 times as long:
+
+| Release | Machines | Forja.app | Android player | iPhone player | Whole release |
+|---|---|---|---|---|---|
+| v0.2.4 | 1, one part after the other | 19 min | 10 min | 13 min | 44 min |
+| v0.2.5, slow machine | 1, one part after the other | 51 min | 31 min | cut at 33 min | none: it passed the limit of 120 min |
+| v0.2.6, slow machines | 3 at the same time | 59 min | 28 min | 38 min | 63 min, plus 5 min in line (one after the other: about 130) |
+
 **To try it on this computer**, without a release: `sh scripts/prebuilt.sh pack test`, open the file in a folder, and run
 that `forja` with `FORJA_PREBUILT=<folder>` and `FORJA_HOME=<this repository>`.
 
