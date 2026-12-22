@@ -10,7 +10,8 @@
 //!   maps, screens and the terrain's relief stay as they are: hard pixels, and the relief is read by the processor.
 //! - **Which block:** ASTC has several. The biggest one, so the lightest, whose result passes a strict check against the
 //!   original: 8 x 8, 6 x 6 or 5 x 5. Else 4 x 4 (and BC7), else the image stays as it is (`Seen::fine`). The check looks at
-//!   the whole image and at its worst pieces: a small logo on a plain texture counts.
+//!   the whole image and at its worst pieces: a small logo on a plain texture counts. Most images fail with the lightest
+//!   blocks, so 1 block in 8 of a big image says first if the whole work is worth it (`Tool::likely`).
 //! - **Every level:** each image goes with its smaller versions (mipmaps), made by the same rule the engine uses for PNG
 //!   and JPG (forja_core::texture), because the engine makes none for compressed textures. A cut image (leaf, fence:
 //!   `blend: "cutout"`, MASK in a model) keeps its holes in all of them.
@@ -60,6 +61,8 @@ const SMALL: usize = 4096;
 const BATCH: usize = 8 << 20;
 /// Biggest width of the picture that carries the blocks of a batch.
 const SHEET: usize = 4096;
+/// An image with at least this many blocks is tried first with a few of them.
+const MANY: usize = 2048;
 
 /// What the build did and how much the video card saves.
 #[derive(Default, Debug)]
@@ -263,12 +266,15 @@ impl Pic {
         }
     }
     /// The blocks of this image: the full size first, row by row. `f` gets the pixels of each level, its size and the
-    /// corner of the block.
-    fn blocks(&self, side: usize, mut f: impl FnMut(&[u8], (usize, usize), (usize, usize))) {
-        let mut at = 0;
+    /// corner of the block. With `few`, 1 block in 8, spread over the image.
+    fn blocks(&self, side: usize, few: bool, mut f: impl FnMut(&[u8], (usize, usize), (usize, usize))) {
+        let (mut at, mut n) = (0, 0u32);
         for (w, h) in texture::level_sizes(self.w, self.h) {
             let level = &self.data[at..at + w * h * 4];
-            for y in (0..h).step_by(side) { for x in (0..w).step_by(side) { f(level, (w, h), (x, y)); } }
+            for y in (0..h).step_by(side) { for x in (0..w).step_by(side) {
+                if !few || n.wrapping_mul(0x9E37_79B1) >> 29 == 0 { f(level, (w, h), (x, y)); }
+                n += 1;
+            } }
             at += w * h * 4;
         }
     }
@@ -276,7 +282,7 @@ impl Pic {
     /// BC7, when it passes the check.
     fn bc7(&mut self) -> Result<(), String> {
         let (mut out, mut s) = (Vec::with_capacity(self.count(4) * 16), Seen::default());
-        self.blocks(4, |level, (w, h), (x0, y0)| {
+        self.blocks(4, false, |level, (w, h), (x0, y0)| {
             // Past the edge of a small level, the last pixel repeats.
             let px: bc7::Pixels = std::array::from_fn(|i| { let at = ((y0 + i / 4).min(h - 1) * w + (x0 + i % 4).min(w - 1)) * 4; [level[at], level[at + 1], level[at + 2], level[at + 3]] });
             let b = bc7::encode(&px);
@@ -324,11 +330,13 @@ impl Seen {
     /// bigger. A light block must look the same: 40 dB, and at most 1% of pieces below 28 dB (a logo on a plain texture).
     /// A normal map has all its values close together, so the same number means more loss: 45 dB. With 4 x 4, pictures
     /// stay at 38 dB or more; what falls below 36 is a table of values, not a picture.
-    fn fine(&self, side: usize, how: How) -> bool {
-        let all = Self::db(self.color / self.weight.max(1.0)).min(Self::db(self.alpha / self.pixels.max(1.0)));
+    fn fine(&self, side: usize, how: How) -> bool { self.passes(side, how, 0.0, 1) }
+    /// The same check, with `less` decibels and up to `rough` pieces in 100 below 28 dB.
+    fn passes(&self, side: usize, how: How, less: f64, rough: usize) -> bool {
+        let all = less + Self::db(self.color / self.weight.max(1.0)).min(Self::db(self.alpha / self.pixels.max(1.0)));
         if side == 4 { return all >= 36.0; }
-        let rough = self.pieces.iter().filter(|e| Self::db(**e as f64) < 28.0).count();
-        all >= if how == How::Normal { 45.0 } else { 40.0 } && rough * 100 <= self.pieces.len()
+        let bad = self.pieces.iter().filter(|e| Self::db(**e as f64) < 28.0).count();
+        all >= if how == How::Normal { 45.0 } else { 40.0 } && bad * 100 <= self.pieces.len() * rough
     }
 }
 
@@ -348,13 +356,28 @@ impl Tool {
         if o.status.success() { Ok(()) } else { Err(format!("astcenc: {}{}", String::from_utf8_lossy(&o.stdout).trim(), String::from_utf8_lossy(&o.stderr).trim())) }
     }
 
-    /// Compresses these images in blocks of `side`, all in one run, and keeps the ones that pass the check.
+    /// Compresses these images in blocks of `side` and keeps the ones that pass the check.
+    fn compress(&self, pics: &mut [&mut Pic], side: usize) -> Result<(), String> {
+        let (blocks, seen) = self.try_out(pics, side, false)?;
+        let mut first = 0;
+        for (p, s) in pics.iter_mut().zip(seen) {
+            if s.fine(side, p.how) { p.done(Packing::Astc(side as u32, side as u32), &blocks[first * 16..])?; }
+            first += s.pieces.len();
+        }
+        Ok(())
+    }
+    /// Which of these images may pass in blocks of `side`, from a few of their blocks. What it leaves out is far from passing.
+    fn likely(&self, pics: &[&mut Pic], side: usize) -> Result<Vec<bool>, String> {
+        Ok(self.try_out(pics, side, true)?.1.iter().zip(pics).map(|(s, p)| s.passes(side, p.how, 1.5, 3)).collect())
+    }
+    /// The blocks of these images, all of them or a `few` of each, compressed in one run, and how the ones of each image look.
     ///
     /// A block does not depend on the ones around it. So every level of every image is cut in blocks, they go one after
     /// the other in one big picture, and the answer comes back in the same order.
-    fn compress(&self, pics: &mut [&mut Pic], side: usize) -> Result<(), String> {
-        let total: usize = pics.iter().map(|p| p.count(side)).sum();
-        if total == 0 { return Ok(()); }
+    fn try_out(&self, pics: &[&mut Pic], side: usize, few: bool) -> Result<(Vec<u8>, Vec<Seen>), String> {
+        let mut total = 0usize;
+        for p in pics { p.blocks(side, few, |_, _, _| total += 1); }
+        if total == 0 { return Ok((vec![], vec![])); }
         let (across, srgb) = (SHEET / side, pics[0].how.srgb());
         let (w, h) = (across * side, total.div_ceil(across) * side);
         let name = |ext: &str| self.tmp.join(format!("tmp-{}.{ext}", std::process::id())).display().to_string();
@@ -364,8 +387,8 @@ impl Tool {
         sheet[..18].copy_from_slice(&[0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, w as u8, (w >> 8) as u8, h as u8, (h >> 8) as u8, 32, 0x28]);
         let corner = |n: usize| ((n % across) * side, (n / across) * side);
         let mut n = 0;
-        for p in pics.iter() {
-            p.blocks(side, |level, (lw, lh), (x0, y0)| {
+        for p in pics {
+            p.blocks(side, few, |level, (lw, lh), (x0, y0)| {
                 let (sx, sy) = corner(n);
                 n += 1;
                 for y in 0..side {
@@ -389,11 +412,10 @@ impl Tool {
         let (seen, ch) = (dds.get(128..).unwrap_or_default(), dds.len().saturating_sub(128) / (w * h));
         if !(1..=4).contains(&ch) || seen.len() != w * h * ch { return Err(format!("astcenc: unexpected answer of {} bytes for {w} x {h}", dds.len())); }
         let got = |i: usize| { let p = &seen[i * ch..]; match ch { 1 => [p[0], p[0], p[0], 255], 2 => [p[0], p[0], p[0], p[1]], 3 => [p[0], p[1], p[2], 255], _ => [p[0], p[1], p[2], p[3]] } };
-        let mut n = 0;
-        for p in pics.iter_mut() {
-            let first = n;
+        let (mut n, mut all) = (0, vec![]);
+        for p in pics {
             let mut s = Seen::default();
-            p.blocks(side, |level, (lw, lh), (x0, y0)| {
+            p.blocks(side, few, |level, (lw, lh), (x0, y0)| {
                 let (sx, sy) = corner(n);
                 n += 1;
                 s.block(side, (0..side * side).map(|i| (i % side, i / side)).filter(|(x, y)| x0 + x < lw && y0 + y < lh).map(|(x, y)| {
@@ -401,9 +423,9 @@ impl Tool {
                     ([level[i], level[i + 1], level[i + 2], level[i + 3]], got((sy + y) * w + sx + x))
                 }));
             });
-            if s.fine(side, p.how) { p.done(Packing::Astc(side as u32, side as u32), &blocks[first * 16..])?; }
+            all.push(s);
         }
-        Ok(())
+        Ok((blocks.to_vec(), all))
     }
 }
 
@@ -485,7 +507,12 @@ impl<'a> Press<'a> {
                 .filter(|p| p.error.is_none() && p.ktx2.is_none() && p.how.srgb() == srgb).collect();
             if pics.is_empty() { continue; }
             let t = match &self.tool { Some(t) => t, None => self.tool.insert(Tool::find(self.cache)?) };
-            t.compress(&mut pics, side)?;
+            if side > 4 {
+                let (big, small): (Vec<_>, Vec<_>) = pics.into_iter().partition(|p| p.count(side) >= MANY);
+                let go = t.likely(&big, side)?;
+                pics = small.into_iter().chain(big.into_iter().zip(go).filter(|(_, go)| *go).map(|(p, _)| p)).collect();
+            }
+            if !pics.is_empty() { t.compress(&mut pics, side)?; }
         } }
         for p in all {
             let Some((side, k)) = p.ktx2 else { self.leave(p.key, &p.from, p.error); continue };
@@ -1219,6 +1246,31 @@ mod tests {
         let (swap, _) = prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
         let sides = grain.map(|g| swap.files.get(&d.join(format!("textures/{g}.png"))).map_or(0, |f| match vk(&fs::read(f).unwrap()) { 172 => 8, 166 => 6, 162 => 5, 158 => 4, v => v }));
         assert!(sides.windows(2).all(|w| w[0] >= w[1]) && [8, 6, 5, 4].iter().all(|s| sides.contains(s)), "{sides:?}");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// A few blocks of a big image say what the whole image says: what passes is never left out, and what is far from
+    /// passing does not get the whole work.
+    #[test]
+    fn a_few_blocks_tell_which_images_are_worth_the_work() {
+        if no_tool() { return; }
+        let d = project("few");
+        let t = Tool::find(&d).unwrap();
+        let grain = [0, 12, 16, 40, 64];
+        let mut pics = grain.map(|g| {
+            let file = png(512, 512, |x, y| { let (a, b) = (soft(x, y), noise(x, y)); std::array::from_fn(|c| if c == 3 { 255 } else { (a[c] as i32 + (b[c] as i32 - 128) * g / 256).clamp(0, 255) as u8 }) });
+            let mut p = Pic { key: g.to_string(), from: String::new(), how: How::Color, w: 512, h: 512, file, data: vec![], ktx2: None, error: None };
+            p.decode();
+            p
+        });
+        let pics: Vec<&mut Pic> = pics.iter_mut().collect();
+        for side in [8, 6, 5] {
+            assert!(pics[0].count(side) >= MANY);
+            let whole: Vec<bool> = t.try_out(&pics, side, false).unwrap().1.iter().map(|s| s.fine(side, How::Color)).collect();
+            let likely = t.likely(&pics, side).unwrap();
+            assert!(whole.iter().zip(&likely).all(|(w, l)| *l || !w), "{side}: {whole:?} {likely:?}");
+            assert_eq!((likely[0], likely[3], likely[4]), (true, false, false), "{side}: {likely:?}");
+        }
         let _ = fs::remove_dir_all(&d);
     }
 

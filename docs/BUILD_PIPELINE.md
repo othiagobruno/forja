@@ -701,6 +701,10 @@ every build now turns the textures of 3D objects into a format the video card re
   loses thin lines first) and at most 1% of the pieces below 28 dB. Surveyed with 205 images of models from a real game: 30% pass
   for 8x8, and the video memory goes from 444 MB (PNG) to 111 MB (all 4x4) or 77.5 MB (this rule). BC7 on 64 of them:
   50.8 dB on average, the worst 39.7 dB (colors), 48.9 (normal maps) and 42.9 (data).
+- **A few blocks first (21/12):** most images fail with the lightest blocks, and each try costs almost as much as the image
+  itself. So 1 block in 8 of a big image (2,048 blocks or more), spread over it, goes first, and the whole image only when
+  those are at most 1.5 dB away from passing. The whole image is still checked. In the large game below all the 1,349 images
+  got the same blocks as with every try, and the first build takes 7 min 13 s and not 9 min 49 s.
 - **Same image, one copy:** an image inside a model leaves it and becomes a file next to it, named after its content.
   Models in the same folder that repeat an image load it once and the download has it once. Sharing stops at the folder
   because an extra pack (`asset_packs`) takes whole folders.
@@ -730,10 +734,10 @@ every build now turns the textures of 3D objects into a format the video card re
   | Files of the textures and their models | 994 MB | **768 MB** |
   | Those textures zipped, like the download | 376 MB | **271 MB** |
   | Images in each size of block | 347 and 1,002 | 347, 564, 244 and 194 |
-  | The first build, 1,349 images, 2 cores | 7 min 9 s | 9 min 49 s |
+  | The first build, 1,349 images, 2 cores | 7 min 9 s | 7 min 13 s |
 
-  Both are on by default, so the last two rows of the first table are what a build gave before that. When the download matters more than the memory, turn the
-  textures off in `forja.json` (last column of the first table).
+  Both are on by default, so the last two rows of the table before this one are what a build gave until then. When the download
+  matters more than the memory, turn the textures off in `forja.json` (last column of the first table).
 
 ### 17.1 The same textures while the game is made (`forja textures`)
 `forja textures` makes the files for computers and keeps them in `.forja/textures/pc/`. From then on `forja play`,
