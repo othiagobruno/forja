@@ -105,11 +105,14 @@ pub fn take_typed() -> Option<(String, Typed)> {
     if !HAS_TYPED.swap(false, Ordering::Acquire) { return None; }
     TYPED.lock().unwrap().take()
 }
-/// Abre o teclado do celular para um campo (texto atual e maximo de letras) ou fecha (None). No computador nao faz
-/// nada: o teclado fisico ja escreve no campo.
-pub fn keyboard(open: Option<(&str, u32, bool)>) {
+/// Abre o teclado do celular para um campo (texto atual e o campo: maximo de letras, tipo, senha) ou fecha (None). No
+/// computador nao faz nada: o teclado fisico ja escreve no campo.
+pub fn keyboard(open: Option<(&str, &forja_core::TextField)>) {
     if bridge().is_none() { return; }
-    let (name, data) = match open { Some((t, max, number)) => ("keyboard.show", json!({"text": t, "max": max, "number": number})), None => ("keyboard.hide", json!({})) };
+    let (name, data) = match open {
+        Some((t, f)) => ("keyboard.show", json!({"text": t, "max": f.max_length, "number": f.keyboard == forja_core::Keyboard::Number, "password": f.password})),
+        None => ("keyboard.hide", json!({})),
+    };
     sensor().send(Job { id: 0, epoch: 0, name: name.into(), data, wait: None, fake: None }).ok();
 }
 /// Altura do teclado do celular aberto, em fracao da altura da tela (0 = fechado). O lado nativo avisa quando muda.

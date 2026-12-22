@@ -193,8 +193,10 @@ public final class ForjaNative {
                 a.addContentView(field, new ViewGroup.LayoutParams(1, 1));
                 a.getWindow().getDecorView().getViewTreeObserver().addOnGlobalLayoutListener(() -> measureKeys(a));
             }
-            boolean number = in.optBoolean("number", false);
-            field.setInputType(number ? InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT);
+            boolean number = in.optBoolean("number", false), password = in.optBoolean("password", false);
+            // Password: the keyboard neither suggests nor learns what is typed.
+            field.setInputType(number ? InputType.TYPE_CLASS_NUMBER | (password ? InputType.TYPE_NUMBER_VARIATION_PASSWORD : 0)
+                    : InputType.TYPE_CLASS_TEXT | (password ? InputType.TYPE_TEXT_VARIATION_PASSWORD : 0));
             quiet = true;
             field.setFilters(new InputFilter[] { new InputFilter.LengthFilter(max) });
             field.setText(text);

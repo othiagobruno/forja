@@ -1119,6 +1119,7 @@ is still a proposal. If the name in the schema changes, tell me and I change the
 | `campo.text_color` | Cor do texto |  |
 | `campo.max_chars` | Máx. de letras | |
 | `campo.keyboard` | Teclado | |
+| `campo.password` | Senha | |
 | `opcao.text` | Letras | |
 | `opcao.number` | Números | |
 | `opcao.vibra_leve` | Leve | vibration |

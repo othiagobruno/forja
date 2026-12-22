@@ -675,6 +675,8 @@ pub mod campo {
     pub const MAX_CHARS: Txt = Txt(["Máx. de letras", "Max letters"]);
     /// `campo.keyboard`
     pub const KEYBOARD: Txt = Txt(["Teclado", "Keyboard"]);
+    /// `campo.password`
+    pub const PASSWORD: Txt = Txt(["Senha", "Password"]);
     /// `campo.opacity`
     pub const OPACITY: Txt = Txt(["Transparência", "Opacity"]);
     /// `campo.main_language`
@@ -6157,6 +6159,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("campo.text_color", campo::TEXT_COLOR),
     ("campo.max_chars", campo::MAX_CHARS),
     ("campo.keyboard", campo::KEYBOARD),
+    ("campo.password", campo::PASSWORD),
     ("opcao.text", opcao::TEXT),
     ("opcao.number", opcao::NUMBER),
     ("opcao.vibra_leve", opcao::VIBRA_LEVE),

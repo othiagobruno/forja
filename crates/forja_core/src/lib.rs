@@ -1877,6 +1877,9 @@ pub struct TextField {
     /// Phone keyboard: letters or numbers
     #[serde(default, skip_serializing_if = "Keyboard::is_text")]
     pub keyboard: Keyboard,
+    /// Shows a dot for each letter. The script still reads the real text with field_text
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub password: bool,
 }
 /// Keyboard the phone opens in the text field.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq, Default)]

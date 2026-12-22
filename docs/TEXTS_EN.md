@@ -804,6 +804,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `campo.placeholder` | Hint text | |
 | `campo.max_chars` | Max letters | |
 | `campo.keyboard` | Keyboard | |
+| `campo.password` | Password | |
 | `opcao.text` | Letters | |
 | `opcao.number` | Numbers | |
 | `opcao.vibra_leve` | Light | |

@@ -440,7 +440,7 @@ fn soft_keyboard(focus: Res<Focus>, fields: Query<&Field>, mut open: Local<Optio
     if *open == focus.0 { return; }
     *open = focus.0;
     match focus.0.and_then(|e| fields.get(e).ok()) {
-        Some(f) => crate::device::keyboard(Some((&f.text, f.def.max_length, f.def.keyboard == core::Keyboard::Number))),
+        Some(f) => crate::device::keyboard(Some((&f.text, &f.def))),
         None => crate::device::keyboard(None),
     }
 }
@@ -468,6 +468,10 @@ fn keyboard_lift(screen_h: f32, kb: f32, field_bottom: f32) -> f32 {
     (field_bottom + 16.0 - top_of_keys).clamp(0.0, screen_h * kb)
 }
 
+/// What the field draws: the text, or one dot for each letter of a password.
+fn shown(f: &Field) -> std::borrow::Cow<'_, str> {
+    if f.def.password { "\u{2022}".repeat(f.text.chars().count()).into() } else { f.text.as_str().into() }
+}
 /// Texto do campo, com o apagado quando vazio e o cursor piscando quando aberto.
 fn fields(q: Query<(Entity, &Field)>, focus: Res<Focus>, time: Res<Time<Real>>, mut labels: Query<(&mut bevy::prelude::Text, &mut TextColor, Has<crate::style::StyledText>)>, mut styled: Query<&mut crate::style::Styled>, changed: Query<(), Changed<Field>>) {
     // Parado e sem campo aberto: nada muda.
@@ -476,7 +480,7 @@ fn fields(q: Query<(Entity, &Field)>, focus: Res<Focus>, time: Res<Time<Real>>, 
     for (e, f) in &q {
         let open = focus.0 == Some(e);
         let (want, col) = if f.text.is_empty() && !open { (f.def.placeholder.clone(), spawn::color(&f.def.text_color).with_alpha(0.45)) }
-            else { (format!("{}{}", f.text, if open && blink { "|" } else { "" }), spawn::color(&f.def.text_color)) };
+            else { (format!("{}{}", shown(f), if open && blink { "|" } else { "" }), spawn::color(&f.def.text_color)) };
         if let Ok(mut s) = styled.get_mut(e) && s.selected != open { s.selected = open; }
         let Ok((mut t, mut c, by_style)) = labels.get_mut(f.label) else { continue };
         if t.0 != want { t.0 = want; }
@@ -846,6 +850,10 @@ mod tests {
         fl.def.keyboard = core::Keyboard::Number;
         phone_text(&mut inp, &mut focus, &mut fl, "1a2-3", Typed::Typing);
         assert_eq!(fl.text, "123");
+        assert_eq!(shown(&fl), "123");
+        fl.def.password = true;
+        fl.text = "çã3".into();
+        assert_eq!(shown(&fl), "\u{2022}\u{2022}\u{2022}", "one dot for each letter, not for each byte");
     }
 
     #[test]
