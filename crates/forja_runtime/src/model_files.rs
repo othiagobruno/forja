@@ -4,7 +4,8 @@
 //!   of their size (forja_core::compact). Here they open, and Bevy goes on as if it had read them from a common file.
 //! - **Sizes and light versions:** how big the nodes of the file make each mesh in the world (vertices.rs needs it), and the
 //!   shorter lists of triangles for far away (auto_lod.rs), which come in the same block.
-//! - **What stays in memory:** the points and the triangles alone, as small as in the file (thrift.rs keeps them).
+//! - **What stays in memory:** the points and the triangles alone, as small as in the file. When nobody reads them for a while,
+//!   only their place in the file stays (`Points`, thrift.rs), and `again` reads them from there.
 //! - **Images in files of their own:** a .gltf with its images next to it, and every model that was written again.
 //!
 //! Bevy loads all the textures of a model, and the model is ready when all of them are. But only its materials keep an
@@ -13,11 +14,11 @@
 //! that nobody uses leave the memory.
 //!
 //! For the same reason a model that started to load arrives, also when the object that asked for it is gone (`scene`).
-use crate::{core::compact::{EXTENSION, Geometry, Packed}, *};
-use bevy::{asset::{AssetLoadError, AssetPath, LoadContext, LoadState, RenderAssetUsages}, gltf::{GltfAssetLabel, GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf},
-    mesh::{Indices, MeshVertexAttribute, PrimitiveTopology, VertexAttributeValues}, platform::collections::HashMap as BevyMap, render::RenderApp, tasks::ConditionalSendFuture,
+use crate::{core::compact::{EXTENSION, Geometry, Packed, Spot}, *};
+use bevy::{asset::{AssetLoadError, AssetPath, LoadContext, LoadState, RenderAssetUsages, io::SeekableReader}, gltf::{GltfAssetLabel, GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf},
+    mesh::{Indices, MeshVertexAttribute, PrimitiveTopology, VertexAttributeValues}, platform::{collections::HashMap as BevyMap, time::Instant}, render::RenderApp, tasks::{ConditionalSendFuture, futures_lite::{AsyncReadExt, AsyncSeekExt}},
     world_serialization::WorldAsset};
-use std::{collections::HashMap, sync::{Arc, Mutex}};
+use std::{collections::HashMap, io::SeekFrom, sync::{Arc, Mutex}};
 
 pub fn plugin(app: &mut App) {
     // Without a video card nobody sees the light versions.
@@ -74,16 +75,72 @@ struct Loading {
 }
 /// What comes in the block of a compact mesh, besides the mesh.
 #[derive(Default)]
-struct Part { light: Vec<auto_lod::List>, packed: Option<Packed> }
+struct Part { light: Vec<auto_lod::List>, points: Option<Points> }
+/// The points and the triangles of a compact mesh.
+pub(crate) struct Points {
+    pub(crate) spot: Spot,
+    /// Where to read them again. None = nowhere: they stay in memory.
+    pub(crate) place: Option<Place>,
+    /// As small as in the file. None = only the file has them.
+    pub(crate) here: Option<Packed>,
+    /// When somebody read them for the last time.
+    pub(crate) used: Instant,
+}
+/// The file with the block of a compact mesh, and the first byte of it.
+#[derive(Clone, PartialEq, Debug)]
+pub(crate) struct Place {
+    pub(crate) file: AssetPath<'static>,
+    at: u64,
+    /// The file is a .glb: `at` counts from its data, which comes after the description.
+    glb: bool,
+}
+impl Place {
+    fn of(cx: &LoadContext<'_>, view: &gltf::buffer::View) -> Option<Self> {
+        let (file, glb) = match view.buffer().source() {
+            gltf::buffer::Source::Bin => (cx.path().clone_owned(), true),
+            // Inside the text of the file, or with a name that has to be decoded: the points stay in memory.
+            gltf::buffer::Source::Uri(u) if u.starts_with("data:") || u.contains('%') => return None,
+            gltf::buffer::Source::Uri(u) => (cx.path().resolve_embed_str(u).ok()?, false),
+        };
+        Some(Place { file, at: view.offset() as u64, glb })
+    }
+}
+/// Reads the points of some meshes of one file again. None = the file is not there any more, or it changed.
+pub(crate) async fn again(server: &AssetServer, file: &AssetPath<'_>, list: impl Iterator<Item = (Place, Spot)>) -> Vec<Option<Packed>> {
+    async fn piece(f: &mut dyn SeekableReader, from: u64, size: usize, to: &mut Vec<u8>) -> Option<()> {
+        f.seek(SeekFrom::Start(from)).await.ok()?;
+        let old = to.len();
+        to.resize(old + size, 0);
+        f.read_exact(&mut to[old..]).await.ok()
+    }
+    let Ok(source) = server.get_source(file.source()) else { return list.map(|_| None).collect() };
+    let mut open = source.reader().read(file.path()).await.ok();
+    let mut f = open.as_mut().and_then(|f| f.seekable().ok());
+    // A .glb: 12 bytes, the size of the description, 4 bytes, the description, and 8 bytes before the data.
+    let mut data = None;
+    if let Some(f) = f.as_mut() {
+        let mut b = vec![];
+        if piece(*f, 12, 4, &mut b).await.is_some() { data = b.first_chunk().map(|b| 28 + u32::from_le_bytes(*b) as u64); }
+    }
+    let mut all = vec![];
+    for (place, spot) in list {
+        let mut b = vec![];
+        let mut fine = f.is_some() && !(place.glb && data.is_none());
+        let start = place.at + if place.glb { data.unwrap_or(0) } else { 0 };
+        for p in spot.pieces() { if fine && let Some(f) = f.as_mut() { fine = piece(*f, start + p.start, (p.end - p.start) as usize, &mut b).await.is_some(); } }
+        all.push(if fine { spot.packed(&b) } else { None });
+    }
+    all
+}
 /// What thrift.rs asks about a mesh that just arrived.
 pub(crate) struct About {
     /// How many times bigger it is in the world than in the file.
     pub(crate) size: f32,
     pub(crate) light: Vec<auto_lod::List>,
     /// Its points and triangles, if the model is compact.
-    pub(crate) packed: Option<Packed>,
+    pub(crate) points: Option<Points>,
 }
-impl Default for About { fn default() -> Self { About { size: 1.0, light: vec![], packed: None } } }
+impl Default for About { fn default() -> Self { About { size: 1.0, light: vec![], points: None } } }
 impl GltfExtensionHandler for Held {
     fn dyn_clone(&self) -> Box<dyn ErasedGltfExtensionHandler> { Box::new(self.clone()) }
     fn on_root(&mut self, cx: &mut LoadContext<'_>, file: &gltf::Gltf, settings: &GltfLoaderSettings) {
@@ -97,11 +154,12 @@ impl GltfExtensionHandler for Held {
         bones: bool, _: bool, out: &mut Option<Mesh>) -> impl ConditionalSendFuture<Output = ()> {
         if let Some(v) = part.extension_value(EXTENSION) {
             let view = v["bufferView"].as_u64().and_then(|i| file.views().nth(i as usize));
-            match view.and_then(|v| Geometry::open(data.get(v.buffer().index())?.get(v.offset()..v.offset() + v.length())?)) {
-                Some((mut g, packed)) => {
+            match view.as_ref().and_then(|v| Geometry::open(data.get(v.buffer().index())?.get(v.offset()..v.offset() + v.length())?)) {
+                Some((mut g, packed, spot)) => {
                     // Without normals Bevy gives each triangle points of its own, and the lists no longer match.
                     let light = if self.light && !g.normals.is_empty() { std::mem::take(&mut g.light) } else { Vec::new() };
-                    if let Some(m) = &self.model { self.all.lock().unwrap().entry(m.clone()).or_default().parts.insert((mesh.index(), part.index()), Part { light, packed: Some(packed) }); }
+                    let points = Points { spot, place: view.and_then(|v| Place::of(cx, &v)), here: Some(packed), used: Instant::now() };
+                    if let Some(m) = &self.model { self.all.lock().unwrap().entry(m.clone()).or_default().parts.insert((mesh.index(), part.index()), Part { light, points: Some(points) }); }
                     *out = Some(open(g, self.usage, bones));
                 }
                 None => {
@@ -136,8 +194,8 @@ impl Held {
     pub(crate) fn mesh(&self, path: &AssetPath<'_>) -> About {
         let mut all = self.all.lock().unwrap();
         let Some((l, (mesh, part))) = all.get_mut(&path.without_label().into_owned()).zip(path.label().and_then(numbers)) else { return About::default() };
-        let Part { light, packed } = l.parts.remove(&(mesh, part)).unwrap_or_default();
-        About { size: l.sizes.get(mesh).copied().filter(|s| *s > 0.0).unwrap_or(1.0), light, packed }
+        let Part { light, points } = l.parts.remove(&(mesh, part)).unwrap_or_default();
+        About { size: l.sizes.get(mesh).copied().filter(|s| *s > 0.0).unwrap_or(1.0), light, points }
     }
 }
 /// The mesh and the part that Bevy calls "Mesh3/Primitive1".
@@ -203,7 +261,7 @@ mod tests {
         let v = sizes(&file);
         assert!(v.iter().zip([0.04, 50.0, 0.0, 0.0]).all(|(a, b)| (a - b).abs() < 1e-5) && v.len() == 4, "{v:?}");
         let held = Held::default();
-        let part = Part { light: vec![(0.5, vec![0, 1, 2])], packed: None };
+        let part = Part { light: vec![(0.5, vec![0, 1, 2])], points: None };
         held.all.lock().unwrap().insert("models/a.glb".into(), Loading { sizes: v, parts: [((1, 3), part)].into_iter().collect(), ..default() });
         let a = held.mesh(&AssetPath::parse("models/a.glb#Mesh1/Primitive3"));
         assert_eq!((a.size, a.light), (50.0, vec![(0.5, vec![0, 1, 2])]));
@@ -252,7 +310,7 @@ mod tests {
             assert!((0..2000).any(|_| { app.update(); std::thread::sleep(Duration::from_millis(1)); app.world().resource::<Assets<Mesh>>().get(&h).is_some() }), "{name} loads");
             (app.world().resource::<Assets<Mesh>>().get(&h).unwrap().clone(), held.mesh(&AssetPath::parse(&format!("{name}.gltf#Mesh0/Primitive0"))))
         };
-        let (m, About { light, packed, .. }) = load("floor");
+        let (m, About { light, points: kept, .. }) = load("floor");
         assert_eq!((m.count_vertices(), m.indices().unwrap().len(), m.asset_usage), (9, 24, RenderAssetUsages::default()));
         assert!(matches!(m.indices(), Some(Indices::U16(_))) && !m.contains_attribute(Mesh::ATTRIBUTE_JOINT_INDEX), "no node with a skeleton shows it");
         let (Some(VertexAttributeValues::Float32x3(p)), Some(VertexAttributeValues::Float32x2(uv))) = (m.attribute(Mesh::ATTRIBUTE_POSITION), m.attribute(Mesh::ATTRIBUTE_UV_0)) else { panic!("{m:?}") };
@@ -260,9 +318,9 @@ mod tests {
         let list = m.indices().unwrap().iter().collect::<Vec<_>>();
         let up = list.as_chunks::<3>().0.iter().all(|t| { let [a, b, c] = t.map(|v| Vec3::from(p[v])); (b - a).cross(c - a).y > 0.0 });
         assert!(up && light.len() == 1 && light[0].0 == 0.25 && light[0].1.len() == 6, "{light:?}");
-        assert_eq!(packed.unwrap().open(), Some((p.clone(), list.iter().map(|i| *i as u32).collect())), "what stays in memory is the same");
-        let (m, About { light, packed, .. }) = load("cut");
-        assert!(matches!(m.attribute(Mesh::ATTRIBUTE_POSITION), Some(VertexAttributeValues::Float32x3(p)) if *p == [[0.0; 3]; 3]) && light.is_empty() && packed.is_none(), "nothing shows, and the game goes on");
+        assert_eq!(kept.unwrap().here.unwrap().open(), Some((p.clone(), list.iter().map(|i| *i as u32).collect())), "what stays in memory is the same");
+        let (m, About { light, points: none, .. }) = load("cut");
+        assert!(matches!(m.attribute(Mesh::ATTRIBUTE_POSITION), Some(VertexAttributeValues::Float32x3(p)) if *p == [[0.0; 3]; 3]) && light.is_empty() && none.is_none(), "nothing shows, and the game goes on");
         // The small world of its nodes: every kind of entity in it has one, and the node shows the mesh.
         let scene: Handle<WorldAsset> = app.world().resource::<AssetServer>().load("floor.gltf#Scene0");
         assert!((0..2000).any(|_| { app.update(); std::thread::sleep(Duration::from_millis(1)); app.world().resource::<Assets<WorldAsset>>().get(&scene).is_some() }), "the nodes load");

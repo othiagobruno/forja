@@ -1,5 +1,5 @@
 //! Economia de memoria: cada imagem fica so na placa de video, e o que saiu da cena sai da memoria.
-use crate::{core::compact::Packed, *};
+use crate::{core::compact::Spot, model_files::{Points, again}, *};
 use bevy::{asset::{AssetEventSystems, RenderAssetUsages}, core_pipeline::{Core2d, Core3d}, ecs::schedule::{InternedScheduleLabel, ScheduleLabel, SharingExecutor, SingleThreadedExecutor}, image::{ImageAddressMode, ImageSampler, ImageSamplerDescriptor}, light::{DirectionalLightShadowMap, PointLightShadowMap}, log::LogPlugin,
     mesh::{Indices, PrimitiveTopology, VertexAttributeValues}, platform::time::Instant, render::{Extract, ExtractSchedule, Render, RenderApp, RenderPlugin, RenderSystems, mesh::RenderMesh, render_asset::{AssetExtractionSystems, ExtractedAssets},
     render_resource::{PipelineCache, TextureUsages}, renderer::RenderGraph, settings::{InstanceFlags, MemoryHints, WgpuSettings}}};
@@ -121,7 +121,7 @@ pub fn plugin(app: &mut App) {
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
         .add_systems(PostUpdate, ((change(crate::card::open).run_if(crate::card::whole_blocks).before(crate::mips::made), change(crate::card::half).run_if(crate::card::half_floats).after(crate::mips::made), images.after(crate::mips::made), changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
-        .add_systems(Last, (cascades, spare_rows, close.run_if(|s: Res<Slim>| !s.open.is_empty())));
+        .add_systems(Last, (cascades, spare_rows, close.run_if(|s: Res<Slim>| !s.open.is_empty()), leave));
 }
 
 /// The code of a shader, read and checked, is what the version of the video card is made from. A version that is ready does
@@ -268,7 +268,8 @@ fn images(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image
 /// Meshes of models. The video card needs all of a mesh. Common memory keeps only what the engine reads again: the points
 /// and the triangles (colliders, decals, the editor's mouse), the size with the bones moving and the names of the blend
 /// shapes. Normals, UVs, tangents and bone weights are 2 thirds of a model, or more. The points and triangles of a compact
-/// model stay packed, as they came in the file, and `surface` opens them: a quarter of the memory again.
+/// model stay packed, as they came in the file: a quarter of the memory again. After a few seconds without anybody reading them,
+/// only the file has them, and `bring` reads them from there.
 #[derive(Resource, Default)]
 pub(crate) struct Slim {
     /// On their way to the video card, and what takes the place of each one.
@@ -281,22 +282,23 @@ pub(crate) struct Slim {
     /// This program is the editor: its mouse reads the points of everything that shows.
     editor: bool,
 }
-/// What a mesh had when it was whole, and its points and triangles if they are packed.
-struct Whole { bytes: u64, triangles: u64, uv1: bool, packed: Option<Packed> }
+/// What a mesh had when it was whole, and its points and triangles if its model is compact.
+struct Whole { bytes: u64, triangles: u64, uv1: bool, points: Option<Points> }
 impl Whole {
-    fn of(m: &Mesh, packed: Option<Packed>) -> Self { Whole { bytes: profiler::mesh_bytes(m), triangles: profiler::triangles(m).unwrap_or(0), uv1: m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false), packed } }
+    fn of(m: &Mesh, points: Option<Points>) -> Self { Whole { bytes: profiler::mesh_bytes(m), triangles: profiler::triangles(m).unwrap_or(0), uv1: m.try_contains_attribute(Mesh::ATTRIBUTE_UV_1).unwrap_or(false), points } }
 }
 impl Slim {
-    fn packed(&self, id: AssetId<Mesh>) -> Option<&Packed> { self.whole.get(&id)?.packed.as_ref() }
-    /// How many points a mesh has, packed or not. 0 = only the video card has them.
-    fn count(&self, id: AssetId<Mesh>, all: &Assets<Mesh>) -> usize { self.packed(id).map_or_else(|| all.get(id).map_or(0, points_of), Packed::count) }
+    fn points(&self, id: AssetId<Mesh>) -> Option<&Points> { self.whole.get(&id)?.points.as_ref() }
+    fn points_mut(&mut self, id: AssetId<Mesh>) -> Option<&mut Points> { self.whole.get_mut(&id)?.points.as_mut() }
+    /// How many points a mesh has, wherever they are. 0 = only the video card has them.
+    fn count(&self, id: AssetId<Mesh>, all: &Assets<Mesh>) -> usize { self.points(id).map_or_else(|| all.get(id).map_or(0, points_of), |p| p.spot.count()) }
     fn forget(&mut self, id: AssetId<Mesh>) { self.whole.remove(&id); self.open.remove(&id); }
     /// Triangles on the video card of a mesh that is slim in common memory.
     pub(crate) fn triangles(&self, id: AssetId<Mesh>) -> Option<u64> { self.whole.get(&id).map(|w| w.triangles) }
     /// It did not arrive at the video card yet.
     pub(crate) fn on_its_way(&self, id: AssetId<Mesh>) -> bool { self.leaving.iter().any(|l| l.0 == id) }
     /// Bytes of a mesh that is slim in common memory: on the video card, and packed here.
-    pub(crate) fn bytes(&self, id: AssetId<Mesh>) -> u64 { self.whole.get(&id).map_or(0, |w| w.bytes + w.packed.as_ref().map_or(0, |p| p.bytes() as u64)) }
+    pub(crate) fn bytes(&self, id: AssetId<Mesh>) -> u64 { self.whole.get(&id).map_or(0, |w| w.bytes + w.points.as_ref().and_then(|p| p.here.as_ref()).map_or(0, |p| p.bytes() as u64)) }
     /// Only the points and the triangles of this mesh are in common memory.
     pub(crate) fn has(&self, id: AssetId<Mesh>) -> bool { self.whole.contains_key(&id) }
     /// A model with a second UV (baked light).
@@ -342,10 +344,31 @@ impl Surface {
         Some(Surface { points: p.clone(), triangles: if m.primitive_topology() == PrimitiveTopology::TriangleList { list } else { vec![] } })
     }
 }
-/// The points and the triangles of a mesh, wherever they are. None = only the video card has them.
+/// Who is about to read the points of these meshes says it here: the ones that only the file has come back to memory.
+pub(crate) fn bring(world: &mut World, list: &[AssetId<Mesh>]) {
+    let (Some(server), Some(mut s)) = (world.get_resource::<AssetServer>().cloned(), world.get_resource_mut::<Slim>()) else { return };
+    let mut files: HashMap<_, Vec<_>> = HashMap::new();
+    for id in list {
+        let Some(p) = s.points_mut(*id) else { continue };
+        p.used = Instant::now();
+        if let (None, Some(place)) = (&p.here, &p.place) { files.entry(place.file.clone()).or_default().push((*id, place.clone(), p.spot)); }
+    }
+    for (file, mut list) in files {
+        // The files inside the app of an Android are read whole: then all of the model comes.
+        if cfg!(target_os = "android") {
+            let of = |w: &Whole| { let p = w.points.as_ref().filter(|p| p.here.is_none())?; Some((p.place.clone().filter(|p| p.file == file)?, p.spot)) };
+            list = s.whole.iter().filter_map(|(id, w)| of(w).map(|(place, spot)| (*id, place, spot))).collect();
+        }
+        list.sort_unstable_by_key(|l| l.0);
+        list.dedup_by_key(|l| l.0);
+        let new = bevy::tasks::block_on(again(&server, &file, list.iter().map(|(_, place, spot)| (place.clone(), *spot))));
+        for ((id, ..), new) in list.into_iter().zip(new) { if let Some(p) = s.points_mut(id) { (p.here, p.used) = (new, Instant::now()); } }
+    }
+}
+/// The points and the triangles of a mesh, after `bring`. None = only the video card has them.
 pub(crate) fn surface(world: &World, id: AssetId<Mesh>) -> Option<Surface> {
-    match world.get_resource::<Slim>().and_then(|s| s.packed(id)) {
-        Some(p) => p.open().map(|(points, triangles)| Surface { points, triangles }),
+    match world.get_resource::<Slim>().and_then(|s| s.points(id)) {
+        Some(p) => p.here.as_ref()?.open().map(|(points, triangles)| Surface { points, triangles }),
         None => Surface::of(world.get_resource::<Assets<Mesh>>()?.get(id)?),
     }
 }
@@ -353,11 +376,45 @@ pub(crate) fn surface(world: &World, id: AssetId<Mesh>) -> Option<Surface> {
 pub(crate) fn surface_again(world: &mut World, id: AssetId<Mesh>) -> Option<Arc<Surface>> {
     let now = Instant::now();
     if let Some(mut s) = world.get_resource_mut::<Slim>() && let Some(o) = s.open.get_mut(&id) { o.1 = now; return Some(o.0.clone()); }
+    bring(world, &[id]);
     let new = Arc::new(surface(world, id)?);
-    if let Some(mut s) = world.get_resource_mut::<Slim>() && s.packed(id).is_some() { s.open.insert(id, (new.clone(), now)); }
+    if let Some(mut s) = world.get_resource_mut::<Slim>() && s.points(id).is_some() { s.open.insert(id, (new.clone(), now)); }
     Some(new)
 }
-fn close(mut s: ResMut<Slim>) { s.open.retain(|_, o| o.1.elapsed() < Duration::from_secs(5)); }
+/// How long the points of a model stay in memory after somebody read them.
+const REST: Duration = Duration::from_secs(5);
+fn close(mut s: ResMut<Slim>) { s.open.retain(|_, o| o.1.elapsed() < REST); }
+/// Another thread looks at the files: for each mesh, if its file still has the same points.
+type Look = bevy::tasks::Task<Vec<(AssetId<Mesh>, Spot, bool)>>;
+/// The points that nobody read for a while leave the memory, when their file still has the same ones: another thread reads them
+/// there first. The files of a browser come through the network: there they stay.
+fn leave(mut s: ResMut<Slim>, server: Option<Res<AssetServer>>, mut look: Local<Option<Look>>, mut last: Local<Option<Instant>>) {
+    if let Some(t) = look.as_mut() {
+        let Some(list) = bevy::tasks::block_on(bevy::tasks::futures_lite::future::poll_once(t)) else { return };
+        *look = None;
+        for (id, spot, same) in list {
+            // Another mesh came with this name, or somebody read this one in the meantime.
+            let Some(p) = s.points_mut(id).filter(|p| p.spot == spot && p.used.elapsed() >= REST) else { continue };
+            if same { p.here = None; } else { p.place = None; }
+        }
+    }
+    let Some(server) = server.filter(|_| !cfg!(target_arch = "wasm32") && last.is_none_or(|l| l.elapsed() >= Duration::from_secs(1))) else { return };
+    *last = Some(Instant::now());
+    let mut files: HashMap<_, Vec<_>> = HashMap::new();
+    for (id, p) in s.whole.iter().filter_map(|(id, w)| Some((id, w.points.as_ref().filter(|p| p.used.elapsed() >= REST)?))) {
+        if let (Some(place), Some(here)) = (&p.place, &p.here) { files.entry(place.file.clone()).or_default().push((*id, place.clone(), p.spot, here.clone())); }
+    }
+    if files.is_empty() { return; }
+    let server = server.clone();
+    *look = Some(bevy::tasks::IoTaskPool::get().spawn(async move {
+        let mut all = vec![];
+        for (file, list) in files {
+            let read = again(&server, &file, list.iter().map(|l| (l.1.clone(), l.2))).await;
+            all.extend(list.into_iter().zip(read).map(|((id, _, spot, here), read)| (id, spot, read.is_some_and(|r| r == here))));
+        }
+        all
+    }));
+}
 fn file_of(server: &AssetServer, id: AssetId<Mesh>) -> Option<String> { Some(name_of(&server.get_path(id)?)) }
 fn name_of(p: &bevy::asset::AssetPath<'_>) -> String { p.path().to_string_lossy().replace('\\', "/") }
 
@@ -400,8 +457,8 @@ pub(crate) fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<As
         if slim.kept.get(&name_of(&path)).is_some_and(|k| points_of(m) <= k.0) { slim.forget(id); slim.leaving.retain(|l| l.0 != id); walls.leave(id); if lods.has(id) { lods.leave(id); } continue; }
         let mut about = held.as_ref().map(|h| h.mesh(&path)).unwrap_or_default();
         // The mouse of the editor goes through the points of everything on the screen: there they stay open.
-        if slim.editor { about.packed = None; }
-        let Some(s) = (if about.packed.is_some() { Some(size_only(m)) } else { points(m) }) else { continue };
+        if slim.editor { about.points = None; }
+        let Some(s) = (if about.points.is_some() { Some(size_only(m)) } else { points(m) }) else { continue };
         let empty = Mesh::new(m.primitive_topology(), RenderAssetUsages::RENDER_WORLD);
         new.push(New { id, mesh: std::mem::replace(m, empty), slim: s, about, light: vec![], wall: None });
     }
@@ -422,9 +479,9 @@ pub(crate) fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<As
                 slim.leaving.push((h.id(), s));
                 (error, h)
             }).collect();
-            if let Some((lo, hi)) = corners(&s, about.packed.as_ref()) { lods.arrive(id, lo, hi, list); }
+            if let Some((lo, hi)) = corners(&s, about.points.as_ref()) { lods.arrive(id, lo, hi, list); }
         }
-        slim.whole.insert(id, Whole::of(&m, about.packed));
+        slim.whole.insert(id, Whole::of(&m, about.points));
         s.final_aabb = m.final_aabb;
         slim.leaving.retain(|l| l.0 != id);
         if blind.0 { let _ = m.take_gpu_data(); trade(&mut m, &mut s); } else { m.asset_usage = RenderAssetUsages::RENDER_WORLD; slim.leaving.push((id, s)); }
@@ -432,8 +489,8 @@ pub(crate) fn models(mut ev: MessageReader<AssetEvent<Mesh>>, mut all: ResMut<As
     }
 }
 /// The two corners of the box of a mesh.
-fn corners(slim: &Mesh, packed: Option<&Packed>) -> Option<(Vec3, Vec3)> {
-    if let Some([lo, hi]) = packed.and_then(Packed::bounds) { return Some((lo.into(), hi.into())); }
+fn corners(slim: &Mesh, points: Option<&Points>) -> Option<(Vec3, Vec3)> {
+    if let Some([lo, hi]) = points.and_then(|p| p.spot.bounds()) { return Some((lo.into(), hi.into())); }
     let Ok(VertexAttributeValues::Float32x3(p)) = slim.try_attribute(Mesh::ATTRIBUTE_POSITION) else { return None };
     Some(p.iter().map(|p| Vec3::from(*p)).fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(p), b.max(p))))
 }
@@ -577,13 +634,13 @@ mod tests {
         let ball: Mesh = Sphere::new(2.0).mesh().uv(16, 8);
         let there = Surface::of(&ball).unwrap();
         let block = core::compact::Geometry { points: there.points.clone(), triangles: there.triangles.clone(), ..default() }.write(1.0, true).unwrap();
-        let (g, packed) = core::compact::Geometry::open(&block).unwrap();
+        let (g, packed, spot) = core::compact::Geometry::open(&block).unwrap();
         let mut w = World::new();
         w.init_resource::<Slim>();
         let mut all = Assets::<Mesh>::default();
         let (here, far, line) = (all.add(ball.clone()).id(), all.add(size_only(&ball)).id(), all.add(Mesh::new(PrimitiveTopology::LineList, RenderAssetUsages::default()).with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, vec![[1.0f32; 3]; 4])).id());
         w.insert_resource(all);
-        w.resource_mut::<Slim>().whole.insert(far, Whole::of(&ball, Some(packed)));
+        w.resource_mut::<Slim>().whole.insert(far, Whole::of(&ball, Some(Points { spot, place: None, here: Some(packed), used: Instant::now() })));
         let s = surface(&w, far).unwrap();
         assert!(s.points == g.points && s.triangles == g.triangles && s.triangles.len() == there.triangles.len(), "{} points", s.points.len());
         assert_eq!((count(&w, far), count(&w, here)), (g.points.len(), there.points.len()));
@@ -601,6 +658,75 @@ mod tests {
         let _ = surface_again(&mut w, far);
         w.resource_mut::<Slim>().forget(far);
         assert!(surface(&w, far).is_none() && w.resource::<Slim>().open.is_empty());
+    }
+
+    /// The points of a model leave the memory when nobody reads them, and come back from the file: the one next to a .gltf, or the
+    /// data inside a .glb. When the file is not the same any more, they stay.
+    #[test]
+    fn points_rest_in_their_file() {
+        use bevy::{asset::AssetPlugin, gltf::GltfPlugin, image::{CompressedImageFormats, ImageLoader, ImagePlugin}, mesh::MeshPlugin, world_serialization::WorldSerializationPlugin};
+        let dir = std::env::temp_dir().join(format!("forja-points-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let block = |size: f32| {
+            let s = Surface::of(&Sphere::new(size).mesh().uv(16, 8)).unwrap();
+            core::compact::Geometry { normals: s.points.iter().map(|p| Vec3::from(*p).normalize().to_array()).collect(), points: s.points, triangles: s.triangles, ..default() }.write(1.0, true).unwrap()
+        };
+        // Something else comes before the block, as in a real file.
+        let data = |size: f32| [&[7u8; 12][..], &block(size)].concat();
+        let doc = |uri: &str, d: &[u8]| {
+            let mut buffer = serde_json::json!({"byteLength": d.len()});
+            if !uri.is_empty() { buffer["uri"] = uri.into(); }
+            let [lo, hi] = core::compact::Geometry::bounds(&d[12..]).unwrap();
+            serde_json::json!({"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}], "extensionsUsed": [core::compact::EXTENSION], "buffers": [buffer],
+                "bufferViews": [{"buffer": 0, "byteOffset": 12, "byteLength": d.len() - 12}], "accessors": [{"bufferView": 0, "componentType": 5126, "count": 2, "type": "VEC3", "min": lo, "max": hi}],
+                "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "extensions": {core::compact::EXTENSION: {"bufferView": 0}}}]}]}).to_string()
+        };
+        let glb = |size: f32| {
+            let mut d = data(size);
+            let mut text = doc("", &d).into_bytes();
+            text.resize(text.len().next_multiple_of(4), b' ');
+            d.resize(d.len().next_multiple_of(4), 0);
+            let n = |n: usize| (n as u32).to_le_bytes();
+            [&b"glTF"[..], &n(2), &n(28 + text.len() + d.len()), &n(text.len()), b"JSON", &text, &n(d.len()), b"BIN\0", &d].concat()
+        };
+        std::fs::write(dir.join("a.gltf"), doc("a.bin", &data(2.0))).unwrap();
+        std::fs::write(dir.join("a.bin"), data(2.0)).unwrap();
+        for f in ["b.glb", "c.glb"] { std::fs::write(dir.join(f), glb(3.0)).unwrap(); }
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin { file_path: dir.to_string_lossy().into(), ..default() }, ImagePlugin::default(), WorldSerializationPlugin, MeshPlugin, GltfPlugin::default()))
+            .register_asset_loader(ImageLoader::new(CompressedImageFormats::NONE)).add_plugins(model_files::plugin)
+            .init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().init_resource::<hidden::Walls>().insert_resource(Blind(true)).add_systems(PostUpdate, models.after(AssetEventSystems)).add_systems(Last, leave);
+        app.finish();
+        app.cleanup();
+        let all: Vec<Handle<Mesh>> = ["a.gltf", "b.glb", "c.glb"].iter().map(|f| app.world().resource::<AssetServer>().load(format!("{f}#Mesh0/Primitive0"))).collect();
+        let here = |app: &App| all.iter().map(|h| app.world().resource::<Slim>().points(h.id()).map(|p| (p.here.is_some(), p.place.is_some()))).collect::<Vec<_>>();
+        let until = |app: &mut App, want: [(bool, bool); 3]| {
+            for _ in 0..5000 { app.update(); if here(app) == want.map(Some) { return; } std::thread::sleep(Duration::from_millis(1)); }
+            panic!("{:?}", here(app));
+        };
+        until(&mut app, [(true, true); 3]);
+        let before: Vec<_> = all.iter().map(|h| (count(app.world(), h.id()), surface(app.world(), h.id()).unwrap())).collect();
+        assert!(before.iter().all(|(n, s)| s.points.len() == *n && s.triangles.len() > 500));
+        // Just read: they stay. A while later they leave, but not the ones of a file that has another mesh now.
+        std::fs::write(dir.join("c.glb"), glb(4.0)).unwrap();
+        for _ in 0..3 { app.update(); }
+        assert_eq!(here(&app), [Some((true, true)); 3]);
+        let old = |app: &mut App| for h in &all { app.world_mut().resource_mut::<Slim>().points_mut(h.id()).unwrap().used = Instant::now() - REST; };
+        old(&mut app);
+        until(&mut app, [(false, true), (false, true), (true, false)]);
+        for (h, (n, _)) in all.iter().zip(&before) { assert_eq!(count(app.world(), h.id()), *n); }
+        assert!(surface(app.world(), all[0].id()).is_none() && surface(app.world(), all[2].id()).is_some());
+        // Somebody reads them again.
+        bring(app.world_mut(), &all.iter().map(|h| h.id()).collect::<Vec<_>>());
+        assert_eq!(here(&app), [Some((true, true)), Some((true, true)), Some((true, false))]);
+        for (h, (_, was)) in all.iter().zip(&before) { let s = surface(app.world(), h.id()).unwrap(); assert!(s.points == was.points && s.triangles == was.triangles); }
+        // The file is gone when somebody asks: no points, and the game goes on.
+        old(&mut app);
+        until(&mut app, [(false, true), (false, true), (true, false)]);
+        std::fs::remove_file(dir.join("b.glb")).unwrap();
+        assert!(surface_again(app.world_mut(), all[1].id()).is_none() && surface_again(app.world_mut(), all[0].id()).is_some());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A model from its file to the video card, and what stays behind.

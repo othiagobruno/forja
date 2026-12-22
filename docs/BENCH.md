@@ -1163,6 +1163,24 @@ The last row is from 3 rounds of its own, where the one before it took 272.9 MB,
   processor. The lists alone, in a world with 4,096 kinds of entity: a system that asks for one component takes 2.5 ns for each
   kind, and took 3.8. With four components it is 6.8 and 7.0 ns, and to get a component of one entity 2.2 both ways.
 
+### The points of the models only in their files (22/12/2026)
+The same map, high quality, 1280x576, 32 s after it opens, 3 rounds in turns with the same program (debug player, profiler on).
+
+| Points and triangles of the models | In use | Total | Peak |
+|---|---|---|---|
+| Packed in memory all the time | 257.4 MB | 1,162 MB | 1,255 MB |
+| Only in the file while nobody reads them | **229.5 MB** | **1,098 MB** | 1,159 MB |
+
+The total moves by some 50 MB from one run to the next, so what to count on is the 28 MB in use.
+
+- **What reads them:** colliders made out of a model, and marks on the ground (`thrift.rs`, `bring`). Five seconds after the last time, they
+  leave the memory and only their place in the file stays (`Points` in `model_files.rs`). Before that, another thread reads them
+  from the file and compares: when the file has something else, or cannot be read, they stay in memory.
+- **To come back** a mesh takes 0.07 ms (median of the 736 of the map, 0.33 ms in the slowest 5%), about as long as it takes to
+  open one that was in memory. All of them at once take 77 ms. In 40 s of the map nobody asked: its colliders were ready before.
+- In the browser they stay in memory (its files come through the network), and in the editor they stay open, for the mouse. On
+  Android a file inside the app is read whole, so there all the meshes of the model come back together. Not tried on a phone.
+
 ### The cost of a frame, before and after those four changes
 Release, high quality, 1280x576, 900 frames, 4 rounds in turns (3 in the street), no thread limit. Median of a frame and the slowest
 5%, in ms.

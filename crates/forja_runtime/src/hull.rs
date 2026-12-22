@@ -77,20 +77,23 @@ pub fn part(world: &mut World, path: &str, name: &str, node: Handle<GltfNode>, f
     }
     c
 }
-fn shape(world: &World, mut todo: Vec<(Handle<GltfNode>, Transform)>, fit: Fit) -> Option<Collider> {
+fn shape(world: &mut World, mut todo: Vec<(Handle<GltfNode>, Transform)>, fit: Fit) -> Option<Collider> {
     let nodes = world.resource::<Assets<GltfNode>>();
-    let (mut points, mut faces) = (vec![], vec![]);
+    let mut parts = vec![];
     while let Some((h, up)) = todo.pop() {
         let Some(n) = nodes.get(&h) else { continue };
         let t = up * n.transform;
         todo.extend(n.children.iter().map(|c| (c.clone(), t)));
         let Some(m) = n.mesh.as_ref().and_then(|m| world.resource::<Assets<GltfMesh>>().get(m)) else { continue };
-        for p in &m.primitives {
-            let Some(s) = thrift::surface(world, p.mesh.id()) else { continue };
-            let base = points.len() as u32;
-            points.extend(s.points.iter().map(|p| t.transform_point(Vec3::from(*p))));
-            faces.extend(s.triangles.as_chunks::<3>().0.iter().map(|f| f.map(|i| i + base)));
-        }
+        parts.extend(m.primitives.iter().map(|p| (p.mesh.id(), t)));
+    }
+    thrift::bring(world, &parts.iter().map(|p| p.0).collect::<Vec<_>>());
+    let (mut points, mut faces) = (vec![], vec![]);
+    for (id, t) in parts {
+        let Some(s) = thrift::surface(world, id) else { continue };
+        let base = points.len() as u32;
+        points.extend(s.points.iter().map(|p| t.transform_point(Vec3::from(*p))));
+        faces.extend(s.triangles.as_chunks::<3>().0.iter().map(|f| f.map(|i| i + base)));
     }
     if points.len() < 3 { None } else if fit == Fit::Exact { Collider::try_trimesh(points, faces).ok() } else { Collider::convex_hull(&points) }
 }
