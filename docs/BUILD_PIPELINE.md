@@ -683,7 +683,7 @@ every build now turns the textures of 3D objects into a format the video card re
 
 | Build | Format | Bytes per point | Who makes it | Turns it off in `forja.json` |
 |---|---|---|---|---|
-| Android and iPhone | ASTC 8x8 where nobody can tell, else 4x4 | 0.25 or 1 | official astcenc 5.7.1 (`tools/astcenc/`) | `android.compress_textures`, `ios.compress_textures` |
+| Android and iPhone | ASTC in the lightest blocks where nobody can tell: 8x8, 6x6 or 5x5, else 4x4 | 0.25, 0.45, 0.64 or 1 | official astcenc 5.7.1 (`tools/astcenc/`) | `android.compress_textures`, `ios.compress_textures` |
 | Mac, Windows and Linux | BC7 | 1 | the engine's own encoder (`forja_core::bc7`) | `build.compress_textures` |
 | Web | PNG and JPG as they are | 4 | | |
 
@@ -697,8 +697,8 @@ every build now turns the textures of 3D objects into a format the video card re
   have points that nobody reads. Only DirectX 12 refuses that, so there the engine opens such an image when it arrives (4 times
   the memory, the same picture). `FORJA_X_WHOLE_BLOCKS=1` does the same on any computer, to try it.
 - **Quality check, image by image:** the result is compared with the original, in the whole image and in its worst pieces
-  (a small logo on a plain texture counts). 4x4 and BC7 need 36 dB. 8x8 needs 40 dB (45 for a normal map, which loses thin
-  lines first) and at most 1% of the pieces below 28 dB. Surveyed with 205 images of models from a real game: 30% pass
+  (a small logo on a plain texture counts). 4x4 and BC7 need 36 dB. The lighter blocks need 40 dB (45 for a normal map, which
+  loses thin lines first) and at most 1% of the pieces below 28 dB. Surveyed with 205 images of models from a real game: 30% pass
   for 8x8, and the video memory goes from 444 MB (PNG) to 111 MB (all 4x4) or 77.5 MB (this rule). BC7 on 64 of them:
   50.8 dB on average, the worst 39.7 dB (colors), 48.9 (normal maps) and 42.9 (data).
 - **Same image, one copy:** an image inside a model leaves it and becomes a file next to it, named after its content.
@@ -722,7 +722,17 @@ every build now turns the textures of 3D objects into a format the video card re
   | Phone, with compact models too (17.2) | **651 MB** | 1,176 MB | 807 MB |
   | Computer, with compact models too | **800 MB** | 1,325 MB | 808 MB |
 
-  Both are on by default, so the last two rows are what a build gives. When the download matters more than the memory, turn the
+  The blocks of 6x6 and 5x5 came later (21/12), with the same limits as 8x8. The same game some days later, on a phone:
+
+  | | 8x8 and 4x4 | 8x8, 6x6, 5x5 and 4x4 |
+  |---|---|---|
+  | Video memory with everything loaded | 654 MB | **428 MB** |
+  | Files of the textures and their models | 994 MB | **768 MB** |
+  | Those textures zipped, like the download | 376 MB | **271 MB** |
+  | Images in each size of block | 347 and 1,002 | 347, 564, 244 and 194 |
+  | The first build, 1,349 images, 2 cores | 7 min 9 s | 9 min 49 s |
+
+  Both are on by default, so the last two rows of the first table are what a build gave before that. When the download matters more than the memory, turn the
   textures off in `forja.json` (last column of the first table).
 
 ### 17.1 The same textures while the game is made (`forja textures`)
