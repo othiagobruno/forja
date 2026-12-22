@@ -1314,6 +1314,10 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   smaller size win by far.
 - **Good to know:** water, flags and shaders that move the points by themselves follow the camera. A camera that jumps to another
   place, or a new shot, starts again from one picture, for a few frames.
+- **The photos of a plan (`forja run`) are the same in every run (21/12):** where the camera looks inside each pixel follows the number of
+  the frame, and what it saw while the scene was opening stayed in the mix. A scene takes more frames to open on a busy computer, so
+  with 3 other games running, 20 of 59 photos of the same plan were different (3,017 to 54,563 of 230,400 pixels). Now each scene of
+  a plan starts at the same number and with nothing kept, and 89 of 89 are equal. The grain of the motion blur follows the same number.
 - **Time** (Mac, release, high, 4096x2304 so that the card always works at full speed, 300 frames, middle of 4 interleaved rounds, ms per frame):
 
   | | MSAA 4x (the default) | `taa` | `taa`, `render_scale` 0.5 |
@@ -1324,7 +1328,8 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   On the map the processor decides, so the differences there are noise. Not measured on a phone yet.
 - **Memory:** less than MSAA: on the screen of a phone (1080x2400, high), the whole game goes from 670 to 546 MB, and to 494 MB with `render_scale` 0.5.
 - **Without it, nothing of this runs.**
-- **Tests:** `temporal::*` (thin lines, half the size, no ghost behind what moves, no blinking) and `temporal::tests`.
+- **Tests:** `temporal::*` (thin lines, half the size, no ghost behind what moves, no blinking, the same photo however long the scene
+  took to open) and `temporal::tests`.
 
 ![The same scene drawn at half the size (`render_scale` 0.5), made bigger here: with FXAA, and with `taa`](img/effects/taa.jpg)
 

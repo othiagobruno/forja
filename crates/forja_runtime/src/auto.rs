@@ -1,6 +1,6 @@
 //! Execucao automatica sem janela: segue um roteiro, tira fotos e escreve um relatorio em JSON.
 use crate::{core::{InputEvent, RunPlan}, input::Input, *};
-use bevy::{app::{AppExit, ScheduleRunnerPlugin}, audio::AudioPlugin, input::touch::{TouchInput, TouchPhase}, log::LogPlugin,
+use bevy::{app::{AppExit, ScheduleRunnerPlugin}, audio::AudioPlugin, diagnostic::{FrameCount, update_frame_count}, input::touch::{TouchInput, TouchPhase}, log::LogPlugin,
     render::{Render, RenderApp, RenderPlugin, RenderSystems, renderer::RenderDevice, render_resource::{CachedPipelineState, PipelineCache, PipelineDescriptor, PollType, TextureFormat}, settings::WgpuSettings, view::screenshot::{Screenshot, save_to_disk}}, time::TimeUpdateStrategy, window::ExitCondition, winit::WinitPlugin};
 use bevy::shader::ShaderCacheError;
 use serde_json::{Value, json};
@@ -9,6 +9,8 @@ use bevy::platform::time::Instant;
 
 #[derive(Resource)]
 struct Auto { plan: RunPlan, out: PathBuf, tick: u32, drain: u32, born: Instant, ready: Option<Instant>, track: Map,
+    /// Scenes that opened until now.
+    scenes: u32,
     /// In a multiplayer room, and with `real_time`, the run keeps the time of the clock (60 steps per second), as the other
     /// players do: when the last step was due.
     pace: Option<Instant>, shots: Vec<String>, looks: Vec<Value>, close: Vec<Value>, film: std::collections::BTreeSet<u32>, filmed: u32,
@@ -96,6 +98,8 @@ fn r2(v: f32) -> f64 { (v as f64 * 100.0).round() / 100.0 }
 
 /// The most time that a run in the pace of the clock (`real_time`) makes up for after a slow frame: two frames.
 const LATE: Duration = Duration::from_millis(33);
+/// More frames than any scene takes to open.
+const OPENING: u32 = 1 << 22;
 
 /// How a run ends when it plays without the video card and the game asks for a picture.
 const WANTS_CARD: u8 = 77;
@@ -227,14 +231,14 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     app.world_mut().resource_mut::<crate::auto_scale::Follow>().on = std::env::var("FORJA_AUTO_SCALE").is_ok_and(|v| v == "1");
     if (plan.audio || plan.video.is_some()) && let Err(e) = app.world_mut().resource_mut::<sound::Sounds>().record(&out.join("audio.wav")) { script::error(app.world(), format!("audio.wav: {e}")); }
     app.insert_resource(OffscreenTarget { image: img, scale: 1.0 })
-        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, born: Instant::now(), ready: None, pace: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0, live: false, blind: !draw })
+        .insert_resource(Auto { plan, out: out.into(), tick: 0, drain: 0, scenes: 0, born: Instant::now(), ready: None, pace: None, track: default(), shots: vec![], looks: vec![], close: vec![], film, filmed: 0, live: false, blind: !draw })
         .add_systems(First, inject)
         .insert_resource(Timing { series: std::env::var("FORJA_SERIE").is_ok_and(|v| v == "1"), ..default() })
         .add_systems(FixedUpdate, (script_start.before(script::snapshot), snapshot_end.after(script::snapshot).before(script::run), script_end.after(script::run), anim_start.after(script::run).before(tween::run), anim_end.after(timeline::run),
             nav_start.after(script::run).after(tween::run).before(nav::run), nav_end.after(nav::run)))
         .add_systems(PostUpdate, (skel_start.before(bevy::app::AnimationSystems), skel_end.after(bevy::app::AnimationSystems).before(crate::ik::solve)))
         .add_systems(FixedPostUpdate, (physics_start.in_set(PhysicsSystems::First), physics_end.in_set(PhysicsSystems::Last)))
-        .add_systems(Last, step.after(sound::tend).before(crate::thrift::cascades));
+        .add_systems(Last, step.after(sound::tend).after(update_frame_count).before(crate::thrift::cascades));
     setup(&mut app);
     app.run()
 }
@@ -319,6 +323,14 @@ fn step(world: &mut World) {
     let running = running(world);
     if !running && !world.resource::<Auto>().live { return; }
     let mut a = world.remove_resource::<Auto>().unwrap();
+    // The scene opened in this frame, and plays from the next one on. Some things in a picture follow the number of the frame
+    // (where a camera that smooths over time looks inside each pixel, the grain of a blur), and a scene takes more frames to
+    // open on a busy computer. So each scene starts at a number of its own, the same in every run. The jump also makes those
+    // cameras forget what they saw while the scene was opening.
+    if running && !a.live {
+        a.scenes += 1;
+        world.resource_mut::<FrameCount>().0 = a.scenes.wrapping_mul(OPENING);
+    }
     // Ligado de novo quando o jogo troca de cena (depois que a cena nova abre).
     if running && let Some(b) = &a.plan.bot && !script::has_bot(world) && a.tick < a.plan.frames {
         script::attach_bot(world, b);

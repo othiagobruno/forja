@@ -13,6 +13,7 @@
 use crate::{motion::Motion, *};
 use bevy::{
     core_pipeline::{Core3dSystems, FullscreenShader, schedule::Core3d},
+    diagnostic::FrameCount,
     render::{
         Render, RenderApp, RenderStartup, RenderSystems,
         camera::ExtractedCamera,
@@ -123,10 +124,9 @@ fn numbers(b: &MotionBlur, m: &Motion, size: UVec2, objects: bool, frame: u32) -
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn prepare(mut cmd: Commands, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>, fullscreen: Res<FullscreenShader>, (device, queue): (Res<RenderDevice>, Res<RenderQueue>), mut textures: ResMut<TextureCache>,
     views: Query<(Entity, &ExtractedCamera, &ExtractedView, &Msaa, &MotionBlur, &Motion, Has<motion::Objects>)>, mut uniforms: ResMut<Uniforms>,
-    mut made: Local<HashMap<(TextureFormat, bool), [CachedRenderPipelineId; 4]>>, mut frame: Local<u32>) {
+    mut made: Local<HashMap<(TextureFormat, bool), [CachedRenderPipelineId; 4]>>, frame: Res<FrameCount>) {
     let Some(pipe) = pipe else { return };
     if views.is_empty() { return; }
-    *frame = frame.wrapping_add(1);
     uniforms.0.clear();
     for (e, cam, view, msaa, b, m, objects) in &views {
         let (format, msaa) = (view.target_format, msaa.samples() > 1);
@@ -144,7 +144,7 @@ fn prepare(mut cmd: Commands, cache: Res<PipelineCache>, pipe: Option<Res<Pipe>>
         }));
         // A camera over part of the screen goes without it: the passes work on the whole image.
         let size = cam.physical_target_size.filter(|_| cam.viewport.is_none());
-        let Some((size, n)) = size.and_then(|s| Some((s, numbers(b, m, s, objects, *frame)?))) else { cmd.entity(e).remove::<Work>(); continue };
+        let Some((size, n)) = size.and_then(|s| Some((s, numbers(b, m, s, objects, frame.0)?))) else { cmd.entity(e).remove::<Work>(); continue };
         let side = n.params.z as u32;
         let mut image = |label, side: u32| {
             let grid = size.map(|s| s.div_ceil(side));

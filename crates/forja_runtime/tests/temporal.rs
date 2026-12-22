@@ -3,6 +3,7 @@
 //! To look at the photos: FORJA_FOTOS=/some/folder scripts/queue.sh cargo test -p forja_runtime --test all temporal::
 use bevy::{image::Image, prelude::*};
 use forja_core::{RunPlan, ops};
+use forja_runtime::Flow;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
@@ -17,6 +18,11 @@ struct Picture { size: [u32; 2], light: Vec<Vec3> }
 
 /// Photos of `objects` on these frames, with a camera that has this `visual`. `scripts/go.rhai` is on the camera.
 fn photos(name: &str, quality: &str, visual: Value, objects: &Value, script: &str, size: [u32; 2], frames: &[u32]) -> Vec<Picture> {
+    photos_after(0, name, quality, visual, objects, script, size, frames)
+}
+/// The same, when the scene takes this many more frames to open, with nothing on the picture in them.
+#[allow(clippy::too_many_arguments)]
+fn photos_after(more: u32, name: &str, quality: &str, visual: Value, objects: &Value, script: &str, size: [u32; 2], frames: &[u32]) -> Vec<Picture> {
     let root = std::env::temp_dir().join(format!("forja-taa-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Smooth", "com.test.smooth").unwrap();
@@ -30,7 +36,13 @@ fn photos(name: &str, quality: &str, visual: Value, objects: &Value, script: &st
     let out = root.join("out");
     std::fs::create_dir_all(&out).unwrap();
     let plan: RunPlan = serde_json::from_value(json!({"frames": frames[frames.len() - 1] + 2, "screen": size, "quality": quality, "screenshots": frames})).unwrap();
-    forja_runtime::auto::run(&root, plan, &out);
+    let wait = move |mut flow: ResMut<Flow>, mut left: Local<Option<u32>>, mut things: Query<&mut Visibility, With<Mesh3d>>| {
+        let Flow::Warmup(n) = &mut *flow else { return };
+        let left = left.get_or_insert(more);
+        for mut v in &mut things { v.set_if_neq(if *left > 0 { Visibility::Hidden } else { Visibility::Inherited }); }
+        if *left > 0 { (*left, *n) = (*left - 1, 5); }
+    };
+    forja_runtime::auto::run_with(&root, plan, &out, |app| { if more > 0 { app.add_systems(PreUpdate, wait); } });
     let shots = frames.iter().map(|f| {
         let bytes = std::fs::read(out.join(format!("frame_{f:05}.png"))).unwrap_or_else(|e| panic!("{name}: no photo of {f} ({e})"));
         if let Some(keep) = std::env::var_os("FORJA_FOTOS") { let _ = std::fs::write(PathBuf::from(keep).join(format!("taa_{name}_{f}.png")), &bytes); }
@@ -141,4 +153,18 @@ fn a_jump_starts_again_and_a_still_picture_is_quiet() {
 fn low_quality_goes_with_fxaa() {
     let [fxaa, taa] = ["fxaa", "taa"].map(|a| photos(&format!("low_{a}"), "low", json!({"antialias": a}), &fence(), SLOW, SCREEN, &[AT]).remove(0));
     assert_eq!(fxaa.light, taa.light);
+}
+
+/// A busy computer takes more frames to open a scene, and what the camera saw meanwhile is not the same. The photos are.
+#[test]
+fn a_photo_does_not_depend_on_how_long_the_scene_took_to_open() {
+    let visual = json!({"antialias": "taa", "motion_blur": 1.0, "contact_shadows": 1.0});
+    let all = |more: u32| photos_after(more, &format!("after_{more}"), "high", visual.clone(), &fence(), SLOW, SCREEN, &[1, 2, 12]);
+    let usual = all(0);
+    for more in [1, 6, 35] {
+        for (frame, (a, b)) in [1, 2, 12].iter().zip(usual.iter().zip(&all(more))) {
+            let changed = a.light.iter().zip(&b.light).filter(|(a, b)| a != b).count();
+            assert_eq!(changed, 0, "pixels of frame {frame} that changed when the scene took {more} more frames to open");
+        }
+    }
 }

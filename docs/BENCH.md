@@ -1531,7 +1531,7 @@ frame, of that the points of the main picture 0.49 -> 0.38) were measured with t
 card at each frame. With the processor a frame ahead, that cut cost more than it saved, 2.62 -> 2.77 ms: the game waited for
 the answer at the end of each frame. Since the evening of 20/12 it runs as above; it leaves out the same objects, and of the
 240 photos of the test scenes 234 are equal byte by byte (the other 6, moving physics and the first frames of TAA, differ as two
-equal runs do).
+equal runs do; since 21/12 the ones of TAA are the same in every run: `docs/EFFECTS.md`, "Smoothing over time").
 
 - **Nothing to prepare and nothing to mark.** The walls of a model come with it, and the ones of that whole map take 0.7 MB and 10 ms
   when it opens. An object leaves after 4 frames behind something, and comes back in the same frame in which it can show.
