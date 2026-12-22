@@ -24,6 +24,7 @@ mod hidden;
 mod image_bits;
 mod joint;
 mod languages;
+mod late_files;
 mod life;
 #[cfg(feature = "bake")]
 mod light_grid;

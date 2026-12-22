@@ -2099,6 +2099,8 @@ pub mod cli {
     pub const JOGO_HAS_NO_MODEL: Txt = Txt(["'{a}' não tem model", "'{a}' has no model"]);
     /// `cli.jogo.model_is_still_loading`
     pub const JOGO_MODEL_IS_STILL_LOADING: Txt = Txt(["o modelo '{path}' ainda está carregando", "model '{path}' is still loading"]);
+    /// `cli.jogo.model_has_no_scene`
+    pub const JOGO_MODEL_HAS_NO_SCENE: Txt = Txt(["o modelo '{path}' não tem nenhuma cena dentro, então não aparece: exporte de novo com os objetos dentro de uma cena", "model '{path}' has no scene inside, so it doesn't show: export it again with its objects in a scene"]);
     /// `cli.jogo.the_model_of_has_no`
     pub const JOGO_THE_MODEL_OF_HAS_NO: Txt = Txt(["o modelo de '{a}' não tem a parte '{name}'; tem: {b}", "the model of '{a}' has no part '{name}'; it has: {b}"]);
     /// `cli.jogo.was_just_added`
@@ -7313,6 +7315,7 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.the_model_s_object_doesn", cli::JOGO_THE_MODEL_S_OBJECT_DOESN),
     ("cli.jogo.has_no_model", cli::JOGO_HAS_NO_MODEL),
     ("cli.jogo.model_is_still_loading", cli::JOGO_MODEL_IS_STILL_LOADING),
+    ("cli.jogo.model_has_no_scene", cli::JOGO_MODEL_HAS_NO_SCENE),
     ("cli.jogo.the_model_of_has_no", cli::JOGO_THE_MODEL_OF_HAS_NO),
     ("cli.jogo.was_just_added", cli::JOGO_WAS_JUST_ADDED),
     ("cli.jogo.set_part_the_model_of", cli::JOGO_SET_PART_THE_MODEL_OF),

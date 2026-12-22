@@ -1953,7 +1953,8 @@ pub struct RunPlan {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_s: Option<u32>,
     /// Plays at the speed of the computer clock, 60 frames per second, instead of as fast as it can. For a game that talks
-    /// to a server or to another copy of itself. The wait uses no CPU; a script that waits in a loop uses a whole core
+    /// to a server or to another copy of itself. The wait uses no CPU; a script that waits in a loop uses a whole core.
+    /// The files that the game asks for while it plays come some frames later, as for the player; without this, the run waits for them
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub real_time: bool,
     /// Seed for random(): same seed, same result

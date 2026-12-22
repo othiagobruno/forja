@@ -325,7 +325,7 @@ pub fn solid(world: &mut World, e: Entity, c: &Components, shape: avian3d::prelu
 }
 /// Poe ou troca o modelo do objeto.
 pub fn model(world: &mut World, e: Entity, m: &core::Model) {
-    let scene = world.resource::<AssetServer>().load(GltfAssetLabel::Scene(0).from_asset(m.path.clone()));
+    let scene = crate::model_files::scene(world, &m.path);
     world.entity_mut(e).insert((WorldAssetRoot(scene), anim::Anim::model(m)));
     crate::animator::start_shapes(world, e, m);
 }

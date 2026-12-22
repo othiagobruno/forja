@@ -1449,6 +1449,7 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.the_model_s_object_doesn` | the model's object doesn't exist | |
 | `cli.jogo.has_no_model` | '{a}' has no model | |
 | `cli.jogo.model_is_still_loading` | model '{path}' is still loading | |
+| `cli.jogo.model_has_no_scene` | model '{path}' has no scene inside, so it doesn't show: export it again with its objects in a scene | |
 | `cli.jogo.the_model_of_has_no` | the model of '{a}' has no part '{name}'; it has: {b} | |
 | `cli.jogo.was_just_added` | was just added | |
 | `cli.jogo.set_part_the_model_of` | set_part: the model of '{a}' has no part '{b}'; it has: {c} | |

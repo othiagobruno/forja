@@ -108,7 +108,9 @@ pub(crate) struct Zoom(pub f32);
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Hits>().init_resource::<Focus>()
-        .add_systems(Update, (nest, hide, (touch, typing, soft_keyboard.run_if(resource_changed::<Focus>), lift_for_keyboard, lists.run_if(lists_moved), fields, tabs, animate.run_if(any_with_component::<Anim>), fade.run_if(alpha_changed)).chain()))
+        // After the scripts, which also run in this group while the world is stopped, and before the layout: what a script makes, shows or
+        // hides in this frame is in its place in this same frame.
+        .add_systems(Update, ((nest, hide).chain().after(script::run).before(fx::layout), (touch, typing, soft_keyboard.run_if(resource_changed::<Focus>), lift_for_keyboard, lists.run_if(lists_moved), fields, tabs, animate.run_if(any_with_component::<Anim>), fade.run_if(alpha_changed)).chain()))
         .add_systems(FixedUpdate, forget.after(script::run))
         // Pausa do mundo (set_time_scale(0)): fisica, animacoes e passos fixos param, mas as telas e os scripts
         // seguem, uma vez por quadro e com dt 0, para a tela de pausa responder.
@@ -216,6 +218,8 @@ fn nest(mut cmds: Commands, parts: Query<(Entity, &OwnedBy), (Without<ChildOf>, 
 /// Tela fechada nao custa: o item de cima escondido guarda o `Node` (o Bevy UI anda pela arvore a partir das raizes
 /// com Node a cada quadro: layout, pilha, recorte) e o item de dentro de outro sai do layout (`Display::None`).
 /// Mostrar de novo devolve o Node no mesmo quadro, antes do layout: nada aparece fora do lugar.
+/// Always after `nest`: an item hidden in the frame where it is born was put away as one from the top, went inside of its panel after
+/// that, and never came back.
 #[allow(clippy::type_complexity)] // sistema do Bevy
 fn hide(mut parts: Query<(Entity, &OwnedBy, &mut Visibility, Option<&mut Node>, Has<ChildOf>, Option<&Folded>), (Or<(With<Node>, With<Stowed>)>, Without<Obj>)>,
     objs: Query<(Option<&Visibility>, Option<&ChildOf>), With<Obj>>, changed: Query<(), (With<Obj>, Changed<Visibility>)>, added: Query<(), Added<OwnedBy>>,

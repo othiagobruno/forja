@@ -11,16 +11,36 @@
 //! image alive: one that no material uses was dropped while it was still loading, and the model waited for it forever, with
 //! the game stopped before the first frame. Here the images of a model stay until the model is ready, and then the ones
 //! that nobody uses leave the memory.
+//!
+//! For the same reason a model that started to load arrives, also when the object that asked for it is gone (`scene`).
 use crate::{core::compact::{EXTENSION, Geometry, Packed}, *};
-use bevy::{asset::{AssetPath, LoadContext, RenderAssetUsages}, gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf},
-    mesh::{Indices, MeshVertexAttribute, PrimitiveTopology, VertexAttributeValues}, platform::collections::HashMap as BevyMap, render::RenderApp, tasks::ConditionalSendFuture};
+use bevy::{asset::{AssetLoadError, AssetPath, LoadContext, LoadState, RenderAssetUsages}, gltf::{GltfAssetLabel, GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler, GltfExtensionHandlers}, gltf},
+    mesh::{Indices, MeshVertexAttribute, PrimitiveTopology, VertexAttributeValues}, platform::collections::HashMap as BevyMap, render::RenderApp, tasks::ConditionalSendFuture,
+    world_serialization::WorldAsset};
 use std::{collections::HashMap, sync::{Arc, Mutex}};
 
 pub fn plugin(app: &mut App) {
     // Without a video card nobody sees the light versions.
     let held = Held { light: app.get_sub_app(RenderApp).is_some(), ..Held::default() };
     listen(app, held.clone());
-    app.insert_resource(held).add_systems(Last, release);
+    app.insert_resource(held).init_resource::<Coming>().add_systems(Last, release);
+}
+
+/// The scenes of models that are still loading. To load a part of a file, Bevy marks the whole file as on its way. When the last
+/// one who wanted the part leaves, it stops, and the mark stays: who waits for the file waits forever. A game that changed scenes
+/// while the models of its scripts were coming never opened a scene with one of them. Here they stay until they arrive.
+#[derive(Resource, Default)]
+struct Coming(Vec<Handle<WorldAsset>>);
+
+/// The scene of a model, for an object to show.
+pub(crate) fn scene(world: &mut World, path: &str) -> Handle<WorldAsset> {
+    let server = world.resource::<AssetServer>().clone();
+    let h = server.load(GltfAssetLabel::Scene(0).from_asset(path.to_string()));
+    if !settled(&server, h.id()) {
+        let mut c = world.get_resource_or_init::<Coming>();
+        if !c.0.contains(&h) { c.0.push(h.clone()); }
+    }
+    h
 }
 
 /// `h` sees every model that loads from now on.
@@ -138,7 +158,19 @@ fn sizes(file: &gltf::Document) -> Vec<f32> {
     }
     v
 }
-fn release(held: Res<Held>, server: Res<AssetServer>) {
+fn release(held: Res<Held>, mut coming: ResMut<Coming>, server: Res<AssetServer>, sc: Option<Res<script::Scripts>>) {
+    if !coming.0.is_empty() {
+        coming.0.retain(|h| {
+            if !settled(&server, h.id()) { return true; }
+            // The file came with no scene inside. Bevy says only that this part is missing, and the mark stays here too: read
+            // once more, the file as a whole arrives.
+            if let LoadState::Failed(e) = server.load_state(h.id()) && let AssetLoadError::MissingLabel { base_path, .. } = &*e {
+                server.reload(base_path.clone());
+                if let Some(sc) = &sc { sc.shared.lock().unwrap().error(format!("model '{base_path}' has no scene inside, so it doesn't show: export it again with its objects in a scene")); }
+            }
+            false
+        });
+    }
     let mut all = held.all.lock().unwrap();
     if all.is_empty() { return; }
     all.retain(|model, _| server.get_path_id(model).is_some_and(|id| !settled(&server, id)));
@@ -149,7 +181,7 @@ mod tests {
     use super::*;
     use bevy::{asset::{AssetPlugin, RenderAssetUsages, io::{AssetReader, AssetReaderError, AssetSourceBuilder, AssetSourceId, PathStream, Reader, file::FileAssetReader}},
         gltf::{Gltf, GltfPlugin}, image::{CompressedImageFormats, ImageLoader, ImagePlugin}, mesh::MeshPlugin, render::render_resource::{Extent3d, TextureDimension, TextureFormat}, tasks::futures_lite::future::yield_now,
-        world_serialization::{WorldAsset, WorldSerializationPlugin}};
+        world_serialization::WorldSerializationPlugin};
     use std::{path::Path, sync::atomic::{AtomicBool, Ordering}, time::Duration};
 
     /// A disk where the images only come when `open` says so.

@@ -16,7 +16,7 @@
 //! Dormir (`settings.regions.sleep` > 0, so no jogo): objeto do topo alem dessa distancia para a fisica, o on_update e
 //! as animacoes, e volta onde estava ao chegar a 0,9 x `sleep`.
 use crate::{core::{ALWAYS_TAG, GameObject, Regions, Scene}, *};
-use bevy::{asset::UntypedHandle, gltf::GltfAssetLabel};
+use bevy::asset::UntypedHandle;
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::sync::Arc;
 use std::time::Duration;
@@ -211,11 +211,10 @@ fn def(world: &mut World, id: &str) -> Option<Def> {
 fn files(world: &mut World, f: &Family) -> Vec<UntypedHandle> {
     let defs: Vec<Def> = f.iter().filter_map(|id| def(world, id)).collect();
     for (p, n) in defs.iter().flat_map(|o| crate::thrift::needs(&o.components)) { crate::thrift::need(world, &p, n); }
+    let mut v: Vec<UntypedHandle> = defs.iter().filter_map(|o| o.components.model.as_ref()).map(|m| crate::model_files::scene(world, &m.path).untyped()).collect();
     let s = world.resource::<AssetServer>();
-    let mut v = vec![];
     for o in &defs {
         let c = &o.components;
-        if let Some(m) = &c.model { let h = s.load(GltfAssetLabel::Scene(0).from_asset(m.path.clone())); v.push(WorldAssetRoot(h).0.untyped()); }
         if let Some(t) = c.mesh.as_ref().and_then(|m| m.texture.clone()) { v.push(s.load::<Image>(t).untyped()); }
         if let Some(sp) = &c.sprite { v.push(s.load::<Image>(sp.image.clone()).untyped()); }
     }

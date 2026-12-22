@@ -302,3 +302,40 @@ fn reopened_items_draw_the_same() {
     }
     assert!(diff(&a, &b, 54, 100) < 20, "o texto que nunca fechou fica igual");
 }
+
+/// A screen is made while the game plays, and its script hides some of its items at once. Shown later, they are in their place: an
+/// item that was hidden before it went inside of its panel never came back.
+#[test]
+fn items_hidden_at_birth_come_back() {
+    let tmp = std::env::temp_dir().join(format!("forja-born-hidden-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let write = |p: &str, t: String| { let p = tmp.join(p); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); std::fs::write(p, t).unwrap(); };
+    write("forja.json", serde_json::json!({"name": "Test", "bundle_id": "com.example.test", "start_scene": "main"}).to_string());
+    write("scenes/main.scene.json", serde_json::json!({"objects": [{"id": "camera", "position": [0, 2, 8], "components": {"camera": {}}}]}).to_string());
+    write("prefabs/box.prefab.json", serde_json::json!({"objects": [
+        {"id": "box"},
+        {"id": "panel", "parent": "box", "components": {"panel": {"size": [300, 400], "anchor": "center"}}},
+        {"id": "group", "parent": "panel"},
+        {"id": "ok", "parent": "group", "components": {"button": {"action": "ok", "label": "OK", "anchor": "center", "size": [100, 60]}}},
+        {"id": "words", "parent": "panel", "components": {"text": {"text": "Words", "size": 24, "anchor": "top"}}},
+        {"id": "always", "parent": "panel", "components": {"text": {"text": "Always", "size": 24, "anchor": "bottom"}}}
+    ]}).to_string());
+    // The world stops in the step that makes the copy: scripts go on, once more in that same frame (`world_paused`).
+    let bot = r#"fn on_update(dt) { let n = get_var("n", 0) + 1; set_var("n", n);
+        if n == 5 { set_var("c", create("box", 0.0, 0.0, 0.0)); set_time_scale(0.0); }
+        if n == 6 { for i in ["ok", "words"] { set_visible(get_var("c") + "/" + i, false); } }
+        if n == 15 { for i in ["ok", "words"] { set_visible(get_var("c") + "/" + i, true); } } }"#;
+    for pictures in [vec![], vec![20]] {
+        let out = tmp.join("out");
+        std::fs::create_dir_all(&out).unwrap();
+        let plan = serde_json::json!({"scene": "main", "frames": 22, "screen": [390, 844], "inspect": [10, 21], "screenshots": pictures, "bot": bot});
+        let ok = forja_runtime::auto::run(&tmp, serde_json::from_value::<RunPlan>(plan).unwrap(), &out);
+        let rep: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        assert!(ok, "{}", rep["errors"]);
+        let seen = |i: usize| -> Vec<(String, bool, bool)> { rep["inspect"][i]["ui"].as_array().unwrap().iter()
+            .map(|u| (u["id"].as_str().unwrap().rsplit('/').next().unwrap().to_string(), u["visible"] == true, u["rect"][2].as_f64().unwrap() > u["rect"][0].as_f64().unwrap())).collect() };
+        for (id, visible, _) in seen(0) { assert_eq!(visible, !["ok", "words"].contains(&id.as_str()), "{id} at frame 10, pictures {pictures:?}"); }
+        for (id, visible, sized) in seen(1) { assert!(visible && sized, "{id} did not come back, pictures {pictures:?}: {}", rep["inspect"][1]["ui"]); }
+    }
+    let _ = std::fs::remove_dir_all(&tmp);
+}

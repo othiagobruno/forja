@@ -22,11 +22,13 @@ pub fn plugin(app: &mut App) {
         });
 }
 
+/// How the error of `find` ends while the file is on its way.
+const LOADING: &str = "is still loading";
 /// Pose da parte vista do objeto do modelo, como esta no arquivo, e o no dela.
 fn find(world: &World, of: Entity, name: &str) -> Result<(Transform, Handle<GltfNode>), String> {
     let o = world.get::<Obj>(of).ok_or("the model's object doesn't exist")?;
     let path = &o.def.components.model.as_ref().ok_or_else(|| format!("'{}' has no model", o.def.id))?.path;
-    let g = world.resource::<AssetServer>().get_handle::<Gltf>(path.clone()).and_then(|h| world.resource::<Assets<Gltf>>().get(&h)).ok_or_else(|| format!("model '{path}' is still loading"))?;
+    let g = world.resource::<AssetServer>().get_handle::<Gltf>(path.clone()).and_then(|h| world.resource::<Assets<Gltf>>().get(&h)).ok_or_else(|| format!("model '{path}' {LOADING}"))?;
     let nodes = world.resource::<Assets<GltfNode>>();
     let Some(want) = g.named_nodes.get(name) else {
         let mut all: Vec<&str> = g.named_nodes.keys().map(|k| &**k).collect();
@@ -60,7 +62,7 @@ fn settle(world: &mut World, e: Entity) {
     if !placed {
         let (local, node) = match find(world, of, &part) {
             Ok(x) => x,
-            Err(m) => { if !m.contains("carregando") { script::error(world, format!("{}: {m}", def.id)); } return; }
+            Err(m) => { if !m.ends_with(LOADING) { script::error(world, format!("{}: {m}", def.id)); } return; }
         };
         let here = joint::pose(world, of) * local;
         let up = world.get::<ChildOf>(e).map(|c| c.parent());
