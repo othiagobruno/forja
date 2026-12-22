@@ -103,11 +103,11 @@ impl AssetReader for ProjectFiles {
         let file = self.ready(path).or_else(|| self.place(path)).filter(|f| f.is_file());
         file.map(|path| Disk { path, file: None, _reading: Reading::new(&self.1) }).ok_or_else(|| AssetReaderError::NotFound(path.into()))
     }
-    /// Only a ready image has one: it says that the file with the name of a .png is a KTX2. A `.meta` in the project is
-    /// of another program.
+    /// Only a ready image has one: it says that the file with the name of a .png is a KTX2. One that is still a PNG (the images of
+    /// screens) needs none. A `.meta` in the project is of another program.
     async fn read_meta<'a>(&'a self, path: &'a Path) -> Result<impl Reader + 'a, AssetReaderError> {
         let image = path.extension().is_some_and(|e| ["png", "jpg", "jpeg"].iter().any(|x| e.eq_ignore_ascii_case(x)));
-        if image && self.ready(path).is_some() { Ok(VecReader::new(texture::meta(true).into_bytes())) } else { Err(AssetReaderError::NotFound(path.into())) }
+        if image && self.ready(path).is_some_and(|f| f.extension().is_some_and(|e| e == "ktx2")) { Ok(VecReader::new(texture::meta(true).into_bytes())) } else { Err(AssetReaderError::NotFound(path.into())) }
     }
     /// As Bevy's own reader: the names from the project folder, without hidden files and `.meta`.
     async fn read_directory<'a>(&'a self, path: &'a Path) -> Result<Box<PathStream>, AssetReaderError> {

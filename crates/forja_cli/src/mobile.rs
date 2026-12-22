@@ -129,8 +129,8 @@ pub(crate) struct Synced { pub copied: usize, pub kept: usize, pub removed: usiz
 /// original, entao o proximo build reconhece o arquivo igual sem ler o conteudo. Com `prune`, apaga
 /// em `to` o que nao existe mais em `from`. Projeto grande: o 2o build nao copia de novo o jogo todo.
 pub(crate) fn sync(from: &Path, to: &Path, prune: bool) -> Result<Synced, String> { sync_with(from, to, prune, &Default::default()) }
-/// Like `sync`, but with what crate::textures made: each file in `swap.files` goes in its ready version (a compressed
-/// image takes Bevy's `.meta` with it), and each folder gets its `swap.extra`.
+/// Like `sync`, but with what crate::textures made: each file in `swap.files` goes in its ready version (a KTX2 at the path of a
+/// PNG takes Bevy's `.meta` with it), and each folder gets its `swap.extra`.
 pub(crate) fn sync_with(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap) -> Result<Synced, String> {
     let mut n = Synced::default();
     sync_in(from, to, prune, swap, &mut n, None)?;
@@ -159,7 +159,7 @@ fn sync_in(from: &Path, to: &Path, prune: bool, swap: &crate::textures::Swap, n:
         // original did not change (a model whose .bin did). An image also takes the .meta that says "read as KTX2".
         let (from_file, meta) = match swap.files.get(&src) {
             Some(c) => {
-                if crate::textures::is_image(&name.to_string_lossy()) {
+                if crate::textures::is_image(&name.to_string_lossy()) && c.extension().is_some_and(|e| e == "ktx2") {
                     let mut m = name.clone();
                     m.push(".meta");
                     let meta_file = to.join(&m);
@@ -807,15 +807,19 @@ mod tests {
         fs::write(root.join("images/a.png"), vec![1u8; 4000]).unwrap();
         fs::write(root.join("images/b.png"), vec![2u8; 100]).unwrap();
         fs::write(root.join("ready.ktx2"), vec![3u8; 500]).unwrap();
-        let swap = crate::textures::Swap { files: [(root.join("images/a.png"), root.join("ready.ktx2"))].into(), extra: [(root.join("images"), [("only-in-the-app.ktx2".to_string(), root.join("ready.ktx2"))].into())].into(), lock: None };
+        // An image of a screen: its ready file is still a PNG.
+        fs::write(root.join("images/c.jpg"), vec![4u8; 90]).unwrap();
+        fs::write(root.join("ready.png"), vec![5u8; 80]).unwrap();
+        let swap = crate::textures::Swap { files: [(root.join("images/a.png"), root.join("ready.ktx2")), (root.join("images/c.jpg"), root.join("ready.png"))].into(), extra: [(root.join("images"), [("only-in-the-app.ktx2".to_string(), root.join("ready.ktx2"))].into())].into(), lock: None };
         let n = sync_with(&root.join("images"), &out, true, &swap).unwrap();
-        assert_eq!(n.copied, 3);
+        assert_eq!(n.copied, 4);
+        assert_eq!((fs::read(out.join("c.jpg")).unwrap(), out.join("c.jpg.meta").exists()), (vec![5u8; 80], false));
         assert_eq!(fs::read(out.join("only-in-the-app.ktx2")).unwrap(), vec![3u8; 500], "an image taken out of a model");
         assert_eq!(fs::read(out.join("a.png")).unwrap(), vec![3u8; 500], "a comprimida no lugar do PNG");
         assert!(fs::read_to_string(out.join("a.png.meta")).unwrap().contains("Ktx2"));
         assert!(!out.join("b.png.meta").exists());
         // De novo: nada copia e o .meta nao e apagado como sobra.
-        assert_eq!(sync_with(&root.join("images"), &out, true, &swap).unwrap(), Synced { copied: 0, kept: 3, removed: 0 });
+        assert_eq!(sync_with(&root.join("images"), &out, true, &swap).unwrap(), Synced { copied: 0, kept: 4, removed: 0 });
         assert!(out.join("a.png.meta").is_file());
         // Sem a troca (compressao desligada), o PNG volta e o .meta sai.
         sync(&root.join("images"), &out, true).unwrap();

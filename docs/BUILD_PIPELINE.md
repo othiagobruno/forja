@@ -679,7 +679,8 @@ and `tools` are the ones to put in `build.exclude`. Compressed textures (section
 
 ## 17. Compressed textures (20/12)
 A PNG or JPG takes 4 bytes per point on the video card, plus a third for the smaller versions (mipmaps). Like Unity,
-every build now turns the textures of 3D objects into a format the video card reads without unpacking:
+every build now turns the textures of 3D objects, and since 22/12 the images of screens too, into a format the video card reads
+without unpacking:
 
 | Build | Format | Bytes per point | Who makes it | Turns it off in `forja.json` |
 |---|---|---|---|---|
@@ -690,10 +691,10 @@ every build now turns the textures of 3D objects into a format the video card re
 
 - **Which images:** the `texture` of materials and shapes (scenes, prefabs, `materials/`), the images of project shaders
   (values in the scene and defaults of the `.wgsl`) and the ones inside or next to models (`.glb`, `.gltf`). In a big game
-  most of the video memory is in the models.
-- **What stays as it is:** sprites, tile maps and screens (hard pixels); the relief of a terrain and the faces of a
-  reflection probe (the processor reads their values); images up to 64 x 64; anything that loses too much (next point). An
-  image that is also used in one of these places stays too.
+  most of the video memory is in the models. All the other images of the app are for screens, particles and sprites (17.4).
+- **What stays as it is:** pixel art and tile maps (hard pixels); the relief of a terrain and the faces of a reflection probe
+  (the processor reads their values); images up to 64 x 64; anything that loses too much (next point). An image that is also
+  used in one of these places stays too.
 - **Any size (21/12):** the sides do not have to be multiples of the block: past the right and bottom edges, the last blocks
   have points that nobody reads. Only DirectX 12 refuses that, so there the engine opens such an image when it arrives (4 times
   the memory, the same picture). `FORJA_X_WHOLE_BLOCKS=1` does the same on any computer, to try it.
@@ -830,3 +831,42 @@ file); `crates/forja_editor/src/textures.rs` (background work). Compact models: 
 `simplify::tests::*`, `compact::tests::*`, `geometry::tests::*`, `auto_lod::*` in the engine tests,
 `ready::tests::*` and `texture::*` in the engine tests. To measure a real game:
 `FORJA_PACK=<a copy of it> scripts/queue.sh cargo test -p forja_cli a_real_project -- --ignored --nocapture`.
+
+### 17.4 Images of screens (22/12)
+Menus, buttons, photos, particles and sprites were still 4 bytes per point. Now `forja textures` and every build (not the Web)
+compress them too, also the ones that only a script knows: every image that goes to the app counts.
+
+- **A stricter check.** People look at a screen from the front, still and at its full size, so only that size is checked. The
+  lighter blocks need 46 dB (a 3D texture 40) and at most 1% of the pieces below 32. 4x4 and BC7 need 38 dB (36) and at most 5%
+  below 30. Only the pieces with something in them count: in a big flat panel, all there is to see is its round corners. The color
+  of a transparent point next to something visible counts too: an image drawn at another size mixes them at the edge.
+- **The blocks go inside a PNG, as its pixels** (`forja_core::texture::sheet`). Most of a screen image is flat or empty, so its PNG
+  is small: with the blocks in a KTX2, the app of the game below would grow by 165 MB. The PNG packs them, and the engine
+  opens it as any other and finds the blocks (`image_bits.rs`). A photo that was a JPG still gets bigger: the 7 of this game
+  add 14 MB, and all the others together get smaller.
+- **Only the full size stays in memory**, as with a PNG. The smaller versions are in the file for a script that puts the image on
+  a 3D object: the engine reads the file again.
+- **What stays as it is**, besides the list of section 17 (`forja_cli/src/screens.rs`): a gray image without transparency, or with 16
+  bits per color (it can be the relief of a terrain that a script makes), the images near `pixel_art`, `tilemap`, `cutout`,
+  `heightmap`, `splatmap`, `mask_image` or `faces` in a script or a data file, and what `share` and `save_image` hand over to other
+  programs, which only open a real picture. The tool follows the path back through the scripts; a photo of the game
+  (`screenshot`) keeps nothing. A path that comes from a server cannot be followed: write it once in a script that also has
+  `share` or `save_image` with it.
+- **A large game**, all its images of screens, on a phone or a Mac with Apple's chip:
+
+  | | PNG and JPG | Compressed |
+  |---|---|---|
+  | Memory with all 1,923 of them loaded | 777 MB | **138 MB** |
+  | Their files | 36 MB | 47 MB |
+  | Its big open map while it plays, high quality, 1280x576 | 1,182 MB | **1,145 MB** |
+  | The part of the video card | 846 MB | **800 MB** |
+  | Its first screen, the same way | 478 MB | **450 MB** |
+
+  106 images with more than 64 x 64 points stay as they are (55 MB): the loss would show, or they are gray. A frame does not take
+  longer: 7.1 and 7.6 ms in the map against 8.9 and 11.6, with other programs busy on the computer. In the
+  first `forja textures` for a phone, the screens take 2 min 34 s of 10 min 32 s, with 2 cores; after that, only what changed.
+- **On Windows and Linux** fewer images pass, because the engine's own BC7 encoder does worse around transparent edges: 1,098 of
+  the same game, 532 → 134 MB. The other ones stay as they are.
+- **How it looks:** all of them were opened again and compared with the originals, over a gray background. The worst one has 38.9
+  dB, half of them 56.7 or more, and the 32 worst pieces, 4 times bigger, look the same as the originals.
+- Not tried on a phone.

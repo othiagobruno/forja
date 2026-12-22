@@ -5,7 +5,8 @@
 //!   and by bc7.rs) become a KTX2 file, which Bevy sends straight to the video card. In the app a texture stays at the path of the PNG (images/x.png) with an
 //!   `images/x.png.meta` next to it that says "read this as KTX2": no script, scene or material changes. The images
 //!   of a model become KTX2 files next to it, and models of the same folder share them. Made by `forja build`
-//!   (forja_cli/src/textures.rs).
+//!   (forja_cli/src/textures.rs);
+//! - the same blocks as the pixels of a PNG, for the images of screens (`sheet`): packed, they are smaller than the picture was.
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
@@ -47,12 +48,15 @@ pub enum How {
     /// Normal map (linear RGB = direction): the 4 directions are averaged and made length 1 again, so a bumpy surface
     /// far away does not turn into short normals (dark dots in the shine).
     Normal,
+    /// sRGB color of a screen: people look at it from the front, still and at its full size, so it may lose less than the color
+    /// of a 3D object.
+    Screen,
 }
 impl How {
     /// A color with holes where the alpha is below `cut`, 0 to 1 (0 = no holes).
     pub fn cut(cut: f32) -> Self { if cut > 0.0 { Self::Cut((cut * 255.0).ceil().clamp(1.0, 255.0) as u8) } else { Self::Color } }
     /// A color: the video card brings it to linear light when it reads it.
-    pub fn srgb(self) -> bool { matches!(self, Self::Color | Self::Cut(_)) }
+    pub fn srgb(self) -> bool { matches!(self, Self::Color | Self::Cut(_) | Self::Screen) }
     /// One image for two uses. A color that something else cuts is a cut image. None = they ask for different things.
     pub fn and(self, other: Self) -> Option<Self> {
         match (self, other) {
@@ -148,7 +152,7 @@ fn line(a: &[u8], b: &[u8], out: &mut [u8], how: How) {
         let plain = |c: usize| ((four(c).map(u32::from).iter().sum::<u32>() + 2) / 4) as u8;
         let light = |c: usize| back[((four(c).map(|v| lin[v as usize] as u32).iter().sum::<u32>() + 2) / 4) as usize];
         *o = match how {
-            How::Color | How::Cut(_) => [light(0), light(1), light(2), plain(3)],
+            How::Color | How::Cut(_) | How::Screen => [light(0), light(1), light(2), plain(3)],
             How::Data => [plain(0), plain(1), plain(2), plain(3)],
             How::Normal => {
                 let v: [f32; 3] = std::array::from_fn(|c| four(c).map(f32::from).iter().sum::<f32>() / 127.5 - 4.0);
@@ -269,6 +273,42 @@ pub fn ktx2(packing: Packing, (w, h): (u32, u32), levels: &[&[u8]], srgb: bool) 
     Ok(o)
 }
 
+/// First bytes of a PNG that has blocks in the place of its pixels.
+const SHEET: [u8; 10] = *b"forja/tex1";
+/// Pixels in each row of that PNG.
+pub const SHEET_ROW: usize = 4096;
+
+/// The blocks of an image (every level, the full size first) as the pixels of a PNG (RGBA, rows of `SHEET_ROW`): 4 pixels are 1
+/// block, and the first block says what the others are.
+///
+/// Most images of screens are flat or empty: their PNG is small, and a KTX2 of the same picture up to 10 times bigger. A PNG packs
+/// the blocks too, and the app stays the same size or smaller. The file is still a PNG at the path of the original, so it needs
+/// no `.meta`; `open_sheet` finds the blocks in what comes out of it.
+pub fn sheet(packing: Packing, (w, h): (u32, u32), blocks: &[u8]) -> Vec<u8> {
+    let side = match packing { Packing::Bc7 => 0, Packing::Astc(side, _) => side as u8 };
+    let mut o = Vec::with_capacity((16 + blocks.len()).next_multiple_of(SHEET_ROW * 4));
+    o.extend_from_slice(&SHEET);
+    o.extend_from_slice(&[side, 0]);
+    for v in [w, h] { o.extend_from_slice(&(v as u16).to_le_bytes()); }
+    o.extend_from_slice(blocks);
+    o.resize(o.len().next_multiple_of(SHEET_ROW * 4), 0);
+    o
+}
+/// The pixels of a PNG that `sheet` made become only its blocks. Says how they are packed and the size of the image; it has every
+/// level. Any other picture stays as it is.
+pub fn open_sheet(pixels: &mut Vec<u8>) -> Option<(Packing, (u32, u32))> {
+    let head: [u8; 16] = *pixels.first_chunk()?;
+    if !head.starts_with(&SHEET) { return None; }
+    let packing = match head[10] { 0 => Packing::Bc7, side if BLOCKS.contains(&(side as u32)) => Packing::Astc(side as u32, side as u32), _ => return None };
+    let [w, h] = [12, 14].map(|i| u16::from_le_bytes([head[i], head[i + 1]]) as usize);
+    let side = packing.block().0 as usize;
+    let len: usize = level_sizes(w, h).map(|(w, h)| w.div_ceil(side) * h.div_ceil(side) * 16).sum();
+    if w * h == 0 || pixels.len() < 16 + len { return None; }
+    pixels.truncate(16 + len);
+    pixels.drain(..16);
+    Some((packing, (w as u32, h as u32)))
+}
+
 /// Quantos niveis de mipmap tem uma textura w x h (ate 1 x 1).
 pub fn mip_count(w: u32, h: u32) -> u32 { 32 - w.max(h).max(1).leading_zeros() }
 
@@ -298,6 +338,23 @@ mod tests {
         assert_eq!(Packing::Astc(12, 12).vk_format(true), Some(184));
         assert_eq!((Packing::Astc(7, 7).vk_format(true), Packing::Bc7.vk_format(false), Packing::Bc7.vk_format(true)), (None, Some(145), Some(146)));
         assert!(ktx2_from_astc(&sample()[..40], true).is_err(), "cortado");
+    }
+    /// The blocks come back from the pixels of a PNG as they went, and no picture is taken for one of these.
+    #[test]
+    fn blocks_as_the_pixels_of_a_png() {
+        for (packing, w, h) in [(Packing::Bc7, 300, 7), (Packing::Astc(8, 8), 1, 1), (Packing::Astc(5, 5), 8192, 13), (Packing::Astc(4, 4), 256, 256)] {
+            let side = packing.block().0;
+            let blocks: Vec<u8> = (0..(0..mip_count(w, h)).map(|i| (w >> i).max(1).div_ceil(side) * (h >> i).max(1).div_ceil(side) * 16).sum::<u32>()).map(|i| (i % 251) as u8).collect();
+            let mut px = sheet(packing, (w, h), &blocks);
+            assert_eq!(px.len() % (SHEET_ROW * 4), 0);
+            let whole = px.clone();
+            assert_eq!((open_sheet(&mut px), px == blocks), (Some((packing, (w, h))), true), "{packing:?} {w} x {h}");
+            // Cut short, with a block that no card reads, or a picture: as it was.
+            for mut other in [whole[..16 + blocks.len() - 1].to_vec(), { let mut o = whole.clone(); o[10] = 7; o }, vec![255; 64], vec![1; 8]] {
+                let was = other.clone();
+                assert_eq!((open_sheet(&mut other), other == was), (None, true));
+            }
+        }
     }
     /// .astc de w x h em blocos 4x4, cheio com `fill`.
     fn astc4(w: u32, h: u32, fill: u8) -> Vec<u8> {

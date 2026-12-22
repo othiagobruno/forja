@@ -315,12 +315,13 @@ free_mine() {
 # Inside a slot the command runs at once, unless the slot was passed on while the script only waited (back).
 [ -n "$FORJA_FILA_VAGA" ] && { back; take_compiled "$@"; exec "$@"; }
 
-# `forja build` compiles the app, for a phone or a computer: it is a build. Before, it held the slot of the games for minutes.
+# `forja build` compiles the app, for a phone or a computer: it is a build. `forja textures` too: 2 cores for minutes the first
+# time. Before, they held the slot of the games.
 forja_build() {
     [ "$(basename "$1")" = forja ] || return 1
     shift
     while [ $# -gt 0 ]; do
-        case "$1" in -p|--project) shift; [ $# -gt 0 ] && shift ;; -*) shift ;; build) return 0 ;; *) return 1 ;; esac
+        case "$1" in -p|--project) shift; [ $# -gt 0 ] && shift ;; -*) shift ;; build|textures) return 0 ;; *) return 1 ;; esac
     done
     return 1
 }

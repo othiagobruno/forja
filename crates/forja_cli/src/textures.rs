@@ -7,17 +7,20 @@
 //!   it uses those when astcenc is already on the computer, in the games played from the project and in an app that is only for
 //!   these Macs (`Card::here`).
 //!
-//! - **Which images:** the `texture` of materials and shapes (scenes, prefabs, materials/), the images of project
-//!   shaders (values in the scene and defaults of the .wgsl) and the ones of the models (.glb and .gltf). Sprites, tile
-//!   maps, screens and the terrain's relief stay as they are: hard pixels, and the relief is read by the processor.
+//! - **Which images:** every one that goes to the app. For 3D: the `texture` of materials and shapes (scenes, prefabs,
+//!   materials/), the images of project shaders (values in the scene and defaults of the .wgsl) and the ones of the models (.glb
+//!   and .gltf). All the others are for screens, particles and sprites, and screens.rs says which of them stay as they are.
 //! - **Which block:** ASTC has several. The biggest one, so the lightest, whose result passes a strict check against the
 //!   original: 8 x 8, 6 x 6 or 5 x 5. Else 4 x 4 (and BC7), else the image stays as it is (`Seen::fine`). The check looks at
 //!   the whole image and at its worst pieces: a small logo on a plain texture counts. Most images fail with the lightest
 //!   blocks, so 1 block in 8 of a big image says first if the whole work is worth it (`Tool::likely`).
+//! - **Screens:** people look at these from the front and at their full size, so the check is stricter. Their blocks go inside a
+//!   PNG (texture::sheet), which packs them: most of a screen image is flat or empty, and a KTX2 would make the app bigger. The
+//!   engine opens it by what is inside (image_bits.rs), so the place of a JPG gets a PNG too.
 //! - **Every level:** each image goes with its smaller versions (mipmaps), made by the same rule the engine uses for PNG
 //!   and JPG (forja_core::texture), because the engine makes none for compressed textures. A cut image (leaf, fence:
 //!   `blend: "cutout"`, MASK in a model) keeps its holes in all of them.
-//! - **In the app:** a loose image stays at the path of the PNG with a `.meta` next to it. An image that lives inside a
+//! - **In the app:** a loose image stays at the path of the PNG, with a `.meta` next to it when it is a KTX2. An image that lives inside a
 //!   model becomes a file of its own in the folder of the model, named after its content: models that repeat an image
 //!   load it once, and the download has it once. The models stay at their paths, so scenes, materials and scripts do not
 //!   change. Sharing stops at the folder because an extra pack (Play Asset Delivery) takes whole folders.
@@ -27,6 +30,7 @@
 //! (`forja textures`, forja_core::ready): the editor, `forja play` and `forja run` read it in the place of the originals.
 use crate::geometry::{self, Compact, Placed};
 use forja_core::{BuildSettings, bc7, glb::percent_decode, live::net::file_hash, material::CUT, ops, ready::{self, Ready, image_name, stamp}, shader, texture::{self, How, Packing}};
+use image::{ExtendedColorType, ImageEncoder, codecs::png::{CompressionType, FilterType, PngEncoder}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io::{Cursor, Read}, ops::Range, path::{Component, Path, PathBuf}, process::Command, sync::{Arc, Condvar, Mutex, Weak, mpsc}, time::{Instant, SystemTime, UNIX_EPOCH}};
@@ -183,14 +187,14 @@ pub fn referenced(root: &Path) -> (BTreeMap<String, How>, BTreeSet<String>) {
     (f.out, f.numbers)
 }
 
-/// Every model that goes to the app (`mobile::Pick`): a script can ask for one that no scene names.
-fn models(root: &Path) -> BTreeSet<String> {
+/// Every file that goes to the app (`mobile::Pick`): a script can ask for a model or an image that no scene names.
+fn app_files(root: &Path) -> BTreeSet<String> {
     fn walk(d: &Path, rel: &str, pick: &crate::mobile::Pick, out: &mut BTreeSet<String>) {
         let Ok(rd) = fs::read_dir(d) else { return };
         for e in rd.flatten() {
             let (p, r) = (e.path(), format!("{rel}/{}", e.file_name().to_string_lossy()));
             if !pick.keep(&r, p.is_dir()) { continue; }
-            if p.is_dir() { walk(&p, &r, pick, out) } else if is_model(&r) { out.insert(r); }
+            if p.is_dir() { walk(&p, &r, pick, out) } else { out.insert(r); }
         }
     }
     let (pick, mut out) = (crate::mobile::Pick::of(root), BTreeSet::new());
@@ -246,10 +250,12 @@ struct Use { image: usize, key: String, ways: Vec<String> }
 struct Made { side: u32, w: u32, h: u32 }
 
 /// What an image is for, in the name of its ready file: a letter, and then the lowest solid alpha of a cut image.
-fn mark(how: How) -> String { match how { How::Color => "c".into(), How::Cut(alpha) => format!("h{alpha:02x}"), How::Data => "d".into(), How::Normal => "n".into() } }
+fn mark(how: How) -> String { match how { How::Color => "c".into(), How::Cut(alpha) => format!("h{alpha:02x}"), How::Data => "d".into(), How::Normal => "n".into(), How::Screen => "p".into() } }
 /// Name of an image in the folder of ready files: its content and what it is for, because the same picture as a color
 /// and as plain values is compressed in two ways.
 fn key(b: &[u8], how: How) -> String { format!("{}{}", file_hash(b), mark(how)) }
+/// The ready file of an image. For a screen it is a PNG with the blocks inside (texture::sheet).
+fn ready_file(key: &str) -> String { format!("{key}.{}", if key.ends_with('p') { "png" } else { "ktx2" }) }
 /// How a texture of a model is read, in 4 letters: near, far, and what happens past the left/right and the top/bottom
 /// edges. `_` = the model does not say.
 fn reading(j: &Value, texture: &Value) -> String {
@@ -260,14 +266,18 @@ fn reading(j: &Value, texture: &Value) -> String {
     }).collect()
 }
 
-/// One image on its way: the file (PNG or JPG), then the pixels of every level (RGBA), then the KTX2.
-struct Pic { key: String, from: String, how: How, w: usize, h: usize, file: Vec<u8>, data: Vec<u8>, ktx2: Option<(usize, Vec<u8>)>, error: Option<String> }
+/// One image on its way: the file (PNG or JPG), then the pixels of every level (RGBA), then the ready file.
+struct Pic { key: String, from: String, how: How, w: usize, h: usize, file: Vec<u8>, data: Vec<u8>, ready: Option<(usize, Vec<u8>)>, error: Option<String> }
 impl Pic {
     /// The file becomes pixels, with every level.
+    /// No pixels after this: the image stays as it is.
     fn decode(&mut self) {
         match image::load_from_memory(&std::mem::take(&mut self.file)) {
             Ok(img) => {
+                let deep = img.color().bytes_per_pixel() / img.color().channel_count() > 1;
                 self.data = img.into_rgba8().into_raw();
+                // Heights or a mask, that only a script or a data file names: the processor reads the numbers of the file.
+                if self.how == How::Screen && (deep || self.data.as_chunks::<4>().0.iter().all(|p| p[0] == p[1] && p[1] == p[2] && p[3] == 255)) { self.data = vec![]; return; }
                 texture::grow_levels(&mut self.data, self.w, self.h);
                 texture::fill_levels(&mut self.data, self.w, self.h, self.how, 0);
             }
@@ -287,6 +297,8 @@ impl Pic {
             at += w * h * 4;
         }
     }
+    /// The check looks at the level of this size: the only one that a screen shows is the full one.
+    fn seen(&self, size: (usize, usize)) -> bool { self.how != How::Screen || size == (self.w, self.h) }
     fn count(&self, side: usize) -> usize { texture::level_sizes(self.w, self.h).map(|(w, h)| w.div_ceil(side) * h.div_ceil(side)).sum() }
     /// BC7, when it passes the check.
     fn bc7(&mut self) -> Result<(), String> {
@@ -296,7 +308,7 @@ impl Pic {
             let px: bc7::Pixels = std::array::from_fn(|i| { let at = ((y0 + i / 4).min(h - 1) * w + (x0 + i % 4).min(w - 1)) * 4; [level[at], level[at + 1], level[at + 2], level[at + 3]] });
             let b = bc7::encode(&px);
             let back = bc7::decode(&b).unwrap_or_default();
-            s.block(4, (0..16).filter(|i| y0 + i / 4 < h && x0 + i % 4 < w).map(|i| (px[i], back[i])));
+            if self.seen((w, h)) { s.block(4, self.how, (0..16).filter(|i| y0 + i / 4 < h && x0 + i % 4 < w).map(|i| (px[i], back[i]))); }
             out.extend_from_slice(&b);
         });
         if s.fine(4, self.how) { self.done(Packing::Bc7, &out)?; }
@@ -305,25 +317,35 @@ impl Pic {
     }
     /// The blocks of every level become the file.
     fn done(&mut self, packing: Packing, blocks: &[u8]) -> Result<(), String> {
-        let (side, mut at) = (packing.block().0 as usize, 0);
+        let (side, mut at, size) = (packing.block().0 as usize, 0, (self.w as u32, self.h as u32));
         let levels: Vec<&[u8]> = texture::level_sizes(self.w, self.h).map(|(w, h)| { let b = &blocks[at..at + w.div_ceil(side) * h.div_ceil(side) * 16]; at += b.len(); b }).collect();
-        self.ktx2 = Some((side, texture::ktx2(packing, (self.w as u32, self.h as u32), &levels, self.how.srgb())?));
+        let file = if self.how == How::Screen {
+            let (px, mut png) = (texture::sheet(packing, size, &blocks[..at]), vec![]);
+            let rows = px.len() / (texture::SHEET_ROW * 4);
+            // Without filters: they are made for neighbors that look alike, and here they are pieces of blocks.
+            PngEncoder::new_with_quality(&mut png, CompressionType::Default, FilterType::NoFilter)
+                .write_image(&px, texture::SHEET_ROW as u32, rows as u32, ExtendedColorType::Rgba8).map_err(|e| e.to_string())?;
+            png
+        } else { texture::ktx2(packing, size, &levels, self.how.srgb())? };
+        self.ready = Some((side, file));
         self.data = vec![];
         Ok(())
     }
 }
 
 /// How far the compressed image is from the original: the loss of color (what is transparent does not count) and of
-/// transparency, on the whole and in the worst blocks.
+/// transparency, on the whole and in the worst blocks. In an image of a screen, the color of a transparent pixel counts for a
+/// quarter when something shows in the same block: drawn at another size, the edge mixes the two.
 #[derive(Default)]
 struct Seen { color: f64, weight: f64, alpha: f64, pixels: f64, pieces: Vec<f32> }
 impl Seen {
     /// One block: each pixel as it was and as it is now.
-    fn block(&mut self, side: usize, pixels: impl Iterator<Item = ([u8; 4], [u8; 4])>) {
+    fn block(&mut self, side: usize, how: How, pixels: impl Iterator<Item = ([u8; 4], [u8; 4])> + Clone) {
         let (mut color, mut alpha) = (0f32, 0f32);
+        let least = if how == How::Screen { pixels.clone().map(|p| p.0[3]).max().unwrap_or(0) as f32 / 1020.0 } else { 0.0 };
         for (was, is) in pixels {
             let e = |c: usize| { let d = was[c] as f32 - is[c] as f32; d * d };
-            let a = was[3] as f32 / 255.0;
+            let a = (was[3] as f32 / 255.0).max(least);
             color += a * (e(0) + e(1) + e(2)) / 3.0;
             alpha += e(3);
             self.weight += a as f64;
@@ -339,13 +361,21 @@ impl Seen {
     /// bigger. A light block must look the same: 40 dB, and at most 1% of pieces below 28 dB (a logo on a plain texture).
     /// A normal map has all its values close together, so the same number means more loss: 45 dB. With 4 x 4, pictures
     /// stay at 38 dB or more; what falls below 36 is a table of values, not a picture.
-    fn fine(&self, side: usize, how: How) -> bool { self.passes(side, how, 0.0, 1) }
-    /// The same check, with `less` decibels and up to `rough` pieces in 100 below 28 dB.
-    fn passes(&self, side: usize, how: How, less: f64, rough: usize) -> bool {
+    ///
+    /// A screen shows its images from the front, still and at their full size (1,953 images of the same game): 46 dB and 1% below
+    /// 32 with a light block, 38 dB and 5% below 30 with 4 x 4. After that, a thin line gets dots around it. Only the pieces
+    /// with something in them count: in a big flat panel, all there is to see is its corners.
+    fn fine(&self, side: usize, how: How) -> bool { self.passes(side, how, false) }
+    /// `few`: from some of the blocks, so the check is not so strict.
+    fn passes(&self, side: usize, how: How, few: bool) -> bool {
+        let screen = how == How::Screen;
+        let (whole, piece, rough) = match (how, side) { (How::Screen, 4) => (38.0, 30.0, 5), (How::Screen, _) => (46.0, 32.0, 1), (_, 4) => (36.0, 0.0, 0), (How::Normal, _) => (45.0, 28.0, 1), _ => (40.0, 28.0, 1) };
+        let (less, rough, spare) = if few { (1.5, rough + 2, if screen { 3 } else { 0 }) } else { (0.0, rough, 0) };
         let all = less + Self::db(self.color / self.weight.max(1.0)).min(Self::db(self.alpha / self.pixels.max(1.0)));
-        if side == 4 { return all >= 36.0; }
-        let bad = self.pieces.iter().filter(|e| Self::db(**e as f64) < 28.0).count();
-        all >= if how == How::Normal { 45.0 } else { 40.0 } && bad * 100 <= self.pieces.len() * rough
+        let below = |db: f64| self.pieces.iter().filter(|e| Self::db(**e as f64) < db).count();
+        // A flat piece comes back equal, or one step away: 48 dB.
+        let count = if screen { below(48.0) } else { self.pieces.len() };
+        all >= whole && (piece == 0.0 || below(piece) * 100 <= count * rough + spare * 100)
     }
 }
 
@@ -375,13 +405,13 @@ impl Tool {
         let mut first = 0;
         for (p, s) in pics.iter_mut().zip(seen) {
             if s.fine(side, p.how) { p.done(Packing::Astc(side as u32, side as u32), &blocks[first * 16..])?; }
-            first += s.pieces.len();
+            first += p.count(side);
         }
         Ok(())
     }
     /// Which of these images may pass in blocks of `side`, from a few of their blocks. What it leaves out is far from passing.
     fn likely(&self, pics: &[&mut Pic], side: usize) -> Result<Vec<bool>, String> {
-        Ok(self.try_out(pics, side, true)?.1.iter().zip(pics).map(|(s, p)| s.passes(side, p.how, 1.5, 3)).collect())
+        Ok(self.try_out(pics, side, true)?.1.iter().zip(pics).map(|(s, p)| s.passes(side, p.how, true)).collect())
     }
     /// The blocks of these images, all of them or a `few` of each, compressed in one run, and how the ones of each image look.
     ///
@@ -431,7 +461,8 @@ impl Tool {
             p.blocks(side, few, |level, (lw, lh), (x0, y0)| {
                 let (sx, sy) = corner(n);
                 n += 1;
-                s.block(side, (0..side * side).map(|i| (i % side, i / side)).filter(|(x, y)| x0 + x < lw && y0 + y < lh).map(|(x, y)| {
+                if !p.seen((lw, lh)) { return; }
+                s.block(side, p.how, (0..side * side).map(|i| (i % side, i / side)).filter(|(x, y)| x0 + x < lw && y0 + y < lh).map(|(x, y)| {
                     let i = ((y0 + y) * lw + x0 + x) * 4;
                     ([level[i], level[i + 1], level[i + 2], level[i + 3]], got((sy + y) * w + sx + x))
                 }));
@@ -481,10 +512,10 @@ struct Press<'a> {
 }
 impl<'a> Press<'a> {
     fn new(card: Card, cache: &'a Path, mut ready: BTreeMap<String, Made>) -> Self {
-        ready.retain(|k, m| m.side == 0 || cache.join(format!("{k}.ktx2")).is_file());
+        ready.retain(|k, m| m.side == 0 || cache.join(ready_file(k)).is_file());
         Self { card, cache, off: false, tool: None, ready, wait: vec![], pixels: 0, encoded: 0, warnings: vec![] }
     }
-    fn file(&self, key: &str) -> PathBuf { self.cache.join(format!("{key}.ktx2")) }
+    fn file(&self, key: &str) -> PathBuf { self.cache.join(ready_file(key)) }
     /// Side of the block of an image that goes compressed.
     fn made(&self, key: &str) -> Option<Made> { self.ready.get(key).copied().filter(|m| m.side > 0 && !self.off) }
     fn leave(&mut self, key: String, from: &str, why: Option<String>) {
@@ -498,7 +529,7 @@ impl<'a> Press<'a> {
         let (w, h) = match size { Ok(s) => s, Err(why) => { self.leave(key.into(), from, Some(why)); return Ok(()); } };
         if (w as usize * h as usize) <= SMALL || w.max(h) > 8192 { self.leave(key.into(), from, None); return Ok(()); }
         let (w, h) = (w as usize, h as usize);
-        self.wait.push(Pic { key: key.into(), from: from.into(), how, w, h, file: b.to_vec(), data: vec![], ktx2: None, error: None });
+        self.wait.push(Pic { key: key.into(), from: from.into(), how, w, h, file: b.to_vec(), data: vec![], ready: None, error: None });
         self.pixels += w * h;
         if self.pixels >= BATCH { self.flush()?; }
         Ok(())
@@ -513,11 +544,11 @@ impl<'a> Press<'a> {
             let p = next.lock().unwrap().next();
             let Some(p) = p else { break };
             p.decode();
-            if computer && p.error.is_none() && let Err(e) = p.bc7() { p.error = Some(e); }
+            if computer && !p.data.is_empty() && let Err(e) = p.bc7() { p.error = Some(e); }
         }); });
         for side in if computer { &[][..] } else { self.card.blocks() }.iter().map(|b| *b as usize) { for srgb in [true, false] {
             let mut pics: Vec<&mut Pic> = all.iter_mut()
-                .filter(|p| p.error.is_none() && p.ktx2.is_none() && p.how.srgb() == srgb).collect();
+                .filter(|p| !p.data.is_empty() && p.how.srgb() == srgb).collect();
             if pics.is_empty() { continue; }
             let t = match &self.tool { Some(t) => t, None => self.tool.insert(Tool::find(self.cache)?) };
             if side > 4 {
@@ -528,7 +559,7 @@ impl<'a> Press<'a> {
             if !pics.is_empty() { t.compress(&mut pics, side)?; }
         } }
         for p in all {
-            let Some((side, k)) = p.ktx2 else { self.leave(p.key, &p.from, p.error); continue };
+            let Some((side, k)) = p.ready else { self.leave(p.key, &p.from, p.error); continue };
             put(&self.file(&p.key), &k)?;
             self.ready.insert(p.key, Made { side: side as u32, w: p.w as u32, h: p.h as u32 });
             self.encoded += 1;
@@ -863,8 +894,8 @@ pub fn progress(mut line: impl FnMut(&str)) -> impl FnMut(usize, usize) {
 pub fn prepare(root: &Path, card: Card, want: &BuildSettings, on: &mut dyn FnMut(usize, usize)) -> Result<(Swap, Report), String> {
     let t0 = Instant::now();
     let (mut r, mut swap) = (Report { format: card.format(), ..Report::default() }, Swap::default());
-    let ((scene, stay), models, cache) = (referenced(root), models(root), root.join(card.folder()));
-    if scene.is_empty() && models.is_empty() && !cache.is_dir() { return Ok((swap, r)); }
+    let ((scene, stay), all, cache) = (referenced(root), app_files(root), root.join(card.folder()));
+    if scene.is_empty() && !all.iter().any(|f| is_model(f) || is_image(f)) && !cache.is_dir() { return Ok((swap, r)); }
     fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
     swap.lock = alone(&cache, &mut || on(0, 0));
     let nanos = || SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
@@ -885,7 +916,7 @@ pub fn prepare(root: &Path, card: Card, want: &BuildSettings, on: &mut dyn FnMut
     let same = |e: &Entry, now: &str, press: &Press| !now.is_empty() && e.stamp == now && (press.off || e.uses.iter().all(|u| press.ready.contains_key(&u.key)));
     // The models that changed since the last time.
     let mut todo = vec![];
-    for rel in models { match old.files.remove(&rel) { Some(e) if same(&e, &now(&rel, &e.data), &press) => { files.insert(rel, e); } _ => todo.push(rel) } }
+    for rel in all.iter().filter(|f| is_model(f)).cloned() { match old.files.remove(&rel) { Some(e) if same(&e, &now(&rel, &e.data), &press) => { files.insert(rel, e); } _ => todo.push(rel) } }
     let (mut read, mut total) = (0, todo.len());
     for rel in todo {
         on(read, total);
@@ -900,6 +931,8 @@ pub fn prepare(root: &Path, card: Card, want: &BuildSettings, on: &mut dyn FnMut
     let mut loose: BTreeMap<String, Option<How>> = scene.into_iter().map(|(s, how)| (s, Some(how))).collect();
     for (p, how) in files.values().flat_map(|e| &e.loose) { loose.entry(p.clone()).and_modify(|h| *h = h.and_then(|h| h.and((*how)?))).or_insert(*how); }
     for (p, how) in &mut loose { if stay.contains(p) { *how = None; } }
+    // And the ones that are not for 3D.
+    for p in crate::screens::images(root, &all, |f| loose.contains_key(f) || stay.contains(f)) { loose.insert(p, Some(How::Screen)); }
     // Images as they are: what was ready waits in the folder for the day the project wants it again.
     if press.off { loose.clear(); files.extend(std::mem::take(&mut old.files).into_iter().filter(|(f, _)| !is_model(f))); }
     let mut todo = vec![];
@@ -1014,9 +1047,11 @@ pub fn prepare(root: &Path, card: Card, want: &BuildSettings, on: &mut dyn FnMut
     // Loose images: the KTX2 takes the place of the PNG.
     for (rel, e) in files.iter().filter(|(rel, _)| !is_model(rel) && !press.off) {
         let Some((key, made)) = e.uses.first().and_then(|u| Some((&u.key, press.made(&u.key)?))) else { r.skipped += 1; continue };
-        let ((before, after), src, out) = (texture::gpu_bytes(made.w, made.h, made.side), root.join(rel), press.file(key));
+        let ((mut before, mut after), src, out) = (texture::gpu_bytes(made.w, made.h, made.side), root.join(rel), press.file(key));
         // Without the mark at the end, what the image is for.
         let date = e.stamp.split(char::is_alphabetic).next().unwrap_or_default();
+        // A screen has only the full size on the video card.
+        if e.stamp.ends_with('p') { (before, after) = (made.w as u64 * made.h as u64 * 4, made.w.div_ceil(made.side) as u64 * made.h.div_ceil(made.side) as u64 * 16); }
         if date.is_empty() || now(rel, &[]) != date { r.skipped += 1; continue; }
         list.groups.push(vec![ready::File { path: rel.clone(), stamp: date.into(), ready: name(&out) }]);
         (r.textures, r.gpu_before, r.gpu_after) = (r.textures + 1, r.gpu_before + before, r.gpu_after + after);
@@ -1049,7 +1084,7 @@ pub fn in_place(root: &Path, card: Card) -> Result<Report, String> {
     let new = swap.extra.iter().flat_map(|(d, names)| names.iter().map(move |(n, c)| (d.join(n), c)));
     for (to, c) in swap.files.iter().map(|(a, b)| (a.clone(), b)).chain(new) {
         fs::copy(c, &to).map_err(|e| format!("{}: {e}", to.display()))?;
-        if !is_image(&to.to_string_lossy()) { continue; }
+        if !is_image(&to.to_string_lossy()) || c.extension().is_none_or(|e| e != "ktx2") { continue; }
         let mut m = to.into_os_string();
         m.push(".meta");
         fs::write(PathBuf::from(m), texture::meta(true)).map_err(|e| e.to_string())?;
@@ -1250,20 +1285,79 @@ mod tests {
         let _ = fs::remove_dir_all(&d);
     }
 
-    /// The more there is in a picture, the smaller its blocks. All of them look the same as the original.
+    /// Images of screens, also the ones that nothing names: a PNG with the blocks inside, for a JPG too, and no `.meta` that says
+    /// it is something else.
+    #[test]
+    fn images_of_screens_become_a_png_of_blocks() {
+        let d = project("screens");
+        fs::create_dir_all(d.join("images")).unwrap();
+        let round = |x: u32, y: u32| { let far = (x as f32 - 100.0).hypot(y as f32 - 60.0); let [r, g, b, _] = soft(x, y); [r, g, b, ((58.0 - far) * 128.0).clamp(0.0, 255.0) as u8] };
+        fs::write(d.join("images/button.png"), png(201, 120, round)).unwrap();
+        image::RgbImage::from_fn(256, 100, |x, y| { let [r, g, b, _] = soft(x, y); image::Rgb([r, g, b]) }).save(d.join("images/photo.jpg")).unwrap();
+        fs::write(d.join("textures/wall.png"), png(128, 128, soft)).unwrap();
+        // These stay as they are: small, with a loss that would show, and what can be heights that only a script names.
+        fs::write(d.join("images/small.png"), png(64, 64, soft)).unwrap();
+        fs::write(d.join("images/noise.png"), png(128, 128, noise)).unwrap();
+        fs::write(d.join("images/hills.png"), png(128, 128, |x, y| { let v = (x + y) as u8 / 2; [v, v, v, 255] })).unwrap();
+        image::ImageBuffer::from_fn(128, 128, |x, y| image::Rgb([x as u16 * 256, y as u16 * 256, 0])).save(d.join("images/deep.png")).unwrap();
+        objects(&d, &[json!({"id": "wall", "components": {"mesh": {"shape": "box", "texture": "textures/wall.png"}}})]);
+        let was = |f: &str| image::open(d.join(f)).unwrap().into_rgba8();
+        let before = [was("images/button.png"), was("images/photo.jpg")];
+        let (swap, r) = prepare(&d, Card::Computer, &mut |_, _| {}).unwrap();
+        assert_eq!(swap.files.keys().map(|f| f.strip_prefix(&d).unwrap().to_str().unwrap()).collect::<BTreeSet<_>>().into_iter().collect::<Vec<_>>(), ["images/button.png", "images/photo.jpg", "textures/wall.png"]);
+        assert_eq!((r.textures, r.skipped), (3, 4), "{r:?}");
+        assert_eq!(prepare(&d, Card::Computer, &mut |_, _| {}).unwrap().1.encoded, 0, "the next build has them ready");
+
+        in_place(&d, Card::Computer).unwrap();
+        assert_eq!(names(&d.join("images")).iter().filter(|n| n.ends_with(".meta")).count(), 0);
+        assert!(d.join("textures/wall.png.meta").is_file(), "the wall is a KTX2");
+        for (f, was) in ["images/button.png", "images/photo.jpg"].into_iter().zip(before) {
+            let mut px = image::load_from_memory_with_format(&fs::read(d.join(f)).unwrap(), image::ImageFormat::Png).unwrap().into_rgba8().into_raw();
+            assert_eq!(texture::open_sheet(&mut px), Some((Packing::Bc7, was.dimensions())), "{f}");
+            let (w, h) = (was.width() as usize, was.height() as usize);
+            let mut s = Seen::default();
+            for (n, b) in px.as_chunks::<16>().0.iter().take(w.div_ceil(4) * h.div_ceil(4)).enumerate() {
+                let (back, x, y) = (bc7::decode(b).unwrap(), n % w.div_ceil(4) * 4, n / w.div_ceil(4) * 4);
+                s.block(4, How::Screen, (0..16).filter(|i| x + i % 4 < w && y + i / 4 < h).map(|i| (was.get_pixel((x + i % 4) as u32, (y + i / 4) as u32).0, back[i])));
+            }
+            assert!(s.fine(4, How::Screen), "{f}");
+        }
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// In a big flat panel, all there is to see is its corners: a few bad pieces there ask for a better block. In a busy picture
+    /// nobody finds them.
+    #[test]
+    fn the_corners_of_a_flat_panel_count() {
+        let seen = |flat: usize, busy: usize, bad: usize| {
+            let error = |db: f32| 255.0 * 255.0 / 10f32.powf(db / 10.0);
+            Seen { weight: 1.0, pixels: 1.0, pieces: [vec![0.0; flat], vec![error(40.0); busy], vec![error(29.0); bad]].concat(), ..Seen::default() }
+        };
+        for side in [4, 6, 8] {
+            assert!(seen(0, 2000, 10).fine(side, How::Screen), "{side}");
+            assert!(!seen(2000, 100, 10).fine(side, How::Screen), "{side}");
+        }
+    }
+
+    /// The more there is in a picture, the smaller its blocks. All of them look the same as the original. On a screen, where people
+    /// see it from the front, the same picture never gets a bigger block than on a 3D object.
     #[test]
     fn a_phone_gets_the_lightest_blocks_that_keep_each_picture() {
         if no_tool() { return; }
         let d = project("blocks");
+        fs::create_dir_all(d.join("images")).unwrap();
         let grain = [0, 8, 12, 13, 14, 15, 16, 20, 28, 40];
         for g in grain {
             let px = |x: u32, y: u32| { let (a, b) = (soft(x, y), noise(x, y)); std::array::from_fn(|c| if c == 3 { 255 } else { (a[c] as i32 + (b[c] as i32 - 128) * g / 256).clamp(0, 255) as u8 }) };
             fs::write(d.join(format!("textures/{g}.png")), png(120, 120, px)).unwrap();
+            fs::copy(d.join(format!("textures/{g}.png")), d.join(format!("images/{g}.png"))).unwrap();
         }
         objects(&d, &grain.map(|g| json!({"id": format!("g{g}"), "components": {"mesh": {"shape": "box", "texture": format!("textures/{g}.png")}}})));
         let (swap, _) = prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
         let sides = grain.map(|g| swap.files.get(&d.join(format!("textures/{g}.png"))).map_or(0, |f| match vk(&fs::read(f).unwrap()) { 172 => 8, 166 => 6, 162 => 5, 158 => 4, v => v }));
         assert!(sides.windows(2).all(|w| w[0] >= w[1]) && [8, 6, 5, 4].iter().all(|s| sides.contains(s)), "{sides:?}");
+        let screens = grain.map(|g| swap.files.get(&d.join(format!("images/{g}.png"))).map_or(0, |f| texture::open_sheet(&mut image::open(f).unwrap().into_rgba8().into_raw()).unwrap().0.block().0));
+        assert!(screens.iter().zip(sides).all(|(a, b)| *a <= b) && [8, 4, 0].iter().all(|s| screens.contains(s)), "{screens:?} {sides:?}");
         let _ = fs::remove_dir_all(&d);
     }
 
@@ -1277,7 +1371,7 @@ mod tests {
         let grain = [0, 12, 16, 40, 64];
         let mut pics = grain.map(|g| {
             let file = png(512, 512, |x, y| { let (a, b) = (soft(x, y), noise(x, y)); std::array::from_fn(|c| if c == 3 { 255 } else { (a[c] as i32 + (b[c] as i32 - 128) * g / 256).clamp(0, 255) as u8 }) });
-            let mut p = Pic { key: g.to_string(), from: String::new(), how: How::Color, w: 512, h: 512, file, data: vec![], ktx2: None, error: None };
+            let mut p = Pic { key: g.to_string(), from: String::new(), how: How::Color, w: 512, h: 512, file, data: vec![], ready: None, error: None };
             p.decode();
             p
         });
@@ -1383,7 +1477,7 @@ mod tests {
         let cache = d.join(".forja/textures");
         fs::create_dir_all(&cache).unwrap();
         let mut press = Press::new(Card::Phone, &cache, BTreeMap::new());
-        let files: BTreeMap<String, Entry> = models(&d).into_iter().map(|m| { let e = Model::scan(&d, &m, &mut press).unwrap(); (m, e) }).collect();
+        let files: BTreeMap<String, Entry> = app_files(&d).into_iter().filter(|f| is_model(f)).map(|m| { let e = Model::scan(&d, &m, &mut press).unwrap(); (m, e) }).collect();
         let fixed: Vec<&str> = files.iter().filter(|(_, e)| e.fixed).map(|(m, _)| &m[7..]).collect();
         assert_eq!(fixed, ["as_text.gltf", "broken.glb", "by_extension.gltf", "no_data.gltf", "outside.gltf", "packed.gltf", "without_bytes.gltf"]);
         assert!(groups(&files).contains(&vec!["models/by_extension.gltf", "models/good.gltf", "models/packed.gltf"]), "{:?}", groups(&files));

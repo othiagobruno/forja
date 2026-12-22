@@ -14,6 +14,9 @@
 //!   directions and renormalize), then go to the video card with the image; the copy in RAM is dropped as for any
 //!   image (thrift.rs). The rule lives in `core::texture`: the phone build makes the same levels, and an image that
 //!   already has them (KTX2 from that build) keeps its own.
+//! - **Images of screens** (and of particles) stay with the full size only, as a PNG has it. The ones that `forja textures`
+//!   compressed bring every level, for the script that shows one on a 3D object: the levels leave when the image arrives and
+//!   nothing in 3D uses it (`only_full`). When something does later, the file is read again (`thrift::need`).
 //! - **Angled filter (anisotropic):** 4x on medium, 8x on high, off on low: without it, mipmaps blur a floor seen
 //!   almost from the side (the street ahead of the car). Read by the video card.
 //! - **Cost:** about a third more video memory for these textures; the cores share the work when the images arrive, and
@@ -69,10 +72,10 @@ impl GltfExtensionHandler for OfModels {
 }
 fn name(p: &Path) -> String { p.to_string_lossy().replace('\\', "/") }
 
-#[allow(clippy::too_many_arguments)] // Bevy system: each parameter is a resource
+#[allow(clippy::too_many_arguments, clippy::type_complexity)] // Bevy system: each parameter is a resource
 pub(crate) fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mats: Res<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>,
         needs: Res<crate::thrift::Needs>, files: Res<OfModels>, q: Option<Res<visual::QualityLevel>>, off: Local<OnceLock<(bool, bool, bool)>>,
-        (asked, card): (Option<Res<crate::card::WholeBlocks>>, Option<Res<RenderAdapterInfo>>)) {
+        (asked, card, ground): (Option<Res<crate::card::WholeBlocks>>, Option<Res<RenderAdapterInfo>>, Option<Res<crate::terrain::Mips>>)) {
     if ev.is_empty() { return; }
     let Some(server) = server else { ev.clear(); return };
     let (no_mips, no_aniso, full) = *off.get_or_init(|| ["FORJA_X_SEM_MIPS", "FORJA_X_SEM_ANISO", "FORJA_X_FULL_TEXTURES"].map(|v| std::env::var_os(v).is_some()).into());
@@ -102,7 +105,12 @@ pub(crate) fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Ass
         let model = path.label().is_some() && (file.ends_with(".glb") || file.ends_with(".gltf"));
         let beside = files.get(&file).filter(|_| path.label().is_none());
         let asked = beside.is_some() || path.label().is_none() && needs.mips.contains(&file);
-        if !(model || asked || used.contains(&id)) || (path.label().is_none() && needs.sharp.contains(&file)) { continue; }
+        if !(model || asked || used.contains(&id)) || (path.label().is_none() && needs.sharp.contains(&file)) {
+            // A picture with levels is one that `forja textures` made. The terrain has its own list.
+            let picture = path.label().is_none() && [".png", ".jpg", ".jpeg"].iter().any(|e| file.to_ascii_lowercase().ends_with(e));
+            if picture && ground.as_ref().is_none_or(|g| !g.0.contains(&id)) && let Some(i) = all.get_mut_untracked(id) { only_full(i); }
+            continue;
+        }
         // Without an event: it still goes to the video card in this frame.
         let Some(i) = all.get_mut_untracked(id) else { continue };
         // 16 bits per color inside a model, or beside it for anything but color (a color beside it already came with 8).
@@ -134,6 +142,15 @@ pub(crate) fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Ass
         // FORJA_X_MIPS_TEMPO=1: the same line on stderr (forja run keeps it in .forja/run/log.txt), to measure loading.
         if std::env::var_os("FORJA_X_MIPS_TEMPO").is_some() { eprintln!("{line}"); }
     }
+}
+
+/// Of an image with levels, only the full size stays.
+fn only_full(i: &mut Image) {
+    let d = &mut i.texture_descriptor;
+    if d.mip_level_count < 2 || d.dimension != TextureDimension::D2 || d.size.depth_or_array_layers != 1 { return; }
+    let ((bw, bh), Some(block)) = (d.format.block_dimensions(), d.format.block_copy_size(None)) else { return };
+    if let Some(data) = &mut i.data { data.truncate(d.size.width.div_ceil(bw) as usize * d.size.height.div_ceil(bh) as usize * block as usize); }
+    d.mip_level_count = 1;
 }
 
 /// The biggest side a 3D texture keeps on the video card, per quality (`None`: as it came).

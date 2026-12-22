@@ -73,7 +73,7 @@ pub struct Made;
 struct Pending { image: Handle<Image>, id: String, def: core::Terrain }
 /// Imagens de textura do terreno: ganham as versoes menores (mipmaps) ao chegar.
 #[derive(Resource, Default)]
-struct Mips(HashSet<AssetId<Image>>);
+pub(crate) struct Mips(pub(crate) HashSet<AssetId<Image>>);
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<Mips>().add_systems(Update, pending).add_systems(PostUpdate, mips.after(bevy::asset::AssetEventSystems));

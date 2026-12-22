@@ -5,7 +5,7 @@
 //! Before, a scene with 75 vehicles took 2.1 GB for a moment, now 0.2 GB: all the files were together in memory, and their
 //! pictures were opened in full and thrown away in the same frame (docs/BENCH.md, "Agents' builds and tests"). A picture file
 //! that is cut short or of another kind is still opened, so it gives its error.
-use crate::*;
+use crate::{core::texture::SHEET_ROW, *};
 use bevy::{asset::{AssetLoader, LoadContext, RenderAssetUsages, io::{Reader, VecReader}}, gltf::{GltfError, GltfLoader, GltfLoaderSettings, extensions::GltfExtensionHandlers},
     image::{CompressedImageFormats, ImageLoader, ImageLoaderError, ImageLoaderSettings}, mesh::MeshCompressionArgs, reflect::TypePath,
     render::render_resource::{Extent3d, TextureDimension, TextureFormat}, tasks::IoTaskPool};
@@ -41,7 +41,12 @@ impl AssetLoader for Pictures {
                 i.sampler = s.sampler.clone();
                 Ok(i)
             }
-            _ => self.0.load(&mut VecReader::new(b), s, ctx).await,
+            _ => {
+                let mut i = crate::image_bits::open(&self.0, &mut VecReader::new(b), s, ctx).await?;
+                // The blocks for a card that is not there.
+                if i.is_compressed() { i.data = None; }
+                Ok(i)
+            }
         }
     }
     fn extensions(&self) -> &[&str] { &["png", "jpg", "jpeg"] }
@@ -94,12 +99,12 @@ impl Drop for Place<'_> {
     }
 }
 
-/// Width and height of a whole PNG or JPEG with 8 bits per color. None: not that, or cut short, and the decoder says
-/// what is wrong with it.
+/// Width and height of a whole PNG or JPEG with 8 bits per color. None: not that, or cut short, and the decoder says what is
+/// wrong with it. Or as wide as the files of `forja textures`: the size of the picture is inside.
 fn size(b: &[u8], ext: &str) -> Option<(u32, u32)> {
     let num = |at: usize, n: usize| Some(b.get(at..at + n)?.iter().fold(0, |a, v| a << 8 | *v as u32));
     let (w, h) = match ext {
-        "png" if b.starts_with(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR") && b.ends_with(b"IEND\xaeB`\x82") && num(24, 1)? <= 8 => (num(16, 4)?, num(20, 4)?),
+        "png" if b.starts_with(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR") && b.ends_with(b"IEND\xaeB`\x82") && num(24, 1)? <= 8 && num(16, 4)? != SHEET_ROW as u32 => (num(16, 4)?, num(20, 4)?),
         "jpg" | "jpeg" if b.starts_with(b"\xff\xd8") && b.ends_with(b"\xff\xd9") => {
             let mut at = 2;
             loop {
