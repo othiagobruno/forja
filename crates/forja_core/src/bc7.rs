@@ -293,6 +293,16 @@ fn flat(c: [u8; 4]) -> [u8; 16] {
     pack5(0, &e, &[1; 16], [c[3] as i32; 2], &[0; 16]).to_le_bytes()
 }
 
+/// The pixels (RGBA) of one row of blocks of an image `w` pixels wide. `out` has its rows: 4, or fewer at the bottom edge.
+pub fn open_row(blocks: &[u8], w: usize, out: &mut [u8]) {
+    for (n, b) in blocks.as_chunks::<16>().0.iter().enumerate() {
+        let px = decode(b).unwrap_or_default();
+        for (y, row) in out.chunks_exact_mut(w * 4).enumerate() {
+            for (x, p) in row.as_chunks_mut::<4>().0.iter_mut().skip(n * 4).take(4).enumerate() { *p = px[y * 4 + x]; }
+        }
+    }
+}
+
 /// Reads a block of the modes above. None = another mode.
 pub fn decode(b: &[u8; 16]) -> Option<Pixels> {
     let all = u128::from_le_bytes(*b);

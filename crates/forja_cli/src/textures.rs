@@ -51,7 +51,7 @@ pub struct Swap {
 }
 
 /// Goes up when the way of compressing changes: what is in .forja/textures/ is made again.
-const RULE: u32 = 6;
+const RULE: u32 = 7;
 /// Goes up when `Entry` has something new of a model: the models are read again, and the images stay ready.
 const SCAN: u32 = 1;
 /// Images up to 64 x 64 stay: they save a few KB, and small tables of values do not survive the loss.
@@ -93,7 +93,7 @@ impl Report {
     pub fn line(&self) -> String {
         let mb = |b: u64| b as f64 / 1_048_576.0;
         let models = if self.models > 0 { format!(", {} models", self.models) } else { String::new() };
-        let skip = if self.skipped > 0 { format!("; {} stay as they are (64 x 64 or smaller, side not a multiple of 4, hard pixels, or the loss would show)", self.skipped) } else { String::new() };
+        let skip = if self.skipped > 0 { format!("; {} stay as they are (64 x 64 or smaller, hard pixels, or the loss would show)", self.skipped) } else { String::new() };
         let out = if self.unused > 0 { format!("; {} that no material uses left out", self.unused) } else { String::new() };
         let files = format!("files {:.1} MB -> {:.1} MB, {} ms", mb(self.file_before), mb(self.file_after), self.ms);
         let light = if self.light > 0 { format!(" ({} with lighter versions for far away)", self.light) } else { String::new() };
@@ -456,13 +456,12 @@ impl<'a> Press<'a> {
         if let Some(why) = why { self.warnings.push(format!("{from}: the image could not be read ({why}); it goes to the app as it is. Save it again as PNG or JPG")); }
         self.ready.insert(key, Made::default());
     }
-    /// Asks for an image of the file `from`. One that is too small, bigger than video cards read, or with a side that no
-    /// block divides stays as it is.
+    /// Asks for an image of the file `from`. One that is too small, or bigger than video cards read, stays as it is.
     fn add(&mut self, from: &str, key: &str, how: How, b: &[u8]) -> Result<(), String> {
         if self.off || self.ready.contains_key(key) || self.wait.iter().any(|p| p.key == key) { return Ok(()); }
         let size = image::ImageReader::new(Cursor::new(b)).with_guessed_format().map_err(|e| e.to_string()).and_then(|r| r.into_dimensions().map_err(|e| e.to_string()));
         let (w, h) = match size { Ok(s) => s, Err(why) => { self.leave(key.into(), from, Some(why)); return Ok(()); } };
-        if (w as usize * h as usize) <= SMALL || w.max(h) > 8192 || !self.card.blocks().iter().any(|b| texture::fits(w, h, *b)) { self.leave(key.into(), from, None); return Ok(()); }
+        if (w as usize * h as usize) <= SMALL || w.max(h) > 8192 { self.leave(key.into(), from, None); return Ok(()); }
         let (w, h) = (w as usize, h as usize);
         self.wait.push(Pic { key: key.into(), from: from.into(), how, w, h, file: b.to_vec(), data: vec![], ktx2: None, error: None });
         self.pixels += w * h;
@@ -483,7 +482,7 @@ impl<'a> Press<'a> {
         }); });
         for side in if computer { &[][..] } else { self.card.blocks() }.iter().map(|b| *b as usize) { for srgb in [true, false] {
             let mut pics: Vec<&mut Pic> = all.iter_mut()
-                .filter(|p| p.error.is_none() && p.ktx2.is_none() && p.how.srgb() == srgb && texture::fits(p.w as u32, p.h as u32, side as u32)).collect();
+                .filter(|p| p.error.is_none() && p.ktx2.is_none() && p.how.srgb() == srgb).collect();
             if pics.is_empty() { continue; }
             let t = match &self.tool { Some(t) => t, None => self.tool.insert(Tool::find(self.cache)?) };
             t.compress(&mut pics, side)?;
@@ -1184,24 +1183,25 @@ mod tests {
         let d = project("mips");
         fs::write(d.join("textures/a.png"), png(256, 128, soft)).unwrap();
         image::RgbImage::from_fn(128, 128, |x, _| image::Rgb([if x / 8 % 2 == 0 { 0 } else { 255 }, 40, 40])).save(d.join("textures/b.jpg")).unwrap();
-        // Stay as they are: small, a side that no block divides, and one that the loss would spoil.
+        // No block divides these sides: the last ones go past the edges.
+        fs::write(d.join("textures/odd.png"), png(131, 127, soft)).unwrap();
+        // Stay as they are: small, and one that the loss would spoil.
         fs::write(d.join("textures/small.png"), png(64, 64, soft)).unwrap();
-        fs::write(d.join("textures/odd.png"), png(130, 128, soft)).unwrap();
         fs::write(d.join("textures/noise.png"), png(128, 128, noise)).unwrap();
         let list: Vec<Value> = ["a.png", "b.jpg", "small.png", "odd.png", "noise.png"].iter().map(|f| json!({"id": f.split('.').next(), "components": {"mesh": {"shape": "box", "texture": format!("textures/{f}")}}})).collect();
         objects(&d, &list);
         let (swap, r) = prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
-        assert_eq!((swap.files.len(), r.textures, r.encoded, r.skipped), (2, 2, 2, 3), "{r:?}");
-        for (src, n) in [("textures/a.png", 9), ("textures/b.jpg", 8)] {
+        assert_eq!((swap.files.len(), r.textures, r.encoded, r.skipped), (3, 3, 3, 2), "{r:?}");
+        for (src, want) in [("textures/a.png", [256, 128, 9]), ("textures/b.jpg", [128, 128, 8]), ("textures/odd.png", [131, 127, 8])] {
             let k = fs::read(&swap.files[&d.join(src)]).unwrap();
-            assert_eq!(u32::from_le_bytes(k[40..44].try_into().unwrap()), n, "{src}: mip levels in the KTX2");
+            assert_eq!([20, 24, 40].map(|i| u32::from_le_bytes(k[i..i + 4].try_into().unwrap())), want, "{src}: size and mip levels in the KTX2");
         }
         assert_eq!(vk(&fs::read(&swap.files[&d.join("textures/a.png")]).unwrap()), 172, "a soft image takes the light block: ASTC_8x8_SRGB_BLOCK");
         assert_eq!(prepare(&d, Card::Phone, &mut |_, _| {}).unwrap().1.encoded, 0, "second build reuses");
         // An image that leaves the project leaves the folder of ready files too.
         fs::remove_file(d.join("textures/b.jpg")).unwrap();
         prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
-        assert_eq!(fs::read_dir(d.join(".forja/textures")).unwrap().count(), 3, "a.png, the index and the lock");
+        assert_eq!(fs::read_dir(d.join(".forja/textures")).unwrap().count(), 4, "a.png, odd.png, the index and the lock");
         let _ = fs::remove_dir_all(&d);
     }
 

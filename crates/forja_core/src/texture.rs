@@ -31,12 +31,9 @@ impl Packing {
 }
 
 /// Sides of the ASTC blocks in use, the lightest first: 8 x 8 (2 bits per pixel) and 4 x 4 (8 bits per pixel); RGBA
-/// without compression takes 32. Other sizes do not divide sides that are powers of two, and the video card refuses a
-/// texture whose side is not a multiple of the block (WebGPU rule).
+/// without compression takes 32. The image can have any size: past its right and bottom edges, the last blocks have pixels
+/// that nobody reads.
 pub const BLOCKS: [u32; 2] = [8, 4];
-
-/// The texture can go to the video card in blocks of this side.
-pub fn fits(w: u32, h: u32, block: u32) -> bool { w > 0 && h > 0 && w.is_multiple_of(block) && h.is_multiple_of(block) }
 
 /// How 4 pixels of one level turn into 1 pixel of the next.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -302,7 +299,6 @@ mod tests {
         assert_eq!(Packing::Astc(12, 12).vk_format(true), Some(184));
         assert_eq!((Packing::Astc(7, 7).vk_format(true), Packing::Bc7.vk_format(false), Packing::Bc7.vk_format(true)), (None, Some(145), Some(146)));
         assert!(ktx2_from_astc(&sample()[..40], true).is_err(), "cortado");
-        assert!(fits(256, 512, 4) && !fits(250, 256, 4) && fits(12, 4, 4) && !fits(12, 8, 8));
     }
     /// .astc de w x h em blocos 4x4, cheio com `fill`.
     fn astc4(w: u32, h: u32, fill: u8) -> Vec<u8> {

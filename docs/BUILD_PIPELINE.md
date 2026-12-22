@@ -691,8 +691,11 @@ every build now turns the textures of 3D objects into a format the video card re
   (values in the scene and defaults of the `.wgsl`) and the ones inside or next to models (`.glb`, `.gltf`). In a big game
   most of the video memory is in the models.
 - **What stays as it is:** sprites, tile maps and screens (hard pixels); the relief of a terrain and the faces of a
-  reflection probe (the processor reads their values); images up to 64 x 64; a side that is not a multiple of the block
-  (4 points); anything that loses too much (next point). An image that is also used in one of these places stays too.
+  reflection probe (the processor reads their values); images up to 64 x 64; anything that loses too much (next point). An
+  image that is also used in one of these places stays too.
+- **Any size (21/12):** the sides do not have to be multiples of the block: past the right and bottom edges, the last blocks
+  have points that nobody reads. Only DirectX 12 refuses that, so there the engine opens such an image when it arrives (4 times
+  the memory, the same picture). `FORJA_X_WHOLE_BLOCKS=1` does the same on any computer, to try it.
 - **Quality check, image by image:** the result is compared with the original, in the whole image and in its worst pieces
   (a small logo on a plain texture counts). 4x4 and BC7 need 36 dB. 8x8 needs 40 dB (45 for a normal map, which loses thin
   lines first) and at most 1% of the pieces below 28 dB. Surveyed with 205 images of models from a real game: 30% pass

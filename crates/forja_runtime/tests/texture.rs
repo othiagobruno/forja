@@ -168,3 +168,113 @@ fn models_with_astc_images_next_to_them_share_every_level() {
     ].into();
     assert_eq!(*seen.lock().unwrap(), want, "{r}");
 }
+
+/// Somebody paints an image again while the game is open. All of its levels change, so what is far away shows the new picture too.
+#[test]
+fn an_image_that_changes_is_new_near_and_far() {
+    use bevy::{asset::RenderAssetUsages, image::ImageSampler, render::render_resource::{Extent3d, TextureDimension}};
+    let root = std::env::temp_dir().join(format!("forja-repaint-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    forja_core::ops::create_project(&root, "Repaint", "com.test.repaint").unwrap();
+    std::fs::create_dir_all(root.join("images")).unwrap();
+    let paint = |root: &std::path::Path, color: [u8; 4]| {
+        let i = Image::new_fill(Extent3d { width: 64, height: 64, depth_or_array_layers: 1 }, TextureDimension::D2, &color, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::all());
+        i.try_into_dynamic().unwrap().save(root.join("images/wall.png")).unwrap();
+    };
+    paint(&root, [255, 0, 0, 255]);
+    // The box on the left takes 100 pixels and reads the first level; the one on the right is 10 pixels wide and reads a small one.
+    let wall = |id: &str, position: [f32; 3]| serde_json::json!({"id": id, "position": position, "components": {"mesh": {"shape": "box", "size": [2, 2, 0.1], "texture": "images/wall.png"}}});
+    let scene = serde_json::json!({"settings": {"sky": "color", "sky_color": "#808080"}, "objects": [{"id": "camera", "position": [0, 0, 4], "components": {"camera": {}}},
+        {"id": "sun", "components": {"light": {"kind": "directional", "intensity": 8000, "shadows": false}}}, wall("near", [-1.5, 0.0, 0.0]), wall("far", [20.0, 0.0, -50.0])]});
+    forja_core::ops::write(&root.join("scenes/main.scene.json"), &scene.to_string()).unwrap();
+    let plan: forja_core::RunPlan = serde_json::from_value(serde_json::json!({"frames": 62, "screen": [320, 180], "quality": "high", "screenshots": [5, 60]})).unwrap();
+    let folder = root.clone();
+    forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
+        app.add_systems(Update, move |mut n: Local<u32>, flow: Res<forja_runtime::Flow>, server: Res<AssetServer>| {
+            if !matches!(*flow, forja_runtime::Flow::Running) { return; }
+            *n += 1;
+            if *n == 10 { paint(&folder, [0, 255, 0, 255]); server.reload("images/wall.png"); }
+            // Time for the file to arrive.
+            if (10..50).contains(&*n) { std::thread::sleep(std::time::Duration::from_millis(5)); }
+        });
+    });
+    let color = |frame: u32| {
+        let bytes = std::fs::read(root.join(format!("out/frame_{frame:05}.png"))).unwrap();
+        let i = Image::from_buffer(&bytes, bevy::image::ImageType::Extension("png"), CompressedImageFormats::NONE, true, ImageSampler::Default, RenderAssetUsages::all()).unwrap();
+        // The middle of each box. The sky is gray.
+        let of = |x: u32| { let c = i.get_color_at(x, 90).unwrap().to_srgba(); if c.red > c.green + 0.2 { "red" } else if c.green > c.red + 0.2 { "green" } else { "gray" } };
+        let far = (200..316).find(|x| of(*x) != "gray").map_or("nothing", |x| of(x + 3));
+        (of(90), far)
+    };
+    let seen = (color(5), color(60));
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(seen, (("red", "red"), ("green", "green")));
+}
+
+/// A compressed image can have any size: past its edges, the last blocks have pixels that nobody reads. It is drawn like the PNG
+/// with the same pixels, near (its first level) and far away (a smaller one). A card that takes only whole blocks (DirectX 12) gets
+/// it open, and draws the same.
+#[test]
+fn a_compressed_image_of_any_size_is_drawn_like_the_png() {
+    use bevy::{asset::RenderAssetUsages, image::ImageSampler, render::render_resource::{Extent3d, TextureDimension}};
+    use forja_core::{bc7, texture::{Packing, ktx2, level_sizes}};
+    const SIZE: (usize, usize) = (50, 35);
+    let root = std::env::temp_dir().join(format!("forja-any-size-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    forja_core::ops::create_project(&root, "Any size", "com.test.anysize").unwrap();
+    std::fs::create_dir_all(root.join("images")).unwrap();
+    let photo = |file: &str, whole: bool| {
+        let wall = |id: &str, position: [f32; 3]| serde_json::json!({"id": id, "position": position, "components": {"mesh": {"shape": "box", "size": [3, 2, 0.1], "texture": file}}});
+        let scene = serde_json::json!({"settings": {"sky": "color", "sky_color": "#808080"}, "objects": [{"id": "camera", "position": [0, 0, 4], "components": {"camera": {}}},
+            {"id": "sun", "components": {"light": {"kind": "directional", "intensity": 8000, "shadows": false}}}, wall("near", [-1.0, 0.0, 0.0]), wall("far", [30.0, 0.0, -60.0])]});
+        forja_core::ops::write(&root.join("scenes/main.scene.json"), &scene.to_string()).unwrap();
+        let plan: forja_core::RunPlan = serde_json::from_value(serde_json::json!({"frames": 4, "screen": [320, 180], "quality": "high", "screenshots": [3]})).unwrap();
+        let _ = std::fs::remove_dir_all(root.join("out"));
+        let format = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let (seen, path) = (format.clone(), file.to_string());
+        let ok = forja_runtime::auto::run_with(&root, plan, &root.join("out"), move |app| {
+            if whole { app.insert_resource(forja_runtime::card::WholeBlocks); }
+            app.add_systems(Last, move |images: Res<Assets<Image>>, server: Res<AssetServer>| {
+                *seen.lock().unwrap() = images.iter().find(|(id, _)| server.get_path(*id).is_some_and(|p| p.to_string() == path)).map(|(_, i)| i.texture_descriptor.format);
+            });
+        });
+        assert!(ok, "{file}: {}", std::fs::read_to_string(root.join("out/report.json")).unwrap_or_default());
+        assert_eq!(*format.lock().unwrap() == Some(TextureFormat::Rgba8UnormSrgb), whole || file.ends_with(".png"), "{file}: open only where the card asks for it");
+        let bytes = std::fs::read(root.join("out/frame_00003.png")).unwrap();
+        Image::from_buffer(&bytes, bevy::image::ImageType::Extension("png"), CompressedImageFormats::NONE, true, ImageSampler::Default, RenderAssetUsages::all()).unwrap().data.unwrap()
+    };
+    // Each block has one color, so no format loses anything; the smaller levels are green.
+    let color = |side: usize, x: usize, y: usize| { let (x, y) = (x / side, y / side); [(x * 53 % 200 + 40) as u8, (y * 71 % 200 + 20) as u8, ((x + y) * 37 % 200) as u8, 255] };
+    for packing in [Packing::Bc7, Packing::Astc(4, 4), Packing::Astc(5, 5), Packing::Astc(6, 6), Packing::Astc(8, 8)] {
+        let side = packing.block().0 as usize;
+        let mut levels: Vec<Vec<u8>> = vec![];
+        for (n, (w, h)) in level_sizes(SIZE.0, SIZE.1).enumerate() {
+            let at = (0..h).step_by(side).flat_map(|y| (0..w).step_by(side).map(move |x| (x, y)));
+            levels.push(at.flat_map(|(x, y)| {
+                let c = if n == 0 { color(side, x, y) } else { [0, 255, 0, 255] };
+                if packing == Packing::Bc7 { return bc7::encode(&[c; 16]); }
+                // The ASTC block of a single color.
+                let mut b = [0xFF; 16];
+                b[..2].copy_from_slice(&[0xFC, 0xFD]);
+                for (i, v) in c.into_iter().enumerate() { b[8 + i * 2..10 + i * 2].copy_from_slice(&[v, v]); }
+                b
+            }).collect());
+        }
+        let data = (0..SIZE.1).flat_map(|y| (0..SIZE.0).flat_map(move |x| color(side, x, y))).collect();
+        let plain = Image::new(Extent3d { width: SIZE.0 as u32, height: SIZE.1 as u32, depth_or_array_layers: 1 }, TextureDimension::D2, data, TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::all());
+        plain.try_into_dynamic().unwrap().save(root.join("images/wall.png")).unwrap();
+        let png = photo("images/wall.png", false);
+        std::fs::write(root.join("images/wall.ktx2"), ktx2(packing, (SIZE.0 as u32, SIZE.1 as u32), &levels.iter().map(Vec::as_slice).collect::<Vec<_>>(), true).unwrap()).unwrap();
+        for whole in [false, true] {
+            if whole && packing != Packing::Bc7 { continue; }
+            let now = photo("images/wall.ktx2", whole);
+            let (mut near, mut green) = (0, 0);
+            for (i, (a, b)) in png.as_chunks::<4>().0.iter().zip(now.as_chunks::<4>().0).enumerate() {
+                if i % 320 < 200 { near = near.max((0..3).map(|c| a[c].abs_diff(b[c])).max().unwrap()); } else { green += (b[1] > b[0].max(b[2]) + 60) as u32; }
+            }
+            assert!(near <= 3, "{packing:?}, whole blocks {whole}: {near} levels of 255 away from the PNG");
+            assert!(green > 20, "{packing:?}, whole blocks {whole}: far away it reads a smaller level ({green} green pixels)");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}

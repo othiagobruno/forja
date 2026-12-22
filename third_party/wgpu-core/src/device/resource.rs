@@ -1448,10 +1448,14 @@ impl Device {
             }
         }
 
+        // (Forja) Only DirectX 12 asks for sides that the block divides. In the others, the blocks at the right and at the
+        // bottom have pixels that nobody reads, as in the smaller levels of every texture.
+        let whole_blocks = self.backend() == wgt::Backend::Dx12;
+
         if desc.format.is_compressed() {
             let (block_width, block_height) = desc.format.block_dimensions();
 
-            if !desc.size.width.is_multiple_of(block_width) {
+            if whole_blocks && !desc.size.width.is_multiple_of(block_width) {
                 return Err(CreateTextureError::InvalidDimension(
                     TextureDimensionError::NotMultipleOfBlockWidth {
                         width: desc.size.width,
@@ -1461,7 +1465,7 @@ impl Device {
                 ));
             }
 
-            if !desc.size.height.is_multiple_of(block_height) {
+            if whole_blocks && !desc.size.height.is_multiple_of(block_height) {
                 return Err(CreateTextureError::InvalidDimension(
                     TextureDimensionError::NotMultipleOfBlockHeight {
                         height: desc.size.height,
@@ -1498,7 +1502,12 @@ impl Device {
         }
 
         {
-            let (mut width_multiple, mut height_multiple) = desc.format.size_multiple_requirement();
+            let (mut width_multiple, mut height_multiple) =
+                if desc.format.is_compressed() && !whole_blocks {
+                    (1, 1)
+                } else {
+                    desc.format.size_multiple_requirement()
+                };
 
             if desc.format.is_multi_planar_format() {
                 // TODO(https://github.com/gfx-rs/wgpu/issues/8491): fix
