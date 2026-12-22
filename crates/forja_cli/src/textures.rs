@@ -1,16 +1,16 @@
 //! Textures and models ready for the video card, in the app (item 17). A PNG or JPG takes 4 bytes per pixel on the video
 //! card; here it becomes a format that the card reads without unpacking: less memory, faster loading and less heat. The
 //! models become compact and get lighter versions of themselves, for far away (geometry.rs).
-//! - **Phones:** ASTC (1 byte, or 0.25 where nobody can tell). The official astcenc does the work
+//! - **Phones:** ASTC (1 byte, or 0.64, 0.45 or 0.25 where nobody can tell). The official astcenc does the work
 //!   (scripts/tools/astcenc.sh downloads a fixed version, with checksum, to tools/astcenc/).
 //! - **Mac, Windows and Linux:** BC7 (1 byte), made by forja_core::bc7.
 //!
 //! - **Which images:** the `texture` of materials and shapes (scenes, prefabs, materials/), the images of project
 //!   shaders (values in the scene and defaults of the .wgsl) and the ones of the models (.glb and .gltf). Sprites, tile
 //!   maps, screens and the terrain's relief stay as they are: hard pixels, and the relief is read by the processor.
-//! - **Which block:** 8 x 8 (only ASTC) when the result passes a strict check against the original, else 4 x 4, else the
-//!   image stays as it is (`Seen::fine`). The check looks at the whole image and at its worst pieces: a small logo on a
-//!   plain texture counts.
+//! - **Which block:** ASTC has several. The biggest one, so the lightest, whose result passes a strict check against the
+//!   original: 8 x 8, 6 x 6 or 5 x 5. Else 4 x 4 (and BC7), else the image stays as it is (`Seen::fine`). The check looks at
+//!   the whole image and at its worst pieces: a small logo on a plain texture counts.
 //! - **Every level:** each image goes with its smaller versions (mipmaps), made by the same rule the engine uses for PNG
 //!   and JPG (forja_core::texture), because the engine makes none for compressed textures. A cut image (leaf, fence:
 //!   `blend: "cutout"`, MASK in a model) keeps its holes in all of them.
@@ -51,14 +51,14 @@ pub struct Swap {
 }
 
 /// Goes up when the way of compressing changes: what is in .forja/textures/ is made again.
-const RULE: u32 = 7;
+const RULE: u32 = 8;
 /// Goes up when `Entry` has something new of a model: the models are read again, and the images stay ready.
 const SCAN: u32 = 1;
 /// Images up to 64 x 64 stay: they save a few KB, and small tables of values do not survive the loss.
 const SMALL: usize = 4096;
 /// Pixels of each run of astcenc: many images at once, because opening the program costs as much as a small image.
 const BATCH: usize = 8 << 20;
-/// Width of the picture that carries the blocks of a batch.
+/// Biggest width of the picture that carries the blocks of a batch.
 const SHEET: usize = 4096;
 
 /// What the build did and how much the video card saves.
@@ -299,7 +299,7 @@ impl Pic {
 }
 
 /// How far the compressed image is from the original: the loss of color (what is transparent does not count) and of
-/// transparency, on the whole and in the worst pieces of 8 x 8 pixels.
+/// transparency, on the whole and in the worst blocks.
 #[derive(Default)]
 struct Seen { color: f64, weight: f64, alpha: f64, pixels: f64, pieces: Vec<f32> }
 impl Seen {
@@ -321,12 +321,12 @@ impl Seen {
     /// Loss in decibels, from the average of the squared error: 40 is already hard to see, higher is better.
     fn db(e: f64) -> f64 { if e <= 0.0 { 99.0 } else { 10.0 * (255.0 * 255.0 / e).log10() } }
     /// The limits come from 205 images of a real game (docs/BUILD_PIPELINE.md), looking at their worst pieces 4 times
-    /// bigger. 8 x 8 must look the same: 40 dB, and at most 1% of pieces below 28 dB (a logo on a plain texture).
+    /// bigger. A light block must look the same: 40 dB, and at most 1% of pieces below 28 dB (a logo on a plain texture).
     /// A normal map has all its values close together, so the same number means more loss: 45 dB. With 4 x 4, pictures
     /// stay at 38 dB or more; what falls below 36 is a table of values, not a picture.
     fn fine(&self, side: usize, how: How) -> bool {
         let all = Self::db(self.color / self.weight.max(1.0)).min(Self::db(self.alpha / self.pixels.max(1.0)));
-        if side != 8 { return all >= 36.0; }
+        if side == 4 { return all >= 36.0; }
         let rough = self.pieces.iter().filter(|e| Self::db(**e as f64) < 28.0).count();
         all >= if how == How::Normal { 45.0 } else { 40.0 } && rough * 100 <= self.pieces.len()
     }
@@ -356,7 +356,7 @@ impl Tool {
         let total: usize = pics.iter().map(|p| p.count(side)).sum();
         if total == 0 { return Ok(()); }
         let (across, srgb) = (SHEET / side, pics[0].how.srgb());
-        let (w, h) = (SHEET, total.div_ceil(across) * side);
+        let (w, h) = (across * side, total.div_ceil(across) * side);
         let name = |ext: &str| self.tmp.join(format!("tmp-{}.{ext}", std::process::id())).display().to_string();
         let (tga, astc, dds) = (name("tga"), name("astc"), name("dds"));
         // .tga without packing, 32 bits (blue, green, red, alpha), top row first.
@@ -1202,6 +1202,23 @@ mod tests {
         fs::remove_file(d.join("textures/b.jpg")).unwrap();
         prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
         assert_eq!(fs::read_dir(d.join(".forja/textures")).unwrap().count(), 4, "a.png, odd.png, the index and the lock");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    /// The more there is in a picture, the smaller its blocks. All of them look the same as the original.
+    #[test]
+    fn a_phone_gets_the_lightest_blocks_that_keep_each_picture() {
+        if no_tool() { return; }
+        let d = project("blocks");
+        let grain = [0, 8, 12, 13, 14, 15, 16, 20, 28, 40];
+        for g in grain {
+            let px = |x: u32, y: u32| { let (a, b) = (soft(x, y), noise(x, y)); std::array::from_fn(|c| if c == 3 { 255 } else { (a[c] as i32 + (b[c] as i32 - 128) * g / 256).clamp(0, 255) as u8 }) };
+            fs::write(d.join(format!("textures/{g}.png")), png(120, 120, px)).unwrap();
+        }
+        objects(&d, &grain.map(|g| json!({"id": format!("g{g}"), "components": {"mesh": {"shape": "box", "texture": format!("textures/{g}.png")}}})));
+        let (swap, _) = prepare(&d, Card::Phone, &mut |_, _| {}).unwrap();
+        let sides = grain.map(|g| swap.files.get(&d.join(format!("textures/{g}.png"))).map_or(0, |f| match vk(&fs::read(f).unwrap()) { 172 => 8, 166 => 6, 162 => 5, 158 => 4, v => v }));
+        assert!(sides.windows(2).all(|w| w[0] >= w[1]) && [8, 6, 5, 4].iter().all(|s| sides.contains(s)), "{sides:?}");
         let _ = fs::remove_dir_all(&d);
     }
 

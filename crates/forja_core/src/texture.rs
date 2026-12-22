@@ -30,10 +30,9 @@ impl Packing {
     fn color_model(self) -> u8 { match self { Packing::Astc(..) => 162, Packing::Bc7 => 134 } }
 }
 
-/// Sides of the ASTC blocks in use, the lightest first: 8 x 8 (2 bits per pixel) and 4 x 4 (8 bits per pixel); RGBA
-/// without compression takes 32. The image can have any size: past its right and bottom edges, the last blocks have pixels
-/// that nobody reads.
-pub const BLOCKS: [u32; 2] = [8, 4];
+/// Sides of the ASTC blocks in use, the lightest first: 2, 3.6, 5.1 and 8 bits per pixel; RGBA without compression takes 32.
+/// The image can have any size: past its right and bottom edges, the last blocks have pixels that nobody reads.
+pub const BLOCKS: [u32; 4] = [8, 6, 5, 4];
 
 /// How 4 pixels of one level turn into 1 pixel of the next.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
