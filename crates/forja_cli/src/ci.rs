@@ -25,11 +25,9 @@ fn secrets(s: Service) -> Value {
             {"name": "FORJA_ANDROID_KEY_ALIAS", "what": "key name (alias), for example upload"},
             {"name": "FORJA_ANDROID_STORE_PASSWORD", "what": "key password"},
             {"name": "FORJA_ANDROID_KEY_PASSWORD", "what": "alias password (can be the same)"},
-            {"name": "FORJA_ENGINE_TOKEN", "what": "only while the Forja repository is private: a token that can only read it (Contents: read-only)"},
         ]),
         Service::Codemagic => json!([
             {"name": "forja_upload", "what": "Code signing identities > Android keystores: the upload key with this reference"},
-            {"name": "FORJA_ENGINE_TOKEN", "what": "forja variable group; only while the Forja repository is private: a token that can only read it (Contents: read-only)"},
         ]),
     }
 }

@@ -6,7 +6,6 @@
 #   FORJA_ANDROID_KEY_ALIAS        key name (alias), for example upload
 #   FORJA_ANDROID_STORE_PASSWORD   key password
 #   FORJA_ANDROID_KEY_PASSWORD     alias password (if it is the same as above, repeat it)
-#   FORJA_ENGINE_TOKEN             (only while the Forja repository is private) a token that can only read it (Contents: read-only)
 name: Forja - build app
 
 on:
@@ -36,7 +35,6 @@ jobs:
           repository: othiagobruno/forja
           ref: ${{ env.FORJA_REF }}
           path: forja
-          token: ${{ secrets.FORJA_ENGINE_TOKEN || github.token }}
 
       - name: Tag matches the forja.json version
         if: startsWith(github.ref, 'refs/tags/v')
@@ -60,8 +58,6 @@ jobs:
       # The engine comes ready in the release: nothing is compiled, and this machine does not need Rust. It stops here when the
       # release does not have it. Leaves the program in $FORJA for the next steps.
       - name: Forja engine
-        env:
-          FORJA_ENGINE_TOKEN: ${{ secrets.FORJA_ENGINE_TOKEN || github.token }}
         run: sh forja/scripts/prebuilt.sh ci jogo android_release
 
       - name: Upload key

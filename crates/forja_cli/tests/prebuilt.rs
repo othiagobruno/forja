@@ -17,7 +17,7 @@ mkdir -p "$o"; echo "player $f" > "$o/$f"; echo "$o/$f: $PWD/crates/forja_core/s
 const NO: &str = "#!/bin/sh\necho \"$0 $*\" >> \"$HOME/compiled\"\nexit 1\n";
 
 type Files = Arc<Mutex<HashMap<String, Vec<u8>>>>;
-/// GitHub: the answers in `files`, only for who has the token.
+/// GitHub: the files of the release, for anyone.
 fn github(files: Files) -> String {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let at = format!("http://{}", l.local_addr().unwrap());
@@ -27,8 +27,8 @@ fn github(files: Files) -> String {
         let mut r = BufReader::new(s.try_clone().unwrap());
         while r.read_line(&mut head).unwrap_or(0) > 2 {}
         let path = head.split_whitespace().nth(1).unwrap_or("").to_string();
-        let path = path.split("/releases/").nth(1).unwrap_or("").to_string();
-        let body = files.lock().unwrap().get(&path).cloned().filter(|_| head.contains("Authorization: Bearer secret-token"));
+        let path = path.split("/releases/download/").nth(1).unwrap_or("").to_string();
+        let body = files.lock().unwrap().get(&path).cloned();
         let (code, body) = body.map(|b| ("200 OK", b)).unwrap_or(("404 Not Found", vec![]));
         let _ = s.write_all(format!("HTTP/1.1 {code}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes()).and_then(|_| s.write_all(&body));
     });
@@ -52,7 +52,7 @@ impl Test {
         let mut c = Command::new(cmd);
         c.args(args).current_dir(at).env("HOME", home).env("PATH", format!("{}:/usr/bin:/bin:/usr/sbin:/sbin", home.join(".cargo/bin").display()))
             .env("ANDROID_NDK_HOME", &self.dir).env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").env("CM_ENV", home.join("env"))
-            .env("FORJA_GITHUB_API", &self.github).env("FORJA_ENGINE_TOKEN", "secret-token")
+            .env("FORJA_GITHUB", &self.github)
             .env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@t").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@t");
         for v in ["CARGO_TARGET_DIR", "CARGO_HOME", "FORJA_HOME", "FORJA_PREBUILT", "FORJA", "GITHUB_ENV"] { c.env_remove(v); }
         c.envs(more.iter().copied());
@@ -96,12 +96,10 @@ fn a_pipeline_takes_the_engine_from_the_release_or_stops() {
     t.must(&mac, &src, &[("FORJA", env!("CARGO_BIN_EXE_forja"))], "sh", &["scripts/prebuilt.sh", "pack", "1.2.3"]);
     let pack = "Forja-1.2.3-ready-macos-arm64.tar.gz";
     let (tar, sum) = (fs::read(src.join("dist").join(pack)).unwrap(), fs::read(src.join("dist").join(format!("{pack}.sha256"))).unwrap());
-    let release = |tar: &[u8], names: bool| {
+    let release = |tar: &[u8], ready: bool| {
         let mut f = files.lock().unwrap();
-        let assets = if names { format!(r#"{{"id": 1, "name": "{pack}"}}, {{"id": 2, "name": "{pack}.sha256"}}"#) } else { r#"{"id": 3, "name": "Forja-1.2.3-macos-arm64.zip"}"#.into() };
-        f.insert("tags/v1.2.3".into(), format!(r#"{{"assets": [{assets}]}}"#).into_bytes());
-        f.insert("assets/1".into(), tar.to_vec());
-        f.insert("assets/2".into(), sum.clone());
+        f.clear();
+        if ready { f.insert(format!("v1.2.3/{pack}"), tar.to_vec()); f.insert(format!("v1.2.3/{pack}.sha256"), sum.clone()); }
     };
     release(&tar, true);
 
@@ -119,7 +117,7 @@ fn a_pipeline_takes_the_engine_from_the_release_or_stops() {
     let engine = clone("v1.2.3");
     let args = ["scripts/prebuilt.sh", "ci", game.to_str().unwrap(), "android_release", "ios_release"];
     let said = t.must(&ci, &engine, &[], "sh", &args);
-    assert!(said.contains("nothing to compile") && !said.contains("secret-token"), "{said}");
+    assert!(said.contains("nothing to compile"), "{said}");
     let env = fs::read_to_string(ci.join("env")).unwrap();
     let ready = ci.join(".forja/ready");
     for v in [format!("FORJA={}", ready.join("forja").display()), format!("FORJA_PREBUILT={}", ready.display()), "FORJA_HOME=/".into()] { assert!(env.contains(&v), "{env}"); }
@@ -129,11 +127,10 @@ fn a_pipeline_takes_the_engine_from_the_release_or_stops() {
         let (ok, said) = t.run(&ci, engine, more, "sh", &args);
         assert!(!ok && said.contains(why), "{why}\n{said}");
     };
-    stops(&engine, &[("FORJA_ENGINE_TOKEN", "")], "could not read the release v1.2.3");
     release(&tar[..tar.len() / 2], true);
     stops(&engine, &[], "does not match its SHA-256");
     release(&tar, false);
-    stops(&engine, &[], "has no file Forja-1.2.3-ready-macos-arm64.tar.gz");
+    stops(&engine, &[], "does not have the engine ready");
     release(&tar, true);
     let json = fs::read_to_string(game.join("forja.json")).unwrap();
     fs::write(game.join("forja.json"), json.replacen('{', r#"{"android": {"abis": ["armeabi_v7a"]},"#, 1)).unwrap();

@@ -6,7 +6,7 @@
 #
 #   git tag v0.2.0 && git push origin v0.2.0
 #
-# Private repository: macOS minutes count 10x against the free Actions minutes. Forja.app alone took about 15 min
+# Public repository: the minutes of these machines are free. Forja.app alone took about 15 min
 # (v0.2.0 to v0.2.2); the two players of the ready engine come on top.
 name: Forja - release
 

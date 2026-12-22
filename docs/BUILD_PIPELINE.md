@@ -302,8 +302,7 @@ What the pipeline does, on both services:
 
 - **Why a Mac:** a release has the engine ready for a Mac with Apple chip, which builds both the Android and the iPhone app.
   Linux used to be here, compiling the whole engine for 20 to 40 min.
-- **Private Forja repository:** today its GitHub is private. While it is, each game needs a
-  `FORJA_ENGINE_TOKEN` secret with read access to the repository (section 9.1). When it goes public, the secret goes away.
+- **Forja's repository is public:** the pipeline clones it and downloads the release without a key or a token.
 
 ### 9.1 The engine ready in each release
 
@@ -348,9 +347,8 @@ minute). With `.forja/ios-native` in the cache of the pipeline, only again when 
 and in a pipeline it uses every core of the machine. Keep `.forja/textures` of the game in the cache of the pipeline: only
 what changed is converted again (section 17).
 
-**Access.** While Forja's repository is private, the file of a release needs a token. An SSH key only clones. The smallest one
-is a fine-grained GitHub token for the Forja repository alone, with **Contents: read-only**. Save it as
-`FORJA_ENGINE_TOKEN`, a secret of the pipeline. It also expires: write down the date.
+**Access.** None: Forja's repository is public. The script uses the link of the file and not the GitHub API, which without a
+key answers only 60 times an hour for each network, and the machines of a CI service share theirs.
 
 **A new version of the engine for a game:** someone makes a Forja release, and the game changes `FORJA_REF`. A change in
 `main` does not reach a game before that.

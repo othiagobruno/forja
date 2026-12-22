@@ -20,8 +20,7 @@ description: Sets up the pipeline that builds a Forja game's app on GitHub Actio
      it), `FORJA_ANDROID_KEY_ALIAS`, `FORJA_ANDROID_STORE_PASSWORD` and `FORJA_ANDROID_KEY_PASSWORD`.
    - **Codemagic:** Team settings > Code signing identities > Android keystores, with the reference
      `forja_upload`.
-   - While the Forja repository is private: `FORJA_ENGINE_TOKEN`, a fine-grained GitHub token for that repository only,
-     with Contents: read-only. On GitHub it is a secret; on Codemagic, a variable of the `forja` group.
+   - Forja itself needs no secret: its repository is public.
 3. Commit the pipeline file (with the person's OK).
 
 ## Run

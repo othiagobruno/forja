@@ -5,7 +5,6 @@
 #   scripts/prebuilt.sh ci <game folder> <android_release|ios_release>...
 #        In a game's pipeline, from the engine cloned at the tag of a release. Downloads the ready engine of that release, checks
 #        its SHA-256 and checks that it serves this game. Anything wrong stops here, before the build. Does not need Rust.
-#        FORJA_ENGINE_TOKEN: a token that can read the repository, while it is private.
 #
 #   scripts/prebuilt.sh pack <version>
 #        In the release workflow: compiles it all and writes dist/Forja-<version>-ready-macos-arm64.tar.gz and its .sha256.
@@ -19,12 +18,6 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 stop() { echo "Forja: $*" >&2; exit 1; }
 
-# get <address> <kind of answer> <file>. The token goes through stdin: it does not show in the list of programs or in the log.
-get() {
-    { [ -z "${FORJA_ENGINE_TOKEN:-}" ] || printf 'header = "Authorization: Bearer %s"\n' "$FORJA_ENGINE_TOKEN"; } |
-        curl -sSL --fail --retry 3 --config - -H "Accept: $2" -o "$3" "$1"
-}
-
 case "$mode" in
 ci)
     [ $# -ge 2 ] || stop "usage: scripts/prebuilt.sh ci <game folder> <android_release|ios_release>..."
@@ -33,15 +26,11 @@ ci)
     tag=$(git describe --tags --exact-match --match 'v*' HEAD 2> /dev/null) ||
         stop "this engine ($(git rev-parse --short HEAD)) is not the one of a release, so nothing is ready for it. In FORJA_REF, write the tag of a release, like v1.2.3, and not a branch."
     repo=$(git remote get-url origin | sed -E 's#\.git/?$##; s#.*[:/]([^/:]+/[^/]+)$#\1#')
-    api=${FORJA_GITHUB_API:-https://api.github.com}/repos/$repo/releases
-    get "$api/tags/$tag" application/vnd.github+json "$tmp/release" 2> "$tmp/why" ||
-        stop "could not read the release $tag of $repo ($(tr '\n' ' ' < "$tmp/why")). Check that the release exists and that FORJA_ENGINE_TOKEN can read this repository (Contents: read-only)."
     pack=Forja-${tag#v}-ready-macos-arm64.tar.gz
+    # The link of the file, and not the GitHub API: without a key, the API answers only 60 times an hour for each network.
     for f in "$pack" "$pack.sha256"; do
-        id=$(python3 -c 'import json, sys
-print(next((a["id"] for a in json.load(open(sys.argv[1]))["assets"] if a["name"] == sys.argv[2]), ""))' "$tmp/release" "$f")
-        [ -n "$id" ] || stop "the release $tag has no file $f. Use a release that has the engine ready."
-        get "$api/assets/$id" application/octet-stream "$tmp/$f" || stop "could not download $f from the release $tag. Run the build again."
+        curl -sSL --fail --retry 3 -o "$tmp/$f" "${FORJA_GITHUB:-https://github.com}/$repo/releases/download/$tag/$f" 2> "$tmp/why" ||
+            stop "could not download $f from the release $tag of $repo ($(tr '\n' ' ' < "$tmp/why")). With error 404, that release does not have the engine ready: use another one in FORJA_REF. With any other error, run the build again."
     done
     (cd "$tmp" && shasum -a 256 -c "$pack.sha256" > /dev/null 2>&1) || stop "$pack does not match its SHA-256. Run the build again."
     to=${FORJA_PREBUILT:-$HOME/.forja/ready}

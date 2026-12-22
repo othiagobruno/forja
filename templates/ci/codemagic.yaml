@@ -3,8 +3,6 @@
 #
 # In Codemagic (Team settings):
 #   Code signing identities > Android keystores: upload the upload key with the reference forja_upload.
-#   Environment variables, forja group: FORJA_ENGINE_TOKEN (only while the Forja repository is private):
-#   a token that can only read it (Contents: read-only).
 workflows:
   forja-android:
     name: Forja - Android (AAB for Google Play)
@@ -12,8 +10,6 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 30
     environment:
-      groups:
-        - forja
       android_signing:
         - forja_upload
       java: 21
@@ -37,10 +33,7 @@ workflows:
             test "${CM_TAG#v}" = "$V" || { echo "Tag $CM_TAG does not match version $V in forja.json. Raise the version and create tag v$V."; exit 1; }
           fi
       - name: Forja
-        script: |
-          URL=https://github.com/othiagobruno/forja.git
-          if [ -n "$FORJA_ENGINE_TOKEN" ]; then URL=https://x-access-token:$FORJA_ENGINE_TOKEN@github.com/othiagobruno/forja.git; fi
-          git clone --depth 1 --branch "$FORJA_REF" "$URL" "$HOME/forja"
+        script: git clone --depth 1 --branch "$FORJA_REF" https://github.com/othiagobruno/forja.git "$HOME/forja"
       # The engine comes ready in the release: nothing is compiled, and this machine does not need Rust. It stops here when the
       # release does not have it. Leaves the program in $FORJA for the next steps.
       - name: Forja engine
