@@ -120,7 +120,7 @@ pub fn plugin(app: &mut App) {
     app.init_resource::<Needs>().init_resource::<Slim>().init_resource::<auto_lod::AutoLods>().init_resource::<hidden::Walls>().insert_resource(Blind(blind))
         .insert_resource(DirectionalLightShadowMap { size: NONE }).insert_resource(PointLightShadowMap { size: NONE })
         .add_systems(First, slim_down.run_if(|s: Res<Slim>| !s.leaving.is_empty()))
-        .add_systems(PostUpdate, ((halves.run_if(crate::card::half_floats).after(crate::mips::made), images.after(crate::mips::made), changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
+        .add_systems(PostUpdate, ((change(crate::card::open).run_if(crate::card::whole_blocks).before(crate::mips::made), change(crate::card::half).run_if(crate::card::half_floats).after(crate::mips::made), images.after(crate::mips::made), changed::<StandardMaterial>, models).after(AssetEventSystems), shadows))
         .add_systems(Last, (cascades, spare_rows, close.run_if(|s: Res<Slim>| !s.open.is_empty())));
 }
 
@@ -235,12 +235,12 @@ pub(crate) fn changed<M: Pictures>(mut ev: MessageReader<AssetEvent<Image>>, mut
     for m in users { if let Some(m) = mats.get_mut(m) { m.into_inner(); } }
 }
 
-/// On a card without images of 16 bits per color, each one that is going to it changes first (card.rs).
-fn halves(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>) {
-    for e in ev.read() {
+/// On a card that does not take some kind of image, each one that is going to it changes first (card.rs).
+fn change(to: fn(&mut Image)) -> impl FnMut(MessageReader<AssetEvent<Image>>, ResMut<Assets<Image>>) {
+    move |mut ev, mut all| for e in ev.read() {
         let (AssetEvent::Added { id } | AssetEvent::Modified { id }) = *e else { continue };
         // Without an event: it still goes to the card in this frame.
-        if let Some(i) = all.get_mut_untracked(id) && i.asset_usage.contains(RenderAssetUsages::RENDER_WORLD) { crate::card::half(i); }
+        if let Some(i) = all.get_mut_untracked(id) && i.asset_usage.contains(RenderAssetUsages::RENDER_WORLD) { to(i); }
     }
 }
 

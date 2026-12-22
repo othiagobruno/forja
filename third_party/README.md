@@ -163,10 +163,16 @@ copy and the patch line once a release has the fix.
 - Why: the release makes a new one for every write and frees it after, also for 100 bytes. A game makes from 50 to some hundreds
   of writes in every frame, and each one asked the system for memory twice.
 - Change 3: `build.rs` says that it only reads itself, like the one of `wgpu-hal` below.
-- Test: every test of the engine that draws goes through both. The pool alone:
+- Change 4: `src/device/resource.rs` and `src/init_tracker/texture.rs`. A compressed texture can have sides that are not
+  multiples of its block, except on DirectX 12. A copy of all of its blocks counts as the whole level.
+- Why: the release refuses it on every system because DirectX 12 does. Metal, Vulkan and OpenGL ES take any size, as in the
+  smaller levels of every texture, and ASTC blocks of 6 x 6 fit almost no texture without it.
+- Test: every test of the engine that draws goes through the first two, and
+  `texture::a_compressed_image_of_any_size_is_drawn_like_the_png` through the last one. The pool alone:
   `rustc --edition 2021 --test` on a copy of `src/staging_pool.rs` with `extern crate alloc;` before the first `use`.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
-- Drop when: a release makes pipelines without `_shader_modules`, and keeps its upload buffers.
+- Drop when: a release makes pipelines without `_shader_modules`, keeps its upload buffers, and takes compressed textures of
+  any size where the system does.
 
 ## wgpu-hal 30.0.2 (MIT or Apache-2.0)
 

@@ -21,9 +21,9 @@
 //! - **Size per quality** (Unity's "Texture Quality", Unreal's texture LOD bias for phones): on medium a texture keeps
 //!   at most 2048 pixels on its biggest side, on low 1024, on high it stays as it came (`biggest`). The levels above that
 //!   size are dropped when the image arrives, before it goes to the video card: a 4096 texture on medium takes a quarter
-//!   of the memory and looks the same on a phone screen. Only 2D images with levels, and only down to a size that keeps
-//!   whole blocks of a compressed format (ASTC, BC7). A change of quality while playing counts for the images that
-//!   arrive after it.
+//!   of the memory and looks the same on a phone screen. Only 2D images with levels. On a card that takes compressed
+//!   images only with whole blocks (card.rs), only down to a size that has them. A change of quality while playing counts
+//!   for the images that arrive after it.
 //! - `FORJA_X_SEM_MIPS=1` leaves the textures as before, `FORJA_X_SEM_ANISO=1` turns the angled filter off and
 //!   `FORJA_X_FULL_TEXTURES=1` keeps every texture at its size, only to measure and photograph the difference;
 //!   `FORJA_X_MIPS_TEMPO=1` writes the time spent on stderr.
@@ -32,7 +32,7 @@ use bevy::{
     asset::{AssetEventSystems, LoadContext},
     gltf::{GltfLoaderSettings, extensions::{ErasedGltfExtensionHandler, GltfExtensionHandler}, gltf},
     image::{ImageFilterMode, ImageSampler, ImageSamplerDescriptor},
-    render::render_resource::{TextureDimension, TextureFormat},
+    render::{render_resource::{TextureDimension, TextureFormat}, renderer::RenderAdapterInfo},
 };
 use std::{collections::{HashMap, HashSet}, path::Path, sync::{Arc, Mutex, OnceLock}};
 
@@ -71,7 +71,8 @@ fn name(p: &Path) -> String { p.to_string_lossy().replace('\\', "/") }
 
 #[allow(clippy::too_many_arguments)] // Bevy system: each parameter is a resource
 pub(crate) fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Assets<Image>>, mats: Res<Assets<StandardMaterial>>, server: Option<Res<AssetServer>>,
-        needs: Res<crate::thrift::Needs>, files: Res<OfModels>, q: Option<Res<visual::QualityLevel>>, off: Local<OnceLock<(bool, bool, bool)>>) {
+        needs: Res<crate::thrift::Needs>, files: Res<OfModels>, q: Option<Res<visual::QualityLevel>>, off: Local<OnceLock<(bool, bool, bool)>>,
+        (asked, card): (Option<Res<crate::card::WholeBlocks>>, Option<Res<RenderAdapterInfo>>)) {
     if ev.is_empty() { return; }
     let Some(server) = server else { ev.clear(); return };
     let (no_mips, no_aniso, full) = *off.get_or_init(|| ["FORJA_X_SEM_MIPS", "FORJA_X_SEM_ANISO", "FORJA_X_FULL_TEXTURES"].map(|v| std::env::var_os(v).is_some()).into());
@@ -79,6 +80,7 @@ pub(crate) fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Ass
     let q = q.map_or(core::Quality::High, |q| q.0);
     let aniso = if no_aniso { 1 } else { anisotropy(q) };
     let cap = if full { None } else { biggest(q) };
+    let whole = crate::card::whole_blocks(asked, card);
     let (mut smaller, mut saved) = (0, 0);
     let ids: HashSet<AssetId<Image>> = ev.read().filter_map(|e| match e { AssetEvent::Added { id } | AssetEvent::Modified { id } => Some(*id), _ => None }).collect();
     // Images that 3D materials use, the normal maps and the cut ones among them (only looked at when images arrive).
@@ -116,7 +118,7 @@ pub(crate) fn made(mut ev: MessageReader<AssetEvent<Image>>, mut all: ResMut<Ass
     for (id, p) in work {
         let Some(i) = all.get_mut_untracked(id) else { continue };
         if let Some(p) = p { p.put(i); }
-        let went = cap.map_or(0, |c| keep_up_to(i, c));
+        let went = cap.map_or(0, |c| keep_up_to(i, c, whole));
         if went > 0 { (smaller, saved) = (smaller + 1, saved + went); }
         // Already with levels (KTX2 from the phone build): only the filter.
         if i.texture_descriptor.mip_level_count > 1 { i.sampler = smooth(&i.sampler, aniso); n += 1; }
@@ -140,9 +142,9 @@ pub fn biggest(q: core::Quality) -> Option<u32> {
 }
 
 /// Drops the first levels of a texture with levels until its biggest side is at most `cap`: the next level becomes the
-/// first. Only one 2D layer, with every level's bytes there, and only to a size of whole blocks (compressed formats).
+/// first. Only one 2D layer, with every level's bytes there. `whole`: a compressed one only gets to a size of whole blocks.
 /// Returns how many bytes went (the video card saves the same).
-pub fn keep_up_to(i: &mut Image, cap: u32) -> usize {
+pub fn keep_up_to(i: &mut Image, cap: u32, whole: bool) -> usize {
     let d = &i.texture_descriptor;
     let (mut w, mut h, levels, f) = (d.size.width, d.size.height, d.mip_level_count, d.format);
     if d.dimension != TextureDimension::D2 || d.size.depth_or_array_layers != 1 || levels < 2 || w.max(h) <= cap { return 0; }
@@ -153,7 +155,7 @@ pub fn keep_up_to(i: &mut Image, cap: u32) -> usize {
     let (mut skip, mut k) = (0, 0);
     while w.max(h) > cap && k + 1 < levels {
         let (nw, nh) = ((w >> 1).max(1), (h >> 1).max(1));
-        if !nw.is_multiple_of(bw) || !nh.is_multiple_of(bh) { break; }
+        if whole && !(nw.is_multiple_of(bw) && nh.is_multiple_of(bh)) { break; }
         skip += bytes(w, h);
         (w, h, k) = (nw, nh, k + 1);
     }
@@ -272,31 +274,34 @@ mod tests {
         let mut i = img(16, 8, |x, y| [x as u8, y as u8, 7, 255], TextureFormat::Rgba8UnormSrgb);
         chain(&mut i);
         let old = i.data.clone().unwrap();
-        assert_eq!(keep_up_to(&mut i, 4), (128 + 32) * 4, "16x8 and 8x4 went");
+        assert_eq!(keep_up_to(&mut i, 4, true), (128 + 32) * 4, "16x8 and 8x4 went");
         let d = &i.texture_descriptor;
         assert_eq!((d.size.width, d.size.height, d.mip_level_count), (4, 2, 3));
         assert_eq!(i.data.as_deref().unwrap(), &old[(128 + 32) * 4..], "the same bytes of the levels kept");
         // Already small enough, or without levels: as it was.
-        assert_eq!(keep_up_to(&mut i, 4), 0);
+        assert_eq!(keep_up_to(&mut i, 4, false), 0);
         let mut flat = img(16, 16, |_, _| [1; 4], TextureFormat::Rgba8UnormSrgb);
-        assert_eq!(keep_up_to(&mut flat, 4), 0);
-        // A compressed one (BC7, blocks of 4 x 4, 16 bytes): only down to whole blocks. With a cap of 2 it stops at 4 x 4,
-        // one block: 2 x 2 would be part of a block.
+        assert_eq!(keep_up_to(&mut flat, 4, false), 0);
+        // A compressed one (BC7, blocks of 4 x 4, 16 bytes). With a cap of 2, a card that asks for whole blocks gets 4 x 4, one
+        // block: 2 x 2 would be part of a block.
         let lv = core::texture::mip_count(32, 32);
         let size: usize = (0..lv).map(|l| ((32u32 >> l).max(1).div_ceil(4) as usize).pow(2) * 16).sum();
         let mut c = Image::new(Extent3d { width: 32, height: 32, depth_or_array_layers: 1 }, TextureDimension::D2, (0..size).map(|b| b as u8).collect(),
             TextureFormat::Bc7RgbaUnormSrgb, RenderAssetUsages::all());
         c.texture_descriptor.mip_level_count = lv;
         let old = c.data.clone().unwrap();
-        assert_eq!(keep_up_to(&mut c, 2), (64 + 16 + 4) * 16, "32, 16 and 8 went");
-        let d = &c.texture_descriptor;
-        assert_eq!((d.size.width, d.size.height, d.mip_level_count), (4, 4, lv - 3));
-        assert_eq!(c.data.as_deref().unwrap(), &old[(64 + 16 + 4) * 16..]);
+        for (whole, side, went) in [(true, 4, 64 + 16 + 4), (false, 2, 64 + 16 + 4 + 1)] {
+            let mut c = c.clone();
+            assert_eq!(keep_up_to(&mut c, 2, whole), went * 16, "32, 16 and 8 went, and 4 on the other cards");
+            let d = &c.texture_descriptor;
+            assert_eq!((d.size.width, d.size.height, d.mip_level_count), (side, side, core::texture::mip_count(side, side)));
+            assert_eq!(c.data.as_deref().unwrap(), &old[went * 16..]);
+        }
         // Bytes missing (a level short): left alone.
         let mut short = img(8, 8, |_, _| [1; 4], TextureFormat::Rgba8UnormSrgb);
         chain(&mut short);
         short.data.as_mut().unwrap().pop();
-        assert_eq!(keep_up_to(&mut short, 2), 0);
+        assert_eq!(keep_up_to(&mut short, 2, false), 0);
     }
 
     /// Repeat (texture_tile) is kept; filters become linear, between levels too, with the quality's angled filter.

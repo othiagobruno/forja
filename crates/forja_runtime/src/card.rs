@@ -8,13 +8,15 @@
 //!   is the gradient, as on medium (`air`).
 //! - **No images with 16 bits per color**, such as a height map that a shader reads: they go to the card as half floats
 //!   (`half`), with the same size and at most 1 part in 2048 away from the file.
+//! - **Compressed images only with whole blocks**: DirectX 12 refuses one whose sides are not multiples of 4. It goes to the card
+//!   open (`open`), with 4 times the memory and the same picture. The other systems take any size.
 //! - **Few images in each shader** (16, in a browser and in old phones without Vulkan). The terrain needs 17 on high, so the best
 //!   quality there is medium (`limit`).
 //!
 //! To see a game like that on a computer: `"card": "phone"` in the plan of a run (the first 3), or `"browser"` (all of them, the
 //! least that a browser promises). Tests: tests/simple_card.rs.
-use crate::{core::{Quality, SimpleCard}, *};
-use bevy::render::{render_resource::{TextureFormat, TextureUsages}, renderer::{RenderAdapter, RenderDevice}, settings::{WgpuFeatures, WgpuSettings, WgpuSettingsPriority}};
+use crate::{core::{Quality, SimpleCard, bc7, texture::level_sizes}, *};
+use bevy::render::{render_resource::{TextureDimension, TextureFormat, TextureUsages}, renderer::{RenderAdapter, RenderAdapterInfo, RenderDevice}, settings::{Backends, WgpuFeatures, WgpuSettings, WgpuSettingsPriority}};
 
 /// Images in one shader of the high quality: the terrain has 17, and the physical sky is one more.
 const HIGH: u32 = 20;
@@ -63,10 +65,40 @@ pub(crate) fn half(i: &mut Image) {
     i.texture_descriptor.format = to;
 }
 
+/// Makes any card answer that it takes only whole blocks, to try what the game does there. `FORJA_X_WHOLE_BLOCKS=1` does the same.
+#[derive(Resource)]
+pub struct WholeBlocks;
+/// Run condition: this card takes a compressed image only when whole blocks fill it.
+pub(crate) fn whole_blocks(asked: Option<Res<WholeBlocks>>, card: Option<Res<RenderAdapterInfo>>) -> bool {
+    static TRY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    asked.is_some() || card.is_some_and(|c| Backends::from(c.backend) == Backends::DX12) || *TRY.get_or_init(|| std::env::var_os("FORJA_X_WHOLE_BLOCKS").is_some())
+}
+
+/// A BC7 image that whole blocks do not fill becomes one without compression, with all of its levels. Any other stays as it is.
+pub(crate) fn open(i: &mut Image) {
+    let d = &i.texture_descriptor;
+    let to = match d.format { TextureFormat::Bc7RgbaUnorm => TextureFormat::Rgba8Unorm, TextureFormat::Bc7RgbaUnormSrgb => TextureFormat::Rgba8UnormSrgb, _ => return };
+    let (w, h) = (d.size.width as usize, d.size.height as usize);
+    if w.is_multiple_of(4) && h.is_multiple_of(4) || d.dimension != TextureDimension::D2 || d.size.depth_or_array_layers != 1 { return; }
+    let levels: Vec<_> = level_sizes(w, h).take(d.mip_level_count as usize).collect();
+    let packed = |(w, h): (usize, usize)| w.div_ceil(4) * h.div_ceil(4) * 16;
+    let Some(from) = i.data.take_if(|b| b.len() == levels.iter().copied().map(packed).sum::<usize>()) else { return };
+    let mut data = vec![0; levels.iter().map(|(w, h)| w * h * 4).sum()];
+    let (mut blocks, mut pixels, mut rows) = (&from[..], &mut data[..], vec![]);
+    for size in levels {
+        let (level, next) = pixels.split_at_mut(size.0 * size.1 * 4);
+        let (b, after) = blocks.split_at(packed(size));
+        rows.extend(b.chunks(size.0.div_ceil(4) * 16).zip(level.chunks_mut(size.0 * 16)).map(|(b, out)| move || bc7::open_row(b, size.0, out)));
+        (blocks, pixels) = (after, next);
+    }
+    thrift::share(thrift::cores(), rows.into_iter());
+    (i.data, i.texture_descriptor.format) = (Some(data), to);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bevy::{asset::RenderAssetUsages, render::render_resource::{Extent3d, TextureDimension}};
+    use bevy::{asset::RenderAssetUsages, render::render_resource::Extent3d};
 
     #[test]
     fn an_image_of_16_bits_keeps_its_values_as_half_floats() {
@@ -84,5 +116,27 @@ mod tests {
         let mut i = Image::new(Extent3d { width: 1, height: 1, depth_or_array_layers: 1 }, TextureDimension::D2, vec![9, 8, 7, 6], TextureFormat::Rgba8UnormSrgb, RenderAssetUsages::default());
         half(&mut i);
         assert_eq!((i.texture_descriptor.format, i.data.as_deref()), (TextureFormat::Rgba8UnormSrgb, Some(&[9u8, 8, 7, 6][..])));
+    }
+    /// 7 x 5 pixels take 2 x 2 blocks, and the smaller levels (3 x 2, 1 x 1) one each. They come back in their places.
+    #[test]
+    fn a_bc7_image_that_blocks_do_not_fill_is_opened() {
+        let px = |level: usize, x: usize, y: usize| [(x / 4 * 90 + 20) as u8, (y / 4 * 80 + 10) as u8, (level * 70) as u8, 255];
+        let sizes: Vec<_> = level_sizes(7, 5).collect();
+        let blocks: Vec<u8> = sizes.iter().enumerate().flat_map(|(l, &(w, h))| (0..h).step_by(4).flat_map(move |y| (0..w).step_by(4).map(move |x| (x, y))).flat_map(move |(x, y)| bc7::encode(&[px(l, x, y); 16]))).collect();
+        let image = |w: u32, h: u32, levels: u32, data: Vec<u8>| {
+            let mut i = Image::new_uninit(Extent3d { width: w, height: h, depth_or_array_layers: 1 }, TextureDimension::D2, TextureFormat::Bc7RgbaUnormSrgb, RenderAssetUsages::default());
+            (i.texture_descriptor.mip_level_count, i.data) = (levels, Some(data));
+            i
+        };
+        let mut i = image(7, 5, 3, blocks.clone());
+        open(&mut i);
+        let want: Vec<u8> = sizes.iter().enumerate().flat_map(|(l, &(w, h))| (0..h).flat_map(move |y| (0..w).flat_map(move |x| px(l, x, y)))).collect();
+        assert_eq!((i.texture_descriptor.format, i.texture_descriptor.mip_level_count, i.data), (TextureFormat::Rgba8UnormSrgb, 3, Some(want)));
+        // Whole blocks, or bytes missing: as it came.
+        for (w, h, levels, data) in [(8, 4, 1, blocks[..32].to_vec()), (7, 5, 3, blocks[..64].to_vec())] {
+            let mut i = image(w, h, levels, data.clone());
+            open(&mut i);
+            assert_eq!((i.texture_descriptor.format, i.data), (TextureFormat::Bc7RgbaUnormSrgb, Some(data)), "{w} x {h}");
+        }
     }
 }

@@ -20,7 +20,11 @@ pub(crate) fn has_copy_partial_init_tracker_coverage<T>(
     copy_info: &wgt::TexelCopyTextureInfo<T>,
     desc: &wgt::TextureDescriptor<String, Vec<wgt::TextureFormat>>,
 ) -> bool {
-    let target_size = desc.mip_level_size(copy_info.mip_level).unwrap();
+    // (Forja) A copy to a compressed texture writes whole blocks: with all of them, no pixel is left to clear first.
+    let target_size = desc
+        .mip_level_size(copy_info.mip_level)
+        .unwrap()
+        .physical_size(desc.format);
     copy_size.width != target_size.width
         || copy_size.height != target_size.height
         || (desc.dimension == wgt::TextureDimension::D3

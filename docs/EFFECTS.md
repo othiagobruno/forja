@@ -1039,8 +1039,8 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 - **Fix (`mips.rs`, `biggest` and `keep_up_to`):** on medium a 3D texture keeps at most 2048 pixels on its biggest
   side, on low 1024, on high it stays as it came. The levels above that size are dropped when the image arrives, before
   it goes to the video card, so the file and the project do not change. It works on the levels the engine makes (PNG,
-  JPG) and on the ones that come ready (KTX2 with BC7 or ASTC), down to a size of whole blocks. Smaller textures do not
-  change. `FORJA_X_FULL_TEXTURES=1` keeps every texture at its size, only to measure.
+  JPG) and on the ones that come ready (KTX2 with BC7 or ASTC; on DirectX 12 these stop at a size of whole blocks). Smaller
+  textures do not change. `FORJA_X_FULL_TEXTURES=1` keeps every texture at its size, only to measure.
 - **Cost and gain** (release, Mac, 1280x576, the same player with the limit on and off, 2 interleaved rounds, `profile`
   `images_mb` = images on the video card; footprint = the memory macOS and the phone count):
 
@@ -1056,7 +1056,8 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   video card already read the smaller levels); on low it is softer (2.1 of 255 on average). A BC7 texture of 1344 x 752
   on low (one level less, 1 MB) also draws right. Loading: the 4096 texture took 2.7 ms before and 2.9 ms after.
 - Tests: `mips::tests::big_textures_start_at_a_smaller_level` (the levels kept are the same bytes, RGBA and BC7; a
-  compressed texture stops at whole blocks; one without levels or with missing bytes stays as it is).
+  compressed texture stops at whole blocks where the card asks for them; one without levels or with missing bytes stays as
+  it is).
 
 ## Smooth edges: FXAA on medium, choice per camera, SMAA and sharpening (Júlio), 19/12
 - **Problem:** phones run on medium, and medium drew every edge as a staircase that trembles while moving (poles,

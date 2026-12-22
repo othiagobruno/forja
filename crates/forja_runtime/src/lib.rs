@@ -61,7 +61,7 @@ mod image_bits;
 mod tilemap;
 pub mod terrain;
 mod lod;
-mod card;
+pub mod card;
 pub mod draws;
 mod lamp_grid;
 pub mod shader_fix;
