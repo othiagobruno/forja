@@ -18,7 +18,7 @@ pub fn attach(world: &mut World, e: Entity, l: &core::Lod) {
     world.entity_mut(e).insert(Levels(ranges));
     for (i, v) in l.sorted().into_iter().enumerate() {
         if v.model.is_empty() { continue; }
-        let scene = world.resource::<AssetServer>().load(GltfAssetLabel::Scene(0).from_asset(v.model.clone()));
+        let scene = crate::model_files::scene(world, &v.model);
         world.spawn((Made, Lighter(i + 1), Name::new(format!("versao {}", i + 1)), WorldAssetRoot(scene), Transform::default(), Visibility::Inherited, ChildOf(e)));
     }
     // O modelo principal ja pode estar montado (mudanca ao vivo).

@@ -2454,6 +2454,7 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.the_model_s_object_doesn` | o objeto do modelo não existe |
 | `cli.jogo.has_no_model` | '{a}' não tem model |
 | `cli.jogo.model_is_still_loading` | o modelo '{path}' ainda está carregando |
+| `cli.jogo.model_has_no_scene` | o modelo '{path}' não tem nenhuma cena dentro, então não aparece: exporte de novo com os objetos dentro de uma cena | o modelo '{path}' ainda está carregando |
 | `cli.jogo.the_model_of_has_no` | o modelo de '{a}' não tem a parte '{name}'; tem: {b} |
 | `cli.jogo.was_just_added` | acabou de entrar |
 | `cli.jogo.set_part_the_model_of` | set_part: o modelo de '{a}' não tem a parte '{b}'; tem: {c} |

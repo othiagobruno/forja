@@ -952,6 +952,9 @@ load 6 to 13. Builds and tests: 1 round each. `forja run`: median of 3 interleav
   (21/12). Before, the game ran as fast as it could until it reached the clock again: 90 frames with a stall of 1 s in the
   middle took 1.5 s, as if nothing had happened. For that time it was ahead of its server and of the other copy, and in a
   test with two copies the one that had stalled acted before the server let it.
+- A scene that changed while the models of its scripts were still coming never opened when the next one had the same models
+  (21/12, `model_files.rs`), in a run and in the game of a player. The same for a scene that opened again with a .glb that has
+  no scene inside. Now the first opens, and the second opens and says what is wrong with the file.
 - A plan with `until` drew every frame, for the picture of the last one. A plan with no list of pictures has no such picture:
   now the camera rests between the pictures that the script takes, as in a plan without `until` (21/12). A camera that smooths
   over time (`antialias: "taa"`) does not rest: its picture needs the frames before it. Debug player, by turns with the same
