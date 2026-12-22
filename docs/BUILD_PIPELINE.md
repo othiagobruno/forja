@@ -743,9 +743,9 @@ every build now turns the textures of 3D objects into a format the video card re
 ### 17.1 The same textures while the game is made (`forja textures`)
 `forja textures` makes the files for this computer and keeps them in `.forja/textures/pc/` (BC7) or, on a Mac with Apple's
 chip, in `.forja/textures/` (ASTC, the ones of phones). From then on `forja play`, `forja run` and the editor open those
-instead of the PNG and JPG: the same 4 times less video memory or better, and there is nothing to unpack. The project's own files do not change. The editor runs it by itself, in the
-background and with low priority, 3 seconds after a project opens and 5 seconds after an image, a model or a material
-changes; never while the game plays or a build runs.
+instead of the PNG and JPG: the same 4 times less video memory or better, and there is nothing to unpack. The project's own
+files do not change. The editor runs it by itself, in the background and with low priority, 3 seconds after a project opens
+and 5 seconds after an image, a model or a material changes; never while the game plays or a build runs.
 
 - **A file that changed is read from the original** (its size and date are checked when it opens), so nobody ever sees an
   old texture, even before the next `forja textures`.
@@ -761,7 +761,16 @@ changes; never while the game plays or a build runs.
   the check of section 17. It works when astcenc is already on the computer (the first build for a phone brings it, and nothing
   is downloaded only for this), else they get BC7. A game that already has a phone build needs no new work and no more disk.
   With all the textures of that game loaded, 803 MB of video memory become **428 MB**, and its app files go from 1,143 to
-  768 MB.
+  768 MB. Playing its big open map in high quality at 1280x576 (the average of 2 runs):
+
+  | | Originals | BC7 | ASTC |
+  |---|---|---|---|
+  | Memory of the game | 1,882 MB | 1,124 MB | **1,064 MB** |
+  | The part of the video card | 1,598 MB | 926 MB | **860 MB** |
+  | Difference to the photo with the originals, of 255 | | 0.6 | 0.8 |
+
+  A frame takes the same: 5.2 to 6.5 ms in the six runs, with other programs busy on the computer. The four parts of the photo
+  that differ most, 4 times bigger next to the originals, show no loss (the first is a person at another step of the walk).
 - A Mac app that also runs on Intel (the Rust target for Intel is installed) stays with BC7, which both read. For the first
   time, ASTC takes longer to make: 7 min for the 1,349 images of that game against 2, with 2 cores and in the background. Until
   it ends, the game goes on with the files that it had.
