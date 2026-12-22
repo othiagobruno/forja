@@ -77,3 +77,43 @@ fn flying_goes_over_the_wall() {
 fn a_still_wall_touched_by_a_moved_body_is_heard() {
     run("ouvir", 5.0, r#"fn on_start() { go_path("drone", [[10, 2, 10], [10, 2, -8], [-10, 2, -8]], 8); }"#, &["get_var(\"drone_muro\") == true", "get_var(\"drone_chegou\") == 1"]);
 }
+
+/// on_collision(other, hit): the point, the side each one is pushed to, the speed (whatever the mass) and the push (which grows
+/// with it, and is the one that really changed the speed of the body). The version with one argument still arrives, a sensor
+/// tells the speed with no push, and a part with a collider belongs to the body that it is in.
+#[test]
+fn a_hit_says_where_and_how_hard() {
+    let root = std::env::temp_dir().join(format!("forja-hit-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    ops::create_project(&root, "Hit", "com.test.hit").unwrap();
+    ops::write(&root.join("scripts/h.rhai"), "fn on_collision(o) { set_var(this.id + \"_\" + o, true); }\nfn on_collision(o, h) { let k = this.id + \"_hit_\" + o; if get_var(k) == () { h.after = velocity(this.id).y; set_var(k, h); } }").unwrap();
+    let cube = |id: &str, x: f32, mass: f32| json!({"id": id, "position": [x, 5.5, 0], "components": {"mesh": {"shape": "box"}, "collider": {}, "rigidbody": {"kind": "dynamic", "mass": mass}, "script": {"path": "scripts/h.rhai"}}});
+    let mut s = ops::load_scene(&root, "main").unwrap();
+    ops::upsert(&mut s, &[
+        json!({"id": "ground", "components": {"collider": {"friction": 0}, "script": {"path": "scripts/h.rhai"}}}),
+        json!({"id": "gate", "position": [3, 3, 0], "components": {"collider": {"shape": "box", "size": [2, 1, 2], "sensor": true}}}),
+        cube("light", -7.0, 1.0), cube("heavy", -4.0, 10.0), cube("through", 3.0, 1.0),
+        cube("frame", 5.5, 2.0), json!({"id": "leg", "parent": "frame", "position": [3, -1, 0], "components": {"collider": {"shape": "box", "size": [1, 1, 1], "friction": 0}}}),
+    ]).unwrap();
+    ops::save_scene(&root, "main", &s).unwrap();
+    let out = root.join("out");
+    forja_runtime::auto::run(&root, RunPlan { frames: 120, ..Default::default() }, &out);
+    let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    let v = &r["vars"];
+    assert!(r["ok"] == true && v["light_ground"] == true && v["ground_light"] == true, "{r:#}");
+    let n = |hit: &str, field: &str| v[hit].pointer(field).and_then(Value::as_f64).unwrap_or_else(|| panic!("no {field} in {hit}: {v:#}"));
+    let (light, heavy, gate, frame) = ("light_hit_ground", "heavy_hit_ground", "through_hit_gate", "frame_hit_ground");
+    assert!((n(light, "/x") + 7.0).abs() < 0.1 && n(light, "/y").abs() < 0.3 && n(light, "/z").abs() < 0.1, "{v:#}");
+    assert!(n(light, "/normal/y") > 0.99 && n("ground_hit_light", "/normal/y") < -0.99, "{v:#}");
+    // 5 m of fall: about 9.9 m/s, whatever the mass, and the push that stops 1 kg and 10 kg.
+    assert!((n(light, "/speed") - 9.9).abs() < 0.2 && (n(light, "/speed") - n(heavy, "/speed")).abs() < 0.1, "{v:#}");
+    assert!((n(light, "/impulse") - 9.9).abs() < 0.2 && (n(heavy, "/impulse") - 99.0).abs() < 2.0, "{v:#}");
+    assert!(n(gate, "/speed") > 4.0 && n(gate, "/impulse") == 0.0, "{v:#}");
+    // The leg lands far from the middle: part of the fall becomes a turn, and the push is smaller than the one that stops 2 kg.
+    // With no friction, only it and the gravity of that step change the speed of the body.
+    let changed = 2.0 * (n(frame, "/after") + n(frame, "/speed") + 9.81 / 60.0);
+    eprintln!("push in N·s: 1 kg {:.2}, 10 kg {:.2}; 2 kg out of the middle {:.2}, and its speed changed by {changed:.2}", n(light, "/impulse"), n(heavy, "/impulse"), n(frame, "/impulse"));
+    assert!((n(frame, "/x") - 8.5).abs() < 0.6 && v["ground_frame"] == true && v["ground_leg"].is_null(), "{v:#}");
+    assert!(n(frame, "/impulse") < 0.8 * 2.0 * n(frame, "/speed") && (n(frame, "/impulse") / changed - 1.0).abs() < 0.1, "{v:#}");
+    let _ = std::fs::remove_dir_all(&root);
+}

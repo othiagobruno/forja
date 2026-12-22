@@ -28,6 +28,14 @@ fn on_app(state) {
 }
 ```
 ```rust
+// A hit with a place and a strength: a spark where it was, louder and harder for a faster one.
+fn on_collision(other, hit) {
+    if hit.speed < 2.0 { return; }
+    create("spark", hit.x, hit.y, hit.z);
+    play_sound("sounds/hit.ogg", #{volume: min(hit.speed / 20.0, 1.0)});
+}
+```
+```rust
 // Tile map: breaks the tile under the tapped point and creates a coin in its place.
 fn break_tile(x, y) {
     let c = tile_at("map", x, y);

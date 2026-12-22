@@ -373,6 +373,7 @@ pub const CALLBACKS: &[Func] = &[
     f("Events", "on_start", &[], "", "Once, when the object enters the game."),
     f("Events", "on_update", &["dt"], "", "Every step (60 per second); dt in seconds."),
     f("Events", "on_collision", &["other"], "", "When it touches another object; other is its id."),
+    f("Events", "on_collision", &["other", "hit"], "", "The same, with where and how hard: hit is #{x, y, z, normal, speed, impulse}. x, y, z = the point; normal = the side this object is pushed to; speed = how fast the two came together, in m/s, whatever their mass; impulse = the push that the hit gave, in N·s, which grows with the mass (0 on a sensor). An object moved with set_position has no speed for the physics."),
     f("Events", "on_animation_end", &["animation"], "", "When a play_once of this object, or of an object inside it, ends."),
     f("Events", "on_state_enter", &["state"], "", "When the object's animator enters a state, by a transition or by play_animation."),
     f("Events", "on_animation_event", &["name"], "", "When an animator event of this object fires (animator.events: a moment of an animation, like a footstep)."),

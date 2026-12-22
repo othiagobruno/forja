@@ -404,7 +404,9 @@ impl Scripts {
     pub fn modules(&self) -> &crate::modules::Resolver { &self.modules }
 }
 #[derive(Resource, Default)]
-struct Contacts(Vec<(Entity, Entity)>);
+struct Contacts(Vec<Met>);
+/// Two objects that began to touch, and the colliders of each that met (the object's own, or one inside of it).
+struct Met { who: [Entity; 2], shapes: [Entity; 2] }
 
 pub fn with<T>(world: &World, f: impl FnOnce(&mut Shared) -> T) -> T { f(&mut world.resource::<Scripts>().shared.lock().unwrap()) }
 pub fn error(world: &World, m: String) { with(world, |s| s.error(m)); }
@@ -1537,7 +1539,7 @@ pub fn attach(world: &mut World, id: &str, s: &core::Script) {
     } };
     let params = rhai::serde::to_dynamic(&s.params).unwrap_or_else(|_| Map::new().into());
     let this = Map::from([("id".into(), id.to_string().into()), ("params".into(), params)]);
-    if ast.has("on_collision", 1) { hear(world, id, true); }
+    if hears(&ast) { hear(world, id, true); }
     world.resource_mut::<Scripts>().list.push(Inst { id: id.into(), path: s.path.clone(), ast, this: this.into(), started: false });
 }
 
@@ -1593,7 +1595,7 @@ pub fn reload(world: &mut World, path: &str, src: &str) -> Result<usize, String>
     sh.lock().unwrap().current = None;
     let who: Vec<String> = list.iter().filter(|i| i.path == path).map(|i| i.id.clone()).collect();
     world.resource_mut::<Scripts>().list = list;
-    for id in who { hear(world, &id, ast.has("on_collision", 1)); }
+    for id in who { hear(world, &id, hears(&ast)); }
     Ok(n)
 }
 
@@ -1677,7 +1679,59 @@ fn tell_front(world: &mut World) {
 }
 
 fn contacts(mut r: MessageReader<CollisionStart>, mut c: ResMut<Contacts>) {
-    c.0.extend(r.read().map(|e| (e.body1.unwrap_or(e.collider1), e.body2.unwrap_or(e.collider2))));
+    c.0.extend(r.read().map(|e| Met { who: [e.body1.unwrap_or(e.collider1), e.body2.unwrap_or(e.collider2)], shapes: [e.collider1, e.collider2] }));
+}
+/// A script with on_collision(other) or on_collision(other, hit).
+fn hears(ast: &Code) -> bool { ast.has("on_collision", 1) || ast.has("on_collision", 2) }
+/// The push that a hit gives, in N·s: what stops each of its points (or sends it back, with bounce). The push at one point changes
+/// the speed at the others, so it goes around until they agree. The physics' own number (normal_impulse) does not serve: it adds the same push
+/// again in each part of the step, 3 times in a fall of 5 m.
+fn push(world: &World, p: &ContactPair, m: &ContactManifold) -> f32 {
+    if !p.generates_constraints() { return 0.0; }
+    // How much each body gives way, moving and turning, and the side it is pushed to. One that pushes do not move gives nothing.
+    let bodies = [(p.body1, -m.normal), (p.body2, m.normal)].map(|(e, dir)| {
+        let b = e.and_then(|e| world.get_entity(e).ok()?.get_components::<avian3d::dynamics::rigid_body::RigidBodyQueryReadOnly>().ok());
+        (b.map_or((Vec3::ZERO, ComputedAngularInertia::INFINITY.inverse()), |b| (b.effective_inverse_mass(), b.effective_global_angular_inertia().inverse())), dir)
+    });
+    let mut gained = [(Vec3::ZERO, Vec3::ZERO); 2];
+    let mut pushes = vec![0.0f32; m.points.len()];
+    for _ in 0..100 {
+        let mut most = 0.0f32;
+        for (c, push) in m.points.iter().zip(&mut pushes) {
+            let arms = [c.anchor1, c.anchor2];
+            let (mut speed, mut give) = (c.normal_speed + m.restitution * c.normal_speed.min(0.0), 0.0);
+            for ((((mass, turn), dir), arm), (v, w)) in bodies.into_iter().zip(arms).zip(gained) {
+                speed += (v + w.cross(arm)).dot(dir);
+                give += (mass * dir).dot(dir) + arm.cross(dir).dot(turn * arm.cross(dir));
+            }
+            if give <= 0.0 { return 0.0; }
+            let more = (*push - speed / give).max(0.0) - *push;
+            *push += more;
+            most = most.max(more.abs());
+            for ((((mass, turn), dir), arm), (v, w)) in bodies.into_iter().zip(arms).zip(&mut gained) {
+                *v += mass * dir * more;
+                *w += turn * arm.cross(dir) * more;
+            }
+        }
+        if most < 1e-3 * pushes.iter().fold(0.0f32, |a, b| a.max(*b)) { break; }
+    }
+    pushes.iter().sum()
+}
+/// Where and how hard two colliders met, for on_collision(other, hit): `mine` is of who gets the event. The scripts run right
+/// after the step in which they met, so the physics still has it.
+fn met(world: &World, [mine, other]: [Entity; 2]) -> Map {
+    let pair = world.get_resource::<ContactGraph>().and_then(|g| g.get(mine, other)).map(|(_, p)| p);
+    let speed = |m: &ContactManifold| m.points.iter().fold(0.0f32, |s, p| s.max(-p.normal_speed));
+    // A relief has one group of points for each side it was touched on: the fastest says where the hit was.
+    let best = pair.and_then(|p| p.manifolds.iter().filter(|m| !m.points.is_empty()).max_by(|a, b| speed(a).total_cmp(&speed(b))).map(|m| (p, m)));
+    let (at, normal, speed, impulse) = match best {
+        // The physics points from the first to the second; here it is the side the object gets pushed to.
+        Some((p, m)) => (m.points.iter().map(|c| c.point).sum::<Vec3>() / m.points.len() as f32, if p.collider1 == mine { -m.normal } else { m.normal }, speed(m), push(world, p, m)),
+        None => (world.get::<GlobalTransform>(mine).map_or(Vec3::ZERO, |t| t.translation()), Vec3::ZERO, 0.0, 0.0),
+    };
+    let mut out = map3(at);
+    out.extend([("normal".into(), map3(normal).into()), ("speed".into(), speed.into()), ("impulse".into(), impulse.into())]);
+    out
 }
 
 /// O script deste objeto tem on_collision.
@@ -1845,12 +1899,12 @@ pub fn run(world: &mut World) {
     sh.lock().unwrap().screen_px = screen * scale;
     let pairs = std::mem::take(&mut world.resource_mut::<Contacts>().0);
     let name = |e: Entity| world.get::<Obj>(e).map(|o| o.def.id.clone());
-    let pairs: Vec<(String, String)> = pairs.into_iter().filter_map(|(a, b)| Some((name(a)?, name(b)?))).collect();
+    let pairs: Vec<([String; 2], [Entity; 2])> = pairs.into_iter().filter_map(|t| Some(([name(t.who[0])?, name(t.who[1])?], t.shapes))).collect();
     sh.lock().unwrap().contacts += pairs.len();
-    let mut touching: HashMap<&str, Vec<&str>> = default();
-    for (a, b) in &pairs {
-        touching.entry(a).or_default().push(b);
-        if a != b { touching.entry(b).or_default().push(a); }
+    let mut touching: HashMap<&str, Vec<(&str, [Entity; 2])>> = default();
+    for ([a, b], [x, y]) in &pairs {
+        touching.entry(a).or_default().push((b, [*x, *y]));
+        if a != b { touching.entry(b).or_default().push((a, [*y, *x])); }
     }
 
     // Quem recebe o fim da animacao e o objeto e tambem os grupos onde ele esta.
@@ -1918,8 +1972,9 @@ pub fn run(world: &mut World) {
         for f in due { if alive(&inst.id) { call(inst, &f, vec![]); } }
         if !alive(&inst.id) { continue; }
         call(inst, "on_update", vec![dt.into()]);
-        for other in touching.get(inst.id.as_str()).into_iter().flatten() {
+        for (other, shapes) in touching.get(inst.id.as_str()).into_iter().flatten() {
             if alive(&inst.id) { call(inst, "on_collision", vec![other.to_string().into()]); }
+            if ast.has("on_collision", 2) && alive(&inst.id) { call(inst, "on_collision", vec![other.to_string().into(), met(world, *shapes).into()]); }
         }
         for (ids, n) in &ended { if ids.contains(&inst.id) && alive(&inst.id) { call(inst, "on_animation_end", vec![n.clone().into()]); } }
         // Evento do animator: a funcao do script com o nome do evento; sem ela, on_animation_event(nome).

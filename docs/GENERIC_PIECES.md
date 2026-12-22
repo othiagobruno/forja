@@ -57,6 +57,7 @@ Same rules as above (LEVE with before/after, generic, queue of 2 builds, neutral
 | 37 | Password field: `text_field.password` | Thiago | done: one dot for each letter on the screen, the script reads the real text with `field_text`, and the phone's keyboard neither suggests nor learns it (Android, not tried on a device yet) (`tests/screens.rs`, scene `keyboard`) |
 | 38 | The app left the screen or came back: `on_app(state)` | Thiago | done: "background" and "foreground" in every script, also in the last frame that the phone gives before it stops the game, with the save on the disk in that same frame; `bot_app` does it in the editor and in `run`. Android not tried on a device yet (`tests/phone.rs`) |
 | 39 | Frames per second asked by the game: `set_max_fps`, `max_fps` and `fps` | Thiago | done: 10 to 240, held by the player program (the editor and `run` keep their own pace), the steps stay 60 per second, and the automatic resolution takes the asked number as its goal (`frame_rate.rs`, `auto_scale.rs`). Not measured on a phone yet |
+| 40 | Where and how hard two objects hit: `on_collision(other, hit)` | Thiago | done: the point, the side the object is pushed to, the speed (whatever the mass) and the push (which grows with it), read only for scripts that have the version with two arguments (`tests/life.rs`) |
 
 Waits for the user: SDKs with an account (ads, purchases, Firebase, login, rating), iPhone, real device and stores.
 
