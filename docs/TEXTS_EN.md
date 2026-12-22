@@ -1609,6 +1609,13 @@ stages. User rule (2026-12-18): skills, MCP, CLI, README and docs are always in 
 | `cli.jogo.phone_save_to_gallery` | phone: save to gallery {path} | |
 | `cli.jogo.phone_share` | phone: share "{text}" {path} | |
 | `cli.jogo.phone_native` | phone: native {name} {data} | |
+| `cli.jogo.phone_open_link` | phone: open link {url} | |
+| `cli.jogo.phone_copy` | phone: copy "{text}" | |
+| `cli.jogo.open_url_can_t_be_opened` | open_url: '{url}' can't be opened; use a full address with no spaces, like https://example.com/privacy or mailto:help@example.com | |
+| `cli.jogo.open_url_a_link_was_opened` | open_url: a link was opened less than 1 second ago; call it once per tap | |
+| `cli.jogo.copy_text_the_text_has` | copy_text: the text has {a} bytes; copy up to {b} | |
+| `cli.jogo.no_app_on_this_device_opens` | no app on this device opens this address | |
+| `cli.jogo.this_device_didn_t_copy` | this device didn't copy the text | |
 
 ### Publish to the stores (§26)
 

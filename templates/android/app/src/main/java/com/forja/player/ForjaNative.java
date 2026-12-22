@@ -82,6 +82,8 @@ public final class ForjaNative {
                 case "vibrate": return vibrate(a, in);
                 case "save_image": return saveImage(a, in);
                 case "share": return share(a, in);
+                case "open_url": return openUrl(a, id, in);
+                case "copy_text": return copyText(a, id, in);
                 case "tilt_start": tiltWanted = true; return tiltOn(a);
                 case "tilt_stop": tiltWanted = false; tiltOff(a); return ok();
                 case "pack.states": case "pack.fetch": case "pack.remove": return packs(a, name, in);
@@ -392,6 +394,35 @@ public final class ForjaNative {
         Intent chooser = Intent.createChooser(i, null);
         a.runOnUiThread(() -> a.startActivity(chooser));
         return ok();
+    }
+
+    /** Opens a web page or an e-mail in the app that the person uses for it. The engine only lets http, https and mailto through. */
+    private static String openUrl(final Activity a, final long id, JSONObject in) throws Exception {
+        final Uri u = Uri.parse(in.getString("url"));
+        a.runOnUiThread(() -> {
+            String r = ok();
+            try {
+                a.startActivity(new Intent("mailto".equalsIgnoreCase(u.getScheme()) ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, u.normalizeScheme()));
+            } catch (Exception e) {
+                r = err("no app on this device opens this address");
+            }
+            onResult(id, r);
+        });
+        return null;
+    }
+
+    private static String copyText(final Activity a, final long id, JSONObject in) {
+        final String text = in.optString("text", "");
+        a.runOnUiThread(() -> {
+            String r = ok();
+            try {
+                ((android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("", text));
+            } catch (Exception e) {
+                r = err("this device didn't copy the text");
+            }
+            onResult(id, r);
+        });
+        return null;
     }
 
     private static synchronized String tiltOn(Activity a) {

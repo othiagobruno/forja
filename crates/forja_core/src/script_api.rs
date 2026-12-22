@@ -318,6 +318,8 @@ pub const FUNCS: &[Func] = &[
     f("Phone", "save_image", &["file"], "request number", "Saves an image to the device's gallery: the path screenshot() returned or a project image (images/x.png). The answer arrives in on_native(request, \"save_image\", #{ok, error})."),
     f("Phone", "share", &["text"], "request number", "Opens the device's share window with the text. The answer arrives in on_native(request, \"share\", #{ok})."),
     f("Phone", "share", &["text", "file"], "request number", "The same, with an image (the path from screenshot() or images/x.png)."),
+    f("Phone", "open_url", &["url"], "request number", "Opens a web page or an e-mail outside the game: \"https://example.com/privacy\", \"mailto:help@example.com\". Only http, https and mailto. The answer arrives in on_native(request, \"open_url\", #{ok, error}). In the editor and in run it only becomes a line in the Console."),
+    f("Phone", "copy_text", &["text"], "request number", "Copies a text (an invite code, a player name) for the person to paste in another app. The answer arrives in on_native(request, \"copy_text\", #{ok, error}). In the editor and in run it only becomes a line in the Console."),
     f("Phone", "native", &["name", "data"], "request number", "Calls a native phone service by name, with a data map. The answer arrives in on_native(request, name, answer). On the computer and in run the answer is simulated (bot_native)."),
     f("Phone services", "track", &["name"], "", "Analytics event, like level_complete (snake_case, up to 40 letters). On the computer it becomes a line in the Console."),
     f("Phone services", "track", &["name", "data"], "", "The same, with a data map: track(\"purchase\", #{item: \"sword\", price: 10})."),

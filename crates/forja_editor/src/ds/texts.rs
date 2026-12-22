@@ -2419,6 +2419,20 @@ pub mod cli {
     pub const JOGO_PHONE_SHARE: Txt = Txt(["celular: compartilhar \"{text}\" {path}", "phone: share \"{text}\" {path}"]);
     /// `cli.jogo.phone_native`
     pub const JOGO_PHONE_NATIVE: Txt = Txt(["celular: native {name} {data}", "phone: native {name} {data}"]);
+    /// `cli.jogo.phone_open_link`
+    pub const JOGO_PHONE_OPEN_LINK: Txt = Txt(["celular: abrir link {url}", "phone: open link {url}"]);
+    /// `cli.jogo.phone_copy`
+    pub const JOGO_PHONE_COPY: Txt = Txt(["celular: copiar \"{text}\"", "phone: copy \"{text}\""]);
+    /// `cli.jogo.open_url_can_t_be_opened`
+    pub const JOGO_OPEN_URL_CAN_T_BE_OPENED: Txt = Txt(["open_url: '{url}' não abre; use um endereço completo e sem espaços, como https://example.com/privacy ou mailto:help@example.com", "open_url: '{url}' can't be opened; use a full address with no spaces, like https://example.com/privacy or mailto:help@example.com"]);
+    /// `cli.jogo.open_url_a_link_was_opened`
+    pub const JOGO_OPEN_URL_A_LINK_WAS_OPENED: Txt = Txt(["open_url: um link foi aberto há menos de 1 segundo; chame uma vez por toque", "open_url: a link was opened less than 1 second ago; call it once per tap"]);
+    /// `cli.jogo.copy_text_the_text_has`
+    pub const JOGO_COPY_TEXT_THE_TEXT_HAS: Txt = Txt(["copy_text: o texto tem {a} bytes; copie até {b}", "copy_text: the text has {a} bytes; copy up to {b}"]);
+    /// `cli.jogo.no_app_on_this_device_opens`
+    pub const JOGO_NO_APP_ON_THIS_DEVICE_OPENS: Txt = Txt(["nenhum app deste aparelho abre este endereço", "no app on this device opens this address"]);
+    /// `cli.jogo.this_device_didn_t_copy`
+    pub const JOGO_THIS_DEVICE_DIDN_T_COPY: Txt = Txt(["este aparelho não copiou o texto", "this device didn't copy the text"]);
 }
 
 pub mod cmd {
@@ -7475,6 +7489,13 @@ pub const TODOS: &[(&str, Txt)] = &[
     ("cli.jogo.phone_save_to_gallery", cli::JOGO_PHONE_SAVE_TO_GALLERY),
     ("cli.jogo.phone_share", cli::JOGO_PHONE_SHARE),
     ("cli.jogo.phone_native", cli::JOGO_PHONE_NATIVE),
+    ("cli.jogo.phone_open_link", cli::JOGO_PHONE_OPEN_LINK),
+    ("cli.jogo.phone_copy", cli::JOGO_PHONE_COPY),
+    ("cli.jogo.open_url_can_t_be_opened", cli::JOGO_OPEN_URL_CAN_T_BE_OPENED),
+    ("cli.jogo.open_url_a_link_was_opened", cli::JOGO_OPEN_URL_A_LINK_WAS_OPENED),
+    ("cli.jogo.copy_text_the_text_has", cli::JOGO_COPY_TEXT_THE_TEXT_HAS),
+    ("cli.jogo.no_app_on_this_device_opens", cli::JOGO_NO_APP_ON_THIS_DEVICE_OPENS),
+    ("cli.jogo.this_device_didn_t_copy", cli::JOGO_THIS_DEVICE_DIDN_T_COPY),
     ("barra.gerar_app.publicar", barra::GERAR_APP_PUBLICAR),
     ("publicar.titulo", publicar::TITULO),
     ("publicar.servidor_teste", publicar::SERVIDOR_TESTE),

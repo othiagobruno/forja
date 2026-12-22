@@ -83,6 +83,7 @@ pub fn app(project: Option<String>) -> App {
     { ios::register(); app.add_plugins(ios::plugin); }
     #[cfg(target_os = "android")]
     forja_runtime::device::install(android::call);
+    if !mobile { forja_runtime::device::on_computer(); }
     #[cfg(feature = "dev")]
     if let Some(s) = dev { dev::plugin(&mut app, s); }
     app

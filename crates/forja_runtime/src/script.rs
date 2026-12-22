@@ -100,6 +100,8 @@ pub struct Shared {
     /// Decal images already found in the game files.
     decal_images: HashSet<String>,
     prefab_read: Option<PrefabRead>,
+    /// When open_url opened the last link (seconds of `uptime`).
+    link_at: Option<f64>,
     held: BTreeSet<String>, just: BTreeSet<String>, axes: BTreeMap<String, Vec2>, touch: Option<Vec2>, pinch: crate::input::Pinch, screen: Vec2, screen_px: Vec2,
     pub(crate) time: f32,
     /// Script que esta rodando agora, e as chamadas marcadas de cada objeto.
@@ -1394,6 +1396,18 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     f!("save_image", |s, file: &str| -> i64 { native(s, "save_image", serde_json::json!({}), Some(file)) });
     f!("share", |s, text: &str| -> i64 { native(s, "share", serde_json::json!({"text": text}), None) });
     f!("share", |s, text: &str, file: &str| -> i64 { native(s, "share", serde_json::json!({"text": text}), Some(file)) });
+    f!("open_url", |s, url: &str| -> i64 {
+        crate::device::check_url(url)?;
+        // A held button calls it at every step: one page, not sixty.
+        if s.link_at.is_some_and(|t| s.uptime - t < 1.0) { return Err("open_url: a link was opened less than 1 second ago; call it once per tap".into()); }
+        s.link_at = Some(s.uptime);
+        native(s, "open_url", serde_json::json!({"url": url}), None)
+    });
+    f!("copy_text", |s, text: Dynamic| -> i64 {
+        let t = text.to_string();
+        if t.len() > COPY_MAX { return Err(format!("copy_text: the text has {} bytes; copy up to {COPY_MAX}", t.len()).into()); }
+        native(s, "copy_text", serde_json::json!({"text": t}), None)
+    });
     f!("native", |s, name: &str, data: Dynamic| -> i64 {
         let d: serde_json::Value = if data.is_unit() { serde_json::json!({}) } else { rhai::serde::from_dynamic(&data)? };
         native(s, name, d, None)
@@ -2110,6 +2124,8 @@ fn ui_parts(world: &World, e: Entity) -> Vec<Entity> {
     o.iter().flat_map(|x| std::iter::once(x).chain(world.get::<Children>(x).into_iter().flat_map(|c| c.iter()))).collect()
 }
 
+/// The phone's clipboard refuses about 1 MB; no game text gets near this.
+const COPY_MAX: usize = 100_000;
 const SAVED_VIBRATION: &str = "@vibracao";
 fn vibration_on(s: &Shared) -> bool { s.saves.get(SAVED_VIBRATION).and_then(|v| v.as_bool()).unwrap_or(true) }
 fn vibrate(s: &mut Shared, force: f32, ms: u32) -> R<()> {

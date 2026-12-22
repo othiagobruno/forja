@@ -1,5 +1,5 @@
 //! Sensores e saida nativa do aparelho (peca 16) e a ponte para os servicos do celular (peca 15): vibrar,
-//! inclinacao, salvar imagem na galeria, compartilhar e `native(nome, dados)`.
+//! inclinacao, salvar imagem na galeria, compartilhar, abrir link, copiar texto e `native(nome, dados)`.
 //!
 //! No celular, o player instala a ponte (`install`; Android em forja_player/src/android.rs) e cada pedido vai ao
 //! lado nativo numa linha de execucao de fundo; a resposta volta em `on_native(pedido, nome, resposta)` no proximo
@@ -11,7 +11,9 @@
 
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::io::Write;
 use std::path::{Component, Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, OnceLock};
@@ -25,6 +27,14 @@ static BRIDGE: OnceLock<Bridge> = OnceLock::new();
 /// O player chama uma vez, antes do jogo comecar.
 pub fn install(b: Bridge) { let _ = BRIDGE.set(b); }
 fn bridge() -> Option<Bridge> { BRIDGE.get().copied() }
+
+/// The game itself on a computer (`forja play` and an exported game): a link opens and a text is copied for real. In the
+/// editor, in `forja run` and in the tests it stays off, so a script never opens the browser by surprise.
+static REAL: AtomicBool = AtomicBool::new(false);
+/// The player calls it once, before the game starts.
+pub fn on_computer() { REAL.store(true, Ordering::Relaxed); }
+/// What a computer does by itself, with no bridge (`computer`).
+const BY_COMPUTER: [&str; 2] = ["open_url", "copy_text"];
 
 /// Respostas que o lado nativo manda depois (pedido, JSON).
 static LATE: Mutex<Vec<(i64, String)>> = Mutex::new(Vec::new());
@@ -157,7 +167,7 @@ fn spawn_worker() -> (Sender<Job>, Receiver<Done>) {
                 let v = match (&j.fake, bridge()) {
                     (Some(f), _) => Some(fake(&j.name, f)),
                     (None, Some(b)) => b(j.id, &j.name, &j.data.to_string()).map(|t| serde_json::from_str(&t).unwrap_or_else(|_| json!({"ok": false, "error": t}))),
-                    (None, None) => Some(json!({"ok": false, "error": "this device doesn't have this service yet"})),
+                    (None, None) => Some(computer(&j.name, &j.data)),
                 };
                 // Sem ninguem esperando (vibrar, sensor), a falha vai para o Console: senao some calada.
                 if j.id == 0 && let Some(v) = &v && v["ok"] == false { bevy::log::warn!("phone: {} failed: {}", j.name, v["error"]); }
@@ -169,6 +179,58 @@ fn spawn_worker() -> (Sender<Job>, Receiver<Done>) {
 /// Linha de fundo do sensor (liga e desliga, sem resposta), uma por processo como o proprio sensor.
 static SENSOR: OnceLock<Mutex<Sender<Job>>> = OnceLock::new();
 fn sensor() -> Sender<Job> { SENSOR.get_or_init(|| Mutex::new(spawn_worker().0)).lock().unwrap().clone() }
+
+/// Addresses that a game opens outside of it: web pages and e-mail. The rest (files, other apps' addresses) is refused, so a
+/// text that came from the network opens nothing else.
+pub fn check_url(url: &str) -> Result<(), String> {
+    let known = ["https://", "http://", "mailto:"].iter().any(|s| url.len() > s.len() && url.get(..s.len()).is_some_and(|x| x.eq_ignore_ascii_case(s)));
+    if known && url.len() <= 2048 && !url.chars().any(|c| c.is_whitespace() || c.is_control()) { return Ok(()); }
+    let short: String = url.chars().take(80).collect();
+    Err(format!("open_url: '{short}' can't be opened; use a full address with no spaces, like https://example.com/privacy or mailto:help@example.com"))
+}
+/// The system's own program that opens an address; None on phones and on the Web.
+fn opener(url: &str) -> Option<Command> {
+    let mut c = if cfg!(target_os = "macos") { Command::new("/usr/bin/open") }
+        else if cfg!(target_os = "linux") { Command::new("xdg-open") }
+        else if cfg!(windows) { let mut c = Command::new("rundll32"); c.arg("url.dll,FileProtocolHandler"); c }
+        else { return None };
+    c.arg(url);
+    Some(c)
+}
+/// The system's own program that copies what comes in its input, and that input; None on phones and on the Web.
+fn copier(text: &str) -> Option<(Command, Vec<u8>)> {
+    if cfg!(target_os = "macos") {
+        let mut c = Command::new("/usr/bin/pbcopy");
+        // Opened from the Finder, a game has no language set, and pbcopy would break the accents.
+        c.env("LC_CTYPE", "UTF-8").env_remove("LC_ALL");
+        return Some((c, text.into()));
+    }
+    if cfg!(target_os = "linux") {
+        if std::env::var_os("WAYLAND_DISPLAY").is_some() { return Some((Command::new("wl-copy"), text.into())); }
+        let mut c = Command::new("xclip");
+        c.args(["-selection", "clipboard"]);
+        return Some((c, text.into()));
+    }
+    cfg!(windows).then(|| (Command::new("clip"), text.encode_utf16().flat_map(u16::to_le_bytes).collect()))
+}
+fn copy_with((mut c, bytes): (Command, Vec<u8>)) -> std::io::Result<bool> {
+    let mut p = c.stdin(Stdio::piped()).spawn()?;
+    if let Some(mut i) = p.stdin.take() { i.write_all(&bytes)?; }
+    Ok(p.wait()?.success())
+}
+/// A service with no bridge, for real: the computer opens links and copies text; the rest doesn't exist here.
+fn computer(name: &str, data: &Value) -> Value {
+    let (done, why) = match name {
+        "open_url" => (opener(data["url"].as_str().unwrap_or("")).map(|mut c| c.status().map(|s| s.success())), "no app on this device opens this address"),
+        "copy_text" => (copier(data["text"].as_str().unwrap_or("")).map(copy_with), "this device didn't copy the text"),
+        _ => (None, ""),
+    };
+    match done {
+        Some(Ok(true)) => json!({"ok": true}),
+        Some(_) => json!({"ok": false, "error": why}),
+        None => json!({"ok": false, "error": "this device doesn't have this service yet"}),
+    }
+}
 
 fn fake(name: &str, f: &Fake) -> Value {
     if let Some(a) = &f.answer { return a.clone(); }
@@ -182,7 +244,7 @@ fn fake(name: &str, f: &Fake) -> Value {
                 Err(e) => json!({"ok": false, "error": e.to_string()}),
             }
         }
-        "share" => json!({"ok": true}),
+        "share" | "open_url" | "copy_text" => json!({"ok": true}),
         _ => json!({"ok": false, "error": format!("the computer doesn\'t simulate '{name}'; in run, pick the answer with bot_native(\"{name}\", #{{ok: true}})")}),
     }
 }
@@ -249,13 +311,15 @@ impl Device {
             data["asset"] = json!(!abs);
             data["name"] = json!(Path::new(&path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default());
         }
-        let simulated = bridge().is_none() && !on_phone();
+        let simulated = bridge().is_none() && !on_phone() && !(REAL.load(Ordering::Relaxed) && BY_COMPUTER.contains(&name));
         let fake = simulated.then(|| Fake { answer: self.answers.get(name).cloned(), gallery, file });
         let line = simulated.then(|| {
             let (path, text) = (data["path"].as_str().unwrap_or(""), data["text"].as_str().unwrap_or(""));
             match name {
                 "save_image" => format!("phone: save to gallery {path}"),
                 "share" => format!("phone: share \"{text}\" {path}").trim_end().to_string(),
+                "open_url" => format!("phone: open link {}", data["url"].as_str().unwrap_or("")),
+                "copy_text" => format!("phone: copy \"{text}\""),
                 _ => format!("phone: native {name} {data}"),
             }
         });
@@ -359,6 +423,31 @@ mod tests {
         // Pedir de novo enquanto ainda vibra nao enfileira outro.
         assert!(d.vibrate(0.02, 0.5, 40).is_none());
         assert!(d.vibrate(0.05, 0.5, 40).is_some());
+    }
+
+    #[test]
+    fn only_web_and_mail_links_open() {
+        for ok in ["https://example.com/privacy", "http://example.com", "HTTPS://example.com", "mailto:help@example.com?subject=Hi%20there"] { assert!(check_url(ok).is_ok(), "{ok}"); }
+        for bad in ["", "https://", "example.com", "file:///etc/hosts", "javascript:alert(1)", "intent://x#Intent;end", "https://example.com/a b", "https://example.com/\n", "-a Calculator"] { assert!(check_url(bad).is_err(), "{bad}"); }
+        assert!(check_url(&format!("https://example.com/{}", "a".repeat(3000))).unwrap_err().len() < 300);
+        // On a computer the address goes as one single argument, never through a shell.
+        let c = opener("https://example.com/?a=1&b=$(x)").unwrap();
+        assert_eq!(c.get_args().last().unwrap(), "https://example.com/?a=1&b=$(x)");
+        // A service that only phones have is an error, not a silent ok.
+        assert_eq!(computer("save_image", &json!({}))["ok"], false);
+    }
+
+    /// Accents and emoji arrive whole, with the language of a game opened from the Finder (none). It uses the system's font
+    /// board, so the person's own clipboard stays as it is.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn copies_accents() {
+        let text = "Código AÇÃO-123 🎮";
+        let (mut c, bytes) = copier(text).unwrap();
+        c.args(["-pboard", "font"]).env_remove("LANG");
+        assert!(copy_with((c, bytes)).unwrap());
+        let got = Command::new("/usr/bin/pbpaste").args(["-pboard", "font"]).env("LC_CTYPE", "UTF-8").env_remove("LC_ALL").output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&got.stdout), text);
     }
 
     #[test]

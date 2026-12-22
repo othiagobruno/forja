@@ -2614,6 +2614,13 @@ When the engine changes a sentence, change the English here too (test `engine::t
 | `cli.jogo.phone_save_to_gallery` | celular: salvar na galeria {path} |
 | `cli.jogo.phone_share` | celular: compartilhar "{text}" {path} |
 | `cli.jogo.phone_native` | celular: native {name} {data} |
+| `cli.jogo.phone_open_link` | celular: abrir link {url} |
+| `cli.jogo.phone_copy` | celular: copiar "{text}" |
+| `cli.jogo.open_url_can_t_be_opened` | open_url: '{url}' não abre; use um endereço completo e sem espaços, como https://example.com/privacy ou mailto:help@example.com |
+| `cli.jogo.open_url_a_link_was_opened` | open_url: um link foi aberto há menos de 1 segundo; chame uma vez por toque |
+| `cli.jogo.copy_text_the_text_has` | copy_text: o texto tem {a} bytes; copie até {b} |
+| `cli.jogo.no_app_on_this_device_opens` | nenhum app deste aparelho abre este endereço |
+| `cli.jogo.this_device_didn_t_copy` | este aparelho não copiou o texto |
 
 ## 26. Publish to the stores (S6 screen by Fernanda, design `DESIGN_PUBLISH.md` by Yasmin; S7 forms by Lara)
 

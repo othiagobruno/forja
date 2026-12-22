@@ -45,3 +45,41 @@ fn on_update(dt) { if time() < 1.5 { bot_axis("inclinar", 1, 0); } }"#;
     assert!(out.join("gallery/foto.png").is_file(), "a foto nao foi para a galeria simulada");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// Runs the phone scene as it is, with a bot.
+fn play(bot: &str, frames: u32, expect: &[&str], tag: &str) -> Value {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/phone");
+    let out = std::env::temp_dir().join(format!("forja-phone-{tag}-{}", std::process::id()));
+    let plan = RunPlan { frames, bot: Some(bot.into()), screen: [320, 480], expect: expect.iter().map(|e| e.to_string()).collect(), ..Default::default() };
+    forja_runtime::auto::run(&root, plan, &out);
+    let r = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&out);
+    r
+}
+
+/// open_url and copy_text: a line in the Console and the answer in on_native. An address that is not web or e-mail, and a
+/// second link right after the first, are errors and open nothing.
+#[test]
+fn links_and_copied_text() {
+    let bot = r#"
+fn on_update(dt) {
+    let n = get_var("n", 0); set_var("n", n + 1);
+    if n == 3 { set_var("asked", open_url("https://example.com/privacy")); copy_text("ROOM-42 ção"); copy_text(1234); }
+}
+fn on_native(id, name, r) { set_var("ok_" + name, r.ok); if name == "open_url" { set_var("same", id == get_var("asked")); } }"#;
+    let r = play(bot, 40, &["get_var(\"ok_open_url\") == true", "get_var(\"ok_copy_text\") == true", "get_var(\"same\") == true"], "link");
+    assert_eq!(r["ok"], true, "{r:#}");
+    let logs: Vec<&str> = r["logs"].as_array().unwrap().iter().filter_map(|l| l.as_str()).collect();
+    for want in ["phone: open link https://example.com/privacy", "phone: copy \"ROOM-42 ção\"", "phone: copy \"1234\""] { assert!(logs.contains(&want), "{want}: {logs:?}"); }
+
+    let bot = r#"
+fn on_update(dt) {
+    let n = get_var("n", 0); set_var("n", n + 1);
+    if n == 3 { open_url("file:///etc/hosts"); }
+    if n == 5 || n == 6 { open_url("mailto:help@example.com"); }
+}"#;
+    let r = play(bot, 20, &[], "badlink");
+    let (errors, logs) = (r["errors"].to_string(), r["logs"].to_string());
+    assert!(errors.contains("'file:///etc/hosts' can't be opened") && errors.contains("less than 1 second ago"), "{errors}");
+    assert_eq!(logs.matches("open link").count(), 1, "{logs}");
+}
