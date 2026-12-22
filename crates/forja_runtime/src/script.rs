@@ -1423,6 +1423,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         s.link_at = Some(s.uptime);
         native(s, "open_url", serde_json::json!({"url": url}), None)
     });
+    f!("open_settings", |s| -> i64 { native(s, "open_settings", serde_json::json!({}), None) });
     f!("copy_text", |s, text: Dynamic| -> i64 {
         let t = text.to_string();
         if t.len() > COPY_MAX { return Err(format!("copy_text: the text has {} bytes; copy up to {COPY_MAX}", t.len()).into()); }
@@ -1493,7 +1494,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         svc(s, "notify.schedule", serde_json::json!({"title": title, "text": text, "seconds": secs.round() as i64}), Ask::Silent).map(|_| ())
     });
     f!("cancel_notifications", |s| -> () { svc(s, "notify.cancel", serde_json::json!({}), Ask::Silent).map(|_| ()) });
-    f!("ask_push", |s| -> () { svc(s, "push.ask", serde_json::json!({}), Ask::Silent).map(|_| ()) });
+    f!("ask_push", |s| -> () { svc(s, "push.ask", serde_json::json!({}), Ask::Allow).map(|_| ()) });
     f!("ask_review", |s| -> () { svc(s, "review.ask", serde_json::json!({}), Ask::Silent).map(|_| ()) });
     f!("bot_app", |s, state: &str| -> () {
         sv::check_one("app state", state, &["background", "foreground"])?;

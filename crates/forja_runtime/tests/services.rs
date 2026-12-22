@@ -82,3 +82,18 @@ fn on_purchase(id, res) {
     assert!(failed.is_empty() && r["errors"] == serde_json::json!([]), "{failed:?} {:#} {:#}", r["errors"], r["vars"]);
     assert!(r["logs"].to_string().contains("iap.finish"), "{:#}", r["logs"]);
 }
+
+/// ask_push answers in on_push_permission, and a no keeps the way to the phone's settings.
+#[test]
+fn the_answer_of_the_notification_permission() {
+    let bot = |granted: bool| format!(r#"
+fn on_start() {{ bot_native("push.ask", #{{ok: true, granted: {granted}}}); ask_push(); }}
+fn on_push_permission(yes) {{ set_var("yes", yes); if !yes {{ open_settings(); }} }}
+fn on_native(id, name, r) {{ set_var("ok_" + name, r.ok); }}"#);
+    for granted in [true, false] {
+        let plan = RunPlan { frames: 30, bot: Some(bot(granted)), expect: vec![format!("get_var(\"yes\") == {granted}"), format!("get_var(\"ok_open_settings\", false) == {}", !granted)], ..Default::default() };
+        let r = run(plan, if granted { "push-yes" } else { "push-no" });
+        assert!(r["expect"].as_array().unwrap().iter().all(|e| e["pass"] == true), "{r:#}");
+        assert_eq!(r["logs"].to_string().contains("phone: open the settings of this game"), !granted, "{r:#}");
+    }
+}

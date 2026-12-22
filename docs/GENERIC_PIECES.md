@@ -59,6 +59,7 @@ Same rules as above (LEVE with before/after, generic, queue of 2 builds, neutral
 | 39 | Frames per second asked by the game: `set_max_fps`, `max_fps` and `fps` | Thiago | done: 10 to 240, held by the player program (the editor and `run` keep their own pace), the steps stay 60 per second, and the automatic resolution takes the asked number as its goal (`frame_rate.rs`, `auto_scale.rs`). Not measured on a phone yet |
 | 40 | Where and how hard two objects hit: `on_collision(other, hit)` | Thiago | done: the point, the side the object is pushed to, the speed (whatever the mass) and the push (which grows with it), read only for scripts that have the version with two arguments (`tests/life.rs`) |
 | 41 | Free area of the screen for scripts: `screen_size().safe` | Thiago | done: the same margins that the anchors use, in points (`tests/script_tools.rs`). They are estimated from the shape of the screen; the real cutout of each phone is not read yet |
+| 42 | Answer of the notification permission: `on_push_permission(allowed)`, and `open_settings` | Thiago | done: true or false in every script, also with an answer given before, and the phone's settings page for after a no. Android not tried on a device yet (`tests/services.rs`) |
 
 Waits for the user: SDKs with an account (ads, purchases, Firebase, login, rating), iPhone, real device and stores.
 

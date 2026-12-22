@@ -31,7 +31,7 @@ pub const OWNED_KEY: &str = "@compras";
 
 /// O que um pedido em andamento espera.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Ask { Silent, AdLoad(String), Ad(String), Buy(String), Restore, Owned, Products, Remote, Login(String), Logout, Push }
+pub enum Ask { Silent, AdLoad(String), Ad(String), Buy(String), Restore, Owned, Products, Remote, Login(String), Logout, Push, Allow }
 
 /// Evento para os scripts: nome e argumentos (JSON; null = ()).
 #[derive(Debug, PartialEq)]
@@ -210,6 +210,8 @@ impl State {
                 r.outs.push(ev("on_login", vec![event.map(Value::Object).unwrap_or(Value::Null)]));
             }
             Ask::Logout => { self.player = None; r.outs.push(ev("on_login", vec![Value::Null])); }
+            // With no service or no answer the game can't count on it either: false.
+            Ask::Allow => r.outs.push(ev("on_push_permission", vec![json!(ok && v["granted"] == true)])),
             Ask::Push => if ok && !v["data"].is_null() { r.outs.push(ev("on_push", vec![v["data"].clone()])); },
         }
         r
@@ -249,6 +251,10 @@ mod tests {
         assert!(s.player().is_none());
         assert_eq!(s.handle(Ask::Push, &json!({"ok": true, "data": {"tela": "loja"}}), &[]).outs[0].event, "on_push");
         assert!(s.handle(Ask::Push, &json!({"ok": true, "data": null}), &[]).outs.is_empty());
+        for (v, yes) in [(json!({"ok": true, "granted": true}), true), (json!({"ok": true, "granted": false}), false), (json!({"ok": false, "error": "x"}), false)] {
+            let o = &s.handle(Ask::Allow, &v, &[]).outs[0];
+            assert!(o.event == "on_push_permission" && o.args == vec![json!(yes)], "{v}");
+        }
     }
 
     /// Tokens so no evento; recibo antes do on_purchase "ok" e "restored", guardado para finish_purchase.

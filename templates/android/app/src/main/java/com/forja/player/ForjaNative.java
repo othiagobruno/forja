@@ -84,6 +84,7 @@ public final class ForjaNative {
                 case "share": return share(a, in);
                 case "open_url": return openUrl(a, id, in);
                 case "copy_text": return copyText(a, id, in);
+                case "open_settings": return open(a, id, new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.getPackageName(), null)), "this device didn't open the settings");
                 case "tilt_start": tiltWanted = true; return tiltOn(a);
                 case "tilt_stop": tiltWanted = false; tiltOff(a); return ok();
                 case "pack.states": case "pack.fetch": case "pack.remove": return packs(a, name, in);
@@ -281,10 +282,10 @@ public final class ForjaNative {
     }
 
     private static String pushAsk(Activity a, long id) {
-        // Android 12 ou mais antigo: notificacao nao pede permissao.
-        if (Build.VERSION.SDK_INT < 33 || a.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            return "{\"ok\":true,\"granted\":true}";
-        }
+        android.app.NotificationManager nm = (android.app.NotificationManager) a.getSystemService(Context.NOTIFICATION_SERVICE);
+        boolean on = nm != null && nm.areNotificationsEnabled();
+        // Android 12 or older never asks: they are on until the player turns them off in the settings.
+        if (on || Build.VERSION.SDK_INT < 33) return "{\"ok\":true,\"granted\":" + on + "}";
         asking = id;
         a.runOnUiThread(() -> a.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK_PUSH));
         return null;
@@ -400,13 +401,18 @@ public final class ForjaNative {
 
     /** Opens a web page or an e-mail in the app that the person uses for it. The engine only lets http, https and mailto through. */
     private static String openUrl(final Activity a, final long id, JSONObject in) throws Exception {
-        final Uri u = Uri.parse(in.getString("url"));
+        Uri u = Uri.parse(in.getString("url"));
+        return open(a, id, new Intent("mailto".equalsIgnoreCase(u.getScheme()) ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, u.normalizeScheme()), "no app on this device opens this address");
+    }
+
+    /** A screen of another app on top of the game. none = what to answer when there is no such app. */
+    private static String open(final Activity a, final long id, final Intent i, final String none) {
         a.runOnUiThread(() -> {
             String r = ok();
             try {
-                a.startActivity(new Intent("mailto".equalsIgnoreCase(u.getScheme()) ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, u.normalizeScheme()));
+                a.startActivity(i);
             } catch (Exception e) {
-                r = err("no app on this device opens this address");
+                r = err(none);
             }
             onResult(id, r);
         });

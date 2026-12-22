@@ -247,7 +247,7 @@ fn fake(name: &str, f: &Fake) -> Value {
                 Err(e) => json!({"ok": false, "error": e.to_string()}),
             }
         }
-        "share" | "open_url" | "copy_text" => json!({"ok": true}),
+        "share" | "open_url" | "copy_text" | "open_settings" => json!({"ok": true}),
         _ => json!({"ok": false, "error": format!("the computer doesn\'t simulate '{name}'; in run, pick the answer with bot_native(\"{name}\", #{{ok: true}})")}),
     }
 }
@@ -323,6 +323,7 @@ impl Device {
                 "share" => format!("phone: share \"{text}\" {path}").trim_end().to_string(),
                 "open_url" => format!("phone: open link {}", data["url"].as_str().unwrap_or("")),
                 "copy_text" => format!("phone: copy \"{text}\""),
+                "open_settings" => "phone: open the settings of this game".into(),
                 _ => format!("phone: native {name} {data}"),
             }
         });

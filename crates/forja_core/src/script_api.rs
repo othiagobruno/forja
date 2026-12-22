@@ -323,6 +323,7 @@ pub const FUNCS: &[Func] = &[
     f("Phone", "share", &["text", "file"], "request number", "The same, with an image (the path from screenshot() or images/x.png)."),
     f("Phone", "open_url", &["url"], "request number", "Opens a web page or an e-mail outside the game: \"https://example.com/privacy\", \"mailto:help@example.com\". Only http, https and mailto. The answer arrives in on_native(request, \"open_url\", #{ok, error}). In the editor and in run it only becomes a line in the Console."),
     f("Phone", "copy_text", &["text"], "request number", "Copies a text (an invite code, a player name) for the person to paste in another app. The answer arrives in on_native(request, \"copy_text\", #{ok, error}). In the editor and in run it only becomes a line in the Console."),
+    f("Phone", "open_settings", &[], "request number", "Opens this game's page in the phone's settings, where the player changes a permission after a no (notifications). Returns the request number; the answer comes in on_native. In the editor and in run, a line in the Console."),
     f("Phone", "native", &["name", "data"], "request number", "Calls a native phone service by name, with a data map. The answer arrives in on_native(request, name, answer). On the computer and in run the answer is simulated (bot_native)."),
     f("Phone services", "track", &["name"], "", "Analytics event, like level_complete (snake_case, up to 40 letters). On the computer it becomes a line in the Console."),
     f("Phone services", "track", &["name", "data"], "", "The same, with a data map: track(\"purchase\", #{item: \"sword\", price: 10})."),
@@ -343,7 +344,7 @@ pub const FUNCS: &[Func] = &[
     f("Phone services", "player", &[], "#{id, name, provider} or ()", "Signed-in player, or () without sign-in. It never has the tokens: they only come in on_login."),
     f("Phone services", "notify", &["title", "text", "seconds"], "", "Local notification in this many seconds (up to 30 days), like \"Your lives are back\"."),
     f("Phone services", "cancel_notifications", &[], "", "Cancels the scheduled local notifications."),
-    f("Phone services", "ask_push", &[], "", "Asks for notification permission, at the right moment of the game."),
+    f("Phone services", "ask_push", &[], "", "Asks for notification permission, at the right moment of the game. The answer comes in on_push_permission. With an answer already given, the phone does not ask again and the same answer comes."),
     f("Phone services", "ask_review", &[], "", "Asks the player for a store review (the store decides whether to show it)."),
     f("Packs", "pack_state", &["name"], "#{state, progress, ready, bytes, total, error}", "State of an extra file pack (android.asset_packs in forja.json). state: \"checking\", \"not_installed\", \"pending\", \"downloading\", \"waiting_wifi\" (big pack without Wi-Fi: the device asks the person), \"ready\" or \"failed\"; progress from 0 to 1, for the loading bar; error tells why it failed."),
     f("Packs", "pack_load", &["name"], "", "Downloads the pack (fast_follow or on_demand) and tells you in on_pack(name, \"ready\" or \"failed\"). If it is already ready, on_pack arrives in the next step, so the script always goes on from the event. The install pack (install_time) comes ready with the app."),
@@ -394,6 +395,7 @@ pub const CALLBACKS: &[Func] = &[
     f("Events", "on_pack", &["name", "state"], "", "End of a pack_load: \"ready\" (files ready, you can now load the scene or the model) or \"failed\" (pack_state(name).error says why, as \"code: sentence\"; compare by the code, like error.starts_with(\"no_internet\")). Arrives in every script with this event."),
     f("Events", "on_push", &["data"], "", "The player opened the game from a notification; data is its map."),
     f("Events", "on_app", &["state"], "", "The app left the screen (\"background\": home button, another app, or an ad, a purchase or a share window on top) or came back (\"foreground\"). On \"background\" save what matters: the phone may close the game without another warning. save() and http_post called there still go out. Phones only: on a computer it never arrives by itself (bot_app). Arrives in every script with this event."),
+    f("Events", "on_push_permission", &["allowed"], "", "Answer to ask_push: true = the player lets the game send notifications. After a no, only the phone's settings change it: open_settings. Arrives in every script with this event."),
     f("Events", "on_reload", &[], "", "When the script is saved while the game runs: the variables in this stay; use it to set up the new ones."),
 ];
 

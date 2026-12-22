@@ -91,7 +91,8 @@ New functions and events. All of them work in test mode and in `run`.
 | `login(provedor)`, `logout()`, `player()` | provider = `"google"` or `"apple"`; `player()` returns `#{id, name}` or `()` |
 | `notify(titulo, texto, segundos)` | scheduled local notification (e.g. "Your lives are back") |
 | `cancel_notifications()` | cancels the local ones |
-| `ask_push()` | asks for notification permission at the right moment in the game |
+| `ask_push()` | asks for notification permission at the right moment in the game; the answer arrives in `on_push_permission` |
+| `open_settings()` | this game's page in the phone's settings, the only way back after a no |
 
 | Event | When |
 |---|---|
@@ -99,6 +100,7 @@ New functions and events. All of them work in test mode and in `run`.
 | `on_purchase(id, resultado)` | `"ok"`, `"cancelled"`, `"failed"`, `"restored"` |
 | `on_login(jogador)` | `()` when it failed or the player signed out |
 | `on_push(dados)` | the player opened the game from a notification |
+| `on_push_permission(allowed)` | answer to `ask_push`: `true` = the game may send notifications |
 
 In `run`: `bot_ad(resultado)` and `bot_purchase(resultado)` choose what the simulated store and ad
 answer; `remote_set(chave, valor)` tests Remote Config variants.
