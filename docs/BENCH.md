@@ -1178,6 +1178,9 @@ The total moves by some 50 MB from one run to the next, so what to count on is t
   from the file and compares: when the file has something else, or cannot be read, they stay in memory.
 - **To come back** a mesh takes 0.07 ms (median of the 736 of the map, 0.33 ms in the slowest 5%), about as long as it takes to
   open one that was in memory. All of them at once take 77 ms. In 40 s of the map nobody asked: its colliders were ready before.
+- **The time of a frame does not change:** 6,000 frames as fast as they come, p50 5.43 ms with the points in the file and 5.39 ms
+  with them in memory, processor 56.7 and 57.9 s in all (3 and 2 runs, the same program). The last 3 of the 8 runs are left out:
+  other programs filled the Mac, and both ways took 8 to 11 ms.
 - In the browser they stay in memory (its files come through the network), and in the editor they stay open, for the mouse. On
   Android a file inside the app is read whole, so there all the meshes of the model come back together. Not tried on a phone.
 
