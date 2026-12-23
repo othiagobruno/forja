@@ -60,6 +60,7 @@ Same rules as above (LEVE with before/after, generic, queue of 2 builds, neutral
 | 40 | Where and how hard two objects hit: `on_collision(other, hit)` | Thiago | done: the point, the side the object is pushed to, the speed (whatever the mass) and the push (which grows with it), read only for scripts that have the version with two arguments (`tests/life.rs`) |
 | 41 | Free area of the screen for scripts: `screen_size().safe` | Thiago | done: the same margins that the anchors use, in points (`tests/script_tools.rs`). They are estimated from the shape of the screen; the real cutout of each phone is not read yet |
 | 42 | Answer of the notification permission: `on_push_permission(allowed)`, and `open_settings` | Thiago | done: true or false in every script, also with an answer given before, and the phone's settings page for after a no. Android and iPhone not tried on a device yet (`tests/services.rs`) |
+| 43 | Two fingers at the same time: `touches()`, and a joystick that reads the finger from where it is drawn | Thiago | done: every free finger with its own number and where it started; `touch()` stays on the finger that came first (an iPhone numbers the fingers in any order, and the second one took its place half of the time); a joystick inside a panel, moved or resized by script measures from its drawing (`tests/fingers.rs`). Not tried on a phone yet |
 
 Waits for the user: SDKs with an account (ads, purchases, Firebase, login, rating), iPhone, real device and stores.
 

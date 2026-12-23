@@ -76,6 +76,22 @@ fn on_update(dt) {
 }
 ```
 ```rust
+// Phone controls with two fingers at the same time: the "move" joystick walks and any other finger turns the view.
+// touches() has only the free fingers, so the one on the joystick is not there. Each finger is followed by its id: with
+// touch() alone, the finger that matters may be the second one.
+fn on_start() { this.yaw = 0.0; this.finger = (); }
+fn on_update(dt) {
+    let now = ();
+    for t in touches() { if this.finger == () || t.id == this.finger.id { now = t; break; } }
+    if now != () && this.finger != () { this.yaw -= (now.x - this.finger.x) * screen_size().aspect * 180.0; }
+    this.finger = now;
+    let a = axis("move");
+    let r = this.yaw * PI() / 180.0;
+    set_rotation(this.id, 0.0, this.yaw, 0.0);
+    set_velocity(this.id, (a.x * cos(r) - a.y * sin(r)) * 4.0, velocity(this.id).y, (0.0 - a.x * sin(r) - a.y * cos(r)) * 4.0);
+}
+```
+```rust
 // Cinema camera: shakes on jump, zooms in on the treasure and changes scene with a fade.
 fn on_update(dt) { if just_pressed("jump") && grounded(this.id) { impulse(this.id, 0, 6, 0); shake(0.3, 0.25); } }
 fn on_collision(other) {

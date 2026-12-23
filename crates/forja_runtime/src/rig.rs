@@ -314,7 +314,7 @@ pub struct Rig {
     orbit_pitch: f32,
     orbit_zoom: f32,
     idle: f32,
-    fingers: Vec<(u64, Vec2)>,
+    fingers: Vec<(i64, Vec2)>,
     speed: f32,
     /// Distancia que a parede deixa (None = livre).
     pull: Option<f32>,
@@ -656,11 +656,11 @@ fn run(mut cams: Query<Cams>, others: Query<Poses, Without<Rig>>, ix: Res<Index>
         let touch = r.shot.as_ref().and_then(|s| s.plan.as_ref()).is_some_and(|p| matches!(p.kind, Kind::Orbit | Kind::Free));
         let (mut drag, mut pinch, mut pinched) = (Vec2::ZERO, 1.0, false);
         if r.def.player_orbit || touch {
-            let now: Vec<(u64, Vec2)> = inp.free_touches().collect();
+            let now: Vec<(i64, Vec2)> = inp.free_touches().map(|t| (t.id, t.pos)).collect();
             let w = screen.0.x.max(1.0);
             if now.len() == 1 && let Some((_, b)) = r.fingers.iter().find(|(k, _)| *k == now[0].0) { drag = (now[0].1 - *b) / w; }
             if now.len() >= 2 {
-                let gap = |v: &[(u64, Vec2)]| v[0].1.distance(v[1].1);
+                let gap = |v: &[(i64, Vec2)]| v[0].1.distance(v[1].1);
                 if r.fingers.len() >= 2 && r.fingers[0].0 == now[0].0 && r.fingers[1].0 == now[1].0 && gap(&now) > 1.0 { pinch = gap(&r.fingers) / gap(&now); pinched = true; }
             }
             r.fingers = now;

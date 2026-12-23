@@ -105,7 +105,7 @@ pub struct Shared {
     prefab_read: Option<PrefabRead>,
     /// When open_url opened the last link (seconds of `uptime`).
     link_at: Option<f64>,
-    held: BTreeSet<String>, just: BTreeSet<String>, axes: BTreeMap<String, Vec2>, touch: Option<Vec2>, pinch: crate::input::Pinch, screen: Vec2, screen_px: Vec2,
+    held: BTreeSet<String>, just: BTreeSet<String>, axes: BTreeMap<String, Vec2>, fingers: Vec<Finger>, pinch: crate::input::Pinch, screen: Vec2, screen_px: Vec2,
     pub(crate) time: f32,
     /// Script que esta rodando agora, e as chamadas marcadas de cada objeto.
     current: Option<(String, Arc<Code>)>,
@@ -516,6 +516,9 @@ fn layers(o: &Map) -> R<Option<Vec<String>>> {
     Ok(Some(a.into_iter().map(|x| x.to_string()).collect()))
 }
 fn map3(v: Vec3) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into()), ("z".into(), v.z.into())]) }
+/// A free finger for the scripts: where it is and where it started, from 0 to 1 of the screen.
+#[derive(Clone, Copy)]
+struct Finger { id: i64, at: Vec2, start: Vec2 }
 fn map2(v: Vec2) -> Map { Map::from([("x".into(), v.x.into()), ("y".into(), v.y.into())]) }
 
 fn hit(h: Option<ray::Hit>) -> Map {
@@ -1224,7 +1227,20 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
         Ok(Map::from([("w".into(), w.into()), ("h".into(), h.into()), ("aspect".into(), (w / h.max(1e-3)).into()), ("safe".into(), vec![left, top, right, bottom].into()),
             ("pixels_w".into(), s.screen_px.x.round().into()), ("pixels_h".into(), s.screen_px.y.round().into())]))
     });
-    f!("touch", |s| -> Map { let mut m = map2(s.touch.unwrap_or_default()); m.insert("down".into(), s.touch.is_some().into()); Ok(m) });
+    f!("touch", |s| -> Map {
+        let t = s.fingers.first();
+        let mut m = map2(t.map_or(Vec2::ZERO, |t| t.at));
+        m.insert("down".into(), t.is_some().into());
+        m.insert("id".into(), t.map_or(0, |t| t.id).into());
+        Ok(m)
+    });
+    f!("touches", |s| -> Array {
+        Ok(s.fingers.iter().map(|t| {
+            let mut m = map2(t.at);
+            m.extend([("id".into(), t.id.into()), ("start_x".into(), t.start.x.into()), ("start_y".into(), t.start.y.into())]);
+            m.into()
+        }).collect())
+    });
     f!("get_var", |s, k: &str| -> Dynamic { Ok(s.vars.get(k).cloned().unwrap_or(Dynamic::UNIT)) });
     f!("get_var", |s, k: &str, d: Dynamic| -> Dynamic { Ok(s.vars.get(k).cloned().unwrap_or(d)) });
     f!("set_var", |s, k: &str, v: Dynamic| -> () { s.vars.insert(k.into(), v); Ok(()) });
@@ -1926,7 +1942,9 @@ pub fn run(world: &mut World) {
         s.just = std::mem::take(&mut i.just);
         s.held = i.held.clone();
         s.axes = i.axes.clone();
-        s.touch = i.free_touch().map(|p| p / screen.max(Vec2::ONE));
+        let size = screen.max(Vec2::ONE);
+        s.fingers.clear();
+        s.fingers.extend(i.free_touches().map(|t| Finger { id: t.id, at: t.pos / size, start: t.start / size }));
         s.pinch = i.take_pinch();
         s.screen = screen;
     }

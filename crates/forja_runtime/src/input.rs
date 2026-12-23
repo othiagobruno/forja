@@ -3,15 +3,20 @@ use crate::{core::ui_rect, *};
 use bevy::input::touch::{TouchInput, TouchPhase};
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Default, Clone, Debug)]
-pub struct Touch { pub pos: Vec2, owner: Option<String> }
+/// A finger on the screen. `key` is the number that the system gives it, in any order (an iPhone uses a memory address, and
+/// Android gives the number of a finger that left to the next one); `id` counts up as the fingers arrive.
+#[derive(Clone, Debug)]
+pub struct Touch { key: u64, pub id: i64, pub start: Vec2, pub pos: Vec2, owner: Option<String> }
 #[derive(Resource, Default)]
 pub struct Input {
     pub held: BTreeSet<String>,
     /// Acoes que comecaram desde o ultimo passo do jogo
     pub just: BTreeSet<String>,
     pub axes: BTreeMap<String, Vec2>,
-    pub touches: BTreeMap<u64, Touch>,
+    /// Fingers down, in the order they arrived: the first one stays the first while it is on the screen
+    pub touches: Vec<Touch>,
+    /// Number of the last finger that arrived
+    last_id: i64,
     /// Toques novos fora dos controles, na posicao da tela
     pub taps: Vec<Vec2>,
     /// Entradas do roteiro de teste
@@ -28,7 +33,7 @@ pub struct Input {
     /// Pinch since the script last read it (pinch() in scripts)
     pub pinch: Pinch,
     /// The two free fingers of the last frame, to measure the pinch
-    pub(crate) fingers: Vec<(u64, Vec2)>,
+    pub(crate) fingers: Vec<(i64, Vec2)>,
 }
 /// Two-finger pinch since the script last read it. `scale` > 1 = fingers apart (zoom in), < 1 = together;
 /// `moved` = how the fingers' middle moved, as a fraction of the screen (like touch()); `active` = two fingers down,
@@ -42,10 +47,14 @@ pub enum Phase { Start, Move, End }
 #[derive(Clone, Debug)]
 pub struct UiTouch { pub id: u64, pub phase: Phase, pub pos: Vec2, pub(crate) hit: Option<crate::screen::Hit> }
 impl Input {
-    /// Primeiro dedo que nao esta sobre um controle.
-    pub fn free_touch(&self) -> Option<Vec2> { self.touches.values().find(|t| t.owner.is_none()).map(|t| t.pos) }
-    /// Dedos livres (fora dos controles), com o numero de cada um: a camera do jogador usa para girar e fazer pinca.
-    pub fn free_touches(&self) -> impl Iterator<Item = (u64, Vec2)> + '_ { self.touches.iter().filter(|(_, t)| t.owner.is_none()).map(|(k, t)| (*k, t.pos)) }
+    /// Free fingers (that did not start on a control), in the order they arrived: touch() and touches() of the scripts, the
+    /// drag and the pinch of the camera.
+    pub fn free_touches(&self) -> impl Iterator<Item = &Touch> + '_ { self.touches.iter().filter(|t| t.owner.is_none()) }
+    fn press(&mut self, key: u64, pos: Vec2, owner: Option<String>) {
+        self.touches.retain(|t| t.key != key);
+        self.last_id += 1;
+        self.touches.push(Touch { key, id: self.last_id, start: pos, pos, owner });
+    }
     /// Mouse wheel at a screen point: scrolls the list under it (screen.rs); anywhere else it is a pinch, one line
     /// (40 points) = 10%, up = zoom in.
     pub fn scroll(&mut self, pos: Vec2, dy: f32, hits: &crate::screen::Hits) {
@@ -62,12 +71,12 @@ impl Input {
     }
     /// Two free fingers (not on a control): how far apart they moved and where their middle went.
     fn two_fingers(&mut self, screen: Vec2) {
-        let now: Vec<(u64, Vec2)> = self.free_touches().take(2).collect();
+        let now: Vec<(i64, Vec2)> = self.free_touches().take(2).map(|t| (t.id, t.pos)).collect();
         if now.len() == 2 {
             self.pinch.active = true;
             if self.fingers.len() == 2 && self.fingers[0].0 == now[0].0 && self.fingers[1].0 == now[1].0 {
-                let gap = |v: &[(u64, Vec2)]| v[0].1.distance(v[1].1);
-                let mid = |v: &[(u64, Vec2)]| (v[0].1 + v[1].1) / 2.0;
+                let gap = |v: &[(i64, Vec2)]| v[0].1.distance(v[1].1);
+                let mid = |v: &[(i64, Vec2)]| (v[0].1 + v[1].1) / 2.0;
                 if gap(&self.fingers) > 1.0 { self.pinch.scale *= gap(&now) / gap(&self.fingers); }
                 self.pinch.moved += (mid(&now) - mid(&self.fingers)) / screen.max(Vec2::ONE);
             }
@@ -133,10 +142,10 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel
                 if owner.is_none() { inp.taps.push(pos); }
                 // Conta mesmo que o dedo saia antes do proximo passo do jogo.
                 if let Some(a) = &owner && !a.is_empty() && !inp.held.contains(a) { inp.just.insert(a.clone()); }
-                inp.touches.insert(id, Touch { pos, owner });
+                inp.press(id, pos, owner);
             }
-            TouchPhase::Moved => if let Some(t) = inp.touches.get_mut(&id) { t.pos = pos; inp.ui.push(UiTouch { id, phase: Phase::Move, pos, hit: None }); },
-            TouchPhase::Ended | TouchPhase::Canceled => { inp.touches.remove(&id); inp.ui.push(UiTouch { id, phase: Phase::End, pos, hit: None }); }
+            TouchPhase::Moved => if let Some(t) = inp.touches.iter_mut().find(|t| t.key == id) { t.pos = pos; inp.ui.push(UiTouch { id, phase: Phase::Move, pos, hit: None }); },
+            TouchPhase::Ended | TouchPhase::Canceled => { inp.touches.retain(|t| t.key != id); inp.ui.push(UiTouch { id, phase: Phase::End, pos, hit: None }); }
         }
     }
     inp.two_fingers(screen.0);
@@ -169,14 +178,15 @@ fn gather(mut inp: ResMut<Input>, mut msgs: MessageReader<TouchInput>, mut wheel
         }
         if let Some(b) = &o.def.components.button {
             let key = b.key.as_ref().is_some_and(|n| keys.as_ref().is_some_and(|k| k.get_pressed().any(|p| format!("{p:?}") == *n)) || pad_keys.contains(&n.as_str()));
-            if !b.disabled && (key || inp.touches.values().any(|t| t.owner.as_ref() == Some(&b.action))) { held.insert(b.action.clone()); }
+            if !b.disabled && (key || inp.touches.iter().any(|t| t.owner.as_ref() == Some(&b.action))) { held.insert(b.action.clone()); }
         }
         if let Some(j) = &o.def.components.joystick {
             let mut v = Vec2::new(down(KeyCode::KeyD) + down(KeyCode::ArrowRight) - down(KeyCode::KeyA) - down(KeyCode::ArrowLeft),
                 down(KeyCode::KeyW) + down(KeyCode::ArrowUp) - down(KeyCode::KeyS) - down(KeyCode::ArrowDown)) + pad;
-            let r = rect(ui_rect(j.anchor, j.offset, [j.size; 2], scr));
-            if let Some(t) = inp.touches.values().find(|t| t.owner.as_ref() == Some(&j.action)) {
-                let d = (t.pos - r.center()) / (r.width() / 2.0);
+            if let Some(t) = inp.touches.iter().find(|t| t.owner.as_ref() == Some(&j.action)) {
+                // From where it is drawn: inside a panel, moved or resized. Without a layout (tests without a screen), by the component.
+                let (middle, radius) = hits.stick(&j.action).unwrap_or_else(|| { let r = rect(ui_rect(j.anchor, j.offset, [j.size; 2], scr)); (r.center(), r.width() / 2.0) });
+                let d = (t.pos - middle) / radius.max(1e-3);
                 v += Vec2::new(d.x, -d.y);
             }
             if let Some(f) = inp.forced_axes.get(&j.action) { v += *f; }

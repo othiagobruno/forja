@@ -42,7 +42,9 @@ pub(crate) struct Touchable(pub Hit, pub f32);
 
 /// Onde cada item tocavel esta na tela (pixels logicos), lido do layout do quadro anterior.
 #[derive(Resource, Default)]
-pub struct Hits { pub(crate) ready: bool, list: Vec<(Rect, u32, Hit, Option<Tilt>)> }
+pub struct Hits { pub(crate) ready: bool, list: Vec<(Rect, u32, Hit, Option<Tilt>)>,
+    /// Joysticks that show: action, middle and radius of the drawing
+    sticks: Vec<(String, Vec2, f32)> }
 /// Item girado: o dedo volta para o espaco do item (pontos, centro em 0) e confere a caixa de verdade, nao a de fora.
 #[derive(Clone, Copy)]
 struct Tilt { back: bevy::math::Affine2, half: Vec2 }
@@ -52,6 +54,8 @@ impl Hits {
         self.list.iter().filter(|(r, _, _, t)| r.contains(p) && t.is_none_or(|t| t.back.transform_point2(p).abs().cmple(t.half).all()))
             .max_by_key(|(_, s, ..)| *s).map(|(_, _, h, _)| h)
     }
+    /// Middle and radius of the joystick with this action, as it is drawn.
+    pub(crate) fn stick(&self, action: &str) -> Option<(Vec2, f32)> { self.sticks.iter().find(|(a, ..)| a == action).map(|(_, c, r)| (*c, *r)) }
 }
 
 #[derive(Component)]
@@ -314,11 +318,14 @@ fn collect(mut hits: ResMut<Hits>, screen: Res<Screen>, q: Query<(Entity, &Touch
     if moved.is_empty() && lists_moved.is_empty() && gone.read().count() == 0 { return; }
     let k = screen.0.min_element() / UI_SHORT_SIDE;
     hits.list.clear();
+    hits.sticks.clear();
     hits.ready = false;
     for (e, t, n, g, vis, s) in &q {
         if n.size == Vec2::ZERO { continue; }
         hits.ready = true;
         if !vis.get() { continue; }
+        // Only the joystick has a margin.
+        if t.1 > 0.0 && let Hit::Action(a) = &t.0 { hits.sticks.push((a.clone(), g.translation * n.inverse_scale_factor, n.size.x * 0.5 * g.matrix2.x_axis.length() * n.inverse_scale_factor)); }
         let mut r = rect_of(n, g).inflate(t.1 * k);
         // Girado: guarda a volta do ponto (pontos da tela -> pontos do item) e a meia caixa com a folga do dedo.
         let tilt = turned(g).then(|| g.inverse()).filter(|b| b.is_finite())
