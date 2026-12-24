@@ -120,3 +120,41 @@ fn a_scene_opens_covered_until_it_starts() {
     assert_eq!(warmups, [6, 6], "the frames of each warm-up (first scene, then the switch)");
     assert!(seen.iter().filter(|x| x.0 == 'g').count() >= 20, "the game ran");
 }
+
+/// A game with a launch screen in forja.json (`splash`) shows it from the first frame until the first scene starts: no black
+/// frame while the files come or the shaders are made, and nothing of it in the game.
+#[test]
+fn the_launch_screen_stays_until_the_first_scene_starts() {
+    use forja_runtime::Flow;
+    use std::sync::{Arc, Mutex};
+    let root = std::env::temp_dir().join(format!("forja-launch-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    ops::create_project(&root, "Launch", "com.test.launch").unwrap();
+    std::fs::copy(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/screens/images/button_frame.png"), root.join("images/logo.png")).unwrap();
+    let mut p: Value = serde_json::from_str(&std::fs::read_to_string(root.join("forja.json")).unwrap()).unwrap();
+    p["splash"] = json!({"color": "#204060", "image": "images/logo.png"});
+    ops::write(&root.join("forja.json"), &serde_json::to_string_pretty(&p).unwrap()).unwrap();
+    let out = root.join("out");
+    std::fs::create_dir_all(&out).unwrap();
+    // Each frame, at its end: whether the game runs, the launch screens, their cameras and all the cameras of the window.
+    type Seen = Vec<(bool, usize, usize, usize)>;
+    let seen: Arc<Mutex<Seen>> = Default::default();
+    let mine = seen.clone();
+    forja_runtime::auto::run_with(&root, RunPlan { frames: 5, ..Default::default() }, &out, move |app| {
+        app.insert_resource(forja_runtime::compiling::WarmCover(true));
+        app.add_systems(Last, move |flow: Res<Flow>, names: Query<&Name>, cameras: Query<(), With<Camera>>| {
+            let count = |n: &str| names.iter().filter(|x| x.as_str() == n).count();
+            mine.lock().unwrap().push((matches!(*flow, Flow::Running), count("launch screen"), count("launch screen camera"), cameras.iter().count()));
+        });
+    });
+    let _ = std::fs::remove_dir_all(&root);
+    let seen = seen.lock().unwrap();
+    let start = seen.iter().position(|x| x.0).expect("the game ran");
+    assert!(start >= 6, "at least the frames of the warm-up came before the game");
+    for (i, &(_, screens, own, cameras)) in seen[..start].iter().enumerate() {
+        assert!(screens == 1 && own <= 1 && cameras >= 1, "frame {i}, opening: {screens} launch screens, {own} cameras of its own, {cameras} in all");
+    }
+    assert_eq!(seen[0].2, 1, "with no scene yet, it brings its own camera");
+    assert_eq!(seen[start - 1].2, 0, "in the warm-up the camera of the scene draws it");
+    for (i, x) in seen[start..].iter().enumerate() { assert_eq!((x.1, x.2), (0, 0), "frame {i} of the game"); }
+}

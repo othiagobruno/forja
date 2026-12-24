@@ -1689,6 +1689,23 @@ time in the other order). The median of the runs without a stall of the machine:
   in the editor, waits without the cover).
 - Not measured on a phone: on the Mac Bevy always makes the versions inside the frame, so the wait itself never happens here.
 
+## The launch screen stays until the scene starts (24/12/2026)
+`opening.rs`. The cover above is black, and so is the screen while the files of a scene come. In a game with `splash` both now
+show its color and logo. A big game, Android emulator 2400x1080, the time with a black screen, from the tap
+on the icon to the first screen of the game:
+
+| | Without `splash` | `splash`, 0.2.7 | `splash`, 0.2.8 |
+|---|---|---|---|
+| First opening, card drawn by the processor (SwiftShader) | about 5.5 s | about 5.6 s | 0.8 s |
+| Second opening, the same | about 5.6 s | about 4 s | under 2 s (one photo) |
+
+- One photo a second, except the 0.8 s, from a recording of the screen. It is the change from the phone's picture to the first
+  one drawn by the game.
+- With the Mac's card, the first time in the biggest scene showed the logo for more than 10 s, all of it black before.
+- While the game plays nothing is done: the step takes the resource, sees that nothing is on the screen and goes on.
+- SwiftShader itself fell (inside `libvk_swiftshader`) in a 3D scene of that game, so only the opening was measured on it. Not
+  tried on a phone.
+
 ## The smooth edges stay inside the video card (21/12/2026)
 `one_pass.rs`. With MSAA each pixel has 4 colors and 4 depths until the end of the picture. Bevy draws the solid objects and the
 see-through ones in two passes, and what is between them waits in memory: 118 MB of colors at 2560x1440. Now both are one pass. On the

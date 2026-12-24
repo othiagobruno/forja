@@ -25,8 +25,10 @@ becomes invalid, returning the problem and the fix for each field. Read the curr
 
 ## Splash screen
 `"splash": {"color": "#101113", "image": "images/logo.png"}`: background color and logo in the center (PNG
-with transparency, ideally 512x512; without `image`, the icon is used). It shows until the game's first
-frame. On iPhone, only the logo for now (the color comes with the Xcode project). An animated opening or a
+with transparency, ideally 512x512; without `image`, the icon is used). It shows until the first scene starts,
+and in a change of scene that takes long. **Always set it: without it, a big game on a slow phone opens with a
+black screen for seconds, and people think that it broke.** On iPhone, the phone's own part has only the logo for
+now (the color comes with the Xcode project); the game's part has both. An animated opening or a
 studio logo is a game scene set as `start_scene`, with a script that calls `load_scene("<game scene>")`.
 
 ## Name per language

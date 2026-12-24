@@ -1002,7 +1002,8 @@ pub(crate) mod tests {
         use crate::device::Typed;
         let def: core::TextField = serde_json::from_value(serde_json::json!({"max_length": 5})).unwrap();
         let mut fl = Field { def, text: String::new(), label: Entity::PLACEHOLDER, done: false };
-        let (mut inp, mut focus) = (Input { typing: true, ..Default::default() }, Focus(Some(Entity::PLACEHOLDER)));
+        let (mut inp, mut focus) = (Input::default(), Focus(Some(Entity::PLACEHOLDER)));
+        inp.typing = true;
         phone_text(&mut inp, &mut focus, &mut fl, "Joã", Typed::Typing);
         assert_eq!(fl.text, "Joã");
         assert!(focus.0.is_some(), "digitando: o campo continua aberto");

@@ -89,7 +89,9 @@ pub fn android_manifest(p: &Project, has_icons: bool, uses: &Uses) -> String {
     for (k, v) in a.meta_data.iter().map(|(k, v)| (k.as_str(), v.clone())).chain(service_meta(p, uses)) { out += &format!("        <meta-data android:name=\"{}\" android:value=\"{}\" />\n", attr(k), attr(&v)); }
     let orient = match p.orientation { Orientation::Portrait => "portrait", Orientation::Landscape => "sensorLandscape" };
     // configChanges has them all: a screen that Android makes again closes the game (MainActivity.onDestroy).
-    out += &format!("        <activity android:name=\"com.forja.player.MainActivity\" android:exported=\"true\" android:screenOrientation=\"{orient}\"\n            android:configChanges=\"layoutDirection|locale|orientation|keyboardHidden|screenSize|smallestScreenSize|density|keyboard|navigation|screenLayout|uiMode|mcc|mnc|touchscreen|colorMode|grammaticalGender|fontScale|fontWeightAdjustment|assetsPaths\">\n            <meta-data android:name=\"android.app.lib_name\" android:value=\"forja_player\" />\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n");
+    // singleTask: the engine starts once in each process, so a second screen of the game (some launchers and stores open one when the
+    // game is already open) stayed black. Now the one that is open comes back.
+    out += &format!("        <activity android:name=\"com.forja.player.MainActivity\" android:exported=\"true\" android:screenOrientation=\"{orient}\" android:launchMode=\"singleTask\"\n            android:configChanges=\"layoutDirection|locale|orientation|keyboardHidden|screenSize|smallestScreenSize|density|keyboard|navigation|screenLayout|uiMode|mcc|mnc|touchscreen|colorMode|grammaticalGender|fontScale|fontWeightAdjustment|assetsPaths\">\n            <meta-data android:name=\"android.app.lib_name\" android:value=\"forja_player\" />\n            <intent-filter>\n                <action android:name=\"android.intent.action.MAIN\" />\n                <category android:name=\"android.intent.category.LAUNCHER\" />\n            </intent-filter>\n");
     for l in &a.deep_links {
         let verify = if l.auto_verify { " android:autoVerify=\"true\"" } else { "" };
         let mut data = format!("android:scheme=\"{}\"", attr(&l.scheme));
@@ -415,7 +417,7 @@ mod tests {
         let m = android_manifest(&jogo(), true, &Uses::default());
         assert_eq!(m.matches("android.permission.VIBRATE").count(), 1, "permissao repetida sai uma vez");
         for x in ["com.google.android.gms.permission.AD_ID", "android.hardware.camera\" android:required=\"false\"", "ca-app-pub-3940256099942544~3347511713",
-            "android:autoVerify=\"true\"", "android:host=\"meujogo.com\" android:pathPrefix=\"/convite\"", "@style/Theme.Forja", "android:allowBackup=\"false\"", "@mipmap/ic_launcher"] {
+            "android:autoVerify=\"true\"", "android:host=\"meujogo.com\" android:pathPrefix=\"/convite\"", "@style/Theme.Forja", "android:allowBackup=\"false\"", "@mipmap/ic_launcher", "android:launchMode=\"singleTask\""] {
             assert!(m.contains(x), "faltou {x}\n{m}");
         }
         assert_eq!(m.matches("<intent-filter").count(), 2);

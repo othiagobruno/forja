@@ -33,6 +33,31 @@ pub fn call(id: i64, name: &str, json: &str) -> Option<String> {
     }
 }
 
+/// Runs the game, and a failure of the engine (a Rust panic) becomes a crash that Android knows about. By itself, android-activity
+/// only closes the screen: the game disappeared without a word, and neither Google Play nor Crashlytics had anything to show.
+/// The reason goes to both: in the abort message, and in the log of Crashlytics (when the game has it).
+pub fn watched(game: impl FnOnce()) {
+    use std::sync::Mutex;
+    /// The panics so far, the first ones: when the thread that draws falls, the one of the game falls after it with an empty reason.
+    static WHY: Mutex<Vec<String>> = Mutex::new(vec![]);
+    let before = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if let Ok(mut w) = WHY.lock() && w.len() < 4 { w.push(format!("{}: {info}", std::thread::current().name().unwrap_or("game"))); }
+        before(info);
+    }));
+    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(game)).is_ok() { return; }
+    let why = WHY.lock().map(|w| w.join("\n")).unwrap_or_default();
+    call(0, "crash.log", &serde_json::json!({"text": format!("engine panic: {why}")}).to_string());
+    // Crashlytics writes the line in a thread of its own.
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    unsafe extern "C" { fn android_set_abort_message(msg: *const std::ffi::c_char); }
+    if let Ok(m) = std::ffi::CString::new(why.replace('\0', " ")) {
+        // SAFETY: a function of Android's libc since API 21, that copies the text.
+        unsafe { android_set_abort_message(m.as_ptr()) };
+    }
+    std::process::abort();
+}
+
 /// Gravidade nos eixos da tela, a cada leitura do sensor (so com um componente tilt na cena).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_forja_player_ForjaNative_onTilt(_env: JNIEnv, _c: JClass, x: jfloat, y: jfloat, z: jfloat) {

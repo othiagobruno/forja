@@ -78,7 +78,8 @@ or through the AI (`project_update` tool). An invalid field is not saved and com
 
 ## 6. Launch screen (splash)
 
-What shows between tapping the icon and the game's first frame (without it, a black screen for 1 to 2 s).
+What shows between tapping the icon and the start of the first scene. Without it the screen is black meanwhile: 1 to 2 s
+in a small game, many more in a big one on a slow phone, and people think that the game broke.
 
 ```json
 "splash": { "color": "#101113", "image": "images/logo.png" }
@@ -91,8 +92,10 @@ What shows between tapping the icon and the game's first frame (without it, a bl
   on, the system's own launch screen (`windowSplashScreenBackground` and center icon).
 - **iPhone:** the logo goes in the Info.plist `UILaunchScreen`. The background color on iPhone needs the asset
   catalog of the Xcode project and comes in phase 2.
-- It stays until the game's first frame. An animated opening, or one with the studio logo, is a scene of the game
-  itself (`start_scene`), made with scripts (`load_scene` to move on).
+- It stays until the first scene starts: the phone shows it until the game's first frame, and from there the game draws the
+  same color and logo (the image with its longest side at 288, like Android's) while the scene loads and its shaders are made
+  (`opening.rs`). A change of scene that takes more than half a second shows it too. An animated opening, or one with the
+  studio logo, is a scene of the game itself (`start_scene`), made with scripts (`load_scene` to move on).
 
 ## 7. Native settings (for big apps)
 
@@ -118,6 +121,13 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` and `CFBundleLocalizations`.
   "keep_screen_on": true, "allow_backup": false, "large_heap": false
 }
 ```
+**One screen, and no silent closing.** The game's screen is `singleTask`: opening the game again brings back the one that is open
+(before, a second screen in the same process stayed black, because the engine starts once). When the engine falls (a Rust panic),
+the app closes as a crash of Android with the reason in its abort message, and in the log of Crashlytics when the game has it
+(`android::watched`, forja_player). Android only closed the screen before, and no report ever got to Google Play or Crashlytics. The
+engine draws only with Vulkan on Android: `"features": [{ "name": "android.hardware.vulkan.level", "required": true }]` keeps Google
+Play from offering the game to a phone without it, where it can't open.
+
 | Field | Default | What for | Rule |
 |---|---|---|---|
 | `min_sdk` | 26 (Android 8) | oldest phone accepted | 26 up to `target_sdk` |

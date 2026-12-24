@@ -182,7 +182,7 @@ fn pause_audio(mut life: MessageReader<AppLifecycle>, sinks: Query<&AudioSink>) 
 
 #[cfg(target_os = "android")]
 #[bevy_main]
-fn main() { app(None).run(); }
+fn main() { android::watched(|| { app(None).run(); }); }
 
 #[cfg(test)]
 mod tests {

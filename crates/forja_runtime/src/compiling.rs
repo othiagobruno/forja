@@ -9,6 +9,8 @@
 //! everywhere when the game asks for it (`forja run` and the tests): there the warm-up keeps its frames and shows what it
 //! always showed (`WarmCover` turns the cover on).
 //!
+//! A game with a launch screen shows it over this cover (opening.rs).
+//!
 //! What a camera only sees later (behind the camera, far away, turned on by a script) still gets its version when it shows.
 use crate::*;
 use bevy::platform::time::Instant;
@@ -90,7 +92,7 @@ pub(crate) fn start(world: &mut World) {
     let on = world.get_resource::<WarmCover>().is_some_and(|c| c.0) && !world.contains_resource::<EditMode>();
     let cover = on.then(|| world.spawn((Cover, Name::new("warm-up cover"),
         Node { position_type: PositionType::Absolute, width: Val::Percent(100.0), height: Val::Percent(100.0), ..default() },
-        BackgroundColor(Color::BLACK), GlobalZIndex(i32::MAX))).id());
+        BackgroundColor(Color::BLACK), GlobalZIndex(i32::MAX - 1))).id());
     world.insert_resource(Warm { since: Instant::now(), quiet: 0, cover });
 }
 

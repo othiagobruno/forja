@@ -77,6 +77,7 @@ mod tween;
 mod timeline;
 mod fade;
 pub mod compiling;
+mod opening;
 mod envmap;
 pub mod probe;
 pub mod fog;
@@ -332,7 +333,7 @@ fn flow(world: &mut World) {
     let next = match state {
         // No editor quem abre a cena e o proprio editor.
         Flow::Boot if world.contains_resource::<EditMode>() => Flow::Boot,
-        Flow::Boot => Flow::Project(server.load("forja.json")),
+        Flow::Boot => { opening::read(world); Flow::Project(server.load("forja.json")) }
         Flow::Project(h) => {
             if let Some(e) = failed(h.clone().untyped()) { script::error(world, format!("forja.json: {e}")); Flow::Failed }
             else if let Some(p) = world.resource::<Assets<ProjectAsset>>().get(&h) {
@@ -446,6 +447,7 @@ fn flow(world: &mut World) {
         Flow::Failed => Flow::Failed,
     };
     if !matches!(next, Flow::Warmup(_)) { compiling::finish(world); }
+    opening::step(world, &next);
     *world.resource_mut::<Flow>() = next;
 }
 /// A pasta existe entre os arquivos do jogo (pasta do projeto ou pacote do celular)?
