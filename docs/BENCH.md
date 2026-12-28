@@ -1834,7 +1834,11 @@ before and after in turns, 3 rounds, median.
   arrives, 200 m away. That flight has no scripts, and the regions also took away the hidden objects that the game keeps in the middle of the map
   for its scripts to use. The whole game, with its scripts and those objects kept (`always`), gains much less, two runs each: 6.2 and 6.3 ms
   without regions, 5.7 and 5.6 ms with them, and what is past 200 m disappears. With only what the game already hid by distance in regions the time
-  is the same. Without its 16,000 hidden meshes, 5.4 and 5.0 ms and 112 MB less: that is where the weight is.
+  is the same. Without its plants, the ones in view and the 16,000 kept for later, 5.4 and 5.0 ms and 112 MB less.
+- Tried and left out: meshes that stay hidden taken out of the check of what the cameras see (`NoCpuCulling` after 60 frames, back in the
+  same frame that shows them). With 15,573 of 17,918 meshes out, that check takes half the time, but it was only about 0.1 ms: the frame went from
+  4.62 to 4.60 ms (p50, middle of three rounds each, 1800 frames of the whole game, simulated old phone, low). The plants weigh
+  by what is in view (54 more draws) and by many small loops, not by this check.
 - Tried and left out: not drawing what is a point or two on the screen (810 → 794 draws, the same frame time), and asking for the files of a
   region little by little (no difference).
 - The photo of frame 300 of that flight is the same byte for byte; in the one of frame 120, 10 points change by 1 of 255, also with
