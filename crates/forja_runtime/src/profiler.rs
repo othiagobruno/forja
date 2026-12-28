@@ -252,7 +252,17 @@ fn binned<P: BinnedPhaseItem>(world: &World) -> usize {
 }
 
 fn sorted<P: SortedPhaseItem>(world: &World) -> usize {
-    world.get_resource::<ViewSortedRenderPhases<P>>().map_or(0, |v| v.0.values().map(|p| p.items.len()).sum())
+    world.get_resource::<ViewSortedRenderPhases<P>>().map_or(0, |v| v.0.values().map(|p| draws(p.items.values().map(|i| i.batch_range().len()))).sum())
+}
+
+/// Draws of a sorted list, read as the card gets it: an item draws itself and the ones that follow it in its group (`groups` has the
+/// size of each item's group, 0 = goes in the group of another or draws nothing).
+fn draws(groups: impl Iterator<Item = usize>) -> usize {
+    let (mut n, mut inside) = (0, 0);
+    for g in groups {
+        if inside > 0 { inside -= 1; } else if g > 0 { n += 1; inside = g - 1; }
+    }
+    n
 }
 
 /// What this frame draws: objects, triangles and lights that cast shadows.
@@ -455,6 +465,14 @@ pub fn export(p: &Profiler) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Items that the card gets together count as one draw; what draws nothing does not count.
+    #[test]
+    fn a_group_is_one_draw() {
+        assert_eq!(draws([1, 1, 1].into_iter()), 3);
+        assert_eq!(draws([3, 0, 0, 1, 2, 0].into_iter()), 3);
+        assert_eq!(draws([0, 2, 1, 0, 1].into_iter()), 2);
+    }
 
     #[test]
     fn clock_adds_calls_of_the_same_function() {
