@@ -1812,7 +1812,7 @@ pub fn get_mesh_instance_world_from_local(
             let Some(render_mesh_instance) = render_mesh_instances_cpu.get(&entity) else {
                 return Affine3::IDENTITY;
             };
-            render_mesh_instance.transforms.world_from_local
+            Affine3::from_transpose(render_mesh_instance.uniform.world_from_local)
         }
         RenderMeshInstances::GpuBuilding(_) => {
             let Some(batched_instance_buffers) = maybe_batched_instance_buffers else {

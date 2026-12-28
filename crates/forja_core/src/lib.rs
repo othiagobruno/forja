@@ -2007,7 +2007,7 @@ pub struct RunPlan {
     /// Effects quality for this run: low, medium or high. Without this, the device's
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quality: Option<Quality>,
-    /// Draws like a simpler graphics card, to see in the pictures what those devices show: phone or browser. Without
+    /// Draws like a simpler graphics card, to see in the pictures what those devices show: phone, old_phone or browser. Without
     /// this, the card of this computer
     #[serde(skip_serializing_if = "Option::is_none")]
     pub card: Option<SimpleCard>,
@@ -2029,6 +2029,8 @@ impl Default for RunPlan {
 pub enum SimpleCard {
     /// What many phones have: no lists of textures, no smoothing of images with 32 bits per color and no images with 16
     Phone,
+    /// Most Android phones of today: what a phone lacks, and the processor prepares every object for the card in each frame
+    OldPhone,
     /// The least that a browser promises: what a phone lacks, and only 16 images in each shader
     Browser,
 }

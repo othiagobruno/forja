@@ -83,10 +83,11 @@ it cannot draw never leaves the picture in silence:
 | lists of textures (binding arrays) | everything with **baked light** was missing from the picture, on medium and high, and the report of the run said that all was fine | drawn, the same picture as on a computer |
 | smoothing of images with 32 bits per color | `sky: "atmosphere"` on high **closed the game** | the gradient, as on medium |
 | images with 16 bits per color | an image like that in a material or in a project shader **closed the game** | one with numbers goes to the card as half floats: the same size, at most 1 part in 2048 away from the file. One that shows a color has 8 bits on every card ("PNG with 16 bits per color", below) |
+| a driver that Bevy trusts with the small programs that prepare the objects (Adreno up to 730, Mali with a driver older than 48: most Android phones) | the processor prepares every object in each frame | the same picture, with less work ("Many objects on most Android phones" in `docs/BENCH.md`) |
 | more than 16 images in each shader (the least that a browser promises) | the terrain on high **closed the game** (it needs 17) | there the best quality is medium |
 
 - **To see a game like that on a computer:** `"card": "phone"` in the plan of `forja run` (and of the `run` tool) takes the first 3
-  from the card of the computer; `"card": "browser"` takes all 4.
+  from the card of the computer; `"card": "old_phone"` takes the first 4, and `"card": "browser"` the first 3 and the last one.
 - **A shader that the card refuses** is now an error in the report of the run, with the name and the reason. When the card closes the
   game, `forja run` shows the first error; before it only showed the last lines of the log, which do not say why.
 - **How it was found:** the 116 scenes of `test_scenes`, on medium and high, on both cards (`browser`): 15 of the 232 runs closed the

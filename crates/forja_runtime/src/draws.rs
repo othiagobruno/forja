@@ -29,12 +29,17 @@ pub(crate) fn plugin(app: &mut App) {
 #[derive(Resource)]
 pub struct Asked(pub Option<bool>);
 
+/// The processor also prepares every object, as on most Android phones (card.rs).
+#[derive(Resource)]
+pub(crate) struct ByProcessor;
+
 /// The card orders the draws where one order draws a whole list.
 fn by_card(metal: bool, asked: Option<bool>) -> bool { asked.unwrap_or(!metal) }
 
 /// Picks the way once, before Bevy prepares the cameras of the first frame: a camera keeps the lists that it was made with.
-fn choose(mut support: ResMut<GpuPreprocessingSupport>, mut done: Local<bool>, asked: Res<Asked>, card: Res<RenderAdapterInfo>) {
+fn choose(mut support: ResMut<GpuPreprocessingSupport>, mut done: Local<bool>, asked: Res<Asked>, card: Res<RenderAdapterInfo>, all: Option<Res<ByProcessor>>) {
     if std::mem::replace(&mut *done, true) { return; }
+    if all.is_some() { support.max_supported_mode = GpuPreprocessingMode::None; }
     let metal = Backends::from(card.backend) == Backends::METAL;
     // A device without the best way has only one.
     if support.max_supported_mode == GpuPreprocessingMode::Culling && !by_card(metal, asked.0) { support.max_supported_mode = GpuPreprocessingMode::PreprocessingOnly; }

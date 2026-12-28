@@ -200,13 +200,15 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     app.add_plugins(DefaultPlugins
             .set(WindowPlugin { primary_window: None, exit_condition: ExitCondition::DontExit, ..default() })
             .set(LogPlugin { filter: "error".into(), ..default() })
-            .set(crate::thrift::threads()).set(render).disable::<WinitPlugin>().disable::<AudioPlugin>())
+            .set(crate::thrift::threads()).set(render)
+            .set(bevy::pbr::PbrPlugin { use_gpu_instance_buffer_builder: plan.card != Some(core::SimpleCard::OldPhone), ..default() }).disable::<WinitPlugin>().disable::<AudioPlugin>())
         .add_plugins(ScheduleRunnerPlugin::run_loop(Duration::ZERO))
         .insert_resource(TimeUpdateStrategy::FixedTimesteps(1))
         .insert_resource(Screen(Vec2::new(plan.screen[0] as f32, plan.screen[1] as f32)))
         .insert_resource(Sandbox).insert_resource(sound::SoundRoot(project.into()))
         .insert_resource(SceneOverride(plan.scene.clone()))
         .add_plugins(ForjaPlugin);
+    if plan.card == Some(core::SimpleCard::OldPhone) { crate::card::by_processor(&mut app); }
     // FORJA_PERF=1: tempo por fase do quadro no relatorio (timing.fases); FORJA_PERF_GPU=1 espera a placa no fim de
     // cada quadro e da o tempo dela (gpu_espera).
     if std::env::var_os("FORJA_PERF").is_some() { crate::perf::plugin(&mut app, std::env::var_os("FORJA_PERF_GPU").is_some()); }

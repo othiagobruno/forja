@@ -298,14 +298,30 @@ impl Plugin for MeshRenderPlugin {
             } else {
                 render_app
                     .init_gpu_resource::<no_gpu_preprocessing::BatchedInstanceBuffer<MeshUniform>>()
+                    // (Forja) Only what changed is extracted, as on the GPU path.
+                    .init_resource::<RenderMeshInstanceCpuQueues>()
+                    .init_resource::<MeshesToReextractNextFrame>()
+                    .add_systems(RenderStartup, mark_all_meshes_for_reextraction)
                     .add_systems(
                         ExtractSchedule,
                         extract_meshes_for_cpu_building.in_set(MeshExtractionSystems),
                     )
                     .add_systems(
                         Render,
-                        no_gpu_preprocessing::write_batched_instance_buffer::<MeshPipeline>
-                            .in_set(RenderSystems::PrepareResourcesFlush),
+                        (
+                            no_gpu_preprocessing::write_batched_instance_buffer::<MeshPipeline>
+                                .in_set(RenderSystems::PrepareResourcesFlush),
+                            // `prepare_morph_descriptors` only sees the
+                            // meshes that are already collected.
+                            collect_meshes_for_cpu_building
+                                .in_set(RenderSystems::PrepareMeshes)
+                                .before(set_mesh_motion_vector_flags)
+                                .before(prepare_morph_descriptors),
+                            set_mesh_morph_descriptors_for_cpu_building
+                                .in_set(RenderSystems::PrepareMeshes)
+                                .after(prepare_morph_descriptors)
+                                .before(set_mesh_motion_vector_flags),
+                        ),
                     );
             };
 
@@ -835,10 +851,11 @@ pub struct RenderMeshInstanceCpu {
     /// uniform building paths.
     #[deref]
     pub shared: RenderMeshInstanceSharedFlatBlob,
-    /// The transform of the mesh.
+    /// (Forja) Everything that the card reads about this instance, ready.
     ///
-    /// This will be written into the [`MeshUniform`] at the appropriate time.
-    pub transforms: MeshTransforms,
+    /// It is made once, when something in the mesh changes, instead of once for
+    /// each phase in each frame.
+    pub uniform: MeshUniform,
     /// The set of render layers that this mesh belongs to.
     pub render_layers: Option<RenderLayers>,
 }
@@ -1803,119 +1820,319 @@ impl RenderGpuCulledEntities {
     }
 }
 
-/// Extracts meshes from the main world into the render world, populating the
-/// [`RenderMeshInstances`].
+/// (Forja) What [`extract_meshes_for_cpu_building`] knows of a mesh that
+/// changed. The rest waits for [`collect_meshes_for_cpu_building`].
+struct RenderMeshInstanceCpuBuilder {
+    shared: RenderMeshInstanceSharedFlat,
+    transforms: MeshTransforms,
+    render_layers: Option<RenderLayers>,
+}
+
+/// (Forja) The meshes that changed or left since the last frame, of one thread.
+#[derive(Default)]
+pub struct RenderMeshInstanceCpuQueue {
+    changed: Vec<(MainEntity, RenderMeshInstanceCpuBuilder)>,
+    removed: Vec<MainEntity>,
+}
+
+/// (Forja) Filled in [`extract_meshes_for_cpu_building`] and taken in
+/// [`collect_meshes_for_cpu_building`].
+#[derive(Resource, Default, Deref, DerefMut)]
+pub struct RenderMeshInstanceCpuQueues(Parallel<RenderMeshInstanceCpuQueue>);
+
+/// Extracts meshes from the main world to thread-local buffers in the render
+/// world.
 ///
 /// This is the variant of the system that runs when we're *not* using GPU
 /// [`MeshUniform`] building.
+///
+/// (Forja) Bevy reads every visible mesh again in each frame here. This one only
+/// looks at what changed, with the same rules as
+/// [`extract_meshes_for_gpu_building`].
 pub fn extract_meshes_for_cpu_building(
-    mut render_mesh_instances: ResMut<RenderMeshInstances>,
-    mesh_material_ids: Res<RenderMaterialInstances>,
-    render_material_bindings: Res<RenderMaterialBindings>,
     render_visibility_ranges: Res<RenderVisibilityRanges>,
-    mut render_mesh_instance_queues: Local<Parallel<Vec<(Entity, RenderMeshInstanceCpu)>>>,
-    meshes_query: Extract<
-        Query<(
-            Entity,
-            &ViewVisibility,
-            &GlobalTransform,
-            Option<&PreviousGlobalTransform>,
-            &Mesh3d,
-            Option<&MeshTag>,
-            Has<NoFrustumCulling>,
-            Has<NotShadowReceiver>,
-            Has<TransmittedShadowReceiver>,
-            Has<NotShadowCaster>,
-            Has<NoAutomaticBatching>,
-            Option<&VisibilityRange>,
-            Option<&RenderLayers>,
-        )>,
+    mut queues: ResMut<RenderMeshInstanceCpuQueues>,
+    changed_meshes_query: Extract<
+        Query<
+            GpuMeshExtractionQuery,
+            Or<(
+                Changed<ViewVisibility>,
+                Changed<GlobalTransform>,
+                Changed<PreviousGlobalTransform>,
+                Changed<Lightmap>,
+                Changed<Aabb>,
+                Changed<Mesh3d>,
+                Changed<MeshTag>,
+                Or<(
+                    Changed<NoFrustumCulling>,
+                    Changed<NotShadowReceiver>,
+                    Changed<TransmittedShadowReceiver>,
+                    Changed<NotShadowCaster>,
+                    Changed<NoAutomaticBatching>,
+                    Changed<NoCpuCulling>,
+                )>,
+                Changed<VisibilityRange>,
+                Changed<SkinnedMesh>,
+                Changed<RenderLayers>,
+            )>,
+        >,
     >,
+    (
+        mut removed_previous_global_transform_query,
+        mut removed_lightmap_query,
+        mut removed_mesh_tag_query,
+        mut removed_no_frustum_culling_query,
+        mut removed_not_shadow_receiver_query,
+        mut removed_transmitted_receiver_query,
+        mut removed_not_shadow_caster_query,
+        mut removed_no_automatic_batching_query,
+        mut removed_visibility_range_query,
+        mut removed_skinned_mesh_query,
+        mut removed_render_layers_query,
+    ): (
+        Extract<RemovedComponents<PreviousGlobalTransform>>,
+        Extract<RemovedComponents<Lightmap>>,
+        Extract<RemovedComponents<MeshTag>>,
+        Extract<RemovedComponents<NoFrustumCulling>>,
+        Extract<RemovedComponents<NotShadowReceiver>>,
+        Extract<RemovedComponents<TransmittedShadowReceiver>>,
+        Extract<RemovedComponents<NotShadowCaster>>,
+        Extract<RemovedComponents<NoAutomaticBatching>>,
+        Extract<RemovedComponents<VisibilityRange>>,
+        Extract<RemovedComponents<SkinnedMesh>>,
+        Extract<RemovedComponents<RenderLayers>>,
+    ),
+    all_meshes_query: Extract<Query<GpuMeshExtractionQuery>>,
+    mut removed_meshes_query: Extract<RemovedComponents<Mesh3d>>,
+    meshes_to_reextract_next_frame: Res<MeshesToReextractNextFrame>,
+    mut reextract_entities: Local<EntityHashSet>,
 ) {
-    meshes_query.par_iter().for_each_init(
-        || render_mesh_instance_queues.borrow_local_mut(),
-        |queue,
-         (
-            entity,
-            view_visibility,
-            transform,
-            previous_transform,
-            mesh,
-            tag,
+    for queue in queues.iter_mut() {
+        queue.changed.clear();
+        queue.removed.clear();
+    }
+
+    changed_meshes_query.par_iter().for_each_init(
+        || queues.borrow_local_mut(),
+        |queue, query_row| {
+            extract_mesh_for_cpu_building(query_row, &render_visibility_ranges, queue);
+        },
+    );
+
+    // What lost a component, and what waits for its material. Seeing a mesh
+    // twice does no harm: both times it is the same.
+    reextract_entities.clear();
+    reextract_entities.extend(
+        meshes_to_reextract_next_frame
+            .iter()
+            .map(|&e| *e)
+            .chain(removed_previous_global_transform_query.read())
+            .chain(removed_lightmap_query.read())
+            .chain(removed_mesh_tag_query.read())
+            .chain(removed_no_frustum_culling_query.read())
+            .chain(removed_not_shadow_receiver_query.read())
+            .chain(removed_transmitted_receiver_query.read())
+            .chain(removed_not_shadow_caster_query.read())
+            .chain(removed_no_automatic_batching_query.read())
+            .chain(removed_visibility_range_query.read())
+            .chain(removed_skinned_mesh_query.read())
+            .chain(removed_render_layers_query.read()),
+    );
+    let mut queue = queues.borrow_local_mut();
+    for entity in &reextract_entities {
+        if let Ok(query_row) = all_meshes_query.get(*entity) {
+            extract_mesh_for_cpu_building(query_row, &render_visibility_ranges, &mut queue);
+        }
+    }
+
+    // A mesh that left and came back in the same frame is still there.
+    for entity in removed_meshes_query.read() {
+        if !all_meshes_query.contains(entity) {
+            queue.removed.push(entity.into());
+        }
+    }
+}
+
+/// (Forja) Extracts a single mesh from the main world to a thread-local buffer.
+fn extract_mesh_for_cpu_building(
+    (
+        entity,
+        view_visibility,
+        transform,
+        previous_transform,
+        _,
+        _,
+        mesh,
+        tag,
+        (
             no_frustum_culling,
             not_shadow_receiver,
             transmitted_receiver,
             not_shadow_caster,
             no_automatic_batching,
-            visibility_range,
-            render_layers,
-        )| {
-            if !view_visibility.get() {
-                return;
-            }
+            _,
+        ),
+        visibility_range,
+        render_layers,
+    ): <GpuMeshExtractionQuery as QueryData>::Item<'_, '_>,
+    render_visibility_ranges: &RenderVisibilityRanges,
+    queue: &mut RenderMeshInstanceCpuQueue,
+) {
+    if !view_visibility.get() {
+        queue.removed.push(entity.into());
+        return;
+    }
 
-            let mut lod_index = None;
-            if visibility_range.is_some() {
-                lod_index = render_visibility_ranges.lod_index_for_entity(entity.into());
-            }
+    let mut lod_index = None;
+    if visibility_range.is_some() {
+        lod_index = render_visibility_ranges.lod_index_for_entity(entity.into());
+    }
 
-            let mesh_flags = MeshFlags::from_components(
-                transform,
-                lod_index,
-                visibility_range,
-                no_frustum_culling,
-                not_shadow_receiver,
-                transmitted_receiver,
-            );
-
-            let mesh_material = mesh_material_ids.mesh_material(MainEntity::from(entity));
-
-            let material_bindings_index = mesh_material
-                .and_then(|mesh_material| render_material_bindings.get(&mesh_material).copied())
-                .unwrap_or_default();
-
-            let shared = RenderMeshInstanceSharedFlat::for_cpu_building(
-                previous_transform,
-                mesh,
-                tag,
-                material_bindings_index,
-                not_shadow_caster,
-                no_automatic_batching,
-            );
-
-            let world_from_local = transform.affine();
-            let previous_world_from_local = previous_transform
-                .map(|previous_transform| previous_transform.0)
-                .unwrap_or(world_from_local);
-
-            queue.push((
-                entity,
-                RenderMeshInstanceCpu {
-                    transforms: MeshTransforms {
-                        world_from_local: world_from_local.into(),
-                        previous_world_from_local: previous_world_from_local.into(),
-                        flags: mesh_flags.bits(),
-                    },
-                    shared: (&shared).into(),
-                    render_layers: render_layers.cloned(),
-                },
-            ));
-        },
+    let mesh_flags = MeshFlags::from_components(
+        transform,
+        lod_index,
+        visibility_range,
+        no_frustum_culling,
+        not_shadow_receiver,
+        transmitted_receiver,
     );
 
-    // Collect the render mesh instances.
-    let RenderMeshInstances::CpuBuilding(ref mut render_mesh_instances) = *render_mesh_instances
-    else {
-        panic!(
-            "`extract_meshes_for_cpu_building` should only be called if we're using CPU \
-            `MeshUniform` building"
-        );
-    };
+    let shared = RenderMeshInstanceSharedFlat::for_cpu_building(
+        previous_transform,
+        mesh,
+        tag,
+        // Filled in later.
+        default(),
+        not_shadow_caster,
+        no_automatic_batching,
+    );
 
-    render_mesh_instances.clear();
-    for queue in render_mesh_instance_queues.iter_mut() {
-        for (entity, render_mesh_instance) in queue.drain(..) {
-            render_mesh_instances.insert(entity.into(), render_mesh_instance);
+    let world_from_local = transform.affine();
+    let previous_world_from_local = previous_transform
+        .map(|previous_transform| previous_transform.0)
+        .unwrap_or(world_from_local);
+
+    queue.changed.push((
+        entity.into(),
+        RenderMeshInstanceCpuBuilder {
+            shared,
+            transforms: MeshTransforms {
+                world_from_local: world_from_local.into(),
+                previous_world_from_local: previous_world_from_local.into(),
+                flags: mesh_flags.bits(),
+            },
+            render_layers: render_layers.cloned(),
+        },
+    ));
+}
+
+/// (Forja) Puts what [`extract_meshes_for_cpu_building`] found in
+/// [`RenderMeshInstances`], with the [`MeshUniform`] of each one ready.
+///
+/// A mesh whose material is not ready comes back in the next frame, as in
+/// [`collect_meshes_for_gpu_building`].
+pub fn collect_meshes_for_cpu_building(
+    render_mesh_instances: ResMut<RenderMeshInstances>,
+    mut queues: ResMut<RenderMeshInstanceCpuQueues>,
+    mesh_allocator: Res<MeshAllocator>,
+    mesh_material_ids: Res<RenderMaterialInstances>,
+    render_material_bindings: Res<RenderMaterialBindings>,
+    render_lightmaps: Res<RenderLightmaps>,
+    skin_uniforms: Res<SkinUniforms>,
+    mut meshes_to_reextract_next_frame: ResMut<MeshesToReextractNextFrame>,
+) {
+    let RenderMeshInstances::CpuBuilding(render_mesh_instances) =
+        render_mesh_instances.into_inner()
+    else {
+        return;
+    };
+    meshes_to_reextract_next_frame.clear();
+
+    for queue in queues.iter_mut() {
+        for entity in queue.removed.drain(..) {
+            render_mesh_instances.remove(&entity);
+        }
+        for (entity, builder) in queue.changed.drain(..) {
+            let RenderMeshInstanceCpuBuilder {
+                mut shared,
+                transforms,
+                render_layers,
+            } = builder;
+
+            shared.material_bindings_index = match mesh_material_ids.mesh_material(entity) {
+                Some(mesh_material) => match render_material_bindings.get(&mesh_material) {
+                    Some(binding) => *binding,
+                    None => {
+                        meshes_to_reextract_next_frame.insert(entity);
+                        continue;
+                    }
+                },
+                None => MaterialBindingId::default(),
+            };
+
+            let mesh_asset_id: AssetId<Mesh> = shared.asset_id.into();
+            let maybe_lightmap = render_lightmaps.render_lightmaps.get(&entity);
+            shared.lightmap_slab_index = maybe_lightmap
+                .map(|lightmap| lightmap.slab_index)
+                .into();
+
+            // Where the mesh is in the buffers. One that is not there yet is
+            // looked at again.
+            let maybe_vertex_slice = mesh_allocator.mesh_vertex_slice(&mesh_asset_id);
+            if maybe_vertex_slice.is_none() {
+                meshes_to_reextract_next_frame.insert(entity);
+            }
+
+            let uniform = MeshUniform::new(
+                &transforms,
+                maybe_vertex_slice.map_or(0, |slice| slice.range.start),
+                shared.material_bindings_index.slot,
+                maybe_lightmap.map(|lightmap| (lightmap.slot_index, lightmap.uv_rect)),
+                skin_uniforms.skin_index(entity),
+                // `set_mesh_morph_descriptors_for_cpu_building` writes it.
+                None,
+                Some(shared.tag),
+                mesh_allocator
+                    .mesh_metadata_slice(&mesh_asset_id)
+                    .map(|slice| slice.range.start),
+            );
+
+            render_mesh_instances.insert(
+                entity,
+                RenderMeshInstanceCpu {
+                    shared: (&shared).into(),
+                    uniform,
+                    render_layers,
+                },
+            );
+        }
+    }
+}
+
+/// (Forja) Writes the place of the morph descriptor in the [`MeshUniform`] of
+/// each mesh that has morph targets.
+///
+/// `prepare_morph_descriptors` needs the instances, and the uniform needs what
+/// it answers, so this runs after both.
+pub fn set_mesh_morph_descriptors_for_cpu_building(
+    render_mesh_instances: ResMut<RenderMeshInstances>,
+    morph_indices: Res<MorphIndices>,
+) {
+    let RenderMeshInstances::CpuBuilding(render_mesh_instances) =
+        render_mesh_instances.into_inner()
+    else {
+        return;
+    };
+    let MorphIndices::Storage {
+        ref gpu_descriptor_indices,
+        ..
+    } = *morph_indices
+    else {
+        return;
+    };
+    for (entity, descriptor_index) in gpu_descriptor_indices {
+        if let Some(render_mesh_instance) = render_mesh_instances.get_mut(entity) {
+            render_mesh_instance.uniform.morph_descriptor_index = **descriptor_index;
         }
     }
 }
@@ -2907,9 +3124,7 @@ impl GetBatchData for MeshPipeline {
     type BufferData = MeshUniform;
 
     fn get_batch_data(
-        (mesh_instances, lightmaps, mesh_allocator, skin_uniforms, morph_indices): &SystemParamItem<
-            Self::Param,
-        >,
+        (mesh_instances, lightmaps, mesh_allocator, _, _): &SystemParamItem<Self::Param>,
         (_entity, main_entity): (Entity, MainEntity),
     ) -> Option<(
         Self::BufferData,
@@ -2923,33 +3138,13 @@ impl GetBatchData for MeshPipeline {
             return None;
         };
         let mesh_instance = mesh_instances.get(&main_entity)?;
-        let mesh_asset_id = mesh_instance.mesh_asset_id();
-        let first_vertex_index = match mesh_allocator.mesh_vertex_slice(&mesh_asset_id) {
-            Some(mesh_vertex_slice) => mesh_vertex_slice.range.start,
-            None => 0,
-        };
-        let mesh_slabs = mesh_allocator.mesh_slabs(&mesh_asset_id)?;
+        let mesh_slabs = mesh_allocator.mesh_slabs(&mesh_instance.mesh_asset_id())?;
         let maybe_lightmap = lightmaps.render_lightmaps.get(&main_entity);
-
-        let current_skin_index = skin_uniforms.skin_index(main_entity);
-        let morph_descriptor_index = morph_indices.morph_descriptor_index(main_entity);
         let material_bind_group_index = mesh_instance.material_bindings_index();
 
-        let metadata_index = mesh_allocator
-            .mesh_metadata_slice(&mesh_asset_id)
-            .map(|mesh_metadata_slice| mesh_metadata_slice.range.start);
-
+        // (Forja) Ready since the mesh changed: `collect_meshes_for_cpu_building`.
         Some((
-            MeshUniform::new(
-                &mesh_instance.transforms,
-                first_vertex_index,
-                material_bind_group_index.slot,
-                maybe_lightmap.map(|lightmap| (lightmap.slot_index, lightmap.uv_rect)),
-                current_skin_index,
-                morph_descriptor_index,
-                Some(mesh_instance.tag()),
-                metadata_index,
-            ),
+            mesh_instance.uniform.clone(),
             mesh_instance.should_batch().then_some((
                 MeshBatchSetCompareData {
                     material_bind_group_index: material_bind_group_index.group,
@@ -3000,9 +3195,7 @@ impl GetFullBatchData for MeshPipeline {
     }
 
     fn get_binned_batch_data(
-        (mesh_instances, lightmaps, mesh_allocator, skin_uniforms, morph_indices): &SystemParamItem<
-            Self::Param,
-        >,
+        (mesh_instances, _, _, _, _): &SystemParamItem<Self::Param>,
         main_entity: MainEntity,
     ) -> Option<Self::BufferData> {
         let RenderMeshInstances::CpuBuilding(ref mesh_instances) = **mesh_instances else {
@@ -3011,31 +3204,8 @@ impl GetFullBatchData for MeshPipeline {
             );
             return None;
         };
-        let mesh_instance = mesh_instances.get(&main_entity)?;
-        let mesh_asset_id = mesh_instance.mesh_asset_id();
-        let first_vertex_index = match mesh_allocator.mesh_vertex_slice(&mesh_asset_id) {
-            Some(mesh_vertex_slice) => mesh_vertex_slice.range.start,
-            None => 0,
-        };
-        let maybe_lightmap = lightmaps.render_lightmaps.get(&main_entity);
-
-        let current_skin_index = skin_uniforms.skin_index(main_entity);
-        let morph_descriptor_index = morph_indices.morph_descriptor_index(main_entity);
-
-        let metadata_index = mesh_allocator
-            .mesh_metadata_slice(&mesh_asset_id)
-            .map(|mesh_metadata_slice| mesh_metadata_slice.range.start);
-
-        Some(MeshUniform::new(
-            &mesh_instance.transforms,
-            first_vertex_index,
-            mesh_instance.material_bindings_index().slot,
-            maybe_lightmap.map(|lightmap| (lightmap.slot_index, lightmap.uv_rect)),
-            current_skin_index,
-            morph_descriptor_index,
-            Some(mesh_instance.tag()),
-            metadata_index,
-        ))
+        // (Forja) Ready since the mesh changed: `collect_meshes_for_cpu_building`.
+        Some(mesh_instances.get(&main_entity)?.uniform.clone())
     }
 
     fn get_binned_index(

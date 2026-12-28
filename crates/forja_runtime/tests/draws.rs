@@ -15,6 +15,7 @@ fn scene() -> Value {
         json!({"id": "floor", "components": {"mesh": {"shape": "plane", "size": [40, 1, 40], "color": "#90959c"}}}),
         json!({"id": "wall", "position": [0, 2, -4], "components": {"mesh": {"shape": "box", "size": [10, 4, 0.5], "color": "#b08060"}}}),
         json!({"id": "glass", "position": [2, 1.5, 4], "components": {"mesh": {"shape": "box", "size": [2, 3, 0.2], "color": "#40c0ff60"}}}),
+        json!({"id": "one", "active": false, "components": {"mesh": {"shape": "cylinder", "size": [0.7, 1.4, 0.7], "color": "#e0d040"}}}),
     ];
     for i in 0..24 {
         let (shape, s, z) = (["box", "sphere", "cylinder"][i % 3], 0.6 + i as f32 * 0.03, [1.5, -7.0, 4.5][i / 8]);
@@ -24,8 +25,20 @@ fn scene() -> Value {
     json!({"settings": {"sky": "color", "sky_color": "#406080"}, "objects": objects})
 }
 
+/// Everything that can change in an object while the game runs, some of it in the last frame before the photo.
+const CHANGES: &str = r##"fn on_update(dt) {
+    this.n = (this.n ?? 0) + 1;
+    if this.n == 1 { move_to("o1", -4.0, 1.0, 5.0, 0.3); rotate_to("sun", -40.0, 60.0, 0.0, 0.2); }
+    if this.n == 4 { set_visible("o2", false); set_visible("o5", false); set_color("o3", "#ff2020"); destroy("o4"); }
+    if this.n == 9 { set_visible("o5", true); set_color("o6", "#2020ff"); scale_to("o7", 2.0, 2.0, 2.0, 0.1); create("one", 3.0, 2.0, 6.0); }
+    if this.n == 12 { create("one", -3.0, 2.5, 6.0); destroy("glass"); }
+    if this.n == 17 { move_to("o8", 3.0, 3.0, 0.0, 0.02); }
+    if this.n >= 18 { set_color("o10", if this.n % 2 == 0 { "#20ff20" } else { "#ff20ff" }); }
+}"##;
+
 /// A photo of the scene, and which way the game took in each frame: is it the card's?
-fn photo(name: &str, asked: Option<bool>) -> (Vec<u8>, Vec<bool>) {
+fn photo(name: &str, asked: Option<bool>) -> (Vec<u8>, Vec<bool>) { photo_with(name, asked, None, "") }
+fn photo_with(name: &str, asked: Option<bool>, simple: Option<forja_core::SimpleCard>, bot: &str) -> (Vec<u8>, Vec<bool>) {
     let root = std::env::temp_dir().join(format!("forja-draws-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     ops::create_project(&root, "Draws", "com.test.draws").unwrap();
@@ -33,6 +46,7 @@ fn photo(name: &str, asked: Option<bool>) -> (Vec<u8>, Vec<bool>) {
     let out = root.join("out");
     std::fs::create_dir_all(&out).unwrap();
     let plan: RunPlan = serde_json::from_value(json!({"frames": 21, "screen": [640, 360], "quality": "high", "screenshots": [20]})).unwrap();
+    let plan = RunPlan { card: simple, bot: (!bot.is_empty()).then(|| bot.into()), ..plan };
     let seen = Arc::new(Mutex::new(Vec::new()));
     let write = seen.clone();
     forja_runtime::auto::run_with(&root, plan, &out, |app| {
@@ -59,5 +73,16 @@ fn both_ways_draw_the_same_picture() {
     for (other, what) in [(processor, "the processor's way"), (card, "the card's way")] {
         let changed = plain.chunks(4).zip(other.chunks(4)).filter(|(a, b)| a != b).count();
         assert_eq!(changed, 0, "{what}: pixels that changed");
+    }
+}
+
+/// Most Android phones: the processor prepares every object, and only again what changed. Nothing old may stay in the picture.
+#[test]
+fn an_old_phone_shows_what_changes() {
+    use forja_core::SimpleCard::{OldPhone, Phone};
+    for (name, bot) in [("still", ""), ("changes", CHANGES)] {
+        let [a, b] = [Phone, OldPhone].map(|c| photo_with(&format!("{name}_{c:?}"), None, Some(c), bot).0);
+        let changed = a.chunks(4).zip(b.chunks(4)).filter(|(a, b)| a != b).count();
+        assert_eq!(changed, 0, "{name}: pixels that changed");
     }
 }

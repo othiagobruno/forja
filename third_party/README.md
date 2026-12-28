@@ -54,8 +54,19 @@ copy and the patch line once a release has the fix.
 - Test: `animation_scene::a_pose_changed_every_frame_is_drawn_in_its_own_frame` (bones, blend shapes, a box and shadows
   that change in every frame give the same photos as the same poses held). A copy whose key leaves out the buffers fails
   it. The photos of the test scenes are the same.
+- Change 2: `src/render/mesh.rs` and one line of `src/material.rs`, the way without the small programs of the card
+  (`GpuPreprocessingMode::None`: most Android phones). `extract_meshes_for_cpu_building` only looks at the meshes that
+  changed, with the same filters as `extract_meshes_for_gpu_building`, and `collect_meshes_for_cpu_building` (new) makes the
+  `MeshUniform` of each one once and keeps it in `RenderMeshInstanceCpu`. `get_batch_data` and `get_binned_batch_data` only
+  copy it. A mesh whose material or place in the buffers is not ready comes back in the next frame.
+  `set_mesh_morph_descriptors_for_cpu_building` (new) writes the place of the blend shapes, which is known later.
+- Why 2: the release read every visible mesh again in every frame, and made the uniform of each one again for the picture and
+  for each shadow. Numbers in `docs/BENCH.md`, "Many objects on most Android phones".
+- Test 2: `draws::an_old_phone_shows_what_changes` (objects that move, hide, come back, leave, arrive and change color give the
+  same photo as on the card's way). The photos of the test scenes are the same.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`, `.cargo_vcs_info.json`.
-- Drop when: a release keeps the mesh bind groups that did not change.
+- Drop when: a release keeps the mesh bind groups that did not change, and (change 2) keeps the instances without GPU
+  preprocessing.
 
 ## bevy_shader 0.20.1 (MIT or Apache-2.0)
 

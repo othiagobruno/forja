@@ -12,11 +12,14 @@
 //!   open (`open`), with 4 times the memory and the same picture. The other systems take any size.
 //! - **Few images in each shader** (16, in a browser and in old phones without Vulkan). The terrain needs 17 on high, so the best
 //!   quality there is medium (`limit`).
+//! - **No small programs that prepare the objects** (`by_processor`). Bevy does not trust the drivers of most Android phones with
+//!   them (Adreno up to 730, Mali with a driver older than 48, anything without Vulkan), so there the processor writes the place
+//!   and the material of every object.
 //!
-//! To see a game like that on a computer: `"card": "phone"` in the plan of a run (the first 3), or `"browser"` (all of them, the
-//! least that a browser promises). Tests: tests/simple_card.rs.
+//! To see a game like that on a computer: `"card": "phone"` in the plan of a run (the first 3), `"old_phone"` (the first 3 and the
+//! last one), or `"browser"` (all but the last one, the least that a browser promises). Tests: tests/simple_card.rs.
 use crate::{core::{Quality, SimpleCard, bc7, texture::level_sizes}, *};
-use bevy::render::{render_resource::{TextureDimension, TextureFormat, TextureUsages}, renderer::{RenderAdapter, RenderAdapterInfo, RenderDevice}, settings::{Backends, WgpuFeatures, WgpuSettings, WgpuSettingsPriority}};
+use bevy::render::{RenderApp, render_resource::{TextureDimension, TextureFormat, TextureUsages}, renderer::{RenderAdapter, RenderAdapterInfo, RenderDevice}, settings::{Backends, WgpuFeatures, WgpuSettings, WgpuSettingsPriority}};
 
 /// Images in one shader of the high quality: the terrain has 17, and the physical sky is one more.
 const HIGH: u32 = 20;
@@ -25,6 +28,11 @@ const HIGH: u32 = 20;
 pub(crate) fn simple(s: &mut WgpuSettings, card: SimpleCard) {
     s.disabled_features = Some(WgpuFeatures::TEXTURE_BINDING_ARRAY | WgpuFeatures::FLOAT32_FILTERABLE | WgpuFeatures::TEXTURE_FORMAT_16BIT_NORM);
     if card == SimpleCard::Browser { s.priority = WgpuSettingsPriority::WebGPU; }
+}
+
+/// The objects are prepared by the processor, as on most Android phones. Has to come after `DefaultPlugins` and before the app starts.
+pub(crate) fn by_processor(app: &mut App) {
+    if let Some(r) = app.get_sub_app_mut(RenderApp) { r.insert_resource(crate::draws::ByProcessor); }
 }
 
 fn has(world: &World, f: WgpuFeatures) -> bool { world.get_resource::<RenderDevice>().is_none_or(|d| d.features().contains(f)) }

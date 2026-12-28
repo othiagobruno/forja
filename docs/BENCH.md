@@ -1770,3 +1770,34 @@ Before = 0.2.3, after = 0.2.5, both in **release**, in turns, on the same Mac:
   program that it never ran. From the second run on they are equal. Measure a new engine once and throw that round away.
 - What the libraries of each service cost in the size of the app is in `MOBILE_SERVICES.md`.
 - Not measured on a phone.
+
+## Many objects on most Android phones (27/12/2026)
+Bevy does not trust the drivers of most Android phones (Adreno up to 730, Mali with a driver older than 48) with the small programs
+that prepare the objects on the card. There the processor does it. It read every visible object again in every frame, and wrote the
+place and the material of each one again for the picture and for each shadow. Now it does that once, when something in the object
+changes (`third_party/README.md`, bevy_pbr, change 2).
+
+Release on this Mac with `"card": "old_phone"`, 1080x2400, medium, every frame drawn (`"profile": true`), 200 frames, before and after
+in turns, median of 5 rounds. The two scenes with many objects were made for this: boxes, spheres and cylinders of 40 colors under a sun.
+
+| Scene | | Before | After |
+|---|---|---|---|
+| 3,000 objects (1,680 in view) | prepare the draws, p95 | 0.41 ms | **0.30 ms** |
+| | processor, all the threads, per frame | 4.35 ms | **4.10 ms** |
+| | frame, p50 | 3.17 ms | 3.22 ms (the same) |
+| 8,000 objects (4,500 in view) | prepare the draws, p95 | 1.16 ms | **0.60 ms** |
+| | processor, all the threads, per frame | 8.20 ms | **7.80 ms** |
+| | frame, p50 | 7.52 ms | **7.18 ms** |
+| Big open map (18,000 objects, 330 in view) | prepare the draws, p95 | 0.61 ms | **0.50 ms** |
+| | processor, all the threads, per frame | 24.75 ms | 24.75 ms (the same) |
+| | frame, p50 | 6.24 ms | 6.22 ms (the same) |
+
+- **Without `"profile": true` or a photo in each frame, `forja run` hardly draws**: the times are then of the rules of the game only.
+- **The pictures are the same byte for byte:** the 131 scenes on medium and 66 of them on high, 2 pictures each. `animation/main` is the only
+  one that changes, and it also does from one run to the next of the same program.
+- **Compare two programs only if they were compiled with the same command.** `-p forja_player` alone and together with `-p forja_cli` gave up to 15
+  different points in 4 scenes, and a gain that was not there.
+- **The rest of the frame of the big map is flat:** no function takes more than 8% of the processor. What is left to win there is
+  in each game: how many objects are in the scene, and what its scripts do.
+- Test: `draws::an_old_phone_shows_what_changes`.
+- Not measured on a phone.
