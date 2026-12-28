@@ -35,7 +35,11 @@ pub fn app(project: Option<String>) -> App {
     let mut app = App::new();
     // Jogo publicado (celular, Web e jogo exportado, sem o modo de teste): um erro de comando nao fecha o jogo.
     // `forja run`, o APK de teste e os testes continuam fechando, para o erro aparecer.
-    if shipped { app.set_error_handler(keep_playing); }
+    if shipped {
+        app.set_error_handler(keep_playing);
+        // Nor does something that the graphics card refused.
+        forja_runtime::card_errors::keep_playing(&mut app);
+    }
     if let Some(p) = from_project {
         let files = forja_runtime::ready::ProjectFiles::default();
         files.open(p.as_ref());

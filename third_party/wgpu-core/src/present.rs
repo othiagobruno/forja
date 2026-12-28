@@ -485,7 +485,10 @@ impl Global {
     }
 
     pub fn surface_texture_discard(&self, surface_id: id::SurfaceId) -> Result<(), SurfaceError> {
-        let surface = self.surfaces.get(surface_id);
+        // The surface can go before its image, and then it gave the image back by itself.
+        let Some(surface) = self.surfaces.try_get(surface_id) else {
+            return Ok(());
+        };
 
         #[cfg(feature = "trace")]
         if let Some(present) = surface.presentation.lock().as_ref() {
@@ -498,7 +501,10 @@ impl Global {
     }
 
     pub fn surface_texture_release(&self, surface_id: id::SurfaceId) -> Result<(), SurfaceError> {
-        let surface = self.surfaces.get(surface_id);
+        // The surface can go before its image, and then it gave the image back by itself.
+        let Some(surface) = self.surfaces.try_get(surface_id) else {
+            return Ok(());
+        };
 
         #[cfg(feature = "trace")]
         if let Some(present) = surface.presentation.lock().as_ref() {

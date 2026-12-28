@@ -144,6 +144,11 @@ impl<T: StorageItem + Clone> Registry<T> {
     pub(crate) fn get(&self, id: Id<T::Marker>) -> T {
         self.read().get(id)
     }
+
+    /// Like `get`, for an item that may be gone already.
+    pub(crate) fn try_get(&self, id: Id<T::Marker>) -> Option<T> {
+        self.read().try_get(id)
+    }
 }
 
 #[cfg(test)]

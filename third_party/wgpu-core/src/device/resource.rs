@@ -706,17 +706,26 @@ impl Device {
             .map_err(|e| self.handle_hal_error(e));
     }
 
+    /// (Forja) `track_caller`, and the message of `lose` has the place and the answer of the driver.
+    #[track_caller]
     pub fn handle_hal_error(&self, error: hal::DeviceError) -> DeviceError {
         match error {
             hal::DeviceError::OutOfMemory
             | hal::DeviceError::Lost
             | hal::DeviceError::Unexpected => {
-                self.lose(&error.to_string());
+                let at = core::panic::Location::caller();
+                let file = at.file().rsplit(['/', '\\']).next().unwrap_or_default();
+                self.lose(&alloc::format!(
+                    "{error} ({file}:{}, driver answer {})",
+                    at.line(),
+                    hal::driver_answer::last()
+                ));
             }
         }
         DeviceError::from_hal(error)
     }
 
+    #[track_caller]
     pub fn handle_hal_error_with_nonfatal_oom(&self, error: hal::DeviceError) -> DeviceError {
         match error {
             hal::DeviceError::OutOfMemory => DeviceError::from_hal(error),
