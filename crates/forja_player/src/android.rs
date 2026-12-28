@@ -70,6 +70,13 @@ pub extern "system" fn Java_com_forja_player_ForjaNative_onAway(_env: JNIEnv, _c
     forja_runtime::device::set_away(away != 0);
 }
 
+/// The beats of the screen ("60.0,90.0") and the one of now, in Hz: when the game opens and each time the screen changes.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_forja_player_ForjaNative_onScreen(mut env: JNIEnv, _c: JClass, rates: JString, now: jfloat) {
+    let all: Vec<f32> = env.get_string(&rates).map(String::from).unwrap_or_default().split(',').filter_map(|r| r.parse().ok()).collect();
+    forja_runtime::rhythm::set_screen(&all, now);
+}
+
 /// Resposta de um pedido que demorou (janela do sistema que fecha depois, anuncio, compra).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_forja_player_ForjaNative_onResult(mut env: JNIEnv, _c: JClass, id: jlong, json: JString) {

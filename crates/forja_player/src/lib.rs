@@ -1,7 +1,8 @@
 //! App que executa um projeto Forja. No celular, o projeto vai dentro do app.
 use bevy::{prelude::*, window::{AppLifecycle, ScreenEdge, WindowMode}, winit::{UpdateMode, WinitSettings}};
-use std::time::{Duration, Instant};
-use forja_runtime::{ForjaPlugin, frame_rate::{MaxFps, gap}};
+use bevy::platform::time::Instant;
+use std::time::Duration;
+use forja_runtime::{ForjaPlugin, frame_rate::MaxFps, rhythm::Rhythm};
 
 #[cfg(target_os = "ios")]
 mod ios;
@@ -82,7 +83,11 @@ pub fn app(project: Option<String>) -> App {
     // Celular e jogo exportado: no maximo 60 quadros/s, mesmo em tela de 120 Hz (bateria e calor; docs/LIGHTWEIGHT.md).
     // Mac de 120 Hz, test_scenes/vehicle exportado: de ~150% para ~55% de CPU.
     // The game can ask for another limit (set_max_fps), here and in `forja play`, which has none of its own.
-    app.insert_resource(Pace { last: Instant::now(), own: (mobile || exported).then_some(60) }).add_systems(Last, cap_fps);
+    // On Android the pictures also stay on the screen for the same time, one after the other (forja_runtime rhythm.rs), and the clock
+    // of the game is even (steady.rs). After a hitch the phone plays at most 6 steps in a frame: 15 of them would be another hitch.
+    app.insert_resource(Rhythm::new(cfg!(target_os = "android"), (mobile || exported).then_some(60))).insert_resource(Started(Instant::now()));
+    app.add_plugins(forja_runtime::steady::plugin).add_systems(Last, cap_fps);
+    if mobile { app.world_mut().resource_mut::<Time<Virtual>>().set_max_delta(Duration::from_millis(100)); }
     // Nada se mexendo (menu parado): espera o proximo toque, tecla ou evento da janela em vez de desenhar sem parar
     // (forja_runtime idle.rs). No celular fica para quando houver prova no aparelho. FORJA_IDLE=0 desliga, para medir.
     if !mobile { app.world_mut().resource_mut::<forja_runtime::idle::Idle>().enabled = std::env::var("FORJA_IDLE").map_or(true, |v| v != "0"); }
@@ -164,17 +169,14 @@ fn winit(mobile: bool) -> WinitSettings {
     WinitSettings { focused_mode: UpdateMode::Continuous, unfocused_mode: UpdateMode::reactive_low_power(Duration::from_secs(1)) }
 }
 
-/// Inicio do quadro anterior e o teto de quadros por segundo deste programa (None = sem teto).
+/// When this frame started.
 #[derive(Resource)]
-struct Pace { last: Instant, own: Option<u32> }
-/// Segura o quadro ate a hora do proximo (frame_rate::gap): em tela de 60 Hz quem segura o resto e a propria tela
-/// (vsync); em 120 Hz a espera faz pular um quadro sim, outro nao, e o jogo fica em 60.
-fn cap_fps(mut p: ResMut<Pace>, asked: Res<MaxFps>) {
-    if let Some(fps) = asked.0.or(p.own) {
-        let (e, gap) = (p.last.elapsed(), gap(fps));
-        if e < gap { std::thread::sleep(gap - e); }
-    }
-    p.last = Instant::now();
+struct Started(Instant);
+/// Holds the frame until the time of the next one (Rhythm::wait): on a 60 Hz screen the screen itself holds the rest (vsync).
+fn cap_fps(mut p: ResMut<Started>, mut r: ResMut<Rhythm>, asked: Res<MaxFps>) {
+    let wait = r.wait(*asked, p.0);
+    if !wait.is_zero() { std::thread::sleep(wait); }
+    p.0 = Instant::now();
 }
 
 /// No Android o som continua com o app minimizado se ninguem pausar.
@@ -222,7 +224,7 @@ mod tests {
         use forja_runtime::frame_rate::MaxFps;
         let frames = |own: Option<u32>, asked: Option<u32>| {
             let mut app = App::new();
-            app.insert_resource(super::Pace { last: super::Instant::now(), own }).insert_resource(MaxFps(asked)).add_systems(Last, super::cap_fps);
+            app.insert_resource(super::Rhythm::new(false, own)).insert_resource(super::Started(super::Instant::now())).insert_resource(MaxFps(asked)).add_systems(Last, super::cap_fps);
             let t = super::Instant::now();
             for _ in 0..10 { app.update(); }
             t.elapsed().as_millis()

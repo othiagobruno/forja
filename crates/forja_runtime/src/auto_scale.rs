@@ -67,9 +67,11 @@ struct Pace {
     before: Option<(usize, f32)>,
     rest: f32,
     pause: f32,
+    /// In the last second, a smaller picture had nothing more to give.
+    done: bool,
 }
 impl Default for Pace {
-    fn default() -> Self { Self { goal: FRAME, step: 0, frames: vec![], wait: 0.0, skip: OPENING, slow: 0, calm: 0.0, patience: CALM, raised: None, before: None, rest: 0.0, pause: PAUSE } }
+    fn default() -> Self { Self { goal: FRAME, step: 0, frames: vec![], wait: 0.0, skip: OPENING, slow: 0, calm: 0.0, patience: CALM, raised: None, before: None, rest: 0.0, pause: PAUSE, done: false } }
 }
 impl Pace {
     /// A scene is opening. Only the step stays: this one can be lighter.
@@ -118,6 +120,7 @@ impl Pace {
         }
         self.calm = 0.0;
         self.slow += 1;
+        self.done = !card || self.rest > 0.0 || self.step >= bottom;
         if let Some(r) = self.raised.take() {
             self.patience = if r < 60.0 { (self.patience * 2.0).min(LONG) } else { CALM };
             // The first second after a step up: it was too much.
@@ -151,6 +154,11 @@ pub struct Follow {
 }
 impl Default for Follow { fn default() -> Self { Self { on: true, usual: cfg!(any(target_os = "android", target_os = "ios")).then_some(PHONE), card: None, pace: Pace::default(), last: None, wait: Wait::default() } } }
 
+impl Follow {
+    /// The game is slow and a smaller picture does not help, or cannot get smaller (rhythm.rs).
+    pub(crate) fn no_more(&self) -> bool { !self.on || self.last.is_none() || self.pace.done }
+}
+
 /// Time the game waited for the graphics card, in microseconds: the thread that draws adds to it, and `tend` takes it.
 #[derive(Resource, Clone, Default)]
 pub(crate) struct Wait(Arc<AtomicU32>);
@@ -180,13 +188,16 @@ fn next_image(world: &mut World, windows: &mut QueryState<&ExtractedWindow>) {
 /// The scale of a camera that follows the card, as things are now.
 pub(crate) fn now(world: &World, b: &Between) -> f32 { world.get_resource::<Follow>().filter(|f| f.on).map_or(b.most, |f| b.at(f.pace.step)) }
 
-fn tend(mut f: ResMut<Follow>, cams: Query<(Entity, &Between, &Camera)>, flow: Option<Res<Flow>>, edit: Option<Res<EditMode>>, idle: Option<Res<idle::Idle>>, max: Option<Res<frame_rate::MaxFps>>, mut cmds: Commands) {
+#[allow(clippy::too_many_arguments)] // a system of Bevy
+fn tend(mut f: ResMut<Follow>, cams: Query<(Entity, &Between, &Camera)>, flow: Option<Res<Flow>>, edit: Option<Res<EditMode>>, idle: Option<Res<idle::Idle>>, max: Option<Res<frame_rate::MaxFps>>, rhythm: Option<Res<rhythm::Rhythm>>, mut cmds: Commands) {
     let Some(b) = cams.iter().find(|c| c.2.is_active).map(|c| *c.1).filter(|_| f.on) else { return };
     let (clock, waited) = (Instant::now(), f.wait.take());
     let ms = f.last.replace(clock).map_or(0.0, |l| (clock - l).as_secs_f32() * 1000.0);
     if edit.is_some() || !flow.is_some_and(|f| matches!(*f, Flow::Running)) { f.pace.open(); return; }
     // Nothing moves, and the game only draws now and then.
     if idle.is_some_and(|i| i.resting) { f.pace.again(CHANGING); return; }
+    // In a rhythm of fewer frames (rhythm.rs) it stays as small as it is: the phone rests, and can come back to the whole one.
+    if rhythm.is_some_and(|r| r.held()) { f.pace.again(CHANGING); return; }
     f.pace.aim(max.and_then(|m| m.0));
     let (ms, waited) = f.card.map_or((ms, waited), |card| card(b.at(f.pace.step)));
     if !f.pace.frame(ms, waited, b.bottom()) { return; }

@@ -1202,6 +1202,26 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
   always at 1.0, with the same 2,125 MB. Not measured on a phone.
 - **Tests:** `auto_scale::tests` (slow card, slow processor, hot phone, phone that saves battery), `render_scale::the_scale_follows_the_card`.
 
+
+## Smooth movement on any phone (28/12)
+- **Problem:** the rules of the game run 60 times per second, and a phone draws when it can. What a script, a tween, a timeline or a
+  path moves jumped one step in some frames and two in others, or none on a screen of 90 Hz. A game at 45 frames looked like it
+  was at 25, and one at 90 trembled. Only the bodies of the physics were smooth.
+- **Use:** nothing to set. In `forja run` and in the tests each frame has exactly one step, so there it changes nothing.
+- **Movement between two steps (`glide.rs`):** each object that a step moved is shown between its last two places. The rules always see
+  the real one. An object that was put somewhere else (a door, a new start) shows there at once. A still object costs nothing.
+- **An even clock (`steady.rs`):** the processor starts the frames a bit early or late, and the screen shows them in even times. The
+  game now moves by the usual time of the last frames. A hitch is still a hitch: the clock never hides it.
+- **The beat of the screen (`rhythm.rs`, Android):** 60 pictures per second on a screen of 90 Hz stay 22, 11, 22, 11 ms. The game asks the phone
+  for the beat that fits its limit (60, or the one of `set_max_fps`). When the phone cannot reach the limit, not even with a smaller
+  picture (`render_scale_min`), it goes to the next even number that it reaches: 45, 40 or 30. It tries the whole limit again
+  after 20 s, then 40, up to 5 minutes, and only when the processor has the time.
+- **After a hitch** a phone plays at most 6 steps in a frame (15 before, which made another hitch).
+- **Numbers:** an object at 6 meters per second, the worst frame against an even movement: at 40, 45, 50, 90 and 120 frames per second it was 33, 50,
+  67, 100 and 100% off, now 0%. Frames that the clock called up to 20% uneven move the game by 3% at most. With 3,000 objects on the
+  move it costs 0.03 ms per frame (release, this Mac). Not measured on a phone.
+- **Tests:** `glide::tests`, `steady::tests`, `rhythm::tests`.
+
 ## Light of the sky: shadows that are not black (`sky_light`), 20/12
 - **Problem:** in an open place the shadow was almost black. The only light in it was the flat ambient light, the same
   from every side: 300 cd/m2 against a sun of 9000 lux, about a tenth of the sun, and the tones of the camera take most

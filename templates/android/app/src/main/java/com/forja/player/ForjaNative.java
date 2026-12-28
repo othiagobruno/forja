@@ -16,6 +16,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.hardware.display.DisplayManager;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -31,10 +32,12 @@ import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.view.Display;
 import android.view.KeyEvent;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
@@ -79,6 +82,9 @@ public final class ForjaNative {
     /** Andamento de um pacote extra (forja_runtime/src/packs.rs): estado, bytes, pasta dos arquivos e erro. */
     static native void onPack(String name, String state, long done, long total, String path, String error);
 
+    /** The beats of the screen with this size ("60.0,90.0") and the one of now, in Hz (forja_runtime/src/rhythm.rs). */
+    static native void onScreen(String rates, float now);
+
     private static SensorEventListener tilt;
     private static boolean tiltWanted;
     private static final int ASK_STORAGE = 7316;
@@ -88,6 +94,7 @@ public final class ForjaNative {
             JSONObject in = new JSONObject(json);
             switch (name) {
                 case "vibrate": return vibrate(a, in);
+                case "screen_rate": return screenRate(a, (float) in.optDouble("hz", 0));
                 case "save_image": return saveImage(a, in);
                 case "share": return share(a, in);
                 case "open_url": return openUrl(a, id, in);
@@ -196,6 +203,47 @@ public final class ForjaNative {
             for (int i = 0; i < names.length(); i++) onPack(names.optString(i), st, 0, 0, "", "");
             return ok();
         }
+    }
+
+    /** Tells the game the beats of the screen, now and each time it changes (battery saver, another screen). */
+    static void screen(Activity a) {
+        DisplayManager m = (DisplayManager) a.getSystemService(Context.DISPLAY_SERVICE);
+        if (m == null) return;
+        m.registerDisplayListener(new DisplayManager.DisplayListener() {
+            @Override public void onDisplayAdded(int id) { }
+            @Override public void onDisplayRemoved(int id) { }
+            @Override public void onDisplayChanged(int id) { if (id == a.getWindowManager().getDefaultDisplay().getDisplayId()) screenNow(a); }
+        }, new Handler(Looper.getMainLooper()));
+        screenNow(a);
+    }
+    private static void screenNow(Activity a) {
+        try {
+            Display d = a.getWindowManager().getDefaultDisplay();
+            StringBuilder all = new StringBuilder();
+            for (Display.Mode m : sameSize(d)) all.append(all.length() == 0 ? "" : ",").append(m.getRefreshRate());
+            onScreen(all.toString(), d.getRefreshRate());
+        } catch (RuntimeException e) { Log.w("forja", "the screen did not say its rates: " + e); }
+    }
+    /** Only the modes with the size of now: another size would make the images of the game again. */
+    private static List<Display.Mode> sameSize(Display d) {
+        Display.Mode now = d.getMode();
+        List<Display.Mode> v = new java.util.ArrayList<>();
+        for (Display.Mode m : d.getSupportedModes()) {
+            if (m.getPhysicalWidth() == now.getPhysicalWidth() && m.getPhysicalHeight() == now.getPhysicalHeight()) v.add(m);
+        }
+        return v;
+    }
+    /** The game asks for a beat: 60 pictures per second are uneven on a screen of 90 Hz. 0 = the system decides. */
+    private static String screenRate(Activity a, float hz) {
+        a.runOnUiThread(() -> {
+            int id = 0;
+            if (hz > 0) for (Display.Mode m : sameSize(a.getWindowManager().getDefaultDisplay())) if (Math.abs(m.getRefreshRate() - hz) < 0.5f) id = m.getModeId();
+            WindowManager.LayoutParams p = a.getWindow().getAttributes();
+            if (p.preferredDisplayModeId == id) return;
+            p.preferredDisplayModeId = id;
+            a.getWindow().setAttributes(p);
+        });
+        return ok();
     }
 
     static void language(Activity a) {

@@ -16,6 +16,7 @@ public class MainActivity extends GameActivity {
         super.onCreate(savedInstanceState);
         ForjaNative.openedBy(getIntent());
         ForjaNative.language(this);
+        ForjaNative.screen(this);
         // forja.json android.keep_screen_on (res/values/bools.xml gerado pelo Forja)
         if (getResources().getBoolean(R.bool.forja_keep_screen_on)) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

@@ -64,6 +64,11 @@ pub fn want_tilt(on: bool) {
     if bridge().is_some() { sensor().send(Job { id: 0, epoch: 0, name: if on { "tilt_start" } else { "tilt_stop" }.into(), data: json!({}), wait: None, fake: None }).ok(); }
 }
 
+/// Asks the screen for this beat, in Hz (rhythm.rs). 0 = the one of the system.
+pub(crate) fn screen_rate(hz: f32) {
+    if bridge().is_some() { sensor().send(Job { id: 0, epoch: 0, name: "screen_rate".into(), data: json!({"hz": hz}), wait: None, fake: None }).ok(); }
+}
+
 /// Inclinacao pronta para o jogo, de -1 a 1 em x e y. Sem sensor (computador) = zero.
 pub fn tilt(sensitivity: f32, dead_zone: f32) -> [f32; 2] {
     if !HAS_RAW.load(Ordering::Acquire) { return [0.0; 2]; }
