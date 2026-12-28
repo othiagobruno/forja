@@ -148,6 +148,8 @@ copy and the patch line once a release has the fix.
   - All the texts inside a list or a map have a limit of their own, `Engine::set_max_texts_size`. The release uses the one of a
     single text, 65,536 letters.
   - `extract` only reads the list. The release copies all of it first, and gives an error if the list is a constant.
+- Change 10, `pad` with an empty text (`pad_with_string`, `src/packages/string_more.rs`). The release adds nothing for ever and the
+  game hangs, with no limit that stops it. Now it is an error that says what to give.
 - One thing is now allowed that was an error in some places: a copy of a constant that goes into a list can be changed there.
 - Test: `forja_runtime` `script_rules` (programs with the answers that the release gives, in both forms),
   `script::tests::runaway_scripts_stop` and, for change 9, `long_tables_and_lists_work` and `runaway_scripts_with_long_lists_stop`

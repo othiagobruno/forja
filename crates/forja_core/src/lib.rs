@@ -2011,6 +2011,10 @@ pub struct RunPlan {
     /// this, the card of this computer
     #[serde(skip_serializing_if = "Option::is_none")]
     pub card: Option<SimpleCard>,
+    /// Acts like a phone with this memory, processors and graphics card: device_info() answers with them, and without
+    /// quality the game opens with the one of that phone. The pictures still come from the card of this computer (see card)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device: Option<PhoneLike>,
     /// Measures the game like the editor's Performance tab: time per part (scripts per file and function, physics,
     /// drawing, screens, sound, animation), memory and draw calls. The report gets a "profile" summary (the most
     /// expensive parts and the spikes) and the output folder a profile.json the editor opens
@@ -2019,9 +2023,33 @@ pub struct RunPlan {
 }
 impl Default for RunPlan {
     fn default() -> Self {
-        Self { edits: vec![], scene: None, frames: 120, timeout_s: None, real_time: false, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None, card: None, profile: false }
+        Self { edits: vec![], scene: None, frames: 120, timeout_s: None, real_time: false, seed: 1, clock: None, inputs: vec![], bot: None, until: None, audio: false, screenshots: vec![], show_nav: false, screen: [390, 844], track: vec![], inspect: vec![], closeups: vec![], shots: vec![], video: None, expect: vec![], language: None, quality: None, card: None, device: None, profile: false }
     }
 }
+
+/// The phone that a run acts like.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLike {
+    /// android (the usual) or ios
+    #[serde(default)]
+    pub platform: PhoneSystem,
+    /// Name that the maker gives, such as "SM-A155M" or "iPhone12,1"
+    #[serde(default)]
+    pub model: String,
+    /// Memory in MB, as the system counts it: about 3700 on a phone of 4 GB
+    pub memory_mb: u32,
+    /// Processors: 8 on most phones
+    #[serde(default = "eight")]
+    pub cores: u32,
+    /// Name of the graphics card, such as "Adreno (TM) 610", "Mali-G57" or "Apple A13 GPU". Empty = unknown
+    #[serde(default)]
+    pub gpu: String,
+}
+fn eight() -> u32 { 8 }
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PhoneSystem { #[default] Android, Ios }
 
 /// A graphics card that does less than the one of a computer.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq, Eq)]

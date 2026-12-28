@@ -225,12 +225,13 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     }
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
     // Arquivos de dados do app (read_app_file): os do projeto em .forja/app_files, sem apagar de verdade.
-    script::with(app.world(), |s| { s.rng = plan.seed; s.clock = plan.clock; s.app_dirs = vec![project.join(".forja/app_files")]; s.app_files_keep = true; });
+    script::with(app.world(), |s| { s.rng = plan.seed; s.clock = plan.clock; s.app_dirs = vec![project.join(".forja/app_files")]; s.app_files_keep = true; s.app_prefs_dir = Some(project.join(".forja/app_prefs")); });
     let langs = core::lang::Langs::load(project, &core::ops::load_project(project).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
     if let Some(l) = &plan.language && !langs.tables.contains_key(l) { script::error(app.world(), format!("language: the game has no languages/{l}.json")); }
     script::set_langs(app.world(), langs, plan.language.as_deref());
     for e in &plan.inputs { if let InputEvent::Key { key, .. } = e && key_code(key).is_none() { script::error(app.world(), format!("inputs: key '{key}' doesn't exist (use KeyW, ArrowUp, Space...)")); } }
-    if let Some(q) = plan.quality { app.insert_resource(visual::QualityLevel(q)); }
+    if let Some(q) = plan.quality { app.insert_resource(visual::QualityLevel(q)).insert_resource(visual::Fixed); }
+    if let Some(d) = plan.device.clone() { app.insert_resource(crate::hardware::Hardware::from(d)); }
     // The same pictures on every computer, fast or slow. FORJA_AUTO_SCALE=1 lets the scale follow the graphics card, to measure.
     app.world_mut().resource_mut::<crate::auto_scale::Follow>().on = std::env::var("FORJA_AUTO_SCALE").is_ok_and(|v| v == "1");
     if (plan.audio || plan.video.is_some()) && let Err(e) = app.world_mut().resource_mut::<sound::Sounds>().record(&out.join("audio.wav")) { script::error(app.world(), format!("audio.wav: {e}")); }

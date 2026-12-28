@@ -1,7 +1,7 @@
 //! A Forja game replaces an older app (another engine) under the same store id and reads, once,
 //! the save that the old app left in its own data folder. `forja run` points that folder to the project's
 //! `.forja/app_files/` and `delete_app_file` keeps the file there, so the next run finds it again. A name with `..`
-//! or an absolute path is an error in the Console.
+//! or an absolute path is an error in the Console. `read_app_pref` reads the old app's preferences, from `.forja/app_prefs/`.
 use serde_json::{Value, json};
 use std::path::Path;
 use std::process::Command;
@@ -25,6 +25,9 @@ fn run_reads_the_old_app_save_once() {
     std::fs::create_dir_all(old.parent().unwrap()).unwrap();
     // As the old app wrote it: UTF-8 with a BOM.
     std::fs::write(&old, "\u{feff}{\"coins\": 120, \"cars\": [\"red\", \"blue\"]}").unwrap();
+    std::fs::create_dir_all(root.join(".forja/app_prefs")).unwrap();
+    std::fs::write(root.join(".forja/app_prefs/com.teste.legado.v2.playerprefs.xml"), "<map><int name=\"Level\" value=\"7\" /><float name=\"Volume\" value=\"0.5\" />\
+        <string name=\"Save%20Data\">%7B%22gems%22%3A3%7D</string></map>").unwrap();
     let sf = root.join("scenes/main.scene.json");
     let mut scene: Value = serde_json::from_str(&std::fs::read_to_string(&sf).unwrap()).unwrap();
     scene["objects"].as_array_mut().unwrap().push(json!({"id": "migrate", "components": {"script": {"path": "scripts/migrate.rhai"}}}));
@@ -41,12 +44,14 @@ fn on_start() {
         save("migrated", true);
     }
     log(`coins=${load("coins", 0)} cars=${load("cars", []).len()} none=${read_app_file("nothing.json") == ()} bad=${parse_json("{x") == ()}`);
+    log(`level=${read_app_pref("Level") + 1} volume=${read_app_pref("Volume")} gems=${parse_json(read_app_pref("Save Data")).gems} no=${read_app_pref("Nothing") == ()}`);
     app_file_exists("../forja.json");
 }
 "#).unwrap();
     let r = forja(&["run", r#"{"frames": 3, "seed": 1}"#]);
     let logs: Vec<&str> = r["logs"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert!(logs.contains(&"coins=120 cars=2 none=true bad=true"), "{r:#}");
+    assert!(logs.contains(&"level=8 volume=0.5 gems=3 no=true"), "{r:#}");
     assert!(logs.iter().any(|l| l.contains("kept the file")), "{logs:?}");
     assert!(old.is_file(), "the run does not delete the test file");
     let errors = r["errors"].to_string();

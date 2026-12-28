@@ -97,3 +97,22 @@ fn on_app(state) { set_var("seen", get_var("seen", "") + state + " "); }"#;
     assert_eq!(r["expect"][0]["pass"], true, "{r:#}");
     assert!(r["errors"].to_string().contains("app state 'closed' doesn't exist"), "{r:#}");
 }
+
+/// device_info: a run acts like the phone of the plan, and like this computer without one.
+#[test]
+fn the_script_knows_the_device() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test_scenes/phone");
+    for (name, device, expect) in [
+        ("weak", serde_json::json!({"memory_mb": 3700, "gpu": "Mali-G52", "model": "Box 4"}), "device_info().phone && device_info().platform == \"android\" && device_info().model == \"Box 4\" && device_info().api == \"vulkan\" && device_info().memory_mb == 3700 && device_info().cores == 8 && device_info().gpu == \"Mali-G52\" && device_info().quality == \"low\""),
+        ("good", serde_json::json!({"memory_mb": 7500, "cores": 8, "gpu": "Adreno (TM) 740"}), "device_info().quality == \"medium\""),
+        ("iphone", serde_json::json!({"platform": "ios", "memory_mb": 2900, "cores": 6, "gpu": "Apple A11 GPU"}), "device_info().platform == \"ios\" && device_info().quality == \"low\""),
+        ("computer", Value::Null, "!device_info().phone && device_info().quality == \"high\" && device_info().cores > 0"),
+    ] {
+        let plan: RunPlan = serde_json::from_value(serde_json::json!({"frames": 5, "device": device, "expect": [expect]})).unwrap();
+        let out = std::env::temp_dir().join(format!("forja-device-{name}-{}", std::process::id()));
+        forja_runtime::auto::run(&root, plan, &out);
+        let r: Value = serde_json::from_str(&std::fs::read_to_string(out.join("report.json")).unwrap()).unwrap();
+        assert_eq!(r["expect"][0]["pass"], true, "{name}: {r:#}");
+        let _ = std::fs::remove_dir_all(&out);
+    }
+}

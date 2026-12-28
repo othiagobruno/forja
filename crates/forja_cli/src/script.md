@@ -182,6 +182,10 @@ fn on_start() {
 fn on_tap() { if ad_ready("rewarded") { show_ad("rewarded"); } }
 fn on_ad(kind, result) {                             // the game was standing still while the ad was on the screen
     if kind == "rewarded" && result == "rewarded" { set_var("lives", get_var("lives", 0) + 1); }
+    // Small values of the phone's preferences (Unity's PlayerPrefs), with their type: number, text, true or false.
+    // On the computer and in run: a copy of the phone's file (.xml or .plist), or a .json map, in .forja/app_prefs/.
+    let level = read_app_pref("Level");                 // () if there is no such name
+    if level != () { save("level", level); }
 }
 fn on_purchase(id, result) {
     if id == "coins_100" && result == "ok" { save("coins", load("coins", 0) + 100); }   // also a payment that came days later

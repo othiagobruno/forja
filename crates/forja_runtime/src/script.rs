@@ -97,6 +97,9 @@ pub struct Shared {
     pub app_dirs: Vec<std::path::PathBuf>,
     /// `forja run`: delete_app_file so finge, para o proximo run achar o arquivo de novo (como o save, que o run nao grava).
     pub app_files_keep: bool,
+    /// Where the phone keeps the preferences of the app (read_app_pref), and what was read there on the first call.
+    pub app_prefs_dir: Option<std::path::PathBuf>,
+    app_prefs: Option<BTreeMap<String, crate::app_prefs::Pref>>,
     templates: HashSet<String>,
     /// Prefab files read by create and take, only for names that are not templates in the scene.
     prefabs: HashMap<String, Arc<Vec<core::GameObject>>>,
@@ -161,6 +164,7 @@ pub struct Shared {
     /// Textos de `idiomas/*.json` e o idioma em uso. `lang_gen` sobe a cada troca: quem mostra `@chave` redesenha.
     pub langs: core::lang::Langs,
     pub lang: String,
+    pub hardware: crate::hardware::Hardware,
     pub lang_gen: u64,
     /// Estado da camera de cinema, para camera_info().
     pub cam: rig::Info,
@@ -1050,6 +1054,10 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("max_fps", |s| -> i64 { Ok(s.max_fps as i64) });
     f!("fps", |s| -> f32 { Ok(s.fps) });
+    f!("device_info", |s| -> Map {
+        let h = &s.hardware;
+        Ok(Map::from([("phone".into(), h.phone().into()), ("platform".into(), h.platform.clone().into()), ("model".into(), h.model.clone().into()), ("api".into(), h.api.clone().into()), ("memory_mb".into(), (h.memory_mb as rhai::INT).into()), ("cores".into(), (h.cores as rhai::INT).into()), ("gpu".into(), h.gpu.clone().into()), ("quality".into(), h.quality().name().into())]))
+    });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
     f!("find_tag", |s, tag: &str| -> Array { Ok(s.tagged.get(tag).into_iter().flatten().map(|k| k.clone().into()).collect()) });
@@ -1277,6 +1285,21 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("parse_json", |_s, text: &str| -> Dynamic {
         match serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}')) { Ok(v) => rhai::serde::to_dynamic(&v), Err(_) => Ok(Dynamic::UNIT) }
+    });
+    f!("read_app_pref", |s, name: &str| -> Dynamic {
+        use crate::app_prefs::Pref;
+        if s.app_prefs.is_none() {
+            let (all, bad) = s.app_prefs_dir.as_deref().map(crate::app_prefs::read).unwrap_or_default();
+            for e in bad { s.error(e); }
+            s.app_prefs = Some(all);
+        }
+        Ok(match s.app_prefs.as_ref().and_then(|p| p.get(name)) {
+            Some(Pref::Int(n)) => (*n).into(),
+            Some(Pref::Float(n)) => (*n as f32).into(),
+            Some(Pref::Bool(b)) => (*b).into(),
+            Some(Pref::Text(t)) => t.clone().into(),
+            None => Dynamic::UNIT,
+        })
     });
     f!("load_scene", |s, n: &str| -> () { s.next_scene = Some(n.into()); Ok(()) });
     f!("bot_axis", |s, a: &str, x: Dynamic, y: Dynamic| -> () { let v = v3(&x, &y, &Dynamic::ZERO)?; s.bot_axes.insert(a.into(), v.truncate()); Ok(()) });
@@ -2333,7 +2356,7 @@ impl Shared {
     fn opened(&mut self) {
         if self.step != OPENING + 1 || self.quality_asked || self.saves.remove(SAVED_QUALITY).is_none() { return; }
         self.saves_dirty = true;
-        self.cmds.push(Cmd::Quality(crate::visual::QualityLevel::default().0));
+        self.cmds.push(Cmd::Quality(crate::visual::QualityLevel::of(&self.hardware).0));
     }
 }
 fn vibration_on(s: &Shared) -> bool { s.saves.get(SAVED_VIBRATION).and_then(|v| v.as_bool()).unwrap_or(true) }
@@ -2581,8 +2604,11 @@ fn app_file(s: &Shared, name: &str) -> R<Option<std::path::PathBuf>> {
 }
 pub fn load_saves(world: &mut World) {
     // `forja run` ja disse a pasta (auto.rs): fica a dele.
-    let dirs = app_dirs(world);
-    with(world, |s| if s.app_dirs.is_empty() { s.app_dirs = dirs });
+    let (dirs, prefs) = (app_dirs(world), app_prefs_dir(world));
+    with(world, |s| {
+        if s.app_dirs.is_empty() { s.app_dirs = dirs }
+        if s.app_prefs_dir.is_none() { s.app_prefs_dir = prefs }
+    });
     if !world.contains_resource::<Sandbox>()
         && let Some(v) = save_path(world).and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()) { with(world, |s| { s.saves = v; s.svc.unheard = waiting(s); }); }
     // Rodando de uma pasta (editor, `forja run`): os idiomas vem direto do disco.
@@ -2603,6 +2629,16 @@ const SAVED_LANG: &str = "@idioma";
 
 /// Idioma do aparelho, como "pt-BR" (device.rs: o do celular, senao o do sistema).
 fn device_language() -> Option<String> { crate::device::language() }
+/// Where the phone keeps the small values of this app (app_prefs.rs); on the computer, a folder of the project, to test.
+fn app_prefs_dir(_world: &World) -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "android")]
+    { return Some(bevy::android::ANDROID_APP.get()?.internal_data_path()?.parent()?.join("shared_prefs")); }
+    #[cfg(target_os = "ios")]
+    { return Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join("Library/Preferences")); }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    { Some(_world.get_resource::<DiskRoot>().map(|d| d.0.join(".forja")).or_else(|| std::env::var_os("FORJA_SAVE_DIR").map(Into::into))?.join("app_prefs")) }
+}
+
 
 /// A pessoa trocou o idioma do celular com o jogo aberto: segue o aparelho, a nao ser que o jogador tenha
 /// escolhido um idioma no jogo (`@idioma` gravado). Sem troca: so le um atomico.
@@ -3068,3 +3104,7 @@ fn on_ws(c, tipo, dados) {{
         }
     }
 }
+        // With nothing to fill with, the function of the language never came back, and no limit saw it.
+        let err = e.run("let s = \"7\"; s.pad(3, \"\");").unwrap_err().to_string();
+        assert!(err.contains("the text to fill with is empty"), "{err}");
+        assert_eq!(e.eval::<String>("let s = \"7\"; s.pad(4, \"ab\"); s.pad(2, \"\"); s").unwrap(), "7aba");
