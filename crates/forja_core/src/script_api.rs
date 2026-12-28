@@ -301,6 +301,7 @@ pub const FUNCS: &[Func] = &[
     f("Multiplayer", "net_leave", &[], "", "Leaves the room. Shared objects go back to being normal objects."),
     f("Multiplayer", "net_joined", &[], "true or false", "Already in a room (after on_net \"joined\")."),
     f("Multiplayer", "net_me", &[], "text", "This player's id in the room (\"p3\"), or \"\" outside a room."),
+    f("Data", "read_app_pref", &["name"], "text, number, true or false, or ()", "A small value that an older version of the app (another engine) with the same store id kept in the phone's preferences, like Unity's PlayerPrefs (Android: SharedPreferences; iPhone: NSUserDefaults). No such name: (). Nothing is deleted. On the computer and in run: the files in the project's .forja/app_prefs/ folder."),
     f("Multiplayer", "net_is_host", &[], "true or false", "This player is the room host: the oldest one, who owns the scene objects with net_sync. When the host leaves, the next one takes over."),
     f("Multiplayer", "net_peers", &[], "list of #{id, name}", "Everyone in the room, this player included, in the order they came in."),
     f("Multiplayer", "net_send", &["value"], "", "Sends text, a number, a map or a list to everyone else in the room: they get on_net(\"message\", #{from, data})."),

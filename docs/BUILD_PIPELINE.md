@@ -802,14 +802,27 @@ Where each one looks (`app_dirs` in `forja_runtime/src/script.rs`), first folder
 
 Both platforms keep these folders when the store updates the app (same package or bundle id, same signing key on
 Android, same team on iOS). They go away only when the person uninstalls the app. Unity's `PlayerPrefs` are not files
-in these folders (Android `shared_prefs`, iOS `NSUserDefaults`): these functions do not read them.
+in these folders: `read_app_pref(name)` reads them.
+
+**Preferences** (`forja_runtime/src/app_prefs.rs`). `read_app_pref(name)` gives the number, text or true/false that the old app
+kept in the phone's own preferences, or `()`. It reads the system's files once, on the first call, and never writes.
+
+| Where | Files | Old Unity app |
+|---|---|---|
+| Android | `/data/data/<package>/shared_prefs/*.xml` | `<package>.v2.playerprefs.xml`; its names and texts are written with `android.net.Uri.encode`, and come decoded |
+| iPhone | the app's `Library/Preferences/*.plist`, binary or text | `<bundle id>.plist` |
+| Computer, editor, `forja run` | `.forja/app_prefs/` in the project | a copy of one of those files, or a `.json` map like `{"Level": 7}` |
+
+When two files have the same name, the `.playerprefs` one wins, then the one with the app's id, then the others in order. A file
+that cannot be read is one error in the Console, and the others still count.
 
 Name clash: Forja keeps its own progress in `save.json` in the same folder (Android internal folder, iPhone
 `Documents`). If the old app also wrote a file named `save.json` there, Forja reads it as its progress on the first
 start. Check the old app's file names before the release.
 
 Proof: `crates/forja_cli/tests/app_files.rs` runs a game with `forja run` that migrates `legacy/progress.json` (with a
-BOM) into `save()`. Not tested on a device yet (no device, simulator or store for now).
+BOM) and three preferences into `save()`; the formats have their own tests in `app_prefs.rs` (the binary one with a file made by
+Apple's `plutil`). Not tested on a device yet (no device, simulator or store for now).
 
 ## 16. What goes into the app
 Like Unity, phone apps and computer exports take `forja.json` and **every project folder** (`mobile::Pick`), including

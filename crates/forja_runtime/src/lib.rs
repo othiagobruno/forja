@@ -21,6 +21,7 @@ pub mod look;
 pub mod live;
 pub mod nav;
 pub mod avoid;
+mod app_prefs;
 pub mod net;
 pub mod sync;
 pub mod data;
