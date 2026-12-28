@@ -19,6 +19,7 @@ that makes these numbers worse does not go in.
 | `forja run` 600 frames, peak footprint of `forja_player` (dirty memory, the kind the phone counts) | 17/12 (2ea4c14): **27.3 MB** debug, **22.8 MB** release; on 16/12 it was 47.8 and 41.5 | **must not go above the 17/12 baseline** |
 | Big open map in the game (757 models, 2,864 objects, release, high quality; footprint) | 20/12: 2,425 → **1,142 MB**, with 2.47 → **0.92 million** triangles per frame; a street with 84 objects 633 → **508 MB** (280 MB of them are the Metal driver's; `docs/BENCH.md`, "Memory of a big open map") | **less at every step**, with the same picture |
 | Opening that map and that street (the shaders already compiled by the system; `docs/BENCH.md`, "Opening a scene") | 20/12: 942 → **598 ms**; 217 → **135 ms** | **less at every step** |
+| Shaders made while a camera crosses that map (`docs/BENCH.md`, "Shaders are made once, at the opening") | 28/12: 98 → **55** at the opening, 8 → **2** after the first second | **0 while playing** |
 | `forja mcp` / `forja live` idle | not measured | ~0% CPU, < 40 MB |
 | Game on the phone | later: the user asked not to test on an emulator or simulator now | code ready for a 60 frames/s cap and to stop in the background; measure when he asks |
 | History (`history.jsonl`) | grows without limit | size limit, AI panel without rereading whole scenes |

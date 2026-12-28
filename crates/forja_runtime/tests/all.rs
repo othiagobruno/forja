@@ -20,6 +20,7 @@ mod decal_script;
 mod draws;
 mod driver;
 mod fingers;
+mod first_look;
 mod fog;
 mod hidden;
 mod image_bits;

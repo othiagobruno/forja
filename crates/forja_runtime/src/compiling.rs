@@ -11,7 +11,8 @@
 //!
 //! A game with a launch screen shows it over this cover (opening.rs).
 //!
-//! What a camera only sees later (behind the camera, far away, turned on by a script) still gets its version when it shows.
+//! What is behind the camera or far away gets its version in the warm-up too (first_look.rs). What a script turns on later gets it
+//! when it shows.
 use crate::*;
 use bevy::platform::time::Instant;
 use bevy::render::{Extract, ExtractSchedule, Render, RenderApp, RenderPlugin, RenderSystems, view::ExtractedWindow,

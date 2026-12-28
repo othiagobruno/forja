@@ -1801,3 +1801,41 @@ in turns, median of 5 rounds. The two scenes with many objects were made for thi
   in each game: how many objects are in the scene, and what its scripts do.
 - Test: `draws::an_old_phone_shows_what_changes`.
 - Not measured on a phone.
+
+## Shaders are made once, at the opening (28/12/2026)
+Bevy makes the version of a shader that a kind of object needs (a pipeline) when a camera first draws the kind, and makes all of them again when
+the way that the camera draws changes. On the Mac the very first time costs 240 to 350 ms for each one, in the middle of the frame. A phone
+makes them in the background: the object shows late and a core is busy. Three changes:
+
+- **What is out of the view is asked for too (`first_look.rs`).** The engine asks for the version of every object that is born, for the picture
+  and for the shadows, while the scene warms up. Nothing is drawn for it. 18,000 parts are 64 kinds.
+- **The local reflection waits for its images (`probe.rs`).** Where a camera draws one reflection at a time (most Android phones), it took
+  the one of the box it is in before the images were on the card. For some frames it had none, and every material was made again without it,
+  and once more with it.
+- **The game opens with the quality of the last time (`script.rs`, `visual.rs`).** A game calls `set_quality` with the player's choice in its first
+  step, when the scene was already prepared for another one. What it asks for in the first second is kept with the progress, and the next
+  opening starts with it. A game that stops asking goes back to the one of the device.
+
+Release on this Mac, `"card": "old_phone"`, `"profile": true`, `FORJA_THREADS=2`: a camera that crosses a big open map (18,000 meshes) in 600 frames,
+before and after in turns, 3 rounds, median.
+
+| | Before | After |
+|---|---|---|
+| Versions made at the opening, medium | 98 | **55** |
+| Versions made after the first second, while the camera moves | 8 | **2** |
+| The last one | frame 550 | **frame 66** |
+| Frame, p50 | 4.11 ms | 4.06 ms (the same) |
+| Frame, p95 | 7.54 ms | 7.52 ms (the same) |
+| Memory | 1,284 MB | 1,296 MB |
+
+- The 12 MB are the versions that this flight never needed.
+- The opening of a game whose script asks for another quality still makes both sets the first time: 106 before, 118 now. The next one makes 55.
+- With regions (`regions: {size: 100, load: 200}`) the same flight takes 0.68 ms per frame and 693 MB, and a version is made when the region
+  arrives, 200 m away.
+- Tried and left out: not drawing what is a point or two on the screen (810 → 794 draws, the same frame time), and asking for the files of a
+  region little by little (no difference).
+- The photo of frame 300 of that flight is the same byte for byte; in the one of frame 120, 10 points change by 1 of 255, also with
+  `FORJA_X_FIRST_LOOK=0`.
+- Tests: `first_look::turning_the_camera_makes_no_shader` (fails with `FORJA_X_FIRST_LOOK=0`), `probe::tests::one_face_per_frame`,
+  `script::tests::a_game_opens_with_the_quality_of_the_last_time`.
+- Not measured on a phone.
