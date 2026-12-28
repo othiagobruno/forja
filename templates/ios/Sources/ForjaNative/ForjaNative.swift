@@ -24,6 +24,7 @@ public struct Engine {
     public typealias Tilt = @convention(c) @Sendable (Float, Float, Float) -> Void
     public typealias Away = @convention(c) @Sendable (Bool) -> Void
     public typealias Warn = @convention(c) @Sendable (UnsafePointer<CChar>) -> Void
+    public typealias Pack = @convention(c) @Sendable (UnsafePointer<CChar>, UnsafePointer<CChar>, Int64, Int64, UnsafePointer<CChar>, UnsafePointer<CChar>) -> Void
 
     /// The answer of a request.
     let result: Result
@@ -37,6 +38,8 @@ public struct Engine {
     let away: Away
     /// A line in the Console.
     let warn: Warn
+    /// How an extra file pack is: its name, state, bytes that arrived, total bytes, the folder with its files (empty = in the app) and the error.
+    let pack: Pack
 }
 private(set) var engine: Engine?
 func warn(_ text: String) { engine?.warn(text) }
@@ -44,9 +47,9 @@ func warn(_ text: String) { engine?.warn(text) }
 /// The engine calls it once, on the main thread, before the app opens.
 @c(forja_start)
 public nonisolated func forjaStart(result: @escaping Engine.Result, typed: @escaping Engine.Typed, keyboard: @escaping Engine.Keyboard, tilt: @escaping Engine.Tilt,
-                                   away: @escaping Engine.Away, warn: @escaping Engine.Warn) {
+                                   away: @escaping Engine.Away, warn: @escaping Engine.Warn, pack: @escaping Engine.Pack) {
     MainActor.assumeIsolated {
-        engine = Engine(result: result, typed: typed, keyboard: keyboard, tilt: tilt, away: away, warn: warn)
+        engine = Engine(result: result, typed: typed, keyboard: keyboard, tilt: tilt, away: away, warn: warn, pack: pack)
         App.shared.listen()
     }
 }
@@ -103,8 +106,20 @@ private func attend(_ ask: Ask) {
     case "push.ask": Notices.shared.allow(ask)
     case "push.opened": Notices.shared.opened(ask)
     case "audience.set": audience(ask)
+    case "pack.states", "pack.fetch", "pack.remove": packs(ask)
     default: service(ask)
     }
+}
+
+/// Extra file packs. Without an address to download them from (ios.packs_url), in the simulator and in Test mode, the files came inside the
+/// app: everything is ready at once.
+private func packs(_ ask: Ask) {
+    #if PACKS
+    Packs.shared.call(ask)
+    #else
+    for name in ask.data["names"] as? [String] ?? [ask.text("name")] { engine?.pack(name, ask.name == "pack.remove" ? "not_installed" : "ready", 0, 0, "", "") }
+    ask.ok()
+    #endif
 }
 
 /// The services with a library of their own. Each one is a file that only goes into the games that turned it on (templates/ios-services).

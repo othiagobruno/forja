@@ -1,10 +1,10 @@
 //! Pacotes extras de arquivos pelo script (peca 22): `pack_load`, `pack_unload`, `pack_state` e `on_pack`.
 //!
-//! No Android, o lado nativo (pacotes de recursos da Play) recebe "pack.fetch" e "pack.remove" pela ponte do
-//! device.rs e conta o andamento por `report`: estado, bytes e a pasta onde os arquivos ficaram. O leitor de
-//! arquivos do player pergunta a `find` onde mora um arquivo de pacote baixado. No computador, no editor, no
-//! `forja run` e no iPhone os arquivos ja estao no projeto: a descida e simulada, pronta no proximo passo, ou em
-//! tantos segundos com `bot_pack`.
+//! No celular, o lado nativo (Android: pacotes de recursos da Play; iPhone: o endereco `ios.packs_url`) recebe "pack.fetch"
+//! e "pack.remove" pela ponte do device.rs e conta o andamento por `report`: estado, bytes e a pasta onde os arquivos
+//! ficaram. O leitor de arquivos do player pergunta a `find` onde mora um arquivo de pacote baixado. No computador, no
+//! editor e no `forja run` os arquivos ja estao no projeto: a descida e simulada, pronta no proximo passo, ou em tantos
+//! segundos com `bot_pack`.
 //!
 //! Estados: "checking" (o aparelho ainda nao contou), "not_installed", "pending", "downloading",
 //! "waiting_wifi" (pacote grande sem Wi-Fi: o aparelho pergunta a pessoa), "ready" e "failed".
@@ -88,7 +88,7 @@ pub enum Todo {
 #[derive(Default)]
 pub struct Packs {
     list: Vec<Pack>,
-    /// Android: quem baixa e o aparelho. Senao, tudo ja esta no projeto e a descida e simulada.
+    /// Celular: quem baixa e o aparelho. Senao, tudo ja esta no projeto e a descida e simulada.
     phone: bool,
     /// Como o bot quer a proxima descida de cada pacote: segundos e erro.
     plans: HashMap<String, (f64, Option<String>)>,
@@ -103,7 +103,7 @@ pub struct Packs {
 impl Packs {
     /// Pacotes do forja.json. Ao recarregar o projeto, quem continua com o mesmo nome e entrega guarda o estado.
     /// Devolve os pacotes que o aparelho precisa contar ("pack.states"): no celular, os que estao em "checking".
-    pub fn set(&mut self, packs: &[AssetPack]) -> Vec<String> { self.set_on(packs, cfg!(target_os = "android")) }
+    pub fn set(&mut self, packs: &[AssetPack]) -> Vec<String> { self.set_on(packs, cfg!(any(target_os = "android", target_os = "ios"))) }
     fn set_on(&mut self, packs: &[AssetPack], phone: bool) -> Vec<String> {
         self.phone = phone;
         let old = std::mem::take(&mut self.list);
