@@ -65,12 +65,18 @@ const DOME_RADIUS: f32 = 800.0;
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<QualityLevel>().init_resource::<SkyState>()
-        .add_systems(Startup, (crate::card::limit, crate::envmap::early).chain())
+        .add_systems(Startup, (as_last_time, crate::card::limit, crate::envmap::early).chain().after(script::load_saves))
         .add_systems(Update, ((clock, flicker).run_if(|t: Res<Time<Virtual>>| !t.is_paused()), refresh.run_if(|s: Res<SkyState>| s.dirty), dome_follow).chain())
         // Roda tambem com o editor parado, mas so quando o sol foi movido.
         .add_systems(PostUpdate, aim.before(TransformSystems::Propagate))
         .add_systems(PostUpdate, requality.run_if(resource_changed::<QualityLevel>))
         .add_systems(PostUpdate, budget.after(TransformSystems::Propagate).run_if(|q: Query<(), NewLamp>| !q.is_empty()));
+}
+
+/// The game opens with the quality that it asked for in the last opening. `FORJA_QUALITY` and the editor keep their own.
+fn as_last_time(world: &mut World) {
+    if world.contains_resource::<EditMode>() || !world.contains_resource::<script::Scripts>() || std::env::var_os("FORJA_QUALITY").is_some() { return; }
+    if let Some(q) = script::opening_quality(world) { world.insert_resource(QualityLevel(q)); }
 }
 
 fn rgb(s: &str) -> look::Rgb { let c = spawn::color(s).to_linear(); [c.red, c.green, c.blue] }

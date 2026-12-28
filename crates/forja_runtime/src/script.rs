@@ -89,6 +89,8 @@ pub struct Shared {
     pub vars: Map,
     pub saves: BTreeMap<String, serde_json::Value>,
     saves_dirty: bool,
+    /// The game asked for a quality in this opening.
+    quality_asked: bool,
     /// Step of the next try after the progress couldn't be written.
     save_again: u64,
     /// Pastas de dados do proprio app, onde read_app_file procura (app_dirs): a 1a que tiver o arquivo vale.
@@ -1027,6 +1029,7 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("set_quality", |s, name: &str| -> () {
         let q = core::Quality::from_name(name).ok_or_else(|| format!("quality '{name}' doesn't exist; use low, medium or high"))?;
+        s.opens_with(name);
         s.cmds.push(Cmd::Quality(q));
         Ok(())
     });
@@ -1824,6 +1827,7 @@ pub fn snapshot(sc: Res<Scripts>, time: Res<Time<Fixed>>, virt: Res<Time<Virtual
     let mut s = sc.shared.lock().unwrap();
     let s = &mut *s;
     s.step += 1;
+    s.opened();
     for (e, id) in gone.left.drain(..) { if s.objs.get(&id).is_some_and(|o| o.entity == Some(e)) { s.drop_obj(&id); } }
     let mut todo = std::mem::take(&mut gone.back);
     if std::mem::take(&mut s.all) { todo.extend(all.iter().map(|x| x.0)); } else { todo.extend(&new); }
@@ -2312,6 +2316,26 @@ fn ui_parts(world: &World, e: Entity) -> Vec<Entity> {
 /// The phone's clipboard refuses about 1 MB; no game text gets near this.
 const COPY_MAX: usize = 100_000;
 const SAVED_VIBRATION: &str = "@vibracao";
+/// Key of the saved progress with the quality that the game asked for when it opened.
+const SAVED_QUALITY: &str = "@quality";
+/// The first second of the game, in steps: a quality that is asked for in it is the one that the game opens with.
+const OPENING: u64 = 60;
+/// The quality of the last opening. A game sets the one that the player chose in its first step, after the first scene was already
+/// prepared with another one, and every shader was made twice. The next opening starts with it.
+pub(crate) fn opening_quality(world: &World) -> Option<core::Quality> { with(world, |s| core::Quality::from_name(s.saves.get(SAVED_QUALITY)?.as_str()?)) }
+impl Shared {
+    fn opens_with(&mut self, name: &str) {
+        if self.step > OPENING { return; }
+        self.quality_asked = true;
+        if self.saves.get(SAVED_QUALITY).and_then(|v| v.as_str()) != Some(name) { self.saves.insert(SAVED_QUALITY.into(), name.into()); self.saves_dirty = true; }
+    }
+    /// The game no longer asks for one when it opens: back to the one of the device.
+    fn opened(&mut self) {
+        if self.step != OPENING + 1 || self.quality_asked || self.saves.remove(SAVED_QUALITY).is_none() { return; }
+        self.saves_dirty = true;
+        self.cmds.push(Cmd::Quality(crate::visual::QualityLevel::default().0));
+    }
+}
 fn vibration_on(s: &Shared) -> bool { s.saves.get(SAVED_VIBRATION).and_then(|v| v.as_bool()).unwrap_or(true) }
 fn vibrate(s: &mut Shared, force: f32, ms: u32) -> R<()> {
     if !force.is_finite() { return Err("invalid vibration strength".into()); }
@@ -2765,6 +2789,26 @@ mod tests {
         crate::device::set_language("es-UY");
         follow_device_language(&mut s);
         assert_eq!(s.lang, "pt", "escolha gravada do jogador vale mais");
+    }
+
+    /// The next opening starts with the quality of this one, and a game that stops asking goes back to the one of the device.
+    #[test]
+    fn a_game_opens_with_the_quality_of_the_last_time() {
+        let mut s = Shared { step: 1, ..Default::default() };
+        s.opens_with("low");
+        assert_eq!((s.saves.get(SAVED_QUALITY).and_then(|v| v.as_str()), s.saves_dirty), (Some("low"), true));
+        s.saves_dirty = false;
+        s.opens_with("low");
+        s.step = OPENING + 1;
+        s.opened();
+        s.opens_with("high");
+        assert_eq!((s.saves[SAVED_QUALITY].as_str(), s.saves_dirty, s.cmds.len()), (Some("low"), false, 0), "only the first second counts");
+        let mut next = Shared { step: OPENING, saves: s.saves.clone(), ..Default::default() };
+        next.opened();
+        assert!(next.saves.contains_key(SAVED_QUALITY), "the second is not over");
+        next.step += 1;
+        next.opened();
+        assert!(!next.saves.contains_key(SAVED_QUALITY) && matches!(next.cmds[..], [Cmd::Quality(_)]));
     }
 
     /// t(), language() e set_language() no jogo rodando, com o idioma escolhido pelo plano do run.
