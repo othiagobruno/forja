@@ -568,6 +568,13 @@ fn filter(world: &mut World, e: Entity) {
     world.get_mut::<Probe>(e).unwrap().step = Step::Filter(0);
 }
 
+/// The reflection of a box, once its images are on the video card. Bevy gives it to the box before that, and a camera that took it
+/// then had no reflection at all until the filter ran: every material was made again without it, and once more with it.
+fn ready(world: &World, region: Entity) -> Option<EnvironmentMapLight> {
+    if world.get::<GeneratedEnvironmentMapLight>(region).is_some() { return None; }
+    world.get::<EnvironmentMapLight>(region).cloned()
+}
+
 /// Phones without binding arrays: Bevy draws only the camera's cube. The camera takes the cube of the box it is in.
 fn camera_fallback(world: &mut World, mut was: Local<Option<Option<Entity>>>) {
     if arrays_usable(world) { return; }
@@ -578,8 +585,8 @@ fn camera_fallback(world: &mut World, mut was: Local<Option<Option<Entity>>>) {
         (local.abs().max_element() <= 0.5).then_some(p.region)
     }).next();
     if *was == Some(inside) { return; }
-    let env = inside.and_then(|r| world.get::<EnvironmentMapLight>(r).cloned());
-    if inside.is_some() && env.is_none() { return; } // still filtering
+    let env = inside.and_then(|r| ready(world, r));
+    if inside.is_some() && env.is_none() { return; } // still filtering: the camera keeps the one it has
     *was = Some(inside);
     match env {
         // Not the sky: the light grid of a baked scene leaves it alone (shader_fix.rs).
@@ -717,9 +724,13 @@ mod tests {
             assert_eq!(w.get::<Probe>(e).unwrap().step, Step::Filter(n));
             assert!(w.get::<GeneratedEnvironmentMapLight>(region).is_some(), "filter waits for the render world");
         }
+        // Bevy gives the reflection to the box when the filter starts; a camera takes it only when the filter ran.
+        w.entity_mut(region).insert(EnvironmentMapLight::default());
+        assert!(ready(&w, region).is_none(), "the images are not on the card yet");
         w.resource::<Filtered>().0.lock().unwrap().push(region);
         tick(&mut w);
         assert_eq!(w.get::<Probe>(e).unwrap().step, Step::Idle, "filtered once: the filter leaves");
+        assert!(ready(&w, region).is_some());
         assert!(w.get::<GeneratedEnvironmentMapLight>(region).is_none());
         assert!(w.resource::<Filtered>().0.lock().unwrap().is_empty());
     }
