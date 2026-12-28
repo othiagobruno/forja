@@ -1227,6 +1227,15 @@ mod string_functions {
             return Ok(());
         }
 
+        // (Forja) Nothing to fill with: the loop below would never end, and no limit of the engine sees it.
+        if padding_len == 0 {
+            return Err(crate::ERR::ErrorRuntime(
+                "pad: the text to fill with is empty; use at least one letter, like \" \"".into(),
+                crate::Position::NONE,
+            )
+            .into());
+        }
+
         let p = string.make_mut();
 
         while str_len < len {
