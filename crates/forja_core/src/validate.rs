@@ -359,10 +359,7 @@ pub fn validate(root: &Path, scene: &Scene) -> Vec<Issue> {
             else if !(1..=MAX_DIVISIONS).contains(&n) { add("warning", "mesh_divisions", id, format!("mesh.divisions {n} is outside 1 to {MAX_DIVISIONS}"), "use 1 to 256: 64 is enough for most waves"); }
         }
         if let Some(r) = c.visual.as_ref().and_then(|v| v.render_scale) && !(0.25..=1.0).contains(&r) { add("warning", "visual_value", id, format!("visual.render_scale {r} is outside 0.25 to 1"), "use 0.25 to 1: 0.75 draws the 3D at 75% of the screen's resolution"); }
-        if let Some((v, r)) = c.visual.as_ref().and_then(|v| Some((v, v.render_scale_min?))) {
-            if !(0.25..=1.0).contains(&r) { add("warning", "visual_value", id, format!("visual.render_scale_min {r} is outside 0.25 to 1"), "use 0.25 to 1: 0.6 lets the 3D go down to 60% of the screen's resolution on a slow graphics card"); }
-            else if r >= v.render_scale.unwrap_or(1.0) { add("warning", "visual_value", id, format!("visual.render_scale_min {r} does nothing: the render scale is already {}", v.render_scale.unwrap_or(1.0)), "use less than render_scale (1 when it is empty): 0.6 works for most games"); }
-        }
+        if let Some(r) = c.visual.as_ref().and_then(|v| v.render_scale_min) && !(0.25..=1.0).contains(&r) { add("warning", "visual_value", id, format!("visual.render_scale_min {r} is outside 0.25 to 1"), "use 0.25 to 1: 0.6 lets the 3D go down to 60% of the screen's resolution on a slow graphics card, and 1 never changes it"); }
         if let Some(a) = c.visual.as_ref().and_then(|v| v.ambient_occlusion) && !(0.0..=1.0).contains(&a) { add("warning", "visual_value", id, format!("visual.ambient_occlusion {a} is outside 0 to 1"), "use 0 to 1: 0 = off, 1 = the darkest corners"); }
         if let Some(r) = c.visual.as_ref().and_then(|v| v.ambient_occlusion_radius) && !(r > 0.0 && r <= 50.0) { add("warning", "visual_value", id, format!("visual.ambient_occlusion_radius {r} is outside 0 to 50 meters"), "use the distance in meters that the shade reaches: 0.5 works for most scenes"); }
         if let Some(m) = c.visual.as_ref().and_then(|v| v.contact_shadows) && !(0.0..=10.0).contains(&m) { add("warning", "visual_value", id, format!("visual.contact_shadows {m} is outside 0 to 10 meters"), "use the distance in meters that the thin shadows reach: 0.3 works for most scenes, 0 = off"); }
@@ -891,7 +888,7 @@ mod tests {
         let issues = validate(Path::new("/"), &s);
         let of = |c: &str| issues.iter().filter(|i| i.code == c).map(|i| i.object.as_str()).collect::<Vec<_>>();
         assert_eq!(of("visual_no_camera"), ["solto"]);
-        assert_eq!(of("visual_value"), ["erro", "baixo", "parado", "forte", "alcance", "too_long", "no_touch", "blind", "blind", "blind"]);
+        assert_eq!(of("visual_value"), ["erro", "baixo", "forte", "alcance", "too_long", "no_touch", "blind", "blind", "blind"]);
         assert_eq!(of("light_sun_only"), ["tocha"]);
     }
     #[test]

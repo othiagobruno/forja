@@ -1178,8 +1178,9 @@ Proof (`test_scenes/light/generate_exposure.py`: a #808080 plane under a 1000 lu
 ## Render scale that follows the graphics card (`render_scale_min`), 20/12
 - **Problem:** one `render_scale` for every phone is wrong for most of them: the fast ones lose sharpness for nothing, and the
   slow ones are still slow. A phone also gets slower by itself when it heats up.
-- **Use:** `visual.render_scale_min` on the camera, 0.25 to 1: how low the game may go by itself. 0.6 is a good start. Empty =
-  the scale never changes by itself, as before. `render_scale` is the highest. A scale picked by `set_render_scale` stays fixed, and
+- **Use:** `visual.render_scale_min` on the camera, 0.25 to 1: how low the game may go by itself. 0.6 is a good start, and it
+  is what a phone uses when it is empty (since 27/12: before, a game that did not ask for it was slow on a slow phone). 1 = the
+  scale never changes by itself, and on a computer empty means the same. `render_scale` is the highest. A scale picked by `set_render_scale` stays fixed, and
   `set_render_scale(0)` lets it follow the card again. `render_scale()` tells the one of now, for a text in an options menu.
 - **How (`crates/forja_runtime/src/auto_scale.rs`):** once per second it looks at how long the frames took, without the longest
   10% (a hitch is not a slow game), and at how much of that the game spent waiting for the graphics card. It uses no timer

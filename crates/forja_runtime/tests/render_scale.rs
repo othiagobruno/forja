@@ -91,14 +91,17 @@ fn a_script_picks_the_scale() {
 /// not below what the camera allows. The one picked in a script stays.
 #[test]
 fn the_scale_follows_the_card() {
-    for (name, most, least, bot, want) in [
-        ("finds", None, 0.5, "", 0.7), ("lowest", None, 0.8, "", 0.8), ("from_the_camera", Some(0.75), 0.5, "", 0.675),
-        ("picked_stays", None, 0.5, "if this.n == 3 { set_render_scale(0.9); }", 0.9), ("never", None, 1.0, "", 1.0),
+    for (name, most, least, usual, bot, want) in [
+        ("finds", None, Some(0.5), None, "", 0.7), ("lowest", None, Some(0.8), None, "", 0.8), ("from_the_camera", Some(0.75), Some(0.5), None, "", 0.675),
+        ("picked_stays", None, Some(0.5), None, "if this.n == 3 { set_render_scale(0.9); }", 0.9), ("never", None, Some(1.0), Some(0.6), "", 1.0),
+        // A camera that says nothing: a phone goes down by itself and a computer does not.
+        ("phone", None, None, Some(0.8), "", 0.8), ("computer", None, None, None, "", 1.0),
     ] {
         let root = project(&format!("auto-{name}"), "linear", most);
         let file = root.join("scenes/main.scene.json");
         let mut scene: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
-        scene["objects"][0]["components"]["visual"]["render_scale_min"] = json!(least);
+        scene["objects"][0]["components"]["visual"]["render_scale_min"] = json!(least.unwrap_or(0.0));
+        if least.is_none() { scene["objects"][0]["components"]["visual"].as_object_mut().unwrap().remove("render_scale_min"); }
         ops::write(&file, &scene.to_string()).unwrap();
         // Each frame counts as 28 ms at full size: 400 of them are more than 7 seconds. With `until` and a picture the camera is on in all.
         let plan: RunPlan = serde_json::from_value(json!({"frames": 400, "until": "false", "screenshots": [400], "screen": SCREEN, "bot": format!("fn on_update(dt) {{ this.n = (this.n ?? 0) + 1; {bot} }}"),
@@ -107,7 +110,7 @@ fn the_scale_follows_the_card() {
         let g = got.clone();
         auto::run_with(&root, plan, &root.join("out"), move |app| {
             let mut follow = app.world_mut().resource_mut::<Follow>();
-            follow.on = true;
+            (follow.on, follow.usual) = (true, usual);
             follow.card = Some(|scale| { let ms = (6.0 + 22.0 * scale * scale).max(1000.0 / 60.0); (ms, ms - 5.0) });
             app.insert_resource(auto::Hook(Box::new(move |w| {
                 let (s, m) = w.query_filtered::<(Option<&RenderScale>, Option<&MipBias>), With<Camera3d>>().single(w).unwrap();

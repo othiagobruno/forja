@@ -1,5 +1,5 @@
 //! The 3D drawn smaller than the screen and enlarged with clean edges (`visual.render_scale` on the camera,
-//! `set_render_scale` in a script, or by itself with `visual.render_scale_min`, auto_scale.rs). The screens (UI) stay at full
+//! `set_render_scale` in a script, or by itself, auto_scale.rs). The screens (UI) stay at full
 //! resolution.
 //!
 //! How:
@@ -74,11 +74,12 @@ pub fn of(world: &World, camera: Option<f32>) -> f32 {
 }
 
 /// The scale of a camera by its `visual`. With `render_scale_min` it follows the graphics card from there up (auto_scale.rs),
-/// and the one picked on the device never changes by itself. Called by `visual::camera`.
+/// a phone does it also without, and the one picked on the device never changes by itself. Called by `visual::camera`.
 pub fn camera(world: &mut World, e: Entity, visual: Option<&core::Visual>) {
     let most = of(world, visual.and_then(|v| v.render_scale));
     let picked = world.get_resource::<Picked>().is_some_and(|p| p.0.is_some());
-    let range = visual.and_then(|v| v.render_scale_min).filter(|l| !picked && *l < most).map(|l| Between { least: l.max(LEAST), most });
+    let least = visual.and_then(|v| v.render_scale_min).or_else(|| world.get_resource::<auto_scale::Follow>()?.usual);
+    let range = least.filter(|l| !picked && *l < most).map(|l| Between { least: l.max(LEAST), most });
     let mut w = world.entity_mut(e);
     match range { Some(r) => { w.insert(r); } None => { w.remove::<Between>(); } }
     let scale = range.map_or(most, |r| auto_scale::now(world, &r));

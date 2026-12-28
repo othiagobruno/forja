@@ -1,5 +1,6 @@
 //! The 3D resolution that goes down by itself when the graphics card cannot keep 60 frames per second, and comes back when it
-//! can: `visual.render_scale_min` on the camera. `render_scale.rs` draws smaller; here is only when.
+//! can: `visual.render_scale_min` on the camera, and `PHONE` on a phone when the camera says nothing. `render_scale.rs` draws
+//! smaller; here is only when.
 //!
 //! How:
 //! - Once per second it looks at how long the frames took, and at how much of that the game spent waiting for the graphics
@@ -12,7 +13,7 @@
 //! - Each change makes the images of the 3D again: so there are few steps and few changes, and the next scene starts where this
 //!   one stopped.
 //!
-//! LEVE: without `render_scale_min` the decision does not run.
+//! LEVE: with `render_scale_min` 1, or empty on a computer, the decision does not run.
 use crate::*;
 use bevy::{platform::time::Instant, render::{Render, RenderApp, RenderSystems, view::{ExtractedWindow, create_surfaces, prepare_windows}}};
 use std::{sync::{Arc, atomic::{AtomicU32, Ordering::Relaxed}}, time::Duration};
@@ -25,6 +26,9 @@ impl Between {
     /// The step that reaches `least`.
     fn bottom(&self) -> usize { STEPS.iter().position(|s| self.most * s <= self.least).unwrap_or(STEPS.len() - 1) }
 }
+
+/// How low a phone goes when the camera does not say: 36% of the pixels.
+pub const PHONE: f32 = 0.6;
 
 /// Where it can stop, as parts of `most`.
 const STEPS: [f32; 9] = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.25];
@@ -137,13 +141,15 @@ impl Pace {
 pub struct Follow {
     /// Off in `forja run`: its pictures are the same on every computer. FORJA_AUTO_SCALE=1 turns it on, to measure.
     pub on: bool,
+    /// The lowest scale of a camera that does not say its own. None = it never changes by itself, as on a computer.
+    pub usual: Option<f32>,
     /// For tests, a made-up card: how long a frame takes at this scale and how much of it is the wait, in ms.
     pub card: Option<fn(f32) -> (f32, f32)>,
     pace: Pace,
     last: Option<Instant>,
     wait: Wait,
 }
-impl Default for Follow { fn default() -> Self { Self { on: true, card: None, pace: Pace::default(), last: None, wait: Wait::default() } } }
+impl Default for Follow { fn default() -> Self { Self { on: true, usual: cfg!(any(target_os = "android", target_os = "ios")).then_some(PHONE), card: None, pace: Pace::default(), last: None, wait: Wait::default() } } }
 
 /// Time the game waited for the graphics card, in microseconds: the thread that draws adds to it, and `tend` takes it.
 #[derive(Resource, Clone, Default)]

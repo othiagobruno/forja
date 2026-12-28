@@ -210,7 +210,8 @@ pub struct Visual {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub render_scale: Option<f32>,
     /// Lowest render_scale the game goes down to by itself when the graphics card can't keep 60 frames per second, from 0.25
-    /// to 1. It comes back up when there is room. Empty = never changes by itself
+    /// to 1. It comes back up when there is room. Empty = 0.6 on phones, and on a computer it never changes by itself. 1 = never
+    /// changes by itself
     #[serde(skip_serializing_if = "Option::is_none")]
     pub render_scale_min: Option<f32>,
     /// Soft shade in corners and where things touch (ambient occlusion), from 0 to 1. 0 or empty = off. Medium and high

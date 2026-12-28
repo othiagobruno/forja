@@ -1648,7 +1648,7 @@ Fields reused: blend (Mistura).
 | `opcao.taa` | TAA (estável) | Antialias: adds the last frames to each new one; thin lines and shiny bumps do not blink; best with a render scale (becomes FXAA on low and in the browser) |
 | `campo.sharpen` | Realçar | Camera visual (Advanced): light sharpening (CAS) of the finished image, 0 to 1; 0 = off |
 | `campo.render_scale` | Escala de resolução | Camera visual (Advanced): part of the screen's resolution the 3D is drawn at, 0.25 to 1; empty = 1, full. The game's screens stay sharp |
-| `campo.render_scale_min` | Menor escala automática | Camera visual (Advanced): how low the game takes the render scale by itself when the graphics card can't keep 60 frames per second, 0.25 to 1; empty = never |
+| `campo.render_scale_min` | Menor escala automática | Camera visual (Advanced): how low the game takes the render scale by itself when the graphics card can't keep 60 frames per second, 0.25 to 1; empty = 0.6 on phones and never on a computer |
 | `campo.ambient_occlusion` | Sombra nos cantos | Camera visual (Advanced): soft shade in corners and where things touch (ambient occlusion), 0 to 1; 0 or empty = off |
 | `campo.ambient_occlusion_radius` | Alcance nos cantos | Camera visual (Advanced): how far that shade reaches, in meters; empty = 0.5 |
 | `campo.contact_shadows` | Sombras de contato | Camera visual (Advanced): thin shadows where things touch (contact shadows), and how far they reach, in meters; 0 or empty = off |
