@@ -1846,3 +1846,16 @@ before and after in turns, 3 rounds, median.
 - Tests: `first_look::turning_the_camera_makes_no_shader` (fails with `FORJA_X_FIRST_LOOK=0`), `probe::tests::one_face_per_frame`,
   `script::tests::a_game_opens_with_the_quality_of_the_last_time`.
 - Not measured on a phone.
+
+## Fewer draws for the screens (28/12)
+
+A screen with many small images and texts between them asked the card for a draw at each change of image. Now small images (up to 256 points)
+share one sheet on the card, and items that nothing covers go together (`ui_batch.rs`). `FORJA_UI_BATCH=0` turns it off, to compare.
+
+- Draws of the screen, counted from the real list of items of a whole game (163 images in its screens): **about 120 → 30** while playing,
+  **about 240 → 57** with every panel open.
+- Memory: up to 4 MB, only when a screen shows 8 different small images or more.
+- Frame on this Mac, first version, two rounds in turns: 4.56 → 4.63 and 5.00 → 4.87 ms (p50), **no gain that can be told**. It ran among systems
+  that read the images at the same time; it was moved after that, and this is not measured yet. Not measured on a phone.
+- Photos of the whole game, six frames: at most 48 of 921,600 points change (the same engine twice: up to 3).
+- The profiler counted every item of a sorted list as a draw. It counts the groups now, so its number for screens is lower and right.
