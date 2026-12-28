@@ -719,6 +719,18 @@ impl Surface {
 
 impl Drop for Surface {
     fn drop(&mut self) {
+        // The window can go away between taking an image to draw on and showing it (on Android,
+        // any time that the app leaves the screen). Give the image back while its swapchain
+        // still exists. Not while a panic unwinds: this thread may hold the lock it needs.
+        #[cfg(feature = "std")]
+        let unwinding = std::thread::panicking();
+        #[cfg(not(feature = "std"))]
+        let unwinding = false;
+        if !unwinding {
+            // An error here means that there is nothing to give back.
+            _ = self.discard();
+        }
+
         if let Some(present) = self.presentation.lock().take() {
             for (&backend, surface) in &self.surface_per_backend {
                 if backend == present.device.backend() {

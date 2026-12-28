@@ -62,6 +62,7 @@ mod tilemap;
 pub mod terrain;
 mod lod;
 pub mod card;
+pub mod card_errors;
 pub mod draws;
 mod lamp_grid;
 pub mod shader_fix;

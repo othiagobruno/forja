@@ -124,7 +124,11 @@ iPhone: `<idioma>.lproj/InfoPlist.strings` and `CFBundleLocalizations`.
 **One screen, and no silent closing.** The game's screen is `singleTask`: opening the game again brings back the one that is open
 (before, a second screen in the same process stayed black, because the engine starts once). When the engine falls (a Rust panic),
 the app closes as a crash of Android with the reason in its abort message, and in the log of Crashlytics when the game has it
-(`android::watched`, forja_player). Android only closed the screen before, and no report ever got to Google Play or Crashlytics. The
+(`android::watched`, forja_player). Android only closed the screen before, and no report ever got to Google Play or Crashlytics.
+**An error of the graphics card does not close a published game** (`card_errors.rs`, forja_runtime): what the card refused is missing from
+the picture, and the reason goes to the log of Crashlytics (`the graphics card refused to draw: ...`). It ends only after 30 errors in a row,
+or when the card is lost (`the graphics card stopped: ...`), because the models and the textures are only in it. That is a crash with the
+reason, the place in the code, the answer of the driver (a `VkResult`) and the name of the card. The
 engine draws only with Vulkan on Android: `"features": [{ "name": "android.hardware.vulkan.level", "required": true }]` keeps Google
 Play from offering the game to a phone without it, where it can't open.
 

@@ -182,6 +182,12 @@ copy and the patch line once a release has the fix.
   multiples of its block, except on DirectX 12. A copy of all of its blocks counts as the whole level.
 - Why: the release refuses it on every system because DirectX 12 does. Metal, Vulkan and OpenGL ES take any size, as in the
   smaller levels of every texture, and ASTC blocks of 6 x 6 fit almost no texture without it.
+- Change 5: `src/instance.rs`, `src/present.rs`, `src/registry.rs` and `src/storage.rs`. A window that goes away gives back the image
+  that was taken to draw on, and an image can be given back after its window is gone.
+- Why: Android takes the window away at any moment, also between taking an image and showing it, and the release closes the game
+  there ("Cannot get non-existent resource"). It goes with change 6 of `wgpu-hal`.
+- Change 6: `src/device/resource.rs`. The message of a card that was lost has the place in the code and the answer of the driver
+  (change 8 of `wgpu-hal`). Why: a crash report of a phone far away said only "Device is lost".
 - Test: every test of the engine that draws goes through the first two, and
   `texture::a_compressed_image_of_any_size_is_drawn_like_the_png` through the last one. The pool alone:
   `rustc --edition 2021 --test` on a copy of `src/staging_pool.rs` with `extern crate alloc;` before the first `use`.
@@ -220,6 +226,20 @@ copy and the patch line once a release has the fix.
   `Memoryless`), and wgpu tells nobody: the objects would be missing in every frame. `one_pass.rs` of the engine draws like that.
 - Test: a model of 200,000 triangles, seen 600 times at 2560x1440 with MSAA, with the camera walking. The log has the warning, and
   10 photos in the first 14 frames are the same byte for byte as with two passes. Without the change every photo is black.
+- Change 5, Vulkan (`src/vulkan/descriptor.rs`, the file of wgpu's trunk: its pull requests 10264 and 10124). When the driver says
+  that a pool of descriptors is full or in pieces, the pool is emptied or left aside, and another one is made.
+- Why: some Mali drivers say that where Vulkan forbids it, and the release closes the game ("entered unreachable code").
+- Change 6, Vulkan (`src/vulkan/swapchain/native.rs`, wgpu's pull request 10230). A window that goes away leaves alone the signal of an
+  image that is still in use.
+- Why: the release closes the game there ("Trying to destroy a SwapchainAcquireSemaphore that is still in use"): when the window of
+  Android goes while an image is taken, and after the card is lost.
+- Change 7, Vulkan (`src/vulkan/semaphore_list.rs`, wgpu's pull request 10677). When a submit has signals with a value, all of them get one.
+- Why: the driver of Imagination cards reads a value for each one, and reads past the end of the list.
+- Test of 5 to 7 and of change 5 of `wgpu-core`: a program that opens a window with Vulkan on the Mac (MoltenVK) and takes it away
+  in 6 ways, with an image taken, drawn or not, and with the card lost. Before, all 6 runs ended with the message above.
+  Now none does, and it opens 40 windows more with no error. What the drivers of Mali and Imagination do wrong does not happen on a Mac:
+  5 and 7 come as wgpu tested them.
+- Change 8: `src/lib.rs` (`driver_answer`) and `src/vulkan/mod.rs` keep the last error that Vulkan answered, for the message above.
 - Removed from the copy: `Cargo.toml.orig`, `Cargo.lock`.
 - Drop when: a wgpu release sends one command buffer per submit (its CHANGELOG, "Metal") and says when a pass did not fit in the
   memory inside the card, and Bevy or wgpu keeps the pipelines of Vulkan in a file by itself.

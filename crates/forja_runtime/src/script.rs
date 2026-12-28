@@ -2321,6 +2321,10 @@ fn vibrate(s: &mut Shared, force: f32, ms: u32) -> R<()> {
     Ok(())
 }
 const ON_PHONE: bool = cfg!(any(target_os = "android", target_os = "ios"));
+/// A line of the engine itself in the next crash report, like `crash_log` of the scripts.
+pub(crate) fn crash_log(world: &World, text: &str) {
+    if let Some(s) = world.get_resource::<Scripts>() { let _ = svc(&mut s.shared.lock().unwrap(), "crash.log", serde_json::json!({"text": text}), crate::services::Ask::Silent); }
+}
 /// Pedido de servico do celular (services.rs): sem dono, a resposta vira on_ad, on_receipt, on_purchase, on_login ou on_push.
 /// No computador, sem resposta escolhida pelo bot, vale a do modo teste.
 fn svc(s: &mut Shared, name: &'static str, data: serde_json::Value, ask: crate::services::Ask) -> R<i64> {

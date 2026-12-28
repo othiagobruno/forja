@@ -264,6 +264,20 @@ pub mod noop;
 pub mod vulkan;
 
 pub mod auxil;
+
+/// (Forja) The last error that the driver answered (a `VkResult`), for the message of a device that is lost: `DeviceError` only
+/// keeps one of three kinds, and what stopped a phone far away is only known by its message. 0 = none yet.
+pub mod driver_answer {
+    use core::sync::atomic::{AtomicI32, Ordering::Relaxed};
+    static LAST: AtomicI32 = AtomicI32::new(0);
+    #[cfg_attr(not(vulkan), allow(dead_code))]
+    pub(crate) fn set(code: i32) {
+        LAST.store(code, Relaxed);
+    }
+    pub fn last() -> i32 {
+        LAST.load(Relaxed)
+    }
+}
 pub mod api {
     #[cfg(dx12)]
     pub use super::dx12::Api as Dx12;

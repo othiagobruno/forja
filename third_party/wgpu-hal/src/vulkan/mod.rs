@@ -1673,6 +1673,7 @@ fn map_pipeline_err(err: vk::Result) -> crate::DeviceError {
 /// Returns [`crate::DeviceError::Unexpected`] or panics if the `internal_error_panic`
 /// feature flag is enabled.
 fn get_unexpected_err(_err: vk::Result) -> crate::DeviceError {
+    crate::driver_answer::set(_err.as_raw());
     #[cfg(feature = "internal_error_panic")]
     panic!("Unexpected Vulkan error: {_err:?}");
 
@@ -1682,12 +1683,14 @@ fn get_unexpected_err(_err: vk::Result) -> crate::DeviceError {
 
 /// Returns [`crate::DeviceError::OutOfMemory`].
 fn get_oom_err(_err: vk::Result) -> crate::DeviceError {
+    crate::driver_answer::set(_err.as_raw());
     crate::DeviceError::OutOfMemory
 }
 
 /// Returns [`crate::DeviceError::Lost`] or panics if the `device_lost_panic`
 /// feature flag is enabled.
 fn get_lost_err() -> crate::DeviceError {
+    crate::driver_answer::set(vk::Result::ERROR_DEVICE_LOST.as_raw());
     #[cfg(feature = "device_lost_panic")]
     panic!("Device lost");
 

@@ -151,6 +151,17 @@ where
         );
         result
     }
+
+    /// Like `get`, for an item that may be gone already.
+    pub(crate) fn try_get(&self, id: Id<T::Marker>) -> Option<T> {
+        let (index, epoch) = id.unzip();
+        match self.map.get(index as usize) {
+            Some(&Element::Occupied(ref v, storage_epoch)) if storage_epoch == epoch => {
+                Some(v.clone())
+            }
+            _ => None,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -220,5 +231,16 @@ mod tests {
         let mut storage = Storage::new();
         storage.insert(id(0, 1), TestItem);
         storage.get(id(0, 2));
+    }
+
+    #[test]
+    fn try_get_only_finds_the_same_item() {
+        let mut storage = Storage::new();
+        storage.insert(id(0, 1), TestItem);
+        assert!(storage.try_get(id(0, 1)).is_some());
+        assert!(storage.try_get(id(0, 2)).is_none());
+        assert!(storage.try_get(id(7, 1)).is_none());
+        storage.remove(id(0, 1));
+        assert!(storage.try_get(id(0, 1)).is_none());
     }
 }
