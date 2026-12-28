@@ -164,6 +164,7 @@ pub struct Shared {
     /// Textos de `idiomas/*.json` e o idioma em uso. `lang_gen` sobe a cada troca: quem mostra `@chave` redesenha.
     pub langs: core::lang::Langs,
     pub lang: String,
+    pub hardware: crate::hardware::Hardware,
     pub lang_gen: u64,
     /// Estado da camera de cinema, para camera_info().
     pub cam: rig::Info,
@@ -1053,6 +1054,10 @@ fn engine(sh: Arc<Mutex<Shared>>, reg: &mut Vec<(&'static str, usize)>) -> Engin
     });
     f!("max_fps", |s| -> i64 { Ok(s.max_fps as i64) });
     f!("fps", |s| -> f32 { Ok(s.fps) });
+    f!("device_info", |s| -> Map {
+        let h = &s.hardware;
+        Ok(Map::from([("phone".into(), h.phone().into()), ("platform".into(), h.platform.clone().into()), ("model".into(), h.model.clone().into()), ("api".into(), h.api.clone().into()), ("memory_mb".into(), (h.memory_mb as rhai::INT).into()), ("cores".into(), (h.cores as rhai::INT).into()), ("gpu".into(), h.gpu.clone().into()), ("quality".into(), h.quality().name().into())]))
+    });
     f!("exists", |s, id: &str| -> bool { Ok(s.objs.contains_key(id)) });
     f!("has_tag", |s, id: &str, tag: &str| -> bool { Ok(s.objs.get(id).is_some_and(|o| o.tags.iter().any(|t| t == tag))) });
     f!("find_tag", |s, tag: &str| -> Array { Ok(s.tagged.get(tag).into_iter().flatten().map(|k| k.clone().into()).collect()) });
@@ -2351,7 +2356,7 @@ impl Shared {
     fn opened(&mut self) {
         if self.step != OPENING + 1 || self.quality_asked || self.saves.remove(SAVED_QUALITY).is_none() { return; }
         self.saves_dirty = true;
-        self.cmds.push(Cmd::Quality(crate::visual::QualityLevel::default().0));
+        self.cmds.push(Cmd::Quality(crate::visual::QualityLevel::of(&self.hardware).0));
     }
 }
 fn vibration_on(s: &Shared) -> bool { s.saves.get(SAVED_VIBRATION).and_then(|v| v.as_bool()).unwrap_or(true) }

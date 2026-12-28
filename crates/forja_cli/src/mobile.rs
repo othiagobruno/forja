@@ -369,6 +369,7 @@ pub fn build_with(root: &Path, t: Target, on: &mut dyn FnMut(Value)) -> Result<V
 fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     const T: &str = "aarch64-apple-ios-sim";
     let uses = script_uses(root);
+    let p = &crate::iphone_packs::in_simulator(p);
     if let Some(problem) = crate::iphone::problem(root, p)? { return Ok(json!({"ok": false, "stage": "environment", "issues": [problem]})); }
     let phone = crate::iphone::build(root, p, &uses, true, f, (0.08, 0.20))?;
     f.stage("compile", "Compiling the game for iOS (the first time takes a few minutes)", 0.20);
@@ -380,8 +381,10 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let app = root.join(".forja/ios/Game.app");
     fs::create_dir_all(&app).map_err(|e| e.to_string())?;
     fs::copy(target_dir().join(T).join("release/forja_player"), app.join("Game")).map_err(|e| e.to_string())?;
-    let swap = textures_if(root, Card::Phone, p, p.ios.compress_textures, f)?;
+    let mut swap = textures_if(root, Card::Phone, p, p.ios.compress_textures, f)?;
+    let packs = crate::iphone_packs::make(root, p, &mut swap, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
+    crate::iphone_packs::place(packs.as_ref(), &app)?;
     f.line(&folders_line(&app.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     // Icones soltos + CFBundleIconFiles: o simulador aceita sem catalogo de assets (actool).
@@ -398,8 +401,10 @@ fn ios(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     f.stage("sign", "Signing for the simulator", 0.95);
     // What is inside comes first: the signature of the app covers it.
     exec(Command::new("codesign").args(["--force", "--sign", "-"]).arg(app.join("Frameworks/ForjaNative.framework")).arg(&app), "sign for the simulator", f, (0.95, 0.99), "", 1)?;
-    Ok(json!({"ok": true, "app": app, "bundle_id": p.bundle_id, "bytes": size(&app),
-        "next": format!("xcrun simctl install booted '{}' && xcrun simctl launch booted {}", app.display(), p.bundle_id)}))
+    let mut v = json!({"ok": true, "app": app, "bundle_id": p.bundle_id, "bytes": size(&app),
+        "next": format!("xcrun simctl install booted '{}' && xcrun simctl launch booted {}", app.display(), p.bundle_id)});
+    if let Some(l) = &packs { v["packs"] = crate::iphone_packs::result(root, l); }
+    Ok(v)
 }
 
 /// .ipa da App Store (S3): o jogo compilado para o aparelho, sem o modo de desenvolvimento, icone no catalogo de
@@ -426,8 +431,10 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     f.stage("package", "Packaging the app with the game files", 0.80);
     let names = crate::iphone::names(&phone, root, p, &game, f)?;
     exec(Command::new("strip").arg(&game), "take the names of the functions out of the app", f, (0.82, 0.83), "", 1)?;
-    let swap = textures_if(root, Card::Phone, p, p.ios.compress_textures, f)?;
+    let mut swap = textures_if(root, Card::Phone, p, p.ios.compress_textures, f)?;
+    let packs = crate::iphone_packs::make(root, p, &mut swap, f)?;
     let a = assets(root, &app.join("assets"), &swap)?;
+    crate::iphone_packs::place(packs.as_ref(), &app)?;
     f.line(&folders_line(&app.join("assets")));
     f.line(&format!("game files: {} copied, {} unchanged, {} deleted", a.copied, a.kept, a.removed));
     let icons = app_icon(root, p, &stage, &app, f)?;
@@ -449,6 +456,7 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
     let mut v = json!({"ok": true, "ipa": ipa, "bundle_id": p.bundle_id, "version": p.version, "build": code(p).to_string(), "bytes": size(&ipa), "app_bytes": size(&app),
         "next": "Run forja store plan apple: it lists build:upload_ipa, which sends this file only after you approve it. Forja does not publish on its own."});
     if let Some(n) = names { v["crash_names"] = n; }
+    if let Some(l) = &packs { v["packs"] = crate::iphone_packs::result(root, l); }
     Ok(v)
 }
 

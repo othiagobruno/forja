@@ -168,6 +168,7 @@ Play from offering the game to a phone without it, where it can't open.
 | `encryption_exempt` | true | only system encryption (HTTPS): skips the export question | |
 | `info_plist` | none | any other key (SDKs, `SKAdNetworkItems`...) in JSON | doesn't replace a key that another field controls (id, version, icon, `usage`...) |
 | `compress_textures` | true | the same step as Android `compress_textures` (section 17). Every iPhone GPU reads ASTC (Apple A8 and later), also the simulator on Apple Silicon | `ios_simulator` and `ios_release` |
+| `packs_url` | none | https address of the folder with the `fast_follow` and `on_demand` packs of `android.asset_packs`: they leave the iPhone app, which downloads them from there (section 7.6). Without it, every pack goes inside the app | https, with a pack to download |
 
 The phone services add their own keys (`GADApplicationIdentifier`, `SKAdNetworkItems`, `GIDClientID`, Google's return address); a key
 written here wins. `usage.tracking` turns on Apple's tracking question before the first ad, and `usage.photos_add` is for `save_image()`.
@@ -227,6 +228,25 @@ says what to turn on.
     that uses the feature, never into the repository or the engine binary, and every new SDK goes through the CTO first.
 - **Without the library** (test APK, Test mode): the files go inside the app, and the Java side answers right away:
   "ready" for `pack.states` and `pack.fetch`, and "not installed" for `pack.remove`.
+
+**iPhone** (`ios.packs_url`, `iphone_packs.rs` and `templates/ios-services/ForjaPacks.swift`). Without this address, every pack goes inside
+the app and is ready at once. With it, the `fast_follow` and `on_demand` packs leave the app, and the scripts are the same as on Android.
+- **Why an address of the game** (Apple's pages read on 28/12/2026). On-Demand Resources is deprecated in iOS 27, and from early 2027 App
+  Store Connect doesn't take it from an app that never used it
+  (<https://developer.apple.com/help/app-store-connect/reference/app-uploads/on-demand-resources-size-limits/>). The packs that Apple
+  hosts (Background Assets) need iOS 26 and a review of their own, ten packs at a time. An address works from iOS 15 on.
+- **Build.** Each pack becomes one file in `.forja/ios/packs`, `<name>-<hash>.aar` (Apple Archive, LZMA, made with macOS's `aa`), and the
+  answer of the build has the folder, the number of files, the bytes and the address in `packs`. **Forja doesn't upload them:** put them at the
+  address before the app goes to TestFlight or the App Store. The same files make the same pack with the same name. A pack that changed gets
+  another name, so leave there the files of the versions that players still have.
+- **In the game.** The app has the list with the SHA-256 of each file and doesn't open anything else. The packs stay in Application Support,
+  out of the backup; the ones of an earlier version leave when the app opens. `fast_follow` waits for Wi-Fi; `pack_load` uses any connection.
+- **Codes** that only the iPhone has: `broken_download` (what arrived is not the file of this version) and `server_error`. It also uses
+  `no_internet`, `no_space` and `pack_not_found`.
+- **Rules of the App Store.** Only data goes in a pack (2.5.2): scenes and scripts can't. The first level has to work without a download, or
+  the game has to say the size and ask first (4.2.3).
+- **To try it in the simulator,** where the packs go inside the app: build with `FORJA_PACKS_URL=http://localhost:8000` and serve the folder with
+  `python3 -m http.server 8000 -d .forja/ios/packs`.
 
 ### 7.7 Phone services (`services`)
 

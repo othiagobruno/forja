@@ -51,7 +51,7 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
   the camera stays as it was.
 - **Script**: `set_visual(name)` (the sun moves to the style's time too), `set_time_of_day(h)`,
   `time_of_day()`, `light_flicker(id, strength, speed[, kind])`, `set_quality(name)`, `set_render_scale(scale)`,
-  `render_scale()`.
+  `render_scale()`, `device_info()`.
 - **Idle editor**: nothing runs per frame. Sky and fog are only recomputed when something changes; the sun only
   recomputes its aim when it is moved.
 
@@ -72,6 +72,12 @@ Code: `forja_core/src/visual.rs` (schema, time of day, sky colors, flicker, styl
 | Edge smoothing (`antialias`) | — | FXAA | MSAA 4x (FXAA on Android) |
 | Smoothing over time (`antialias: "taa"`) | FXAA | ✓ | ✓ |
 | Color, tonemapping, fog, flicker, time of day | ✓ | ✓ | ✓ |
+- **Which one a phone opens with** (`hardware.rs`): the last one that the game asked for in its first second. With none, the one that fits
+  the device: medium, or low on an Android phone with less than 5,000 MB of memory, fewer than 6 processors or a weak graphics card
+  (Adreno below 640, Mali-G57 and below, G310, G510, PowerVR; G68 and an unknown name need 7,000 MB for medium), and on an iPhone X or
+  older. Never high: that is for the player to choose. `device_info()` gives the script the same facts, and
+  `"device": {"memory_mb": 3700, "gpu": "Mali-G52"}` in the plan of a run acts like that phone.
+
 Sabrina's particles follow the same quality (`particles::Quality`).
 
 ### Simple graphics cards (many phones), 20/12

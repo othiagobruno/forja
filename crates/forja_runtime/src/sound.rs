@@ -75,7 +75,8 @@ impl Disk {
     }
     fn open(&self, path: &str) -> Result<Box<dyn File>, String> {
         match &self.0 {
-            Some(root) => std::fs::File::open(core::ops::inside(root, path)?).map(|f| Box::new(BufReader::with_capacity(32 << 10, f)) as Box<dyn File>).map_err(|_| format!("sound '{path}' doesn't exist")),
+            // iPhone: a sound of a downloaded pack is outside the app (packs.rs).
+            Some(root) => std::fs::File::open(match crate::packs::find(path) { Some(f) => f, None => core::ops::inside(root, path)? }).map(|f| Box::new(BufReader::with_capacity(32 << 10, f)) as Box<dyn File>).map_err(|_| format!("sound '{path}' doesn't exist")),
             #[cfg(target_os = "android")]
             None => {
                 // Musica num pacote baixado (fast_follow, on_demand) mora fora do APK (packs.rs).
