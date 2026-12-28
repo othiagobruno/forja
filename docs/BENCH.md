@@ -1831,7 +1831,10 @@ before and after in turns, 3 rounds, median.
 - The 12 MB are the versions that this flight never needed.
 - The opening of a game whose script asks for another quality still makes both sets the first time: 106 before, 118 now. The next one makes 55.
 - With regions (`regions: {size: 100, load: 200}`) the same flight takes 0.68 ms per frame and 693 MB, and a version is made when the region
-  arrives, 200 m away.
+  arrives, 200 m away. That flight has no scripts, and the regions also took away the hidden objects that the game keeps in the middle of the map
+  for its scripts to use. The whole game, with its scripts and those objects kept (`always`), gains much less, two runs each: 6.2 and 6.3 ms
+  without regions, 5.7 and 5.6 ms with them, and what is past 200 m disappears. With only what the game already hid by distance in regions the time
+  is the same. Without its 16,000 hidden meshes, 5.4 and 5.0 ms and 112 MB less: that is where the weight is.
 - Tried and left out: not drawing what is a point or two on the screen (810 → 794 draws, the same frame time), and asking for the files of a
   region little by little (no difference).
 - The photo of frame 300 of that flight is the same byte for byte; in the one of frame 120, 10 points change by 1 of 255, also with
