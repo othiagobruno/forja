@@ -3103,8 +3103,13 @@ fn on_ws(c, tipo, dados) {{
             }
         }
     }
-}
+
+    #[test]
+    fn pad_with_an_empty_text_is_an_error() {
+        let e = engine(Default::default(), &mut vec![]);
         // With nothing to fill with, the function of the language never came back, and no limit saw it.
         let err = e.run("let s = \"7\"; s.pad(3, \"\");").unwrap_err().to_string();
         assert!(err.contains("the text to fill with is empty"), "{err}");
         assert_eq!(e.eval::<String>("let s = \"7\"; s.pad(4, \"ab\"); s.pad(2, \"\"); s").unwrap(), "7aba");
+    }
+}
