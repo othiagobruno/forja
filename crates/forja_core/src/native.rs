@@ -270,11 +270,16 @@ pub struct Ios {
     /// The textures of 3D objects go into the app compressed (ASTC), with 4 to 16 times less video memory. false = as they are
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub compress_textures: bool,
+    /// Address (https) where the fast_follow and on_demand packs of android.asset_packs are for the iPhone, like
+    /// https://files.mygame.com/packs. They leave the app, and each build puts them in .forja/ios/packs for you to upload there.
+    /// Without it, they all go inside the iPhone app
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub packs_url: Option<String>,
 }
 impl Default for Ios {
     fn default() -> Self {
         Ios { min_ios: ios_min(), devices: both(), status_bar_hidden: true, usage: BTreeMap::new(), url_schemes: vec![], background_modes: vec![],
-            encryption_exempt: true, info_plist: BTreeMap::new(), compress_textures: true }
+            encryption_exempt: true, info_plist: BTreeMap::new(), compress_textures: true, packs_url: None }
     }
 }
 impl Ios { pub fn is_default(&self) -> bool { *self == Ios::default() } }
@@ -345,6 +350,11 @@ pub fn check(root: &Path, splash: Option<&Splash>, names: &BTreeMap<String, Stri
         if !USAGE.iter().any(|(u, _)| u == k) { v.push(issue("ios", format!("unknown permission '{k}' in usage"), format!("Use one of these: {}", USAGE.map(|u| u.0).join(", ")))); }
         if t.trim().len() < 10 { v.push(issue("ios", format!("reason for '{k}' is too short"), "Tell the player why the game needs this; Apple rejects vague reasons")); }
     }
+    if let Some(u) = &i.packs_url {
+        let host = u.strip_prefix("https://").and_then(|x| x.split('/').next()).unwrap_or("");
+        if !host.contains('.') || u.contains(|c: char| c.is_whitespace() || "?#\"<>\\".contains(c)) { v.push(issue("ios", format!("invalid packs_url '{u}'"), "Use the https address of the folder with the packs, like https://files.mygame.com/packs")); }
+        if !a.asset_packs.iter().any(|k| k.mode != PackMode::InstallTime) { v.push(issue("ios", "packs_url without a pack to download", "Give a pack of android.asset_packs the mode on_demand or fast_follow, or remove packs_url")); }
+    }
     for s in &i.url_schemes { if !scheme_ok(s) { v.push(issue("ios", format!("invalid scheme '{s}'"), "Use lowercase letters, digits, +, . or -, like mygame")); } }
     for m in &i.background_modes { if !BACKGROUND.contains(&m.as_str()) { v.push(issue("ios", format!("unknown background mode '{m}'"), format!("Use: {}", BACKGROUND.join(", ")))); } }
     for (k, x) in &i.info_plist {
@@ -395,6 +405,18 @@ mod tests {
 #[cfg(test)]
 mod pack_tests {
     use super::*;
+    #[test]
+    fn iphone_pack_address_is_checked() {
+        let d = std::env::temp_dir();
+        let found = |url: &str, mode| {
+            let a = Android { asset_packs: vec![AssetPack { name: "level2".into(), folders: vec![], mode }], ..Android::default() };
+            let e = check(&d, None, &BTreeMap::new(), &a, &Ios { packs_url: Some(url.into()), ..Ios::default() });
+            e.iter().filter(|x| x.message.contains("packs_url")).count()
+        };
+        for good in ["https://files.mygame.com", "https://files.mygame.com/packs/"] { assert_eq!(found(good, PackMode::OnDemand), 0, "{good}"); }
+        for bad in ["http://files.mygame.com", "files.mygame.com", "https://", "https://files.mygame.com/a b", "https://files.mygame.com/?x=1"] { assert_eq!(found(bad, PackMode::OnDemand), 1, "{bad}"); }
+        assert_eq!(found("https://files.mygame.com", PackMode::InstallTime), 1, "nothing to download");
+    }
     #[test]
     fn pacotes_conferidos() {
         let d = std::env::temp_dir().join(format!("forja-pacotes-{}", std::process::id()));

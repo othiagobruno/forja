@@ -9,6 +9,7 @@ mod doctor;
 mod files;
 mod geometry;
 mod iphone;
+mod iphone_packs;
 mod mcp;
 mod mobile;
 mod native;
