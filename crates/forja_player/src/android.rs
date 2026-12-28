@@ -108,34 +108,3 @@ pub extern "system" fn Java_com_forja_player_ForjaNative_onPack(mut env: JNIEnv,
     let (n, st, p, e) = (s(&name), s(&state), s(&path), s(&error));
     forja_runtime::packs::report(&n, &st, done.max(0) as u64, total.max(0) as u64, &p, &e);
 }
-
-/// Arquivos do jogo no celular: o de um pacote baixado (fast_follow, on_demand) mora fora do APK, na pasta que a
-/// Play escolheu (forja_runtime::packs::find); o resto vem do APK como sempre. Sem pacote baixado, um atomico a mais.
-pub struct PackReader(bevy::asset::io::android::AndroidAssetReader);
-pub fn register_source(app: &mut bevy::prelude::App) {
-    use bevy::asset::{AssetApp, io::{AssetSourceBuilder, AssetSourceId}};
-    app.register_asset_source(AssetSourceId::Default, AssetSourceBuilder::new(|| Box::new(PackReader(bevy::asset::io::android::AndroidAssetReader))));
-}
-/// Bytes do arquivo se ele for de um pacote baixado.
-fn from_pack(path: &std::path::Path) -> Option<Result<Vec<u8>, bevy::asset::io::AssetReaderError>> {
-    use bevy::asset::io::AssetReaderError;
-    let file = forja_runtime::packs::find(&path.to_str()?.replace('\\', "/"))?;
-    Some(std::fs::read(&file).map_err(|e| if e.kind() == std::io::ErrorKind::NotFound { AssetReaderError::NotFound(path.to_path_buf()) } else { AssetReaderError::Io(e.into()) }))
-}
-fn meta_of(path: &std::path::Path) -> std::path::PathBuf { let mut m = path.as_os_str().to_owned(); m.push(".meta"); m.into() }
-impl bevy::asset::io::AssetReader for PackReader {
-    async fn read<'a>(&'a self, path: &'a std::path::Path) -> Result<Box<dyn bevy::asset::io::Reader + 'a>, bevy::asset::io::AssetReaderError> {
-        if let Some(b) = from_pack(path) { return Ok(Box::new(bevy::asset::io::VecReader::new(b?))); }
-        Ok(Box::new(self.0.read(path).await?))
-    }
-    async fn read_meta<'a>(&'a self, path: &'a std::path::Path) -> Result<Box<dyn bevy::asset::io::Reader + 'a>, bevy::asset::io::AssetReaderError> {
-        if let Some(b) = from_pack(&meta_of(path)) { return Ok(Box::new(bevy::asset::io::VecReader::new(b?))); }
-        Ok(Box::new(self.0.read_meta(path).await?))
-    }
-    async fn read_directory<'a>(&'a self, path: &'a std::path::Path) -> Result<Box<bevy::asset::io::PathStream>, bevy::asset::io::AssetReaderError> {
-        self.0.read_directory(path).await
-    }
-    async fn is_directory<'a>(&'a self, path: &'a std::path::Path) -> Result<bool, bevy::asset::io::AssetReaderError> {
-        self.0.is_directory(path).await
-    }
-}

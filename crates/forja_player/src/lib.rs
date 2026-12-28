@@ -8,6 +8,8 @@ use forja_runtime::{ForjaPlugin, frame_rate::MaxFps, rhythm::Rhythm};
 mod ios;
 #[cfg(target_os = "android")]
 mod android;
+#[cfg(any(target_os = "android", target_os = "ios"))]
+mod packs;
 #[cfg(feature = "dev")]
 pub mod dev;
 
@@ -52,12 +54,18 @@ pub fn app(project: Option<String>) -> App {
     let dev = dev::start();
     #[cfg(feature = "dev")]
     if let Some(s) = &dev { dev::register_source(&mut app, s); }
-    // Android: arquivos de pacote baixado (fast_follow, on_demand) vem da pasta da Play; o resto, do APK.
-    // No Modo de teste quem le e a copia do editor (dev.rs), com tudo junto.
-    #[cfg(all(target_os = "android", feature = "dev"))]
-    if dev.is_none() { android::register_source(&mut app); }
-    #[cfg(all(target_os = "android", not(feature = "dev")))]
-    android::register_source(&mut app);
+    // Phone: the files of a downloaded pack (fast_follow, on_demand) come from its folder; the others, from the app.
+    // In Test mode it is the editor's copy that is read (dev.rs), with everything together.
+    #[cfg(feature = "dev")]
+    let own = dev.is_none();
+    #[cfg(not(feature = "dev"))]
+    let own = true;
+    #[cfg(target_os = "android")]
+    if own { packs::register_source(&mut app, || bevy::asset::io::android::AndroidAssetReader); }
+    #[cfg(target_os = "ios")]
+    if own { packs::register_source(&mut app, || bevy::asset::io::file::FileAssetReader::new("assets")); }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let _ = own;
     #[cfg(feature = "dev")]
     let log = bevy::log::LogPlugin { custom_layer: dev::log_layer, ..forja_runtime::thrift::log() };
     #[cfg(not(feature = "dev"))]

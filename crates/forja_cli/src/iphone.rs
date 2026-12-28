@@ -18,7 +18,7 @@ const fn firebase(name: &'static str) -> Lib { Lib { from: FIREBASE, version: "1
 /// A service: its Swift file (templates/ios-services), its libraries and the word that turns its code on (templates/ios/Package.swift).
 /// The versions of the libraries that these ones bring are in templates/ios/Package.resolved.
 struct Part { name: &'static str, swift: &'static str, libs: &'static [Lib], word: &'static str, on: fn(&Project, &Uses) -> bool }
-const PARTS: [Part; 9] = [
+const PARTS: [Part; 10] = [
     Part { name: "ads", swift: "ForjaAds", word: "ADS", on: |p, _| set(&p.services.admob.ios_app_id), libs: &[
         Lib { from: "https://github.com/googleads/swift-package-manager-google-mobile-ads.git", version: "13.13.0", name: "GoogleMobileAds" },
         Lib { from: "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git", version: "3.1.0", name: "GoogleUserMessagingPlatform" }] },
@@ -30,6 +30,7 @@ const PARTS: [Part; 9] = [
     Part { name: "Crashlytics", swift: "ForjaCrash", word: "CRASHLYTICS", libs: &[firebase("FirebaseCore"), firebase("FirebaseCrashlytics")], on: |p, _| firebase_file(p).is_some() && p.services.firebase.crashlytics },
     Part { name: "Remote Config", swift: "ForjaRemote", word: "REMOTE_CONFIG", libs: &[firebase("FirebaseCore"), firebase("FirebaseRemoteConfig")], on: |p, _| firebase_file(p).is_some() && p.services.firebase.remote_config },
     Part { name: "rating window", swift: "ForjaReview", word: "REVIEW", libs: &[], on: |_, u| u.review },
+    Part { name: "file packs", swift: "ForjaPacks", word: "PACKS", libs: &[], on: |p, _| crate::iphone_packs::on(p) },
     // Its code is in ForjaNative.swift, but Apple asks why an app touches the photos: only the ones with save_image() do.
     Part { name: "photo gallery", swift: "", word: "GALLERY", libs: &[], on: |_, u| u.gallery },
 ];
@@ -102,6 +103,8 @@ pub fn plist(p: &Project, u: &Uses) -> Vec<(&'static str, Value)> {
     }
     // Without a reason the phone closes the game when it asks. The project's own text (`ios.usage.photos_add`) wins.
     if u.gallery && !p.ios.usage.contains_key("photos_add") { v.push(("NSPhotoLibraryAddUsageDescription", json!("To save the pictures you choose in your photos"))); }
+    // Only in the simulator (iphone_packs::TRY): forja.json just takes https.
+    if crate::iphone_packs::on(p) && p.ios.packs_url.as_deref().is_some_and(|u| u.starts_with("http://")) { v.push(("NSAppTransportSecurity", json!({"NSAllowsLocalNetworking": true}))); }
     v.retain(|(k, _)| !p.ios.info_plist.contains_key(*k));
     v
 }
@@ -126,7 +129,8 @@ pub(crate) fn no_apple_sign_in(p: &Project) -> Value {
 
 /// A project with every service on, with ids that don't exist.
 fn everything() -> Result<(Project, Uses), String> {
-    let p = serde_json::from_value(json!({"name": "Game", "bundle_id": "com.studio.game", "start_scene": "main", "services": {
+    let p = serde_json::from_value(json!({"name": "Game", "bundle_id": "com.studio.game", "start_scene": "main",
+        "ios": {"packs_url": "https://files.studio.com/packs"}, "android": {"asset_packs": [{"name": "level_2", "folders": ["models/level2"], "mode": "on_demand"}]}, "services": {
         "firebase": {"ios": "config/GoogleService-Info.plist", "analytics": true, "crashlytics": true, "remote_config": true},
         "admob": {"ios_app_id": "ca-app-pub-1~2"}, "store": {"products": [{"id": "gems", "kind": "consumable"}]},
         "login": {"google_web_client_id": "1-web.apps.googleusercontent.com", "google_ios_client_id": "1-ios.apps.googleusercontent.com", "apple": true}}})).map_err(|e| e.to_string())?;
@@ -139,7 +143,7 @@ pub fn check() -> Result<Value, String> {
     let mut f = Feed::new(&mut log);
     let d = std::env::temp_dir().join(format!("forja-phone-services-{}", std::process::id()));
     let (all, uses) = everything()?;
-    let plain = Project { services: Default::default(), ..all.clone() };
+    let plain = Project { services: Default::default(), ios: Default::default(), ..all.clone() };
     let r = build(&d, &plain, &Uses::default(), false, &mut f, (0.0, 0.1)).and_then(|_| build(&d, &all, &uses, false, &mut f, (0.1, 1.0)));
     let _ = fs::remove_dir_all(&d);
     r.map(|_| json!({"ok": true}))

@@ -32,7 +32,7 @@ pub enum Flicker {
     Siren,
 }
 
-/// Effects quality level. On phones the default is medium.
+/// Effects quality level. On phones the default is low or medium, by the device.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Quality {
@@ -54,6 +54,7 @@ impl Quality {
             _ => None,
         }
     }
+    pub fn name(self) -> &'static str { match self { Self::Low => "low", Self::Medium => "medium", Self::High => "high" } }
 }
 
 /// Ready-made visual style. Fields filled in the component override the style.

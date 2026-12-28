@@ -1847,6 +1847,26 @@ before and after in turns, 3 rounds, median.
   `script::tests::a_game_opens_with_the_quality_of_the_last_time`.
 - Not measured on a phone.
 
+## A weak phone opens on low (28/12/2026)
+
+Every phone opened on medium. Now the first opening looks at the memory, the processors and the graphics card (`hardware.rs`), and a weak one opens on
+low. The script reads the same facts, and the model, the system and what draws, with `device_info()`.
+
+What the change of level is worth, in a whole city game: the same drive of 600 frames, release on this Mac, `"card": "old_phone"`, 2400x1080,
+`"profile": true`, `FORJA_THREADS=2`, `FORJA_PERF_GPU=1`.
+
+| | medium (before, on a weak phone) | low (now) |
+|---|---|---|
+| Draws per frame, average (camera + shadows) | 986 (418 + 568) | **698** (416 + 281) |
+| Frame, p50 | 7.3 ms (two runs: 7.29 and 7.33) | **6.05 ms** |
+| The same at 70% of the resolution | 7.09 ms | 5.81 ms |
+
+- On this Mac the time is almost all of the processor: the graphics card has far more strength than the one of a phone, so what low saves there (glow,
+  edge smoothing and a second band of sun shadow) does not show in these numbers.
+- LEVE: read once when the game opens. Nothing runs per frame, and a computer opens as before.
+- Tests: `hardware::tests`, `visual::tests::a_weak_phone_opens_on_low`, `phone::the_script_knows_the_device`.
+- Not measured on a phone.
+
 ## Fewer draws for the screens (28/12)
 
 A screen with many small images and texts between them asked the card for a draw at each change of image. Now small images (up to 256 points)

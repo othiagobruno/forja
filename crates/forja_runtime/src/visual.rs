@@ -19,18 +19,25 @@ impl QualityLevel {
     /// Editor: media, para o jogo rodando na aba Jogo gastar menos (MSAA 4x, sombra 2048 e lampada com sombra
     /// so quando a pessoa pede). `FORJA_QUALITY=high` volta para a alta.
     pub fn editor() -> Self {
-        Self(std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s)).unwrap_or(Quality::Medium))
+        Self(asked().unwrap_or(Quality::Medium))
     }
+    /// The one that a game opens with on this device when nobody chose.
+    pub(crate) fn of(h: &crate::hardware::Hardware) -> Self { if h.phone() { Self(asked().unwrap_or(h.quality())) } else { Self::default() } }
 }
+
+/// The plan of a run says the quality: it does not follow the device.
+#[derive(Resource)]
+pub(crate) struct Fixed;
 
 /// A lamp or a spot light that just appeared.
 type NewLamp = Or<(Added<PointLight>, Added<SpotLight>)>;
 impl Default for QualityLevel {
     fn default() -> Self {
-        let env = std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s));
-        Self(env.unwrap_or(if cfg!(any(target_os = "ios", target_os = "android")) { Quality::Medium } else { Quality::High }))
+        Self(asked().unwrap_or(if cfg!(any(target_os = "ios", target_os = "android")) { Quality::Medium } else { Quality::High }))
     }
 }
+/// `FORJA_QUALITY=low|medium|high`.
+fn asked() -> Option<Quality> { std::env::var("FORJA_QUALITY").ok().and_then(|s| Quality::from_name(&s)) }
 
 /// Sol com hora do dia.
 #[derive(Component, Clone, Debug)]
@@ -65,7 +72,7 @@ const DOME_RADIUS: f32 = 800.0;
 
 pub fn plugin(app: &mut App) {
     app.init_resource::<QualityLevel>().init_resource::<SkyState>()
-        .add_systems(Startup, (as_last_time, crate::card::limit, crate::envmap::early).chain().after(script::load_saves))
+        .add_systems(Startup, (crate::hardware::read, as_last_time, crate::card::limit, crate::envmap::early).chain().after(script::load_saves))
         .add_systems(Update, ((clock, flicker).run_if(|t: Res<Time<Virtual>>| !t.is_paused()), refresh.run_if(|s: Res<SkyState>| s.dirty), dome_follow).chain())
         // Roda tambem com o editor parado, mas so quando o sol foi movido.
         .add_systems(PostUpdate, aim.before(TransformSystems::Propagate))
@@ -73,10 +80,12 @@ pub fn plugin(app: &mut App) {
         .add_systems(PostUpdate, budget.after(TransformSystems::Propagate).run_if(|q: Query<(), NewLamp>| !q.is_empty()));
 }
 
-/// The game opens with the quality that it asked for in the last opening. `FORJA_QUALITY` and the editor keep their own.
+/// The game opens with the quality that it asked for in the last opening, and the first time with the one that fits the phone. `FORJA_QUALITY` and the editor keep their own.
 fn as_last_time(world: &mut World) {
     if world.contains_resource::<EditMode>() || !world.contains_resource::<script::Scripts>() || std::env::var_os("FORJA_QUALITY").is_some() { return; }
-    if let Some(q) = script::opening_quality(world) { world.insert_resource(QualityLevel(q)); }
+    if let Some(q) = script::opening_quality(world) { world.insert_resource(QualityLevel(q)); return; }
+    let h = world.resource::<crate::hardware::Hardware>();
+    if h.phone() && !world.contains_resource::<Fixed>() { let q = QualityLevel::of(h); world.insert_resource(q); }
 }
 
 fn rgb(s: &str) -> look::Rgb { let c = spawn::color(s).to_linear(); [c.red, c.green, c.blue] }
@@ -515,6 +524,29 @@ pub fn set_flicker(world: &mut World, e: Entity, kind: Flicker, speed: f32, amou
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// First opening on a weak phone: low. The player's choice and the plan of a run come first, and a computer stays as it was.
+    #[test]
+    fn a_weak_phone_opens_on_low() {
+        use crate::hardware::{Hardware, Kind};
+        let opens = |h: Hardware, saved: Option<&str>, fixed: bool| {
+            let mut app = App::new();
+            script::plugin(&mut app);
+            let w = app.world_mut();
+            w.insert_resource(QualityLevel(Quality::High));
+            w.insert_resource(h);
+            if fixed { w.insert_resource(Fixed); }
+            if let Some(q) = saved { script::with(w, |s| { s.saves.insert("@quality".into(), q.into()); }); }
+            crate::hardware::read(w);
+            as_last_time(w);
+            w.resource::<QualityLevel>().0
+        };
+        let weak = Hardware { kind: Kind::Android, memory_mb: 3700, cores: 8, gpu: "Mali-G52".into(), ..default() };
+        let good = Hardware { memory_mb: 7500, gpu: "Adreno (TM) 740".into(), ..weak.clone() };
+        assert_eq!((opens(weak.clone(), None, false), opens(good, None, false)), (Quality::Low, Quality::Medium));
+        assert_eq!((opens(weak.clone(), Some("medium"), false), opens(weak, None, true)), (Quality::Medium, Quality::High));
+        assert_eq!(opens(Hardware::default(), None, false), Quality::High);
+    }
 
     /// Particulas macias contra qualquer objeto leem a profundidade da cena: so na qualidade alta.
     #[test]

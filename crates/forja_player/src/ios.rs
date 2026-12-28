@@ -57,8 +57,9 @@ unsafe extern "C" {
 const RTLD_NOW: c_int = 2;
 
 /// `forja_start` of ForjaNative.swift: the way back for the answer of a request, the text of the keyboard, its height, the tilt, the game
-/// covered or not, and a line in the Console.
-type Start = unsafe extern "C" fn(extern "C" fn(i64, *const c_char), extern "C" fn(*const c_char, i32), extern "C" fn(f32), extern "C" fn(f32, f32, f32), extern "C" fn(bool), extern "C" fn(*const c_char));
+/// covered or not, a line in the Console, and how an extra file pack is.
+type Start = unsafe extern "C" fn(extern "C" fn(i64, *const c_char), extern "C" fn(*const c_char, i32), extern "C" fn(f32), extern "C" fn(f32, f32, f32), extern "C" fn(bool), extern "C" fn(*const c_char),
+    extern "C" fn(*const c_char, *const c_char, i64, i64, *const c_char, *const c_char));
 /// `forja_call`: number of the request, its name and its data in JSON. It takes requests from any thread and copies the texts.
 type Call = unsafe extern "C" fn(i64, *const c_char, *const c_char);
 static CALL: OnceLock<Call> = OnceLock::new();
@@ -76,7 +77,7 @@ pub fn start() -> Result<(), String> {
         let (start, call) = (dlsym(library, c"forja_start".as_ptr()), dlsym(library, c"forja_call".as_ptr()));
         if start.is_null() || call.is_null() { return Err("the phone services of this app are of another version of Forja. Build it again with forja build".into()); }
         let _ = CALL.set(std::mem::transmute::<*mut c_void, Call>(call));
-        std::mem::transmute::<*mut c_void, Start>(start)(answer, typed, keyboard, tilt, away, warning);
+        std::mem::transmute::<*mut c_void, Start>(start)(answer, typed, keyboard, tilt, away, warning, pack);
     }
     device::install(self::call);
     Ok(())
@@ -102,4 +103,7 @@ extern "C" fn typed(whole: *const c_char, how: i32) { device::set_typed(&text(wh
 extern "C" fn keyboard(part: f32) { device::set_keyboard_height(part); }
 extern "C" fn tilt(x: f32, y: f32, z: f32) { device::set_raw_tilt([x, y, z]); }
 extern "C" fn away(covered: bool) { device::set_away(covered); }
+extern "C" fn pack(name: *const c_char, state: *const c_char, done: i64, total: i64, path: *const c_char, error: *const c_char) {
+    forja_runtime::packs::report(&text(name), &text(state), done.max(0) as u64, total.max(0) as u64, &text(path), &text(error));
+}
 extern "C" fn warning(line: *const c_char) { warn!("phone: {}", text(line)); }
