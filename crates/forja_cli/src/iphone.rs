@@ -327,7 +327,7 @@ mod tests {
         let pins = get(&files, "Package.resolved");
         for l in PARTS.iter().flat_map(|x| x.libs) { assert!(pins.contains(l.from.trim_end_matches(".git")) && pins.contains(&format!("\"{}\"", l.version)), "{}", l.name); }
 
-        let plain = Project { services: Default::default(), ..p };
+        let plain = Project { services: Default::default(), ios: Default::default(), ..p };
         let files = package(&plain, &Uses::default()).unwrap();
         assert_eq!(files.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["Package.swift", "Sources/ForjaNative/ForjaNative.swift"]);
         let swift = get(&files, "Package.swift");

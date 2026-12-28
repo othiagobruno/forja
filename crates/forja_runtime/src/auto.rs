@@ -225,7 +225,7 @@ fn play(project: &Path, mut plan: RunPlan, out: &Path, draw: bool, setup: impl F
     }
     let img = app.world_mut().resource_mut::<Assets<Image>>().add(Image::new_target_texture(plan.screen[0], plan.screen[1], TextureFormat::Rgba8UnormSrgb, None));
     // Arquivos de dados do app (read_app_file): os do projeto em .forja/app_files, sem apagar de verdade.
-    script::with(app.world(), |s| { s.rng = plan.seed; s.clock = plan.clock; s.app_dirs = vec![project.join(".forja/app_files")]; s.app_files_keep = true; });
+    script::with(app.world(), |s| { s.rng = plan.seed; s.clock = plan.clock; s.app_dirs = vec![project.join(".forja/app_files")]; s.app_files_keep = true; s.app_prefs_dir = Some(project.join(".forja/app_prefs")); });
     let langs = core::lang::Langs::load(project, &core::ops::load_project(project).map(|p| p.main_language).unwrap_or_else(|_| "pt".into()));
     if let Some(l) = &plan.language && !langs.tables.contains_key(l) { script::error(app.world(), format!("language: the game has no languages/{l}.json")); }
     script::set_langs(app.world(), langs, plan.language.as_deref());
