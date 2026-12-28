@@ -457,9 +457,9 @@ fn ios_store(root: &Path, p: &Project, f: &mut Feed) -> Result<Value, String> {
 pub(crate) fn compile_iphone(min_ios: &str, to: &Path, f: &mut Feed) -> Result<PathBuf, String> {
     const T: &str = "aarch64-apple-ios";
     // O binario leva o mesmo iOS minimo do Info.plist (senao o rustc usa o 10.0).
-    exec(in_engine(Command::new("cargo").args(["rustc", "--release", "--target", T, "-p", "forja_player", "--bin", "forja_player", "--", "-C", "strip=none"]).env("IPHONEOS_DEPLOYMENT_TARGET", min_ios)),
+    exec(in_engine(Command::new("cargo").args(["rustc", "--profile", profile(false), "--target", T, "-p", "forja_player", "--bin", "forja_player", "--", "-C", "strip=none"]).env("IPHONEOS_DEPLOYMENT_TARGET", min_ios)),
         "compile for iPhone", f, (0.20, 0.80), "Compiling ", crates())?;
-    let out = target_dir().join(T).join("release");
+    let out = target_dir().join(T).join(profile(false));
     if let Some(d) = to.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())?; }
     fs::copy(out.join("forja_player"), to).map_err(|e| e.to_string())?;
     Ok(out.join("forja_player.d"))
@@ -643,14 +643,16 @@ fn cargo_ndk(p: &Project, main: &Path, release: bool, f: &mut Feed) -> Result<()
     }
     Ok(())
 }
+/// The Cargo profile of a player: the test app compiles faster (`release`), and the one of the stores is smaller (`phone`).
+fn profile(dev: bool) -> &'static str { if dev { "release" } else { "phone" } }
 /// Compiles the player of one Android processor into `to`. Gives back the list of sources that Cargo wrote.
 pub(crate) fn compile_android(abi: forja_core::native::Abi, min_sdk: u32, dev: bool, to: &Path, f: &mut Feed, span: (f64, f64)) -> Result<PathBuf, String> {
     let sdk = android_sdk();
     let ndk = android_ndk(&sdk).ok_or("Android NDK not found. Run: forja doctor android")?;
-    exec(Command::new("cargo").args(["ndk", "-t", abi.android(), "-P", &min_sdk.to_string(), "build", "--release", "-p", "forja_player", "--lib"]).args(if dev { &["--features", "dev"][..] } else { &[][..] })
+    exec(Command::new("cargo").args(["ndk", "-t", abi.android(), "-P", &min_sdk.to_string(), "build", "--profile", profile(dev), "-p", "forja_player", "--lib"]).args(if dev { &["--features", "dev"][..] } else { &[][..] })
         .env("ANDROID_NDK_HOME", &ndk).env("ANDROID_HOME", &sdk).current_dir(engine()).env("CARGO_TARGET_DIR", target_dir()),
         "compile for Android", f, span, "Compiling ", crates())?;
-    let out = target_dir().join(abi.rust_target()).join("release");
+    let out = target_dir().join(abi.rust_target()).join(profile(dev));
     let made = out.join(crate::prebuilt::ANDROID_LIB);
     // With its date: the quick build replaces in the APK only what changed.
     if let Some(d) = to.parent() { fs::create_dir_all(d).map_err(|e| e.to_string())?; }

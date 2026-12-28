@@ -137,7 +137,7 @@ pub(crate) fn still_missing(missing: &Value, ready: bool) -> Vec<Value> {
 
 /// `forja prebuilt`: checks the ready engine for the app of this project. With `make`, compiles it into the folder instead,
 /// with the options of a new game (only for a Forja release). `players`: other machines already compiled them, and each one is
-/// in `<folder>/<rust target>/release`, as Cargo leaves it.
+/// in `<folder>/<rust target>/release`, as `scripts/prebuilt.sh player` leaves it.
 pub fn command(root: &Path, targets: &[Target], make: bool, players: Option<&Path>) -> Result<Value, String> {
     let shelf = Shelf::from_env().ok_or("FORJA_PREBUILT is not set. Set it to the folder of the ready engine")?;
     let new: Project = serde_json::from_value(json!({"name": "Game", "bundle_id": "com.studio.game", "start_scene": "main"})).map_err(|e| e.to_string())?;

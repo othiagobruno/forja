@@ -56,18 +56,18 @@ player)
     case "${1:-}" in
     android_release)
         t=aarch64-linux-android made=libforja_player.so
-        set -- cargo ndk -t arm64-v8a -P 26 build --release -p forja_player --lib ;;
+        set -- cargo ndk -t arm64-v8a -P 26 build --profile phone -p forja_player --lib ;;
     ios_release)
         t=aarch64-apple-ios made=forja_player
         export IPHONEOS_DEPLOYMENT_TARGET=15.0
-        set -- cargo rustc --release --target $t -p forja_player --bin forja_player -- -C strip=none ;;
+        set -- cargo rustc --profile phone --target $t -p forja_player --bin forja_player -- -C strip=none ;;
     *) stop "usage: scripts/prebuilt.sh player <android_release|ios_release>" ;;
     esac
     FORJA_QUEUE_EXACT=1 sh scripts/queue.sh "$@"
     to=dist/players/$t/release
     mkdir -p "$to"
     # The .d is the list of the sources that Cargo read: `pack` checks it.
-    cp "$CARGO_TARGET_DIR/$t/release/$made" "$CARGO_TARGET_DIR/$t/release/${made%.so}.d" "$to/"
+    cp "$CARGO_TARGET_DIR/$t/phone/$made" "$CARGO_TARGET_DIR/$t/phone/${made%.so}.d" "$to/"
     ls -lh "$to"
     ;;
 pack)

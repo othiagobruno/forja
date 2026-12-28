@@ -8,8 +8,8 @@ use std::{collections::HashMap, fs, io::{BufRead, BufReader, Write}, net::TcpLis
 const CARGO: &str = r#"#!/bin/sh
 echo "$IPHONEOS_DEPLOYMENT_TARGET $*" >> "$HOME/calls"
 case "$*" in
-ndk*) o="$CARGO_TARGET_DIR/aarch64-linux-android/release"; f=libforja_player.so; d=libforja_player.d ;;
-*aarch64-apple-ios*) o="$CARGO_TARGET_DIR/aarch64-apple-ios/release"; f=forja_player; d=forja_player.d ;;
+ndk*) o="$CARGO_TARGET_DIR/aarch64-linux-android/phone"; f=libforja_player.so; d=libforja_player.d ;;
+*aarch64-apple-ios*) o="$CARGO_TARGET_DIR/aarch64-apple-ios/phone"; f=forja_player; d=forja_player.d ;;
 *) exit 1 ;;
 esac
 mkdir -p "$o"; echo "player $f" > "$o/$f"; echo "$o/$f: $PWD/crates/forja_core/src/lib.rs" > "$o/$d"

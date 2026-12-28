@@ -69,6 +69,30 @@ inherits = "release"
 opt-level = "s"
 lto = "fat"
 panic = "abort"
+# The game that goes to the Android and iPhone stores. Like `desktop`, small, but what runs in every frame stays at 3, and a
+# panic still unwinds: the crash report of Android (android.rs) and `sort` of the scripts need it. docs/BUILD_PIPELINE.md §13.
+[profile.phone]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+[profile.phone.package]
+avian3d = { opt-level = 3 }
+bevy_animation = { opt-level = 3 }
+bevy_app = { opt-level = 3 }
+bevy_camera = { opt-level = 3 }
+bevy_ecs = { opt-level = 3 }
+bevy_light = { opt-level = 3 }
+bevy_math = { opt-level = 3 }
+bevy_pbr = { opt-level = 3 }
+bevy_render = { opt-level = 3 }
+bevy_tasks = { opt-level = 3 }
+bevy_transform = { opt-level = 3 }
+forja_runtime = { opt-level = 3 }
+glam = { opt-level = 3 }
+parry3d = { opt-level = 3 }
+rhai = { opt-level = 3 }
+wgpu-core = { opt-level = 3 }
+wgpu-hal = { opt-level = 3 }
 
 # Copies with a fix that no release has yet: what each one changes, why, and when to remove it are in
 # third_party/README.md.

@@ -637,6 +637,30 @@ Fallbacks:
   and the Docker daemon is off today. Building also works on a Linux computer or in CI, with
   `sudo apt install pkg-config libasound2-dev`.
 
+### 13.5 The program of the phone stores (`phone` profile, 27/12/2026)
+`android_release`, `ios_release` and the ready engine (§9.1) compile the player with the `phone` profile of `Cargo.toml`: fat LTO and
+`opt-level = "s"`, as `desktop`. What runs in every frame (the ECS, the 3D, the lights, the transforms, the animation, the
+physics, the scripts, the commands to the card and `forja_runtime`) stays at 3. The development APK, the emulator and the simulator stay in `release`, which compiles faster after a change.
+
+Android also gets the list of addresses that the system fills in when the game opens packed
+(`--pack-dyn-relocs=android`, `crates/forja_player/build.rs`): 7.8 → 1.0 MB. Android reads it like that since version 6.
+
+`libforja_player.so` for arm64, the same code, without the names of the functions:
+
+| | In the phone | Compressed (`zip -9`), about what is downloaded |
+|---|---|---|
+| `release`, as before | 93.6 MB | 33.0 MB |
+| **`phone`, with the packed list** | **81.0 MB** | **28.7 MB** |
+
+- **A panic still unwinds**, unlike in `desktop`: the crash report of Android (`android.rs`) and `sort` of the scripts need it. The
+  tables for that take 15 MB in the phone and 4.2 MB compressed. They are the next thing to look at.
+- **What runs in every frame stays at 3** (`[profile.phone.package]`). Measured on the Mac like an old phone (`"card": "old_phone"`, medium, 300
+  frames, 8 rounds in turns, `release` -> `phone`): big open map, frame p50 4.39 -> 4.19 ms and processor 18.7 -> 19.3 ms; 8,000 objects,
+  4.21 -> 4.22 ms and 5.88 -> 5.98 ms. A first list, without the lights, the tasks, wgpu and `forja_runtime`, gave a file of 77.2 MB
+  (26.2 MB compressed) and took 5% to 10% more of the processor: heat and battery, so it stayed out.
+- The first compile takes about as long as before (8 min for Android, 2 cores).
+- Not opened on a phone or on an emulator yet. All the 329,000 addresses are in the packed list (`llvm-readelf -r`).
+
 
 ## 14. Publishing to the stores (S1 to S3)
 
@@ -735,7 +759,7 @@ Fallbacks:
   (`.forja/ios/Game.ipa`):
   - first it checks the signing (`signing::ready`): the `credential.apple` name, the saved certificate and the
     profile. Anything missing comes back as `issues` with the fix, before compiling;
-  - compiles `forja_player` for `aarch64-apple-ios` (release, without `dev`), with `IPHONEOS_DEPLOYMENT_TARGET` =
+  - compiles `forja_player` for `aarch64-apple-ios` (`phone` profile, §13.5, without `dev`), with `IPHONEOS_DEPLOYMENT_TARGET` =
     `ios.min_ios`, so the binary has the same minimum as the Info.plist. The names of its functions leave when it goes into the app
     (`strip`), after a copy of them for the crash reports (§7.7);
   - packages `.forja/ios-store/Payload/Game.app`: the binary, the game files, the icon in an asset catalog (`actool`,
@@ -752,8 +776,8 @@ Fallbacks:
   - zips `Payload` into the `.ipa`. It never installs on a device.
 - Measured on this Mac (4 cores, empty test project, throwaway certificate and profile): first compile for the
   new target 8 min 15 s; with only the deployment target changed, 6 min 20 s; nothing changed, 3 s (compile
-  0.6 s, package 0.4 s, sign 1.9 s). `.ipa` 31.7 MB (app 84 MB, binary 82 MB: `release` profile; the `desktop`
-  profile, `opt-level "s"`, would make it about half). The test `sign_app_with_saved_certificate_and_profile`
+  0.6 s, package 0.4 s, sign 1.9 s). `.ipa` 31.7 MB (app 84 MB, binary 82 MB: `release` profile, the one of that day; the `phone`
+  profile of today is smaller, §13.5). The test `sign_app_with_saved_certificate_and_profile`
   signs a fake app with a throwaway certificate on every `check.sh`.
 - To confirm on the first real upload (it waits for the user): Apple's checks of the `.ipa` (icon, keys above).
 
