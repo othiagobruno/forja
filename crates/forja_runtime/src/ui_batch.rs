@@ -252,7 +252,7 @@ fn copy(mut sheet: ResMut<Sheet>, mut images: ResMut<RenderAssets<GpuImage>>, pl
         };
         let texture = device.create_texture(&descriptor);
         let texture_view = texture.create_view(&TextureViewDescriptor::default());
-        images.insert(SHEET, GpuImage { texture, texture_view, sampler: (***plain).clone(), texture_descriptor: descriptor, texture_view_descriptor: None, had_data: false });
+        images.insert(SHEET, GpuImage { texture, texture_view, sampler: (**plain).clone(), texture_descriptor: descriptor, texture_view_descriptor: None, had_data: false });
     }
     let Some(target) = images.get(SHEET) else { return };
     let mut encoder = device.create_command_encoder(&CommandEncoderDescriptor { label: Some("forja_ui_sheet") });
